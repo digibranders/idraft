@@ -78,11 +78,15 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
   const [sort, setSort] = useState<BoardSort>(DEFAULT_SORT);
   const list = read.data;
   const rows = list?.items ?? NO_ROWS;
+  // With no conflict in the scope the table lists all keywords at once, so the page is never an empty box
+  const nothingToShow =
+    state.show === 'conflicts' && list !== undefined && list.counts.conflicts === 0 && list.counts.all > 0;
+  const shownState = nothingToShow ? { ...state, show: 'all' as const } : state;
   const visible = useMemo(() => {
-    const filtered = filterKeywords(rows, state);
+    const filtered = filterKeywords(rows, nothingToShow ? { ...state, show: 'all' } : state);
     const value = SORT_VALUE[sort.key] ?? SORT_VALUE.status;
     return value === undefined ? filtered : sortRows(filtered, sort.dir, value, byVolume);
-  }, [rows, state, sort]);
+  }, [rows, state, nothingToShow, sort]);
   useEffect(() => {
     onOrderChange(visible.map((row) => row.tracked_keyword_id));
   }, [visible, onOrderChange]);
@@ -200,7 +204,7 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
       <ViewSwitch tab="cannibalization" view={state.view} onChange={(view) => set({ view, pair: '' })} />
       <PressedGroup<KeywordShow>
         label={t('show.label')}
-        value={state.show}
+        value={shownState.show}
         onValueChange={(show) => set({ show })}
         items={KEYWORD_SHOWS.map((value) => ({ value, label: t(`show.${value}`), count: chipCount(value) }))}
       />
