@@ -21,7 +21,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from idraft.api.ai import competitor_repository as repository
-from idraft.api.ai import metrics_repository
+from idraft.api.ai import metrics_repository, source_repository
 from idraft.api.ai.competitor_repository import LostAnswers
 from idraft.api.ai.metrics import (
     EXCLUDED_FLAGS,
@@ -546,24 +546,27 @@ class CompetitorService:
         citation or answer is read when no prompt is in scope."""
         ids = tuple(row.prompt_id for row in data.prompts)
         scope = None
-        if ids and data.engine_codes:
-            since, until = instants(
-                date.fromisoformat(data.window.from_),
-                date.fromisoformat(data.window.to),
-                ZoneInfo(data.window.timezone),
-            )
-            scope = SourceScope(
-                workspace_id=access.workspace_id,
-                project_id=project_id,
-                since=since,
-                until=until,
-                engine_codes=tuple(data.engine_codes),
-                prompt_ids=ids,
-                excluded_flags=EXCLUDED_FLAGS,
-            )
         async with workspace_transaction(
             self._sessions, access.workspace_id, user_id=access.user_id
         ) as db:
+            if ids and data.engine_codes:
+                since, until = instants(
+                    date.fromisoformat(data.window.from_),
+                    date.fromisoformat(data.window.to),
+                    ZoneInfo(data.window.timezone),
+                )
+                scope = SourceScope(
+                    workspace_id=access.workspace_id,
+                    project_id=project_id,
+                    since=since,
+                    until=until,
+                    engine_codes=tuple(data.engine_codes),
+                    prompt_ids=ids,
+                    excluded_flags=EXCLUDED_FLAGS,
+                    aio_keywords=await source_repository.aio_keywords(
+                        db, access.workspace_id, project_id, ids, data.engine_codes
+                    ),
+                )
             if scope and (
                 blocks.units or blocks.lost_limit is not None or blocks.sources_limit is not None
             ):

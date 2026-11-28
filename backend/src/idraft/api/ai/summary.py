@@ -93,6 +93,9 @@ class SummaryQuery:
     start: date | None = None
     end: date | None = None
     engine_codes: Sequence[str] | None = None
+    # Count Google AI Overview when `engine_codes` is left out (the Citations and Competitors
+    # pages); a named filter always decides.
+    aio_default: bool = False
     include_branded: bool = False
     branded_only: bool = False
     country_iso: str | None = None
@@ -1099,10 +1102,13 @@ class SummaryService:
             # The Google AI Overview answers the prompts through their linked keywords: one
             # statement over the links, shared by the answer reads and the `ai_overview` cell.
             checks = await aio_summary.check_rows(db, ws, project_id, ids)
-            # Google AI Overview answers count only when the request names the engine: a read
-            # without the filter keeps the platforms that are asked per prompt.
+            # Google AI Overview answers count when the request names the engine, or leaves the
+            # engines out and says (`aio_default`): otherwise a read without the filter keeps the
+            # platforms that are asked per prompt.
             asked_by_name = (
-                query.engine_codes is not None and "google_ai_overview" in query.engine_codes
+                query.aio_default
+                if query.engine_codes is None
+                else "google_ai_overview" in query.engine_codes
             )
             window["aio_keywords"] = aio_summary.answer_keywords(checks) if asked_by_name else None
             by_prompt = await repository.counts_by_prompt(
