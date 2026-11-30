@@ -161,9 +161,9 @@ export function columnLayout(
 ): { spots: Map<string, Spot>; chips: ColumnChip[] } {
   const order = (ids: Iterable<string>): string[] =>
     [...ids].sort((a, b) => rank(b) - rank(a) || (a < b ? -1 : a > b ? 1 : 0));
-  const right = order(new Set(targets));
+  const right = order(new Set(targets)).filter((id) => id !== selected);
   const taken = new Set(right);
-  const left = order(new Set(sources)).filter((id) => !taken.has(id));
+  const left = order(new Set(sources)).filter((id) => !taken.has(id) && id !== selected);
   const spots = new Map<string, Spot>([[selected, [x, y]]]);
   const chips: ColumnChip[] = [];
   const column = (ids: readonly string[], side: -1 | 1): void => {

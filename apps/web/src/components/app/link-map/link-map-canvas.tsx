@@ -399,7 +399,12 @@ function createEngine(
     let spots: Map<string, Spot> | null = null;
     // A page with no link has no fan to open: it stays where it is and the rest of the map dims
     const wasFanBefore = wasFan;
-    state.fan = route.length === 0 && state.selected !== null && focus.sources.size + focus.targets.size > 0;
+    // Only neighbours that are on the map count: a legend switch can hide some of them
+    const onMap = (ids: ReadonlySet<string>): string[] =>
+      [...ids].filter((id) => byId.has(id) && id !== state.selected);
+    const sources = onMap(focus.sources);
+    const targets = onMap(focus.targets);
+    state.fan = route.length === 0 && state.selected !== null && sources.length + targets.length > 0;
     if (state.selected !== null && keyboard) cursor = byId.get(state.selected) ?? null;
     state.cursor = state.selected === null && keyboard ? cursor : null;
     if (state.fan && state.selected !== null) {
@@ -421,7 +426,7 @@ function createEngine(
       // A column keeps room outside it for the names, which run away from the middle
       const gap = Math.max(90, Math.min(250, (state.width - room - 2 * NAME_ROOM) / 2));
       const limit = Math.max(4, Math.min(FAN_LIMIT, Math.floor((state.height - MAP_FOOT - 110) / FAN_ROW)));
-      const laid = columnLayout(state.selected, focus.sources, focus.targets, {
+      const laid = columnLayout(state.selected, sources, targets, {
         x: middle[0],
         y: middle[1],
         gap,
@@ -506,6 +511,7 @@ function createEngine(
     if (state.pointer !== null && press === null && props.blocked?.() === true) {
       state.pointer = null;
       state.hover = null;
+      setCursor();
     }
     const still = props.reducedMotion;
     state.reducedMotion = still;
@@ -612,6 +618,8 @@ function createEngine(
     cursor = null;
     state.cursor = null;
     announce('');
+    // The fan was laid out for the view the camera is moving to: a press lands there, not part-way
+    if (goalView !== null && state.fan) state.view = goalView;
     goalView = null;
   };
 
