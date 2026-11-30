@@ -138,6 +138,32 @@ test.describe('Link map', () => {
     await expect(key).toContainText('Night canvas');
   });
 
+  test('shows every line of the key at once on a laptop', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await signIn(page, EDITOR);
+    await openLinks(page, 'tab=map');
+    await page.getByRole('button', { name: 'Reading the map' }).click();
+    const key = page.getByRole('region', { name: 'Reading the map' });
+    await expect(key).toBeVisible();
+    const box = await key.boundingBox();
+    if (box === null) throw new Error('the key has no box');
+    const titles = key.locator('dt, dd');
+    await expect(titles).toHaveCount(30);
+    // Every title and every line of text stands inside the box, none behind a scrollbar: the last is as visible as the first
+    for (let i = 0; i < 30; i += 1) {
+      const line = await titles.nth(i).boundingBox();
+      if (line === null) throw new Error(`line ${String(i + 1)} of the key is not on the page`);
+      expect(line.y + line.height, `line ${String(i + 1)}`).toBeLessThanOrEqual(box.y + box.height + 1);
+      expect(line.y, `line ${String(i + 1)}`).toBeGreaterThanOrEqual(box.y);
+    }
+    const scrolls = await key.evaluate((node) =>
+      [...node.querySelectorAll('*')].some(
+        (el) => el.scrollHeight > el.clientHeight + 1 && getComputedStyle(el).overflowY !== 'visible',
+      ),
+    );
+    expect(scrolls).toBe(false);
+  });
+
   test('moves between pages with the keys, says the page aloud and lets go on Escape', async ({ page }) => {
     await signIn(page, EDITOR);
     await openLinks(page, 'tab=map');

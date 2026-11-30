@@ -18,7 +18,13 @@ export function resetMapHint(): void {
  * The one-time hint pill on first open: what to do first. It goes on the first press on the canvas (`dismissed`) or
  * after twelve seconds.
  */
-export function MapHint({ dismissed }: { dismissed: boolean }): ReactElement | null {
+export function MapHint({
+  dismissed,
+  panelOpen = false,
+}: {
+  dismissed: boolean;
+  panelOpen?: boolean;
+}): ReactElement | null {
   const t = useTranslations('internalLinks.map');
   // Decided once, when the map first mounts: the pill is for the first open only
   const [shown, setShown] = useState(() => !hintSeen);
@@ -30,7 +36,8 @@ export function MapHint({ dismissed }: { dismissed: boolean }): ReactElement | n
     const timer = window.setTimeout(() => setShown(false), HINT_MS);
     return () => window.clearTimeout(timer);
   }, [shown]);
-  if (!shown || dismissed) return null;
+  // While the panel is open it takes the right side of the canvas: the hint would run under it, and a page is chosen anyway
+  if (!shown || dismissed || panelOpen) return null;
   return (
     <p
       role="note"

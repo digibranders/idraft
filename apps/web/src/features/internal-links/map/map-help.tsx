@@ -32,15 +32,19 @@ export function MapHelp({ id }: { id: string }): ReactElement {
   return (
     <div
       id={id}
-      className="absolute left-3 flex flex-col gap-2 overflow-hidden rounded-lg border border-border bg-surface-elevated p-3 shadow-popover"
-      // Above the foot of the canvas, which holds the legend and the view controls
-      style={{ bottom: '4.25rem', width: '44rem', maxWidth: 'calc(100% - 1.5rem)', maxHeight: 'calc(100% - 5.5rem)' }}
+      className="absolute left-3 z-(--z-pinned-cell) flex flex-col gap-2 overflow-hidden rounded-lg border border-border bg-surface-elevated p-3 shadow-popover"
+      // Above the foot of the canvas, which holds the legend and the view controls; it may cover the row of problem chips,
+      // the key being the one thing open
+      style={{ bottom: '5.25rem', width: 'calc(100% - 1.5rem)', maxWidth: '64rem', maxHeight: 'calc(100% - 5.25rem)' }}
     >
       <h3 className="type-subsection-title text-foreground">{t('help')}</h3>
       {/* The lines scroll on a short canvas: the region takes the keyboard while they overflow */}
-      <ScrollArea maxHeight="popover" label={t('help')} className="flex-1">
-        {/* Two columns on a wide canvas, so all fifteen lines fit without scrolling on a laptop */}
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-2 md:grid-cols-2">
+      <ScrollArea maxHeight="fill" label={t('help')} className="min-h-0 flex-1">
+        {/* As many columns as the box is wide enough for (four on a laptop), so all fifteen lines fit without scrolling */}
+        <dl
+          className="grid gap-x-6 gap-y-1.5 pr-3"
+          style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(12.5rem, 1fr))' }}
+        >
           {LINES.map(([title, text]) => (
             <div key={title} className="flex flex-col gap-0.5">
               <dt className="type-body-strong text-foreground">{t(title)}</dt>
