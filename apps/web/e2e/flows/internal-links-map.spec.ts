@@ -5,7 +5,7 @@ import { signIn } from '../support';
 import { EDITOR, THEME_STORAGE_KEY, openLinks } from '../support/internal-links';
 
 /**
- * The Link map tab (plan 11) against the test build with every route mocked. The mock crawl behind the map is the
+ * The Link map tab (plans 11 and 12) against the test build with every route mocked. The mock crawl behind the map is the
  * small one of `mocks/fixtures/link-graph.ts`: 15 pages and 13 editorial links.
  */
 
@@ -21,7 +21,14 @@ async function expectMapAccessible(page: Page): Promise<void> {
 }
 
 test.describe('Link map', () => {
-  test('finds a page, selects it and opens its details', async ({ page }) => {
+  test('finds a page, selects it, opens its details, switches a group and follows the theme', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (message) => {
+      // The site icons of the shell are not part of the mocked API; their request and its 404 are not the map's
+      const shell = /favicons|status of 404/.test(message.text());
+      if (message.type() === 'error' && !shell) errors.push(message.text());
+    });
+    page.on('pageerror', (error) => errors.push(error.message));
     await signIn(page, EDITOR);
     await openLinks(page);
     await page.getByRole('tab', { name: 'Link map' }).click();
@@ -49,6 +56,26 @@ test.describe('Link map', () => {
     await page.keyboard.press('Escape');
     await expect(card).toBeHidden();
     await expect(page).not.toHaveURL(/mpage=/);
+
+    // A group switched off leaves the map and comes back
+    const tier = map.getByRole('button', { name: /^T3/ });
+    await tier.click();
+    await expect(tier).toHaveAttribute('aria-pressed', 'false');
+    await tier.click();
+    await expect(tier).toHaveAttribute('aria-pressed', 'true');
+
+    // The canvas follows the theme: the colour of its background changes with the class on the root
+    const background = (): Promise<string> =>
+      page.evaluate(() => {
+        const canvas = document.querySelector('section[aria-label="Link map"] canvas');
+        if (!(canvas instanceof HTMLCanvasElement)) return '';
+        const pixel = canvas.getContext('2d')?.getImageData(1, 1, 1, 1).data;
+        return pixel === undefined ? '' : pixel.join(',');
+      });
+    const light = await background();
+    await page.evaluate(() => document.documentElement.classList.toggle('dark'));
+    await expect.poll(background).not.toBe(light);
+    expect(errors).toEqual([]);
   });
 
   for (const theme of ['light', 'dark'] as const) {
