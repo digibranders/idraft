@@ -1,7 +1,7 @@
 /**
- * Link map, canvas style (plan 12): the part with no drawing. `clusterLayout` gives every page a home inside the
- * cloud of its group, `focusLayout` places a selected page with the pages it links with, `stepMotion` moves the
- * pages towards where they belong.
+ * Link map (plans 12 and 14): the part with no drawing. `clusterLayout` gives every page a home on a ring around
+ * the hub of its group, `columnLayout` places a selected page with the pages it links with, `stepMotion` moves
+ * the pages towards where they belong.
  *
  * Rules:
  * - A page is placed by its group (tier or section), never by a link, so a line on the map is always a link.
@@ -9,12 +9,13 @@
  * - Pages have a home. Whatever moves them (a drag, the pointer), they come back to it.
  */
 
-/** The sunflower angle: every next page lands in the widest gap left by the ones before it. */
+/** The angle that keeps the pages of one ring from lining up with the ring before it. */
 const GOLDEN_ANGLE = 2.399963;
-/** Room of one page inside its group. */
+/** Room of one page on its ring. */
 const SPACING = 22;
-/** Keeps the first page of a group a step off its very middle, so the spiral opens evenly. */
-const CORE = 1;
+/** Clear space at the middle of a group for its hub (the dot of the group), and the step from one ring to the next. */
+export const HUB_ROOM = 66;
+const RING_STEP = 24;
 const GROUP_GAP = 64;
 /** A wide canvas gets a wide map: groups are laid along an ellipse this much wider than tall. */
 const STRETCH = 1.55;
@@ -28,6 +29,12 @@ export interface ClusterNode {
   out: number;
 }
 
+export interface Ring {
+  radius: number;
+  /** Pages standing on the ring. */
+  take: number;
+}
+
 export interface ClusterGroup {
   key: string;
   x: number;
@@ -35,6 +42,7 @@ export interface ClusterGroup {
   radius: number;
   /** The pages of the group, the one with the most links first. */
   ids: string[];
+  rings: Ring[];
 }
 
 export interface ClusterResult {
@@ -42,9 +50,22 @@ export interface ClusterResult {
   groups: ClusterGroup[];
 }
 
+/** The radius of each ring of a group of `count` pages, and how many pages stand on it, innermost first. */
+export function ringsFor(count: number): Ring[] {
+  const rings: Ring[] = [];
+  let left = count;
+  for (let k = 0; left > 0; k += 1) {
+    const radius = HUB_ROOM + k * RING_STEP;
+    const take = Math.min(left, Math.max(6, Math.floor((2 * Math.PI * radius) / SPACING)));
+    rings.push({ radius, take });
+    left -= take;
+  }
+  return rings;
+}
+
 /**
- * Groups are discs: the pages of a group spiral out from its middle, the page with the most links first. The
- * biggest group sits in the middle of the map and the others take the nearest free place around it.
+ * Every group is a hub with its pages on rings around it, the pages with the most links on the innermost ring.
+ * The biggest group sits in the middle of the map and the others take the nearest free place around it.
  */
 export function clusterLayout(nodes: readonly ClusterNode[], groupOf: (id: string) => string): ClusterResult {
   const byGroup = new Map<string, ClusterNode[]>();
@@ -55,15 +76,19 @@ export function clusterLayout(nodes: readonly ClusterNode[], groupOf: (id: strin
     else list.push(node);
   }
   const groups: ClusterGroup[] = [...byGroup.entries()]
-    .map(([key, members]) => ({
-      key,
-      x: 0,
-      y: 0,
-      radius: SPACING * Math.sqrt(members.length + CORE) + SPACING / 2,
-      ids: [...members]
-        .sort((a, b) => b.in + b.out - (a.in + a.out) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-        .map((node) => node.id),
-    }))
+    .map(([key, members]) => {
+      const rings = ringsFor(members.length);
+      return {
+        key,
+        x: 0,
+        y: 0,
+        rings,
+        radius: (rings.at(-1)?.radius ?? HUB_ROOM) + SPACING,
+        ids: [...members]
+          .sort((a, b) => b.in + b.out - (a.in + a.out) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+          .map((node) => node.id),
+      };
+    })
     .sort((a, b) => b.ids.length - a.ids.length || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 
   const placed: ClusterGroup[] = [];
@@ -84,49 +109,80 @@ export function clusterLayout(nodes: readonly ClusterNode[], groupOf: (id: strin
 
   const homes = new Map<string, Spot>();
   for (const group of groups) {
-    group.ids.forEach((id, i) => {
-      const reach = SPACING * Math.sqrt(i + CORE);
-      homes.set(id, [group.x + reach * Math.cos(i * GOLDEN_ANGLE), group.y + reach * Math.sin(i * GOLDEN_ANGLE)]);
+    let at = 0;
+    group.rings.forEach((ring, k) => {
+      for (let j = 0; j < ring.take; j += 1) {
+        const angle = k * GOLDEN_ANGLE + (2 * Math.PI * j) / ring.take;
+        const id = group.ids[at];
+        at += 1;
+        if (id !== undefined) {
+          homes.set(id, [group.x + ring.radius * Math.cos(angle), group.y + ring.radius * Math.sin(angle)]);
+        }
+      }
     });
   }
   return { homes, groups };
 }
 
-/** Pages on one arc before a second ring opens behind it. */
-const PER_RING = 12;
-const RING_STEP = 0.42;
-/** Half of the angle an arc spans, in radians: the arcs leave the top and the bottom free. */
-const ARC = 1.15;
+/** Rows of a column are this far apart (pixels). */
+const ROW = 30;
 
-/** How far the outermost ring of a fan of `count` pages reaches, in radii of the first ring. */
-export const focusReach = (count: number): number => 1 + RING_STEP * Math.max(0, Math.ceil(count / PER_RING) - 1);
+export interface ColumnChip {
+  side: 'left' | 'right';
+  /** Pages of the column that are not shown. */
+  count: number;
+  x: number;
+  y: number;
+}
+
+export interface ColumnPlace {
+  /** The middle of the selected page. */
+  x: number;
+  y: number;
+  /** The widest distance of an arc from the middle. */
+  gap: number;
+  /** The rows an arc may have. */
+  limit: number;
+  /** How much a page matters (more first). */
+  rank: (id: string) => number;
+}
 
 /**
- * The selected page in the middle. Pages that link to it fan out on the left, pages it links to on the right, so
- * the direction of a link reads from where the page stands. A page that does both stands on the right.
+ * The selected page in the middle with two arcs around it like brackets: pages that link to it on the left, pages
+ * it links to on the right, most linked first, so the direction of a link reads from where the page stands and
+ * names never share a row. A page that does both stands on the right. Each side shows at most `limit` pages; the
+ * rest are counted in a chip under the column.
  */
-export function focusLayout(
+export function columnLayout(
   selected: string,
   sources: Iterable<string>,
   targets: Iterable<string>,
-  place: { x: number; y: number; radius: number },
-): Map<string, Spot> {
-  const { x, y, radius } = place;
-  const right = [...new Set(targets)];
+  { x, y, gap, limit, rank }: ColumnPlace,
+): { spots: Map<string, Spot>; chips: ColumnChip[] } {
+  const order = (ids: Iterable<string>): string[] =>
+    [...ids].sort((a, b) => rank(b) - rank(a) || (a < b ? -1 : a > b ? 1 : 0));
+  const right = order(new Set(targets));
   const taken = new Set(right);
-  const left = [...new Set(sources)].filter((id) => !taken.has(id));
+  const left = order(new Set(sources)).filter((id) => !taken.has(id));
   const spots = new Map<string, Spot>([[selected, [x, y]]]);
-  const fan = (ids: readonly string[], middle: number): void => {
-    const rings = Math.ceil(ids.length / PER_RING);
-    ids.forEach((id, i) => {
-      const angle = middle + ARC * ((2 * i + 1) / ids.length - 1);
-      const reach = radius * (1 + RING_STEP * (i % rings));
-      spots.set(id, [x + reach * Math.cos(angle), y + reach * Math.sin(angle)]);
+  const chips: ColumnChip[] = [];
+  const column = (ids: readonly string[], side: -1 | 1): void => {
+    const shown = ids.slice(0, Math.max(1, limit));
+    const top = y - ((shown.length - 1) * ROW) / 2;
+    const half = (Math.max(shown.length, 2) * ROW) / 2;
+    shown.forEach((id, i) => {
+      const dy = top + i * ROW - y;
+      // On an ellipse: the middle of an arc is the farthest from the selected page, its ends curl in towards it
+      const across = Math.sqrt(Math.max(0, 1 - (dy / (half * 1.12)) ** 2));
+      spots.set(id, [x + side * gap * across, top + i * ROW]);
     });
+    if (ids.length > shown.length) {
+      chips.push({ side: side < 0 ? 'left' : 'right', count: ids.length - shown.length, x: x + side * gap, y: top + shown.length * ROW });
+    }
   };
-  fan(left, Math.PI);
-  fan(right, 0);
-  return spots;
+  column(left, -1);
+  column(right, 1);
+  return { spots, chips };
 }
 
 /** How hard a page is pulled to its target and how fast it loses speed: a little springy, never bouncy. */
