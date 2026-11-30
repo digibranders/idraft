@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, type ReactElement } from 'react';
 
+import { PanelFrame } from './map-panel';
 import { Button } from '@/components/ui/button';
 
 export interface MapPathCardProps {
@@ -31,11 +32,7 @@ export function MapPathCard({ from, steps, none, to, kind, onClear }: MapPathCar
     clear.current?.focus();
   }, []);
   return (
-    <aside
-      aria-label={t('pathCard')}
-      className="absolute top-3 left-3 flex w-72 flex-col gap-3 rounded-lg border border-border bg-surface-elevated p-3 shadow-popover"
-      style={{ maxWidth: 'calc(100% - 1.5rem)' }}
-    >
+    <PanelFrame label={t('pathCard')}>
       <div className="flex items-start gap-2">
         <p className="min-w-0 flex-1 type-body-strong wrap-anywhere text-foreground">{t('pathStart', { from })}</p>
       </div>
@@ -64,6 +61,6 @@ export function MapPathCard({ from, steps, none, to, kind, onClear }: MapPathCar
           {t('pathClear')}
         </Button>
       </div>
-    </aside>
+    </PanelFrame>
   );
 }

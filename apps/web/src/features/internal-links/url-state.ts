@@ -205,7 +205,8 @@ export function parseLinksSearch(search: LinksSearch): LinksState {
       lens: parseLens(search.mhl),
       // A path owns the card: with a first page the selected page and without one the second page mean nothing
       selected: readUrlId(search.mfrom).id === null ? readUrlId(search.mpage).id : null,
-      spokes: search.mgl === '1',
+      // On unless the address says `mgl=0`: the dashed lines of a group are part of the picture now
+      spokes: search.mgl !== '0',
       pathFrom: readUrlId(search.mfrom).id,
       pathTo: readUrlId(search.mfrom).id === null ? null : readUrlId(search.mto).id,
       changes: search.mch === '1',
