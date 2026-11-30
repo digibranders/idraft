@@ -315,6 +315,8 @@ function createEngine(
   // The camera moves in to a fan and back out: the view it had before is kept to go back to
   let wasFan = false;
   let beforeFan: { view: MapView; fitted: boolean } | null = null;
+  // The pages of the path last framed: a new path, or a new start, brings the camera to it once
+  let framedRoute = '';
 
   /** The view that shows the given spots whole, with room for names and the controls. */
   const frameOf = (spots: readonly Spot[], margin: number): MapView => {
@@ -447,6 +449,21 @@ function createEngine(
     if (roomChanged && fitted && !state.fan && !wasFanBefore) {
       moveView(fitView(), true);
       fitted = true;
+    }
+    // A path brings the camera to its pages, inside the room the panel leaves; a single page (the start, with its second
+    // page still to be chosen) is shown with room around it. A route that did not change leaves the camera to the reader.
+    const routeKey = route.map((point) => point.id).join('>');
+    if (routeKey !== framedRoute) {
+      framedRoute = routeKey;
+      if (route.length > 0 && !state.fan) {
+        moveView(
+          frameOf(
+            route.map((point): Spot => [point.hx, point.hy]),
+            route.length === 1 ? 500 : 160,
+          ),
+          true,
+        );
+      }
     }
     const onRoute = new Set(route);
     for (const point of points) {
