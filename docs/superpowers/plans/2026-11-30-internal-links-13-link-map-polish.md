@@ -41,4 +41,29 @@ The real Eventus crawl (389 live pages, 385 editorial links, 232 pages with no l
 
 ## Built, with notes
 
-(Filled in at the end.)
+Built on 2026-11-30 by one Sonnet session, one task at a time. Two read-only Sonnet reviews (canvas, then tab); every confirmed finding was fixed.
+
+**Judged on the real Eventus crawl** (389 pages, 385 editorial links, 232 pages with no link, folded as `il-map-layout.js` folds it, drawn by the real `LinkMapCanvas` in headless Chromium at 1280 by 720 and 1440 by 900, light and dark, by a throwaway outside the repository). The tier view no longer shows heavy bands: links between clouds are curves that run as fans (T2 to T3 still has a darker waist where about 100 links share one gap, but it reads as a bundle). At 100 percent zoom 6 to 14 names show and none covers another; at 250 percent about 75 show. The fan names no longer overlap.
+
+**What changed from the plan**
+
+- P1: quiet links are 0.7 px at 13 percent (was 1 px at 22), curved between groups by `map-bundle.ts`; straight in a fan and while a page or a cloud is dragged.
+- P2: `map-names.ts` (budget `12 * zoom^2`, 6 to 300); the name pass also keys on the pan, so names follow the view.
+- P4: the lens also sets dot size (1.7 and 0.8 times) through the `weights` prop, set in `retarget()` without re-laying the clouds.
+- P5: client side breadth first search (`map-path.ts`) over the graph's drawn links. The existing `/paths` read answers from the home page only, so it could not serve two arbitrary pages and no endpoint was added. The pages stay reachable while a path is shown, so another second page can be picked.
+- P6: **no backend change.** Lost links: `changeLinksQuery` (`lost`, editorial, 200 rows a window, at most 10 windows). Added pages: `pagesQuery` with `include=changes`, `is_new`, cursor windows of 200 until the summary's `pages_added` is found, at most 15 windows. Both only while `mch=1`.
+- P7: the host is a focusable `role="group"` (the canvas stays `aria-hidden`), with the live region beside it. Arrow keys, Enter, plus and minus on the focused map; the keyboard cursor is the keyboard's only (a click clears it). The existing `getByRole('img')` queries became `group`.
+- P8: the camera eases in to a fan (centred on the page, zoom held between 70 and 160 percent) and back to the view the reader had; the intro stays.
+- P9: the card adds clicks from the home page, best rank and citations from `pageDetailQuery` (the inspector's own read), each only where the read has a figure.
+- `mpage` is ignored while a path is started, and `mto` without `mfrom` means nothing.
+
+**Speed** (headless Chromium 1440 by 800, 3,000 pages and 6,000 links, 12 groups, throwaway): 60.0 frames a second with p95 16.7 ms and worst 16.8 ms during idle, pointer movement, a pan, a zoom in, a zoom out and fit; opening a fan (eased camera) 59.2 with one 33 ms frame, closing it 60.0.
+
+**Not done or not verified**
+
+- The Changes overlay was only judged on a synthetic set of added pages and lost links (the Eventus export has one crawl and so nothing to compare); the reads were tested against the mock world, not a real crawl.
+- A page added since the last crawl is exact only for pages the Pages list returns (live, no variants).
+- A name can still sit on a neighbouring dot (names avoid names, not dots).
+- Lost links are always editorial: with auto-generated links drawn, a link lost as editorial but still present as auto-generated shows both lines.
+- No unit test for `use-map-changes.ts` paging (covered by the mock world in the tab and e2e tests only).
+- `apps/web/AGENTS.md` does not exist; the root `AGENTS.md` was read.
