@@ -2260,3 +2260,7 @@ After the relink the real Eventus crawl has 387 pages and 2,514 editorial links 
 - **Fit:** `fitBox` keeps the map's proportions (it never stretches it: a stretched canvas draws every dot as an oval). A dense map is wider from the layout, along x (`DENSE_STRETCH` 2.1, blended in with the density), and the canvas position of a dot is `canvasPoint(frameOf(...))`, held to what ECharts does by `map-frame.test.ts`. The block's title and the room its longest line needs are sized in pixels.
 
 Numbers on the real crawl, 1,350 by 596 px canvas (the stage of a 1,600 by 900 window), measured in Chromium on the SVG the option gives (real glyphs, Helvetica for the stub font): see the report of the tuning session; the committed tests (`map-density.test.ts`) hold the same limits on the synthetic graph.
+
+## Replaced by plan 12 (2026-11-30)
+
+The owner chose the canvas style on 2026-11-30, so plan 12 replaced the renderer of this plan: tasks 3 and 4 (layout in a worker), 6 and 7 (ECharts option and chart) and the parts of the tab and the design system entry that belonged to them. Tasks 1, 2 and 5 and the tab's wiring (address keys, toolbar, card, help, export, states) stand. Gone from this plan's text: W1, W2, W6 (the tooltip), W8, W9 and W10 (the block of unlinked pages, now hollow dots inside the clouds), the minimap, the zoom percent and the dense-data tuning of 2026-11-27. See plan 12, "Built, with notes".

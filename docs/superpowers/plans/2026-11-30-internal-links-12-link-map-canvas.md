@@ -117,8 +117,41 @@ Do plan 11's tasks 1, 2 and 5 first, as written, then the tasks below, then plan
 - The tests of every task pass, run serially; `pnpm build` succeeds.
 - The tab matches the design preview's New style in both themes at 1440 px and 390 px and shows the real Eventus numbers.
 - No console error; no server left running; both worktrees removed.
-- `develop` has the work and is pushed. Nothing is released until the owner says so.
+- `develop` has the work and is pushed. Nothing is released until the owner says so. (The builder of 2026-11-30 pushed the branch only; the merge and the worktree removal are the owner's.)
 
 ## Built, with notes
 
-(The builder writes here: what was built, the speed numbers of task 5, and anything that differed from the plan.)
+Built on 2026-11-30 by one Sonnet session on `feat/link-map-web`, one task at a time. Reviews were by Sonnet subagents after task 3 (the canvas) and after task 6 (the tab); each confirmed finding was fixed.
+
+**What was found at the start.** Plan 11 was already built and on `origin/develop` (its "Built, with notes" says so), so its tasks 1, 2 and 5 existed. The graph query, types, mock fixture and `pnpm gen:api` output were checked against `backend/openapi/v1.json` (`pnpm gen:api` gave no diff) and already carry the real contract (pairs for template links, `home_url_id` null, `include_auto`, `max_pages`). Changes to them: `colourGroups` also returns `groupOf` (the group of a page, so the tab can name its cloud and colour its dot); the focus already returned `sources` and `targets`.
+
+**Built**
+
+| Task | Result |
+|---|---|
+| 1 | `lib/internal-links/map-cluster.ts`: `clusterLayout`, `focusLayout`, `focusReach`, `stepMotion`, ported with the mock's constants, explicit types, ids ordered by code unit. Tests port the mock's check and add no pages, one page, one group. |
+| 2 | `components/app/link-map/draw-map.ts`: one frame as a pure function of a state object. Links are drawn in one path per opacity (C6) and a link with both ends off the same side of the canvas is skipped. Tested with a recording fake context. |
+| 3 | `link-map-canvas.tsx`: the engine (spring, pointer, drag, zoom, pan, theme, fan) in refs, never React state; the handle is `zoomBy`, `fit`, `frame`, `screenOf`. The host is `role="img"`, the canvas `aria-hidden`. |
+| 4 | `features/internal-links/map/map-foot.tsx`: legend chips (switches), note, zoom out, zoom in, fit, Group lines, help and the count line with the sentence as tooltip. |
+| 5 | Speed, below. |
+| 6 | The tab on the canvas; `mgl` in the address; design system 15 section 13.1, inventory 14.19, spec 7.11 rewritten; the browser flow extended (group switch, theme follow, no console error). |
+
+**Removed** (the ECharts renderer of plan 11 and what only it needed): `map-layout.ts` and its worker, `use-map-layout`, `map-option.ts`, `map-labels.ts`, `link-map-chart.tsx`, the density and frame tests, `map-legend.tsx`, `map-view-controls.tsx`, the dense fixture. The minimap, the zoom percent button and the block of unlinked pages are gone; their messages too.
+
+**Speed (task 5)**, a throwaway page (not committed) that mounts the real `LinkMapCanvas` with 3,000 pages in 12 groups and 6,000 links in headless Chromium 1440 by 800 on the builder's Mac: 60 frames a second, p95 frame 16.7 ms and worst frame 16.8 ms during idle, pointer movement over the map, a pan drag, a wheel zoom, opening a fan and closing it. The first run had the zoom at 36 frames a second (p95 50 ms): the choice of names was worked out again on every step of the zoom. The fix is that only pages in view are named and at most 300 (`MAX_NAMES`); after it the zoom holds 60. C6's first fix (one path per opacity, skip links off screen) was in from the start.
+
+**Where the plan and the code differed**
+
+- Plan 11 tasks 1, 2 and 5 were not rebuilt; they stand as built (see above).
+- The canvas handles Escape for the selected page itself (with a `blocked` prop for the help and the page drawer); the tab's Escape handler keeps the help and full screen.
+- The summary sentence says "the hollow dots" where plan 11 said "the block"; the long sentence is the label of the canvas and the tooltip of the count line, not a row.
+- The hollow Untiered colour is drawn with the `surface` token and a `border-strong` rim.
+- Enter on a search frames only pages that are on the map (a legend switch can hide matches); `frame` does nothing while a page is selected, because its fan was placed for the view in force.
+- The browser flow ignores the shell's site icon request (`favicons`, a 404 the mocked API does not serve), which is not the map's.
+
+**Not done or not verified**
+
+- The real Eventus crawl was not available, so the numbers 387 pages and 2,514 links were not checked on the real tab; the speed run used a synthetic graph of that scale. The tab was viewed in light and dark at 1440 px and at 390 px with the mock crawl (15 pages).
+- No `/design-system` preview entry for the canvas (as in plan 11).
+- Open: a page selected in a hidden legend group keeps its address until Escape or the next click; the legend switches return after the browser's Back button; a section folder called `home`, `top` or `other` shows the generic group name.
+- Arrow-key movement between pages on the canvas is not built (P2).
