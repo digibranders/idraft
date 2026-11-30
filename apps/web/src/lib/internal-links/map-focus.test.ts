@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { focusOf, lensWeights, parseLens, topInIds } from './map-focus';
+import { focusOf, lensWeights, parseLens, problemCounts, topInIds } from './map-focus';
 import { toMapGraph } from './map-graph';
-import type { LinkGraph } from './types';
+import type { LinkGraph, PageTier } from './types';
 
 const node = (url_id: string, path: string, links_in: number, links_out: number, sitewide_from = 0, title = '') => ({
   url_id,
@@ -35,7 +35,8 @@ const graph = toMapGraph(
   } as LinkGraph,
   [],
 );
-const none = { selected: null, query: '', lens: 'none' as const };
+const host = 'example.com';
+const none = { selected: null, query: '', lens: 'none' as const, host };
 
 describe('focusOf', () => {
   it('lights everything when nothing narrows the map', () => {
@@ -71,6 +72,55 @@ describe('focusOf', () => {
   });
 });
 
+describe('the problem highlights', () => {
+  const tiers = [{ tier_id: 't1', position: 1, code: 'T1', name: 'Money' }] as unknown as PageTier[];
+  const money = (url_id: string, path: string, links_in: number, links_out: number) => ({
+    url_id,
+    path,
+    title: '',
+    tier_id: 't1',
+    links_in,
+    links_out,
+    sitewide_from: 0,
+  });
+  const small = toMapGraph(
+    {
+      run_id: 'r',
+      include_auto: false,
+      pages_total: 5,
+      truncated: false,
+      home_url_id: null,
+      nodes: [
+        money('1', '/pay', 2, 1),
+        money('2', '/buy', 9, 0),
+        money('3', '/alone', 0, 0),
+        { ...money('4', '/post', 1, 1), tier_id: 'gone' },
+        { ...money('5', '/more', 3, 3), tier_id: null },
+      ],
+      edges: [],
+    } as LinkGraph,
+    tiers,
+  );
+
+  it('finds pages with no link in or out, and money pages with fewer than five links in', () => {
+    expect([...(focusOf(small, { ...none, lens: 'isolated' }).lit ?? [])]).toEqual(['3']);
+    expect([...(focusOf(small, { ...none, lens: 'starved' }).lit ?? [])].sort()).toEqual(['1', '3']);
+  });
+
+  it('counts each problem for the chips', () => {
+    const counts = problemCounts(small);
+    expect(counts.get('isolated')).toBe(1);
+    expect(counts.get('starved')).toBe(2);
+    expect(counts.get('deadEnd')).toBe(1);
+    expect(counts.get('noIn')).toBe(1);
+  });
+
+  it('finds a pasted address as one page', () => {
+    const focus = focusOf(graph, { ...none, query: 'https://www.example.com/blog/' });
+    expect([...(focus.lit ?? [])]).toEqual(['2']);
+  });
+});
+
 describe('parseLens', () => {
   it('reads a known highlight and nothing else', () => {
     expect(parseLens('deadEnd')).toBe('deadEnd');
@@ -103,7 +153,7 @@ describe('the Most links in highlight', () => {
     const top = topInIds(graph);
     expect(top.has('1')).toBe(true);
     expect(top.has('3')).toBe(false);
-    expect(focusOf(graph, { selected: null, query: '', lens: 'topIn' }).lit).toEqual(top);
+    expect(focusOf(graph, { selected: null, query: '', lens: 'topIn', host }).lit).toEqual(top);
     const weights = lensWeights(graph, 'topIn', top);
     expect(weights?.get('1')).toBeGreaterThan(1);
     expect(weights?.get('3')).toBeLessThan(1);

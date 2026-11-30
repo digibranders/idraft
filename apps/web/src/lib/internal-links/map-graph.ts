@@ -158,16 +158,19 @@ export interface MapColourGroup {
   count: number;
 }
 
-/** One hue per tier (W5): a dot is too small for the badge scale's shades of one blue. */
+/**
+ * One hue per tier (plan 11 W5, changed by plan 14 R10): a dot is too small for the badge scale's shades of one blue.
+ * T4 is teal (`chart-3`) where plan 11 had the neutral grey; the grey now belongs to T8.
+ */
 const TIER_COLOUR: readonly MapColour[] = [
   { kind: 'palette', index: 0 },
   { kind: 'palette', index: 1 },
   { kind: 'other' },
-  { kind: 'named', name: 'chart-bar-neutral', outline: true },
   { kind: 'palette', index: 2 },
   { kind: 'palette', index: 3 },
   { kind: 'palette', index: 4 },
   { kind: 'palette', index: 5 },
+  { kind: 'named', name: 'chart-bar-neutral', outline: true },
 ];
 const SECTION_SLOTS = 6;
 

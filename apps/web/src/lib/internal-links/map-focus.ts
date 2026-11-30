@@ -1,12 +1,19 @@
 import type { MapGraph, MapNode } from './map-graph';
+import { matchesSearch, normaliseSearch } from './map-search';
 
 /**
  * A highlight of the Link map: the pages most linked to, pages nothing links to, pages that link nowhere on, pages
  * in the menu or footer.
  */
-export type MapLens = 'none' | 'topIn' | 'noIn' | 'deadEnd' | 'sitewide';
+export type MapLens = 'none' | 'topIn' | 'isolated' | 'noIn' | 'deadEnd' | 'starved' | 'sitewide';
 
-export const MAP_LENSES: readonly MapLens[] = ['none', 'topIn', 'noIn', 'deadEnd', 'sitewide'];
+export const MAP_LENSES: readonly MapLens[] = ['none', 'topIn', 'isolated', 'noIn', 'deadEnd', 'starved', 'sitewide'];
+
+/** The problems the chips on the canvas count, in this order: the ones that most often need a fix. */
+export const PROBLEM_LENSES: readonly MapLens[] = ['isolated', 'deadEnd', 'starved', 'noIn'];
+
+/** A money page (tier 1) that fewer pages link to than this is starved. */
+export const STARVED_BELOW = 5;
 
 /** Share of the pages "Most links in" lights, with a floor and a ceiling so a small or a large crawl stays readable. */
 const TOP_SHARE = 0.1;
@@ -41,6 +48,8 @@ export function lensWeights(
 
 const LENS_TEST: Readonly<Record<Exclude<MapLens, 'topIn'>, (node: MapNode) => boolean>> = {
   none: () => true,
+  isolated: (node) => node.linksIn + node.linksOut === 0,
+  starved: (node) => node.tierPosition === 1 && node.linksIn < STARVED_BELOW,
   noIn: (node) => node.linksIn === 0,
   deadEnd: (node) => node.linksIn > 0 && node.linksOut === 0,
   sitewide: (node) => node.sitewideFrom > 0,
@@ -69,28 +78,27 @@ const EMPTY: ReadonlySet<string> = new Set();
  */
 export function focusOf(
   graph: MapGraph,
-  { selected, query, lens }: { selected: string | null; query: string; lens: MapLens },
+  { selected, query, lens, host }: { selected: string | null; query: string; lens: MapLens; host: string },
 ): MapFocus {
   if (selected !== null && graph.byId.has(selected)) {
     const sources = new Set(graph.edges.filter((edge) => edge.to === selected).map((edge) => edge.from));
     const targets = new Set(graph.edges.filter((edge) => edge.from === selected).map((edge) => edge.to));
     return { selected, sources, targets, lit: new Set([selected, ...sources, ...targets]), searching: false };
   }
-  const text = query.trim().toLowerCase();
-  if (text === '' && lens === 'none') {
+  const search = normaliseSearch(query, host);
+  if (search.text === '' && lens === 'none') {
     return { selected: null, sources: EMPTY, targets: EMPTY, lit: null, searching: false };
   }
   const top = lens === 'topIn' ? topInIds(graph) : null;
   const passes = (node: MapNode): boolean =>
     top === null ? LENS_TEST[lens === 'topIn' ? 'none' : lens](node) : top.has(node.id);
-  const lit = new Set(
-    graph.nodes
-      .filter(
-        (node) =>
-          passes(node) &&
-          (text === '' || node.path.toLowerCase().includes(text) || node.title.toLowerCase().includes(text)),
-      )
-      .map((node) => node.id),
+  const lit = new Set(graph.nodes.filter((node) => passes(node) && matchesSearch(node, search)).map((node) => node.id));
+  return { selected: null, sources: EMPTY, targets: EMPTY, lit, searching: search.text !== '' };
+}
+
+/** How many pages each problem finds on the map, for the chips on the canvas. */
+export function problemCounts(graph: MapGraph): ReadonlyMap<MapLens, number> {
+  return new Map(
+    PROBLEM_LENSES.map((lens): [MapLens, number] => [lens, graph.nodes.filter(LENS_TEST[lens as Exclude<MapLens, 'topIn'>]).length]),
   );
-  return { selected: null, sources: EMPTY, targets: EMPTY, lit, searching: text !== '' };
 }
