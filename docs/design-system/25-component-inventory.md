@@ -4251,6 +4251,10 @@ interface LinkMapCanvasProps {
   clusterOf: (id: string) => { key: string; label: string };      // the group of a page
   nameOf: (id: string) => string;
   focus: MapFocus;                                                // selected page, its sources and targets, lit pages
+  weights?: ReadonlyMap<string, number> | null;                   // size of a dot by page while a highlight is on
+  route?: readonly string[] | null;                               // the path being shown
+  added?: ReadonlySet<string>; lost?: { from: string; to: string }[]; rings?: ReadonlySet<string>;  // overlay marks
+  describe: (id: string) => string;                               // said aloud when a page is selected
   spokes: boolean;                                                // dashed group lines
   reducedMotion: boolean;
   label: string;                                                  // what the map shows, for a reader who cannot see it
@@ -4261,11 +4265,15 @@ interface LinkMapCanvasProps {
 }
 ```
 
+- **Calm links:** quiet links are 0.7 px at 13 percent; a link between two groups is a curve drawn out towards the facing edges of the two clouds (`map-bundle.ts`), so the links of one pair of clouds run as one fan, and a link inside a group is straight. Names come from a budget that grows with the zoom (`map-names.ts`) and never cover one another, also around a fan.
+- **Overlays:** a ring on pages added since the last crawl (`chart-positive`), faint dashed `chart-negative` lines for lost links, a thin ring on first tier pages for Most links in, and the path drawn in `primary` over the map.
+- **Camera:** it eases in to a fan and back out to the view the reader had (instant with reduced motion).
 - **Pointer rules:** a press and a release more than 4 px apart never selects; the page under the pointer travels home like any other (it is spared the push so it can be clicked); an overlay that takes the pointer clears it; a stale clock never counts for more than a thirtieth of a second.
 - **The foot** (legend chips, view buttons, count) is `features/internal-links/map/map-foot.tsx`, built from `Button` and `IconButton`.
 - **Variants:** none.
 - **States:** drawn. Loading, error, empty and links dropped belong to the host tab.
-- **A11y:** the host element is `role="img"` with the host's label and the canvas is `aria-hidden`; the keyboard and the other controls are the host's buttons and the search box, and the Pages tab is the accessible version.
+- **Keys:** the host is a focusable `role="group"` named by the host's label with a visible focus ring. Arrow keys move to the nearest linked page that way (the pure `nearestInDirection`), Enter selects it, Escape lets go, plus and minus zoom; the page reached is said through a polite live region beside the host.
+- **A11y:** the canvas itself is `aria-hidden`; the other controls are the host's buttons and the search box, and the Pages tab is the accessible version.
 - **Use:** the Link map tab of Internal links.
 - **Not for:** the journey of one page (LinkCanvas), a category chart (EChart).
 

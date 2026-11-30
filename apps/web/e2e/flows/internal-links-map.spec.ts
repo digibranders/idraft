@@ -35,12 +35,12 @@ test.describe('Link map', () => {
 
     const map = page.getByRole('region', { name: 'Link map' });
     await expect(
-      page.getByRole('img', { name: /^Map of internal links\. 15 pages and 13 editorial links\./ }),
+      page.getByRole('group', { name: /^Map of internal links\. 15 pages and 13 editorial links\./ }),
     ).toBeVisible();
 
     const search = page.getByRole('searchbox', { name: 'Find a page on the map' });
     await search.fill('digital-bank');
-    await expect(map.getByRole('status')).toHaveText('1 of 15 pages');
+    await expect(map.getByText('1 of 15 pages')).toBeVisible();
     await search.press('Enter');
 
     const card = page.getByRole('complementary', { name: 'Selected page' });
@@ -76,6 +76,71 @@ test.describe('Link map', () => {
     await page.evaluate(() => document.documentElement.classList.toggle('dark'));
     await expect.poll(background).not.toBe(light);
     expect(errors).toEqual([]);
+  });
+
+  test('moves between pages with the keys, says the page aloud and lets go on Escape', async ({ page }) => {
+    await signIn(page, EDITOR);
+    await openLinks(page, 'tab=map');
+    const canvas = page.getByRole('group', { name: /^Map of internal links\./ });
+    const spoken = page.locator('section[aria-label="Link map"] p[aria-live="polite"]');
+    await canvas.focus();
+    await expect(canvas).toBeFocused();
+
+    // The first arrow lands on the page with the most links, the next ones move to a linked page
+    await page.keyboard.press('ArrowRight');
+    await expect(spoken).toContainText('link');
+    await expect(spoken).not.toBeEmpty();
+    await page.keyboard.press('Enter');
+    const card = page.getByRole('complementary', { name: 'Selected page' });
+    await expect(card).toBeVisible();
+    await expect(page).toHaveURL(/mpage=/);
+
+    await page.keyboard.press('Escape');
+    await expect(card).toBeHidden();
+    await expect(page).not.toHaveURL(/mpage=/);
+  });
+
+  test('finds the shortest path between two pages, and ends it on Escape', async ({ page }) => {
+    await signIn(page, EDITOR);
+    await openLinks(page, 'tab=map&mpage=8');
+    const card = page.getByRole('complementary', { name: 'Selected page' });
+    await card.getByRole('button', { name: 'Find a path to...' }).click();
+    await expect(page).toHaveURL(/mfrom=8/);
+
+    const search = page.getByRole('searchbox', { name: 'Find a page on the map' });
+    await search.fill('incident-response');
+    await search.press('Enter');
+    await expect(page).toHaveURL(/mto=3/);
+    const path = page.getByRole('complementary', { name: 'Path between two pages' });
+    await expect(path).toContainText('2 clicks from /india/bfsi/case-study/digital-bank to /incident-response.');
+    await expect(path).toContainText('/cybersecurity/soc/siem');
+
+    await page.keyboard.press('Escape');
+    await expect(path).toBeHidden();
+    await expect(page).not.toHaveURL(/mfrom=/);
+  });
+
+  test('sets the Most links in highlight and the Changes overlay in the address', async ({ page }) => {
+    await signIn(page, EDITOR);
+    await openLinks(page, 'tab=map');
+    const map = page.getByRole('region', { name: 'Link map' });
+
+    await map.getByRole('button', { name: 'Highlight, Nothing' }).click();
+    await page.getByRole('menuitemradio', { name: 'Most links in' }).click();
+    await expect(page).toHaveURL(/mhl=topIn/);
+
+    const changes = map.getByRole('button', { name: 'Changes' });
+    await changes.click();
+    await expect(changes).toHaveAttribute('aria-pressed', 'true');
+    await expect(page).toHaveURL(/mch=1/);
+  });
+
+  test('says so on the card of a page with no link in or out', async ({ page }) => {
+    await signIn(page, EDITOR);
+    await openLinks(page, 'tab=map&mpage=12');
+    await expect(page.getByRole('complementary', { name: 'Selected page' })).toContainText(
+      'No page links to this one, and it links to no page.',
+    );
   });
 
   for (const theme of ['light', 'dark'] as const) {
