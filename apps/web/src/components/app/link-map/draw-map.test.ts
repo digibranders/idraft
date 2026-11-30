@@ -34,7 +34,19 @@ function fakeContext(): { ctx: CanvasRenderingContext2D; calls: Call[] } {
     },
     measureText: (words: string): { width: number } => ({ width: words.length * 6 }),
   };
-  for (const op of ['setTransform', 'fillRect', 'beginPath', 'moveTo', 'lineTo', 'arc', 'stroke', 'fill', 'strokeText', 'fillText', 'roundRect']) {
+  for (const op of [
+    'setTransform',
+    'fillRect',
+    'beginPath',
+    'moveTo',
+    'lineTo',
+    'arc',
+    'stroke',
+    'fill',
+    'strokeText',
+    'fillText',
+    'roundRect',
+  ]) {
     target[op] = record(op);
   }
   const ctx = new Proxy(target, {
@@ -47,7 +59,16 @@ function fakeContext(): { ctx: CanvasRenderingContext2D; calls: Call[] } {
   return { ctx, calls };
 }
 
-const group: MapGroup = { key: 'g', x: 0, y: 0, radius: 60, ids: ['a', 'b', 'c', 'd'], label: 'Group', size: 12, box: null };
+const group: MapGroup = {
+  key: 'g',
+  x: 0,
+  y: 0,
+  radius: 60,
+  ids: ['a', 'b', 'c', 'd'],
+  label: 'Group',
+  size: 12,
+  box: null,
+};
 
 const point = (id: string, x: number, y: number, degree: number, extra: Partial<MapPoint> = {}): MapPoint => ({
   id,
@@ -149,7 +170,9 @@ describe('drawMap', () => {
 
     const strokes = calls.filter((call) => call.op === 'stroke' && String(call.strokeStyle).startsWith('token-chart'));
     const inward = strokes.find((call) => call.strokeStyle === 'token-chart-positive');
-    const outward = strokes.find((call) => call.strokeStyle === 'token-chart-1' && call.dash.length === 0 && call.globalAlpha > 0.5);
+    const outward = strokes.find(
+      (call) => call.strokeStyle === 'token-chart-1' && call.dash.length === 0 && call.globalAlpha > 0.5,
+    );
     expect(inward?.dash).toEqual([1, 5]);
     expect(outward).toBeDefined();
     const firstQuiet = calls.findIndex((call) => call.op === 'stroke' && call.globalAlpha < 0.1);

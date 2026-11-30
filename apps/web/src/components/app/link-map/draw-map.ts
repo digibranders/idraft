@@ -144,7 +144,10 @@ function drawPlate(ctx: CanvasRenderingContext2D, state: DrawState, point: MapPo
 function offScreen(line: MapLine, width: number, height: number): boolean {
   const { a, b } = line;
   return (
-    (a.sx < 0 && b.sx < 0) || (a.sx > width && b.sx > width) || (a.sy < 0 && b.sy < 0) || (a.sy > height && b.sy > height)
+    (a.sx < 0 && b.sx < 0) ||
+    (a.sx > width && b.sx > width) ||
+    (a.sy < 0 && b.sy < 0) ||
+    (a.sy > height && b.sy > height)
   );
 }
 
