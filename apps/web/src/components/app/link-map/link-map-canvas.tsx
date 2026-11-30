@@ -38,6 +38,8 @@ const NUDGE = 300;
 const FOLLOW = 0.45;
 /** How much of a page shows while it is out of the light. */
 const DIM = 0.14;
+/** The most names drawn at once. */
+const MAX_NAMES = 300;
 /** From this zoom on, pages with no link carry their name too. */
 const NAME_ALL_ZOOM = 2.2;
 /** Room the card of a selected page takes on the left of the canvas. */
@@ -309,7 +311,12 @@ function createEngine(canvas: HTMLCanvasElement, host: HTMLElement, read: () => 
       const half = (ctx.measureText(group.label).width / 2 + 24) / state.view.k;
       return [group.x - half, group.y - group.radius - 26 / state.view.k, group.x + half, group.y - group.radius];
     });
+    // Only the pages in view are named, and no more than a reader can take in: this runs on every step of a zoom
+    const [west, north] = toWorld(0, 0);
+    const [east, south] = toWorld(state.width, state.height);
     for (const point of byDegree) {
+      if (named.size >= MAX_NAMES) break;
+      if (point.hx < west || point.hx > east || point.hy < north || point.hy > south) continue;
       if (point.goal < 1 || !(point.degree > 0 || state.view.k >= NAME_ALL_ZOOM || state.searching)) continue;
       if (point.width === 0) point.width = ctx.measureText(point.name).width;
       const left = point.hx + (point.size + 6) / state.view.k;
