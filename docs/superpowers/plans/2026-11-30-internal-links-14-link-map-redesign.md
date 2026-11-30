@@ -43,4 +43,24 @@ Read only, in the main checkout, `apps/web/design-preview/`: `il-map-trial.js` (
 
 ## Built, with notes
 
-To be filled in at the end.
+Built on 2026-11-30 by one Sonnet session, one task at a time. Two read-only Sonnet reviews (canvas, then tab); every confirmed finding was fixed (hidden groups counted in the fan, a press during the camera move, a stale cursor, a self link, list focus stolen by an old chip press, filter text kept across highlights, arrow keys from no row, the tooltip taking the first Escape).
+
+**Judged on the production graph** of Eventus (387 pages, 2,514 editorial links, `il-data-prod.js`), drawn by the real `LinkMapCanvas` from a throwaway harness outside the repository (a Vite build with the real lib functions, headless Chromium) at 1280 by 720 and 1440 by 900, night, day, and a dark page theme with the canvas following it. The tab with the 15 page mock crawl was judged through the e2e build at 1280 by 720.
+
+**Speed** (headless Chromium 1440 by 800, 3,000 pages, 6,000 links, 12 groups, glow and additive blending on, throwaway): idle 60, pointer movement 59.7, pan 59.2, zoom 57.1, opening a fan 59.5, holding it 60 frames a second. The first run had pointer 54.3, pan 49.2 and zoom 50.0: the 3,000 dashed spokes drawn with additive blending cost about a third of the frame rate. Spokes now use plain blending (shadow blur and additive blending stay on the ribbons, hubs, most linked pages and the links of a page in hand).
+
+**What changed from the plan**
+- Problem chips and the key button use the design system's `Button` (radius 6 px), not the mock's pills (pills are prohibited for chips).
+- `MAP_PANEL`, `MAP_FOOT` and `MAP_TOP` live in `components/app/link-map/map-room.ts`, so the tab can use them without importing the canvas.
+- The hint, the night canvas and All page links are tab state (the hint is a module flag, said once while the tab lives); they are not in the address. Night and All page links start again when the tab is left and opened.
+- The legend chips are compact (24 px) but are the design system's `Button` with a height class; Changes became an icon button so the foot fits one row at 1280.
+- The lists in the panel use `p` for their titles, not headings (the page has no heading to nest them under; axe `heading-order`).
+- Search suggestions are a custom combobox (the `Combobox` of `components/ui` chooses a value for a form and cannot take a pasted URL or free text); its list rows carry a documented lint exception for the ARIA pattern.
+- While a path is started the search list's pick is the second page; the docked panel is the path card.
+
+**Not done or not verified**
+- The whole tab was not run on the real Eventus numbers: the Pages, panel and foot were seen on the 15 page mock crawl, and the canvas alone on the 387 page production graph. The hint, key and panel were not seen at 1440 by 900 or in the light theme.
+- The mock's `T1 Money pages` style label is a tier name in the tab and was seen as `T1` only in the canvas harness.
+- Glow on a night stage uses the dark tokens of the stage; `chart-positive` is resolved at `:root`, so on a night canvas under a light page theme the link green is the light theme's green (the same in the mock).
+- No unit test for `use-map-changes.ts` paging (as in plan 13).
+
