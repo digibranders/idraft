@@ -1,3 +1,4 @@
+import { bundleControls } from '@/lib/internal-links/map-bundle';
 import type { ClusterGroup, MotionPoint } from '@/lib/internal-links/map-cluster';
 
 /**
@@ -80,6 +81,15 @@ export interface DrawState {
   fan: boolean;
   /** The pages whose names are drawn at this zoom, chosen by the caller. */
   named: ReadonlySet<MapPoint>;
+  /** The pages of the path being shown, from the first to the last; one page while the second is still to be chosen. */
+  route: readonly MapPoint[] | null;
+  /** Pages added since the last crawl and links lost since then, drawn while the Changes overlay is on. */
+  added: ReadonlySet<MapPoint>;
+  lost: readonly MapLine[];
+  /** Pages of the first tier, ringed while the highlight is Most links in. */
+  rings: ReadonlySet<MapPoint>;
+  /** The page the keyboard stands on, when nothing else is selected. */
+  cursor: MapPoint | null;
   /** Whether any search or highlight lights a part of the map. */
   searching: boolean;
   spokes: boolean;
@@ -101,6 +111,12 @@ const GROUP_SIZE_HOVER = 16;
 /** Pixels around the pointer in which dots brighten. */
 export const POINTER_REACH = 72;
 const IN_DASH: readonly number[] = [1, 5];
+const LOST_DASH: readonly number[] = [4, 4];
+/** Quiet links: thin, and faint enough that a crowd of them is a haze and not a band. */
+const QUIET_WIDTH = 0.7;
+const QUIET_ALPHA = 0.13;
+const QUIET_ALPHA_ACTIVE = 0.05;
+const ROUTE_WIDTH = 3;
 const SPOKE_DASH: readonly number[] = [3, 4];
 
 const groupSpot = (group: MapGroup, state: DrawState): readonly [number, number] => [
@@ -160,6 +176,31 @@ const strokeLines = (ctx: CanvasRenderingContext2D, lines: readonly MapLine[]): 
   ctx.stroke();
 };
 
+/**
+ * Quiet links in one path. A link between two groups is a curve drawn out towards the facing edges of the two
+ * clouds, so the links of one pair of groups run together as a fan; a link inside a group stays straight.
+ */
+function strokeQuiet(ctx: CanvasRenderingContext2D, lines: readonly MapLine[], state: DrawState): void {
+  ctx.beginPath();
+  for (const { a, b } of lines) {
+    ctx.moveTo(a.sx, a.sy);
+    if (a.group === b.group) {
+      ctx.lineTo(b.sx, b.sy);
+      continue;
+    }
+    const [ax, ay] = groupSpot(a.group, state);
+    const [bx, by] = groupSpot(b.group, state);
+    const [c1, c2] = bundleControls(
+      [a.sx, a.sy],
+      [b.sx, b.sy],
+      { x: ax, y: ay, radius: a.group.radius * state.view.k },
+      { x: bx, y: by, radius: b.group.radius * state.view.k },
+    );
+    ctx.bezierCurveTo(c1[0], c1[1], c2[0], c2[1], b.sx, b.sy);
+  }
+  ctx.stroke();
+}
+
 /** Draws one frame. The screen positions of the points are updated as a side effect (hit tests read them). */
 export function drawMap(ctx: CanvasRenderingContext2D, state: DrawState): void {
   const { width, height, view, points, lines, groups, linked, colour } = state;
@@ -171,7 +212,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, state: DrawState): void {
 
   const grow = Math.min(2.2, Math.max(0.8, view.k ** 0.4));
   const focused = state.fan && state.selected !== null ? (state.byId.get(state.selected) ?? null) : null;
-  const pointed = focused === null && state.hover?.page !== undefined ? state.hover.page : null;
+  const pointed = focused === null ? (state.hover?.page ?? state.cursor) : null;
   // A selected page without a fan keeps its plate while nothing else is pointed at
   const kept = state.selected === null ? null : (state.byId.get(state.selected) ?? null);
   const active = focused ?? pointed ?? kept;
@@ -208,7 +249,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, state: DrawState): void {
   // Links: the quiet ones first, one path per opacity, then the links of the page in hand on top
   const lit: MapLine[] = [];
   const quiet = new Map<number, MapLine[]>();
-  const base = active === null ? 0.22 : 0.08;
+  const base = active === null ? QUIET_ALPHA : QUIET_ALPHA_ACTIVE;
   for (const line of lines) {
     const alpha = Math.min(line.a.alpha, line.b.alpha);
     if (alpha < 0.02) continue;
@@ -222,11 +263,23 @@ export function drawMap(ctx: CanvasRenderingContext2D, state: DrawState): void {
     if (bucket === undefined) quiet.set(step, [line]);
     else bucket.push(line);
   }
-  ctx.lineWidth = 1;
+  ctx.lineWidth = QUIET_WIDTH;
   ctx.strokeStyle = colour('chart-1');
   for (const [step, bucket] of quiet) {
     ctx.globalAlpha = (step / 50) * base;
-    strokeLines(ctx, bucket);
+    strokeQuiet(ctx, bucket, state);
+  }
+  if (state.lost.length > 0) {
+    // Links the last crawl had and this one lost: faint, dashed, drawn unlike a link
+    ctx.strokeStyle = colour('chart-negative');
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.5;
+    ctx.setLineDash([...LOST_DASH]);
+    strokeLines(
+      ctx,
+      state.lost.filter((line) => line.a.alpha > 0.5 && line.b.alpha > 0.5),
+    );
+    ctx.setLineDash([]);
   }
   ctx.lineCap = 'round';
   for (const line of lit) {
@@ -238,8 +291,20 @@ export function drawMap(ctx: CanvasRenderingContext2D, state: DrawState): void {
     strokeLines(ctx, [line]);
   }
   ctx.setLineDash([]);
+  if (state.route !== null && state.route.length > 1) {
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = colour('primary');
+    ctx.lineWidth = ROUTE_WIDTH;
+    ctx.beginPath();
+    state.route.forEach((point, i) => {
+      if (i === 0) ctx.moveTo(point.sx, point.sy);
+      else ctx.lineTo(point.sx, point.sy);
+    });
+    ctx.stroke();
+  }
   ctx.lineCap = 'butt';
 
+  const onRoute = new Set(state.route ?? []);
   for (const point of points) {
     if (point.alpha < 0.02) continue;
     const inLight = active === null || point === active || (around?.has(point) ?? false);
@@ -263,6 +328,16 @@ export function drawMap(ctx: CanvasRenderingContext2D, state: DrawState): void {
       ctx.globalAlpha = point.alpha * point.near * 0.6;
       ctx.fillStyle = colour('foreground');
       ctx.fill();
+    }
+    if (state.added.has(point) || state.rings.has(point) || onRoute.has(point)) {
+      ctx.globalAlpha = point.alpha;
+      ctx.lineWidth = state.added.has(point) ? 2 : 1;
+      ctx.strokeStyle = colour(
+        onRoute.has(point) ? 'primary' : state.added.has(point) ? 'chart-positive' : 'foreground-tertiary',
+      );
+      ctx.beginPath();
+      ctx.arc(point.sx, point.sy, point.r + (state.added.has(point) ? 4.5 : 3), 0, Math.PI * 2);
+      ctx.stroke();
     }
     if (active !== null && (point === active || (around?.has(point) ?? false))) {
       ctx.globalAlpha = point.alpha;
@@ -294,7 +369,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, state: DrawState): void {
   ctx.font = `${NAME_SIZE}px ${state.fontFamily}`;
   for (const point of points) {
     if (point.alpha < 0.5 || point === active) continue;
-    const neighbour = around?.has(point) ?? false;
+    const neighbour = (around?.has(point) ?? false) || onRoute.has(point);
     if (!(neighbour || (focused === null && state.named.has(point)))) continue;
     // Around a selected page the names stand outside the fan: left of the pages on the left
     const leftward = focused !== null && point.sx < focused.sx;

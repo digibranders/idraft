@@ -40,6 +40,7 @@ function fakeContext(): { ctx: CanvasRenderingContext2D; calls: Call[] } {
     'beginPath',
     'moveTo',
     'lineTo',
+    'bezierCurveTo',
     'arc',
     'stroke',
     'fill',
@@ -125,6 +126,11 @@ function stateOf(overrides: Partial<DrawState> = {}): DrawState {
     selected: null,
     fan: false,
     named: new Set(),
+    route: null,
+    added: new Set(),
+    lost: [],
+    rings: new Set(),
+    cursor: null,
     searching: false,
     spokes: false,
     reducedMotion: true,
@@ -185,8 +191,54 @@ describe('drawMap', () => {
     const { ctx, calls } = fakeContext();
     drawMap(ctx, stateOf());
 
-    expect(calls.filter((call) => call.op === 'stroke' && call.globalAlpha === 0.22)).toHaveLength(1);
+    expect(calls.filter((call) => call.op === 'stroke' && call.globalAlpha === 0.13)).toHaveLength(1);
     expect(calls.filter((call) => call.op === 'moveTo')).toHaveLength(2);
+  });
+
+  it('curves a link between two groups and keeps a link inside a group straight', () => {
+    const other: MapGroup = { ...group, key: 'h', x: 300, label: 'Other' };
+    const base = stateOf();
+    const [a, b] = base.points;
+    if (a === undefined || b === undefined) throw new Error('fixture');
+    const apart = { ...b, group: other };
+    const { ctx, calls } = fakeContext();
+    drawMap(ctx, {
+      ...base,
+      lines: [
+        { a, b },
+        { a, b: apart },
+      ],
+      groups: [group, other],
+    });
+    expect(calls.filter((call) => call.op === 'bezierCurveTo')).toHaveLength(1);
+    expect(calls.filter((call) => call.op === 'lineTo' && call.globalAlpha < 0.2)).toHaveLength(1);
+  });
+
+  it('draws a lost link dashed and a page added since the last crawl with a ring, only when given', () => {
+    const base = stateOf();
+    const [a, b] = base.points;
+    if (a === undefined || b === undefined) throw new Error('fixture');
+    const plain = fakeContext();
+    drawMap(plain.ctx, base);
+    expect(plain.calls.some((call) => call.strokeStyle === 'token-chart-negative')).toBe(false);
+
+    const { ctx, calls } = fakeContext();
+    drawMap(ctx, { ...base, lost: [{ a, b }], added: new Set([a]) });
+    const lost = calls.find((call) => call.op === 'stroke' && call.strokeStyle === 'token-chart-negative');
+    expect(lost?.dash.length).toBeGreaterThan(0);
+    expect(lost?.globalAlpha).toBeLessThan(0.6);
+    expect(calls.some((call) => call.op === 'stroke' && call.strokeStyle === 'token-chart-positive')).toBe(true);
+  });
+
+  it('draws the route of a path over the quiet links in the primary colour and rings its pages', () => {
+    const base = stateOf();
+    const [a, b, c] = base.points;
+    if (a === undefined || b === undefined || c === undefined) throw new Error('fixture');
+    const { ctx, calls } = fakeContext();
+    drawMap(ctx, { ...base, route: [a, c, b] });
+    const route = calls.filter((call) => call.op === 'stroke' && call.strokeStyle === 'token-primary');
+    expect(route.length).toBeGreaterThanOrEqual(3);
+    expect(calls.filter((call) => call.op === 'lineTo' && call.strokeStyle === 'token-primary')).toHaveLength(2);
   });
 
   it('draws a dimmed page at its alpha', () => {

@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, within } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -69,6 +69,7 @@ function canvasOf(container: HTMLElement): HTMLCanvasElement {
 function mount(overrides: Partial<LinkMapCanvasProps> = {}): {
   canvas: HTMLCanvasElement;
   image: HTMLElement;
+  view: ReturnType<typeof render>;
   handle: { current: LinkMapCanvasHandle | null };
   props: LinkMapCanvasProps;
   rerender: (next: Partial<LinkMapCanvasProps>) => void;
@@ -87,6 +88,7 @@ function mount(overrides: Partial<LinkMapCanvasProps> = {}): {
     label: 'Map of internal links.',
     viewKey: `view-${Math.random()}`,
     onSelect: vi.fn(),
+    describe: (id) => `Page ${id}`,
     ref: handle,
     ...overrides,
   };
@@ -94,7 +96,8 @@ function mount(overrides: Partial<LinkMapCanvasProps> = {}): {
   flush();
   return {
     canvas: canvasOf(view.container),
-    image: view.getByRole('img'),
+    image: view.getByRole('group'),
+    view,
     handle,
     props,
     rerender: (next) => view.rerender(<LinkMapCanvas {...props} {...next} />),
@@ -146,11 +149,12 @@ afterEach(() => {
 });
 
 describe('LinkMapCanvas', () => {
-  it('is an image with the sentence, sized to its box and the device pixel ratio, and draws on mount', () => {
+  it('is a focusable group with the sentence as its name, sized to its box and the device pixel ratio, and draws on mount', () => {
     vi.stubGlobal('devicePixelRatio', 2);
     const { canvas, image } = mount();
 
     expect(image).toHaveAccessibleName('Map of internal links.');
+    expect(image).toHaveAttribute('tabindex', '0');
     expect(canvas.width).toBe(WIDTH * 2);
     expect(canvas.height).toBe(HEIGHT * 2);
     expect(canvas.style.width).toBe(`${WIDTH}px`);
@@ -359,6 +363,105 @@ describe('LinkMapCanvas', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
 
     expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  describe('keyboard', () => {
+    const key = (host: HTMLElement, name: string): void => {
+      fireEvent.keyDown(host, { key: name });
+      flush();
+    };
+
+    it('lands on the most linked page on the first arrow, then moves to the nearest linked page that way', () => {
+      const onSelect = vi.fn();
+      const { image, handle, view } = mount({ onSelect });
+      image.focus();
+      const status = within(view.container).getByRole('status');
+
+      key(image, 'ArrowRight');
+      expect(status).toHaveTextContent('Page a');
+      expect(onSelect).not.toHaveBeenCalled();
+
+      // An arrow towards b, the way the clouds happen to lie: it reaches a linked page, never stays or jumps to d
+      const [ax, ay] = at(handle, 'a');
+      const [bx, by] = at(handle, 'b');
+      const arrow =
+        Math.abs(bx - ax) >= Math.abs(by - ay)
+          ? bx > ax
+            ? 'ArrowRight'
+            : 'ArrowLeft'
+          : by > ay
+            ? 'ArrowDown'
+            : 'ArrowUp';
+      key(image, arrow);
+      expect(status).toHaveTextContent(/Page [bc]/);
+      const east = status.textContent?.slice(-1) ?? '';
+
+      key(image, 'Enter');
+      expect(onSelect).toHaveBeenCalledWith(east);
+    });
+
+    it('moves the selection to a linked page of the fan, and says the selected page', () => {
+      const onSelect = vi.fn();
+      const focus: MapFocus = {
+        selected: 'a',
+        sources: new Set(['b']),
+        targets: new Set(['c']),
+        lit: new Set(['a', 'b', 'c']),
+        searching: false,
+      };
+      const { image, view } = mount({ onSelect, focus });
+      flush(3);
+      image.focus();
+      expect(within(view.container).getByRole('status')).toHaveTextContent('Page a');
+
+      key(image, 'ArrowRight');
+      expect(onSelect).toHaveBeenCalledWith('c');
+      onSelect.mockClear();
+      key(image, 'ArrowLeft');
+      expect(onSelect).toHaveBeenCalledWith('b');
+    });
+
+    it('zooms on plus and minus, and keeps the keys to itself only while focused', () => {
+      const { image, handle } = mount();
+      const gap = (): number =>
+        Math.abs(at(handle, 'a')[0] - at(handle, 'b')[0]) + Math.abs(at(handle, 'a')[1] - at(handle, 'b')[1]);
+      const before = gap();
+      key(image, '+');
+      expect(gap()).toBeGreaterThan(before);
+      key(image, '-');
+      key(image, '-');
+      expect(gap()).toBeLessThan(before);
+
+      const event = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true });
+      document.body.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+    });
+  });
+
+  it('keeps a selected page with no link in its cloud and opens no fan', () => {
+    const { handle, rerender } = mount();
+    const home = at(handle, 'd');
+    rerender({
+      focus: { selected: 'd', sources: new Set(), targets: new Set(), lit: new Set(['d']), searching: false },
+    });
+    flush(3);
+    expect(at(handle, 'd')[0]).toBeCloseTo(home[0], 0);
+    expect(at(handle, 'd')[1]).toBeCloseTo(home[1], 0);
+  });
+
+  it('shows a path: the others dim, and while the second page is still to be chosen nothing dims', () => {
+    const { handle, canvas, rerender } = mount();
+    const onSelect = vi.fn();
+    rerender({ route: ['a'], onSelect });
+    flush(3);
+    click(canvas, at(handle, 'c'));
+    expect(onSelect).toHaveBeenCalledWith('c');
+    rerender({ route: ['a', 'b'], onSelect });
+    flush(3);
+    onSelect.mockClear();
+    click(canvas, at(handle, 'c'));
+    // c is out of the light and cannot be reached with the pointer
+    expect(onSelect).not.toHaveBeenCalledWith('c');
   });
 
   it('cancels its frame and removes its listeners on unmount', () => {

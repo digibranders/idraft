@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useImperativeHandle, useRef, type ReactElement, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type ReactElement, type Ref } from 'react';
 
 import { readColorToken } from '@/lib/design/read-tokens';
 import {
@@ -11,6 +11,8 @@ import {
   type ClusterNode,
   type Spot,
 } from '@/lib/internal-links/map-cluster';
+import { nearestInDirection, type Arrow, type Place } from '@/lib/internal-links/map-keys';
+import { nameBudget, overlaps, type Box } from '@/lib/internal-links/map-names';
 import type { MapFocus } from '@/lib/internal-links/map-focus';
 
 import {
@@ -38,8 +40,16 @@ const NUDGE = 300;
 const FOLLOW = 0.45;
 /** How much of a page shows while it is out of the light. */
 const DIM = 0.14;
-/** The most names drawn at once. */
-const MAX_NAMES = 300;
+/** How far the camera may zoom when it moves in to a fan: a fan wants a view in which its pages are not specks. */
+const FAN_ZOOM = { min: 0.7, max: 1.6 } as const;
+/** How much a key press zooms. */
+const KEY_ZOOM = 1.4;
+const ARROWS: Readonly<Record<string, Arrow>> = {
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+};
 /** From this zoom on, pages with no link carry their name too. */
 const NAME_ALL_ZOOM = 2.2;
 /** Room the card of a selected page takes on the left of the canvas. */
@@ -71,6 +81,17 @@ export interface LinkMapCanvasProps {
   nameOf: (id: string) => string;
   /** What is lit and what is selected; may change without a new picture. */
   focus: MapFocus;
+  /** A multiplier of the size of a dot, by page, while a highlight is on; null for every dot at its own size. */
+  weights?: ReadonlyMap<string, number> | null;
+  /** The pages of the path being shown, in order; one page while the second is still to be chosen. */
+  route?: readonly string[] | null;
+  /** Changes overlay: pages added since the last crawl, links lost since then. Empty when it is off. */
+  added?: ReadonlySet<string>;
+  lost?: readonly MapEdgeInput[];
+  /** Pages ringed to show they are in the first tier (the Most links in highlight). */
+  rings?: ReadonlySet<string>;
+  /** What is said aloud when a page is selected or the keys reach it. */
+  describe: (id: string) => string;
   spokes: boolean;
   reducedMotion: boolean;
   /** What the map shows, for a reader who cannot see it. */
@@ -120,10 +141,17 @@ function palette(): { colour: (token: string) => string; forget: () => void } {
   };
 }
 
+const baseSize = (degree: number): number => 2.4 + 1.1 * Math.sqrt(degree);
+
 const clampZoom = (k: number): number => Math.min(MAP_ZOOM.max, Math.max(MAP_ZOOM.min, k));
 
 /** The canvas engine: everything that changes per frame lives here, never in React state. */
-function createEngine(canvas: HTMLCanvasElement, host: HTMLElement, read: () => LinkMapCanvasProps): Engine | null {
+function createEngine(
+  canvas: HTMLCanvasElement,
+  host: HTMLElement,
+  read: () => LinkMapCanvasProps,
+  announce: (words: string) => void,
+): Engine | null {
   const found = canvas.getContext('2d');
   if (found === null) return null;
   // Typed on its own so the functions below, which are hoisted, need no check of their own
@@ -168,7 +196,7 @@ function createEngine(canvas: HTMLCanvasElement, host: HTMLElement, read: () => 
       ty: home[1],
       alpha: 1,
       goal: 1,
-      size: 2.4 + 1.1 * Math.sqrt(degree),
+      size: baseSize(degree),
       phase: i * GOLDEN_ANGLE,
       style: initial.styleOf(node.id),
       colour: '',
@@ -213,6 +241,11 @@ function createEngine(canvas: HTMLCanvasElement, host: HTMLElement, read: () => 
     selected: null,
     fan: false,
     named: new Set(),
+    route: null,
+    added: new Set(),
+    lost: [],
+    rings: new Set(),
+    cursor: null,
     searching: false,
     spokes: initial.spokes,
     reducedMotion: initial.reducedMotion,
@@ -228,13 +261,17 @@ function createEngine(canvas: HTMLCanvasElement, host: HTMLElement, read: () => 
   let fitted = true;
   let press: Press | null = null;
   let namedFor = '';
+  let cursor: MapPoint | null = null;
   let raf = 0;
   let last = 0;
 
-  const toWorld = (sx: number, sy: number): readonly [number, number] => [
-    (sx - state.width / 2) / state.view.k + state.view.x,
-    (sy - state.height / 2) / state.view.k + state.view.y,
+  const toWorld = (sx: number, sy: number, view: MapView = state.view): readonly [number, number] => [
+    (sx - state.width / 2) / view.k + view.x,
+    (sy - state.height / 2) / view.k + view.y,
   ];
+  // The camera moves in to a fan and back out: the view it had before is kept to go back to
+  let wasFan = false;
+  let beforeFan: { view: MapView; fitted: boolean } | null = null;
 
   /** The view that shows the given spots whole, with room for names and the controls. */
   const frameOf = (spots: readonly Spot[], margin: number): MapView => {
@@ -276,27 +313,61 @@ function createEngine(canvas: HTMLCanvasElement, host: HTMLElement, read: () => 
 
   /** Where every page belongs now: at home, or around the selected page; and how much of it shows. */
   function retarget(): void {
-    const { focus } = read();
-    state.reducedMotion = read().reducedMotion;
-    state.spokes = read().spokes;
+    const props = read();
+    const { focus } = props;
+    state.reducedMotion = props.reducedMotion;
+    state.spokes = props.spokes;
     state.selected = focus.selected !== null && byId.has(focus.selected) ? focus.selected : null;
     state.searching = focus.lit !== null;
+    const route = (props.route ?? []).flatMap((id) => byId.get(id) ?? []);
+    state.route = route.length > 0 ? route : null;
+    // One page is a path with its second page still to be chosen: nothing dims, so any page can be clicked
+    const routing = route.length >= 2;
+    state.added = new Set((props.added ? [...props.added] : []).flatMap((id) => byId.get(id) ?? []));
+    state.rings = new Set((props.rings ? [...props.rings] : []).flatMap((id) => byId.get(id) ?? []));
+    state.lost = (props.lost ?? []).flatMap((edge) => {
+      const a = byId.get(edge.from);
+      const b = byId.get(edge.to);
+      return a === undefined || b === undefined ? [] : [{ a, b }];
+    });
+    for (const point of points) {
+      point.size = baseSize(point.degree) * (props.weights?.get(point.id) ?? 1);
+    }
     let spots: Map<string, Spot> | null = null;
     // A page with no link has no fan to open: it stays where it is and the rest of the map dims
-    state.fan = state.selected !== null && focus.sources.size + focus.targets.size > 0;
+    state.fan = !routing && state.selected !== null && focus.sources.size + focus.targets.size > 0;
+    if (state.selected !== null) cursor = byId.get(state.selected) ?? null;
+    state.cursor = state.selected === null ? cursor : null;
     if (state.fan && state.selected !== null) {
+      const home = byId.get(state.selected);
+      if (!wasFan && home !== undefined) {
+        beforeFan = { view: { ...state.view }, fitted };
+        moveView({ k: Math.min(FAN_ZOOM.max, Math.max(FAN_ZOOM.min, state.view.k)), x: home.hx, y: home.hy }, true);
+      }
+      // The fan is placed for the view the camera is moving to
+      const view = goalView ?? state.view;
       const reach = focusReach(Math.max(focus.sources.size, focus.targets.size));
       const radius = Math.max(
         70,
         Math.min((state.width - CARD_ROOM - 420) / 2, (state.height - MAP_FOOT - 56) / 2 / 0.92) / reach,
       );
-      const [x, y] = toWorld(state.width / 2 + CARD_ROOM / 2, (state.height - MAP_FOOT) / 2 + 8);
-      spots = focusLayout(state.selected, focus.sources, focus.targets, { x, y, radius: radius / state.view.k });
+      const [x, y] = toWorld(state.width / 2 + CARD_ROOM / 2, (state.height - MAP_FOOT) / 2 + 8, view);
+      spots = focusLayout(state.selected, focus.sources, focus.targets, { x, y, radius: radius / view.k });
+    } else if (wasFan && beforeFan !== null) {
+      const back = beforeFan;
+      beforeFan = null;
+      if (back.fitted) {
+        moveView(fitView(), true);
+        fitted = true;
+      } else moveView(back.view, true);
     }
+    wasFan = state.fan;
+    const onRoute = new Set(route);
     for (const point of points) {
       const spot = spots?.get(point.id);
       [point.tx, point.ty] = spot ?? [point.hx, point.hy];
       if (spots !== null) point.goal = spot === undefined ? 0 : 1;
+      else if (routing) point.goal = onRoute.has(point) ? 1 : DIM;
       else point.goal = focus.lit !== null && !focus.lit.has(point.id) ? DIM : 1;
     }
     namedFor = '';
@@ -304,32 +375,32 @@ function createEngine(canvas: HTMLCanvasElement, host: HTMLElement, read: () => 
 
   /** The pages that carry their name: the ones with more links first, and none that would cover another. */
   function nameOverview(): void {
-    const key = `${Math.round(state.view.k * 1000)}|${state.width}|${state.searching}`;
+    const key = `${Math.round(state.view.k * 1000)}|${state.width}|${state.searching}|${state.route?.length ?? 0}`;
     if (key === namedFor) return;
     namedFor = key;
     const named = new Set<MapPoint>();
     ctx.font = `${NAME_SIZE}px ${fontFamily}`;
-    const taken: number[][] = groups.map((group) => {
+    const taken: Box[] = groups.map((group) => {
       const half = (ctx.measureText(group.label).width / 2 + 24) / state.view.k;
       return [group.x - half, group.y - group.radius - 26 / state.view.k, group.x + half, group.y - group.radius];
     });
-    // Only the pages in view are named, and no more than a reader can take in: this runs on every step of a zoom
+    // Only the pages in view are named, and no more than the zoom allows: this runs on every step of a zoom
+    const budget = nameBudget(state.view.k);
     const [west, north] = toWorld(0, 0);
     const [east, south] = toWorld(state.width, state.height);
     for (const point of byDegree) {
-      if (named.size >= MAX_NAMES) break;
+      if (named.size >= budget) break;
       if (point.hx < west || point.hx > east || point.hy < north || point.hy > south) continue;
       if (point.goal < 1 || !(point.degree > 0 || state.view.k >= NAME_ALL_ZOOM || state.searching)) continue;
       if (point.width === 0) point.width = ctx.measureText(point.name).width;
       const left = point.hx + (point.size + 6) / state.view.k;
-      const box = [
+      const box: Box = [
         left,
         point.hy - 7 / state.view.k,
         left + (point.width + 6) / state.view.k,
         point.hy + 7 / state.view.k,
       ];
-      const [bx0 = 0, by0 = 0, bx1 = 0, by1 = 0] = box;
-      if (taken.some(([x0 = 0, y0 = 0, x1 = 0, y1 = 0]) => bx0 < x1 && bx1 > x0 && by0 < y1 && by1 > y0)) continue;
+      if (taken.some((other) => overlaps(box, other))) continue;
       taken.push(box);
       named.add(point);
     }
@@ -391,7 +462,7 @@ function createEngine(canvas: HTMLCanvasElement, host: HTMLElement, read: () => 
       }
     }
     state.now = now;
-    if (state.fan === false) nameOverview();
+    if (!state.fan) nameOverview();
     drawMap(ctx, state);
     // The drift runs only while the pointer is on the map, so a map nobody looks at costs nothing
     if (moving || (state.pointer !== null && !still)) wake();
@@ -546,6 +617,63 @@ function createEngine(canvas: HTMLCanvasElement, host: HTMLElement, read: () => 
     if (props.focus.selected !== null) props.onSelect(null);
   };
 
+  const placeOf = (point: MapPoint): Place => ({ id: point.id, x: point.sx, y: point.sy });
+  /** Arrow keys, Enter, plus and minus on the focused map (plan 13, P7). */
+  const onHostKey = (event: KeyboardEvent): void => {
+    if (event.target !== host || event.altKey || event.ctrlKey || event.metaKey) return;
+    const arrow = ARROWS[event.key];
+    if (arrow !== undefined) {
+      event.preventDefault();
+      const props = read();
+      const at = (props.focus.selected === null ? cursor : byId.get(props.focus.selected)) ?? null;
+      if (at === null) {
+        // The first press lands on the page with the most links, without opening anything
+        cursor = byDegree.find((point) => point.alpha >= 0.5) ?? null;
+        state.cursor = cursor;
+        if (cursor !== null) announce(props.describe(cursor.id));
+        wake();
+        return;
+      }
+      const shown = (point: MapPoint): boolean => point.alpha >= 0.5 && point !== at;
+      const near = [...(linked.get(at) ?? [])].filter(shown).map(placeOf);
+      let id = nearestInDirection(placeOf(at), near, arrow);
+      // With nothing selected a key may also cross to a page the current one is not linked with
+      if (id === null && state.selected === null) {
+        id = nearestInDirection(placeOf(at), points.filter(shown).map(placeOf), arrow);
+      }
+      const next = id === null ? undefined : byId.get(id);
+      if (next === undefined) return;
+      if (state.selected !== null) props.onSelect(next.id);
+      else {
+        cursor = next;
+        state.cursor = next;
+        announce(props.describe(next.id));
+        wake();
+      }
+      return;
+    }
+    if (event.key === 'Enter') {
+      const props = read();
+      if (cursor !== null && props.focus.selected !== cursor.id) {
+        event.preventDefault();
+        props.onSelect(cursor.id);
+      }
+    } else if (event.key === '+' || event.key === '=') {
+      event.preventDefault();
+      zoomAt(state.width / 2, state.height / 2, state.view.k * KEY_ZOOM, true);
+    } else if (event.key === '-' || event.key === '_') {
+      event.preventDefault();
+      zoomAt(state.width / 2, state.height / 2, state.view.k / KEY_ZOOM, true);
+    }
+  };
+  const onBlur = (): void => {
+    if (state.selected === null) {
+      cursor = null;
+      state.cursor = null;
+      wake();
+    }
+  };
+
   const resize = (): void => {
     state.width = Math.max(1, host.clientWidth);
     state.height = Math.max(1, host.clientHeight);
@@ -570,6 +698,8 @@ function createEngine(canvas: HTMLCanvasElement, host: HTMLElement, read: () => 
   canvas.addEventListener('wheel', onWheel, { passive: false });
   canvas.addEventListener('dblclick', onDouble);
   document.addEventListener('keydown', onKey);
+  host.addEventListener('keydown', onHostKey);
+  host.addEventListener('blur', onBlur);
   const resizer = new ResizeObserver(resize);
   resizer.observe(host);
   // The colours come from the tokens, so a switch of theme repaints the pages and the canvas
@@ -619,6 +749,8 @@ function createEngine(canvas: HTMLCanvasElement, host: HTMLElement, read: () => 
       resizer.disconnect();
       theme.disconnect();
       document.removeEventListener('keydown', onKey);
+      host.removeEventListener('keydown', onHostKey);
+      host.removeEventListener('blur', onBlur);
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);
@@ -641,6 +773,7 @@ export function LinkMapCanvas(props: LinkMapCanvasProps): ReactElement {
   const canvas = useRef<HTMLCanvasElement>(null);
   const latest = useRef(props);
   const engine = useRef<Engine | null>(null);
+  const [said, setSaid] = useState('');
 
   useEffect(() => {
     latest.current = props;
@@ -663,7 +796,7 @@ export function LinkMapCanvas(props: LinkMapCanvasProps): ReactElement {
     const hostNode = host.current;
     if (canvasNode === null || hostNode === null) return undefined;
     latest.current = props;
-    const made = createEngine(canvasNode, hostNode, () => latest.current);
+    const made = createEngine(canvasNode, hostNode, () => latest.current, setSaid);
     engine.current = made;
     return () => {
       made?.destroy();
@@ -673,15 +806,34 @@ export function LinkMapCanvas(props: LinkMapCanvasProps): ReactElement {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nodes, edges, styleOf, clusterOf, nameOf, viewKey]);
 
-  // What changes without a new picture: the light, the selection, the group lines, reduced motion
-  const { focus, spokes, reducedMotion } = props;
+  // What changes without a new picture: the light, the selection, the group lines, the path, the overlay, reduced motion
+  const { focus, spokes, reducedMotion, weights, route, added, lost, rings, describe } = props;
   useEffect(() => {
     engine.current?.retarget();
-  }, [focus, spokes, reducedMotion]);
+  }, [focus, spokes, reducedMotion, weights, route, added, lost, rings]);
+
+  // A page that is selected is said aloud, and silence when it lets go
+  const selected = focus.selected;
+  useEffect(() => {
+    setSaid(selected === null ? '' : describe(selected));
+  }, [selected, describe]);
 
   return (
-    <div ref={host} role="img" aria-label={props.label} className="absolute inset-0">
-      <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 touch-none" />
+    <div className="absolute inset-0">
+      {/* A focusable group, not an image: the keys move between pages. The sentence is its name. */}
+      <div
+        ref={host}
+        role="group"
+        tabIndex={0}
+        aria-label={props.label}
+        aria-roledescription="map"
+        className="absolute inset-0 focus-ring-inset"
+      >
+        <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 touch-none" />
+      </div>
+      <p role="status" aria-live="polite" className="sr-only">
+        {said}
+      </p>
     </div>
   );
 }
