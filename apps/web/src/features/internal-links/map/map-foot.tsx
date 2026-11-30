@@ -6,7 +6,6 @@ import type { ReactElement } from 'react';
 
 import { MapSwatch } from './map-swatch';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icon';
 import { IconButton } from '@/components/ui/icon-button';
 import { Tooltip } from '@/components/ui/tooltip';
 import { formatInteger } from '@/lib/format';
@@ -71,10 +70,7 @@ export function MapFoot(props: MapFootProps): ReactElement {
         <IconButton icon={Waypoints} label={t('allLinks')} aria-pressed={props.allLinks} onClick={props.onAllLinks} />
         <IconButton icon={SunMoon} label={t('nightCanvas')} aria-pressed={props.night} onClick={props.onNight} />
         <Tooltip content={t('changesHint')} purpose="label">
-          <Button variant="secondary" size="sm" aria-pressed={props.changes} onClick={props.onChanges}>
-            <Icon icon={History} size="sm" className="text-foreground-tertiary" />
-            {t('changesLabel')}
-          </Button>
+          <IconButton icon={History} label={t('changesLabel')} aria-pressed={props.changes} onClick={props.onChanges} />
         </Tooltip>
         <IconButton
           icon={CircleHelp}
@@ -101,7 +97,7 @@ export function MapFoot(props: MapFootProps): ReactElement {
                 onClick={() => props.onToggle(group.key)}
                 // A group on is a plain chip, not a selected one: only a group off looks different
                 className={cn(
-                  'aria-pressed:border-border aria-pressed:bg-surface',
+                  'h-6 gap-1.5 px-1.5 aria-pressed:border-border aria-pressed:bg-surface',
                   off && 'bg-surface-subtle text-foreground-tertiary',
                 )}
               >

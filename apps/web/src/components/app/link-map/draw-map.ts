@@ -285,7 +285,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, state: DrawState): void {
 
   // Dashed spokes from the hub of a group to its pages: they say "belongs to", not "links to", so they are dashed
   if (state.spokes && focused === null) {
-    light(true);
+    // Plain blending, not additive: thousands of dashed lines added together cost a third of the frame rate at 3,000 pages
     ctx.lineWidth = 1;
     ctx.setLineDash([...SPOKE_DASH]);
     for (const group of groups) {
@@ -302,7 +302,6 @@ export function drawMap(ctx: CanvasRenderingContext2D, state: DrawState): void {
       ctx.stroke();
     }
     ctx.setLineDash([]);
-    light(false);
   }
 
   // At rest: ribbons from hub to hub, as wide as the number of links between the two groups. Page links stay out
