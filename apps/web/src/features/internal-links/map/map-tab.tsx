@@ -518,7 +518,7 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
         >
           <MapProblems counts={counts} lens={lens} onToggle={(key) => onLens(lens === key ? 'none' : key)} />
         </div>
-        <MapHint dismissed={pressed} />
+        <MapHint dismissed={pressed || helpOpen} panelOpen={panelOpen} />
         {path !== null ? (
           <MapPathCard
             from={graph.byId.get(path.from)?.path ?? ''}

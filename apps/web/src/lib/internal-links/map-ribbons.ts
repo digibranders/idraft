@@ -45,15 +45,32 @@ export function ribbonBend(a: Pt, b: Pt, index: number): Pt {
   return [(a[0] + b[0]) / 2 - ((b[1] - a[1]) / length) * bend, (a[1] + b[1]) / 2 + ((b[0] - a[0]) / length) * bend];
 }
 
-/** Whether a point is near enough to the curve (a quadratic from `a` through `c` to `b`) to point at the ribbon. */
+/** The distance from a point to the segment from `a` to `b`. */
+function segmentDistance(p: Pt, a: Pt, b: Pt): number {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const length = dx * dx + dy * dy;
+  const along = length === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length));
+  return Math.hypot(a[0] + along * dx - p[0], a[1] + along * dy - p[1]);
+}
+
+/**
+ * Whether a point is near enough to the curve (a quadratic from `a` through `c` to `b`) to point at the ribbon. The curve
+ * is cut into short segments and the distance is taken to the nearest of them, so a long band has no gaps between samples.
+ */
 export function nearRibbon(p: Pt, a: Pt, c: Pt, b: Pt, width: number): boolean {
-  const reach = Math.max(7, width / 2 + 4);
-  for (let step = 0; step <= 24; step += 1) {
-    const along = step / 24;
+  const reach = Math.max(8, width / 2 + 5);
+  const steps = 48;
+  let from: Pt = a;
+  for (let step = 1; step <= steps; step += 1) {
+    const along = step / steps;
     const rest = 1 - along;
-    const x = rest * rest * a[0] + 2 * rest * along * c[0] + along * along * b[0];
-    const y = rest * rest * a[1] + 2 * rest * along * c[1] + along * along * b[1];
-    if (Math.hypot(x - p[0], y - p[1]) <= reach) return true;
+    const to: Pt = [
+      rest * rest * a[0] + 2 * rest * along * c[0] + along * along * b[0],
+      rest * rest * a[1] + 2 * rest * along * c[1] + along * along * b[1],
+    ];
+    if (segmentDistance(p, from, to) <= reach) return true;
+    from = to;
   }
   return false;
 }

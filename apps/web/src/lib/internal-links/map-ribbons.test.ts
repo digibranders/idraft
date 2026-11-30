@@ -44,4 +44,14 @@ describe('ribbonBend and nearRibbon', () => {
     expect(nearRibbon([100, 80], a, up, b, 4)).toBe(false);
     expect(ribbonBend(a, a, 0).every(Number.isFinite)).toBe(true);
   });
+
+  it('finds a long straight band at any point along it, not only at sample points', () => {
+    const a: [number, number] = [0, 0];
+    const b: [number, number] = [1200, 0];
+    const straight: [number, number] = [600, 0];
+    // 25 samples would stand 50 pixels apart: a pointer 25 pixels from the nearest sample, on the band, must still hit
+    for (const x of [13, 37, 61, 480, 1011, 1199]) expect(nearRibbon([x, 0], a, straight, b, 4)).toBe(true);
+    expect(nearRibbon([300, 9], a, straight, b, 4)).toBe(false);
+    expect(nearRibbon([-30, 0], a, straight, b, 4)).toBe(false);
+  });
 });
