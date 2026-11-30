@@ -17,8 +17,8 @@ export interface MapFootProps {
   groups: readonly MapColourGroup[];
   /** Keys of the groups switched off. */
   hidden: ReadonlySet<string>;
-  /** The name of a tier group: its code and name, or Untiered. */
-  tierName: (group: MapColourGroup) => string;
+  /** The name of a group: a tier with its code, or a section. */
+  groupName: (group: MapColourGroup) => string;
   onToggle: (key: string) => void;
   /** The count line and the long sentence it stands for. */
   count: string;
@@ -42,13 +42,6 @@ export interface MapFootProps {
 export function MapFoot(props: MapFootProps): ReactElement {
   const t = useTranslations('internalLinks.map');
   const controls = useTranslations('linkCanvas.controls');
-  const name = (group: MapColourGroup): string => {
-    if (props.mode === 'tier') return props.tierName(group);
-    if (group.key === 'home') return t('sectionHome');
-    if (group.key === 'top') return t('sectionTop');
-    if (group.key === 'other') return t('sectionOther');
-    return group.key;
-  };
   return (
     <div className="absolute inset-x-3 bottom-3 flex flex-col items-start gap-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -73,7 +66,7 @@ export function MapFoot(props: MapFootProps): ReactElement {
                 )}
               >
                 <MapSwatch colour={group.colour} off={off} />
-                {name(group)}
+                {props.groupName(group)}
                 <span className="num type-meta text-foreground-tertiary">{formatInteger(group.count)}</span>
               </Button>
             );

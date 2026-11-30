@@ -16,7 +16,7 @@ function foot(overrides: Partial<MapFootProps> = {}): MapFootProps {
     mode: 'tier',
     groups,
     hidden: new Set(),
-    tierName: (group) => (group.key === '' ? 'Untiered' : 'T1 Money pages'),
+    groupName: (group) => (group.key === '' ? 'Untiered' : 'T1 Money pages'),
     onToggle: vi.fn(),
     count: '10 pages, 8 editorial links, 3 with no link',
     sentence: 'The long sentence.',

@@ -124,8 +124,10 @@ const clampZoom = (k: number): number => Math.min(MAP_ZOOM.max, Math.max(MAP_ZOO
 
 /** The canvas engine: everything that changes per frame lives here, never in React state. */
 function createEngine(canvas: HTMLCanvasElement, host: HTMLElement, read: () => LinkMapCanvasProps): Engine | null {
-  const ctx = canvas.getContext('2d');
-  if (ctx === null) return null;
+  const found = canvas.getContext('2d');
+  if (found === null) return null;
+  // Typed on its own so the functions below, which are hoisted, need no check of their own
+  const ctx: CanvasRenderingContext2D = found;
   ctx.lineJoin = 'round';
   const initial = read();
   const { colour, forget } = palette();

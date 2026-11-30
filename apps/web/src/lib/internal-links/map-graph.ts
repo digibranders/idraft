@@ -171,11 +171,24 @@ const TIER_COLOUR: readonly MapColour[] = [
 ];
 const SECTION_SLOTS = 6;
 
+/** The group a page is in, found by its key. */
+function groupFinder(
+  list: readonly MapColourGroup[],
+  keyOf: (node: MapNode) => string,
+): (node: MapNode) => MapColourGroup | undefined {
+  const byKey = new Map(list.map((group) => [group.key, group]));
+  return (node) => byKey.get(keyOf(node));
+}
+
 export function colourGroups(
   graph: MapGraph,
   mode: MapColourMode,
   tiers: readonly PageTier[],
-): { keyOf: (node: MapNode) => string; list: MapColourGroup[] } {
+): {
+  keyOf: (node: MapNode) => string;
+  groupOf: (node: MapNode) => MapColourGroup | undefined;
+  list: MapColourGroup[];
+} {
   if (mode === 'tier') {
     const keyOf = (node: MapNode): string => node.tierId ?? '';
     const list: MapColourGroup[] = [...tiers]
@@ -193,7 +206,8 @@ export function colourGroups(
       const group = byKey.get(keyOf(node));
       if (group !== undefined) group.count += 1;
     }
-    return { keyOf, list: list.filter((group) => group.count > 0) };
+    const shown = list.filter((group) => group.count > 0);
+    return { keyOf, groupOf: groupFinder(shown, keyOf), list: shown };
   }
   const counts = new Map<string, number>();
   for (const node of graph.nodes) counts.set(node.section, (counts.get(node.section) ?? 0) + 1);
@@ -209,5 +223,5 @@ export function colourGroups(
   }));
   const rest = graph.nodes.length - top.reduce((sum, [, count]) => sum + count, 0);
   if (rest > 0) list.push({ key: 'other', tier: null, section: null, colour: { kind: 'other' }, count: rest });
-  return { keyOf, list };
+  return { keyOf, groupOf: groupFinder(list, keyOf), list };
 }

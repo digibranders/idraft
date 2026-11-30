@@ -8,22 +8,26 @@ import { SkeletonRows } from '../crawl-states';
 import { LinksDropped } from '../links-dropped';
 import type { LinksTabContext } from '../tabs';
 import { MapCard } from './map-card';
+import { MapFoot } from './map-foot';
 import { MapHelp } from './map-help';
-import { MapLegend } from './map-legend';
 import { MapToolbar } from './map-toolbar';
-import { MapViewControls } from './map-view-controls';
-import { useMapLayout } from './use-map-layout';
-import { LinkMapChart, type LinkMapChartHandle, type MapFrame } from '@/components/app/link-map/link-map-chart';
+import { LinkMapCanvas, type LinkMapCanvasHandle } from '@/components/app/link-map/link-map-canvas';
+import type { PointStyle } from '@/components/app/link-map/draw-map';
 import { Banner } from '@/components/app/status/banner';
 import { EmptyState } from '@/components/app/status/empty-state';
 import { InlineError } from '@/components/app/status/inline-error';
-import { escapeHtml } from '@/lib/charts/category-chart';
 import { prefersReducedMotion } from '@/lib/charts/rich-style';
 import { csvBlob, downloadBlob, safeText } from '@/lib/csv/csv-write';
+import type { ClusterNode } from '@/lib/internal-links/map-cluster';
 import { focusOf, type MapLens } from '@/lib/internal-links/map-focus';
-import { colourGroups, summarise, toMapGraph, type MapColourMode } from '@/lib/internal-links/map-graph';
-import type { LayoutInput } from '@/lib/internal-links/map-layout';
-import { MAP_REPAINT_AT, MAP_ZOOM, mapOption, type MapView } from '@/lib/internal-links/map-option';
+import {
+  colourGroups,
+  summarise,
+  toMapGraph,
+  type MapColour,
+  type MapColourGroup,
+  type MapColourMode,
+} from '@/lib/internal-links/map-graph';
 import { linkGraphQuery } from '@/lib/internal-links/queries';
 import { tierLabel } from '@/lib/internal-links/tiers';
 import { cn } from '@/lib/utils';
@@ -34,59 +38,27 @@ const NO_HIDDEN: ReadonlySet<string> = new Set();
 /** The browser's own full screen is on. (`fullscreenElement` is `null` when it is off; a test browser may not have it.) */
 const inFullScreen = (): boolean => Boolean(document.fullscreenElement);
 
-/**
- * The pages the reader dragged, by id. One per layout (`of`): a new layout starts with none, and so does the first
- * paint of it. `remember` is its only write, so a callback can hold it without modifying a value of a hook.
- */
-function draggedPages(of: unknown): {
-  pages: ReadonlyMap<string, readonly [number, number]>;
-  remember: (id: string, position: readonly [number, number]) => void;
-} {
-  const pages = new Map<string, readonly [number, number]>();
-  void of;
-  return {
-    pages,
-    remember: (id, position) => {
-      pages.set(id, position);
-    },
-  };
+/** What the canvas fills a dot with, and its rim, as the design tokens it reads (a palette slot is `chart-n`). */
+function styleOfColour(colour: MapColour): PointStyle {
+  switch (colour.kind) {
+    case 'palette':
+      return { token: `chart-${String(colour.index + 1)}` };
+    case 'other':
+      return { token: 'chart-other' };
+    case 'named':
+      return { token: colour.name, outline: 'border-strong' };
+    case 'hollow':
+      return { token: 'surface', outline: 'border-strong' };
+  }
 }
 
-/** The tooltip: the address, then one line. Both arguments are already escaped. */
-const tooltipBox = (first: string, second: string): string =>
-  `<div class="max-w-72 rounded-md border border-border bg-surface-elevated px-2.5 py-1.5 shadow-popover whitespace-normal">` +
-  `<div class="type-table text-foreground wrap-anywhere">${first}</div>` +
-  `<div class="type-meta text-foreground-secondary">${second}</div></div>`;
-
-/**
- * Whether the canvas is taller than wide, which decides the side of the block of unlinked pages. Unknown (`null`)
- * until the canvas has been measured, so the map is laid out once, on the right side.
- */
-function useCanvasIsTall(stage: { current: HTMLDivElement | null }, watch: unknown): boolean | null {
-  const [tall, setTall] = useState<boolean | null>(null);
-  useEffect(() => {
-    const node = stage.current;
-    if (node === null) return undefined;
-    const measure = (): void => setTall(node.clientWidth < node.clientHeight);
-    if (typeof ResizeObserver === 'undefined') {
-      // No observer (a test, an old browser): measured once, after this effect
-      queueMicrotask(measure);
-      return undefined;
-    }
-    const observer = new ResizeObserver(measure);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [stage, watch]);
-  return tall;
-}
-
-/** The Link map tab (plan 11, mock `il-map.js`): every live page of the crawl in one graph. */
+/** The Link map tab (plans 11 and 12, mock `il-map.js`): every live page of the crawl as clouds on a canvas. */
 export function MapTab({ context }: { context: LinksTabContext }): ReactElement {
   const t = useTranslations('internalLinks.map');
   const untiered = useTranslations('internalLinks.filters')('untiered');
   const common = useTranslations('common');
   const { scope, state, setSearch, tiers, crawl, registerExport } = context;
-  const { query, includeAuto, colour: colourMode, lens, selected } = state.map;
+  const { query, includeAuto, colour: colourMode, lens, selected, spokes } = state.map;
 
   // The map in view stays while the other links are read, so the toolbar (and the focus in it) is not replaced by a skeleton
   const read = useQuery({
@@ -99,44 +71,16 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
   const drawnAuto = answer?.include_auto ?? includeAuto;
   const graph = useMemo(() => (answer === undefined ? null : toMapGraph(answer, tiers)), [answer, tiers]);
 
-  // The canvas: its size decides which side the block of unlinked pages stands on
-  const stage = useRef<HTMLDivElement>(null);
-  const tall = useCanvasIsTall(stage, graph);
-  const below = tall === true;
-
-  const layoutInput = useMemo<LayoutInput | null>(
-    () =>
-      graph === null || tall === null
-        ? null
-        : {
-            nodes: graph.nodes.map((node) => ({
-              id: node.id,
-              links: node.degree,
-              group: node.tierPosition ?? 99,
-            })),
-            edges: graph.edges,
-            below,
-          },
-    [graph, tall, below],
-  );
-  const { layout } = useMapLayout(layoutInput);
-
-  // What the address does not keep: dragged pages, legend switches, the minimap, the help, full screen
-  // A new layout starts with no dragged page, and so does the first paint of it
-  const moved = useMemo(() => draggedPages(layoutInput), [layoutInput]);
+  // What the address does not keep: legend switches, the help, full screen
   const [hiddenState, setHiddenState] = useState<{ mode: MapColourMode; keys: ReadonlySet<string> }>({
     mode: colourMode,
     keys: NO_HIDDEN,
   });
   // Switches belong to the colouring they were made in: another colouring starts with every group on
   const hidden = hiddenState.mode === colourMode ? hiddenState.keys : NO_HIDDEN;
-  const [minimap, setMinimap] = useState(true);
   const [helpOpen, setHelpOpen] = useState(false);
   const [maximised, setMaximised] = useState(false);
-  // The zoom belongs to the canvas it was read from: a new layout gives a new canvas at 100 percent
-  const [zoomed, setZoomed] = useState<{ of: unknown; zoom: number }>({ of: null, zoom: 1 });
-  const zoom = zoomed.of === layout ? zoomed.zoom : 1;
-  const chart = useRef<LinkMapChartHandle>(null);
+  const canvas = useRef<LinkMapCanvasHandle>(null);
 
   const colour = useMemo(
     () => (graph === null ? null : colourGroups(graph, colourMode, tiers)),
@@ -151,88 +95,63 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
     (position: number | null): string => tierLabel(tiers.find((tier) => tier.position === position) ?? null, untiered),
     [tiers, untiered],
   );
+  /** The name of a group: a tier with its code, or a section. */
+  const groupName = useCallback(
+    (group: MapColourGroup): string => {
+      if (colourMode === 'tier') return tierName(group.tier?.position ?? null);
+      if (group.key === 'home') return t('sectionHome');
+      if (group.key === 'top') return t('sectionTop');
+      if (group.key === 'other') return t('sectionOther');
+      return group.key;
+    },
+    [colourMode, t, tierName],
+  );
 
-  const build = useMemo(() => {
-    if (graph === null || layout === null || colour === null || focus === null) return null;
-    return (frame: MapFrame): Record<string, unknown> =>
-      mapOption({
-        graph,
-        layout,
-        moved: moved.pages,
-        focus,
-        colour,
-        hidden,
-        minimap,
-        tokens: frame.tokens,
-        width: frame.width,
-        height: frame.height,
-        view: frame.view,
-        reducedMotion: prefersReducedMotion(),
-        words: {
-          home: t('home'),
-          blockTitle: t('blockTitle', { kind: t(drawnAuto ? 'kindAuto' : 'kindEditorial') }),
-          blockLine: (key, count) => t('blockLine', { tier: tierName(key === 99 ? null : key), count }),
-        },
-        tooltip: (target) => {
-          if ('edge' in target) {
-            const edge = graph.edges[target.edge];
-            const from = edge === undefined ? undefined : graph.byId.get(edge.from);
-            const to = edge === undefined ? undefined : graph.byId.get(edge.to);
-            if (from === undefined || to === undefined) return '';
-            return tooltipBox(escapeHtml(from.path), escapeHtml(t('tooltipEdge', { path: to.path })));
-          }
-          const node = graph.byId.get(target.page);
-          if (node === undefined) return '';
-          return tooltipBox(
-            escapeHtml(node.path),
-            escapeHtml(
-              t('tooltipPage', { tier: tierName(node.tierPosition), linksIn: node.linksIn, linksOut: node.linksOut }),
-            ),
-          );
-        },
-      });
-  }, [graph, layout, moved, colour, focus, hidden, minimap, drawnAuto, t, tierName]);
+  // The picture: the pages and links of the groups that are on. A new one (a legend switch, another colouring)
+  // lays the clouds out again; the view is kept across them.
+  const picture = useMemo(() => {
+    if (graph === null || colour === null) return null;
+    const shown = graph.nodes.filter((node) => !hidden.has(colour.keyOf(node)));
+    const ids = new Set(shown.map((node) => node.id));
+    const linksIn = new Map<string, number>();
+    const linksOut = new Map<string, number>();
+    for (const edge of graph.edges) {
+      linksOut.set(edge.from, (linksOut.get(edge.from) ?? 0) + 1);
+      linksIn.set(edge.to, (linksIn.get(edge.to) ?? 0) + 1);
+    }
+    const nodes: ClusterNode[] = shown.map((node) => ({
+      id: node.id,
+      in: linksIn.get(node.id) ?? 0,
+      out: linksOut.get(node.id) ?? 0,
+    }));
+    const edges = graph.edges.filter((edge) => ids.has(edge.from) && ids.has(edge.to));
+    const styles = new Map<string, PointStyle>();
+    const clusters = new Map<string, { key: string; label: string }>();
+    for (const node of shown) {
+      const group = colour.groupOf(node);
+      styles.set(node.id, styleOfColour(group?.colour ?? { kind: 'other' }));
+      clusters.set(node.id, { key: colour.keyOf(node), label: group === undefined ? '' : groupName(group) });
+    }
+    return {
+      nodes,
+      edges,
+      styleOf: (id: string): PointStyle => styles.get(id) ?? { token: 'chart-other' },
+      clusterOf: (id: string): { key: string; label: string } => clusters.get(id) ?? { key: '', label: '' },
+      nameOf: (id: string): string => {
+        const node = graph.byId.get(id);
+        return node === undefined ? '' : node.name === '' ? t('home') : node.name;
+      },
+    };
+  }, [graph, colour, hidden, groupName, t]);
 
   const select = useCallback((id: string | null) => setSearch({ mpage: id }), [setSearch]);
-  const onSelect = useCallback(
-    // A second click on the selected page lets it go
-    (id: string | null) => select(id !== null && id === selected ? null : id),
-    [select, selected],
-  );
-  const onMoved = useCallback(
-    (id: string, position: readonly [number, number]) => {
-      moved.remember(id, position);
-    },
-    [moved],
-  );
-  const onView = useCallback((view: MapView) => setZoomed({ of: layout, zoom: view.zoom }), [layout]);
 
   /** Brings the lit pages into view: one page is selected, several are framed together. */
   const zoomToLit = useCallback(() => {
-    if (focus === null || layout === null || focus.lit === null || focus.lit.size === 0) return;
-    const placed = new Map(layout.positions.map(([id, x, y]) => [id, [x, y] as const]));
-    const spots = [...focus.lit].flatMap((id) => {
-      const spot = moved.pages.get(id) ?? placed.get(id);
-      return spot === undefined ? [] : [spot];
-    });
-    if (spots.length === 0) return;
-    const bounds = (list: readonly (readonly [number, number])[], axis: 0 | 1): { min: number; max: number } => {
-      const values = list.map((point) => point[axis]);
-      return { min: Math.min(...values), max: Math.max(...values) };
-    };
-    const span = (list: readonly (readonly [number, number])[], axis: 0 | 1): number => {
-      const { min, max } = bounds(list, axis);
-      return max - min;
-    };
-    const middle = (axis: 0 | 1): number => {
-      const { min, max } = bounds(spots, axis);
-      return (min + max) / 2;
-    };
-    const all = [...placed.values()];
-    const next = Math.min(span(all, 0) / (span(spots, 0) + 160), span(all, 1) / (span(spots, 1) + 160), 4);
-    chart.current?.show({ zoom: Math.max(1, next), center: [middle(0), middle(1)] });
+    if (focus === null || focus.lit === null || focus.lit.size === 0) return;
+    canvas.current?.frame([...focus.lit]);
     if (focus.lit.size === 1) select([...focus.lit][0] ?? null);
-  }, [focus, layout, moved, select]);
+  }, [focus, select]);
 
   const toggleFull = useCallback(() => {
     // The browser's own full screen comes on top where it is allowed; the map fills the window either way
@@ -251,19 +170,18 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
       if (inFullScreen()) void document.exitFullscreen();
     };
   }, []);
-  // Escape closes the help first, then lets the selected page go, then leaves full screen; the inspector and any open
-  // menu or dialog take it before the map does
+  // Escape closes the help first, then leaves full screen. The canvas lets the selected page go (it holds the
+  // key while the help or the page drawer is open), and any open menu or dialog takes Escape before the map does.
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape' || event.defaultPrevented || context.inspect.urlId !== null) return;
       if (event.target instanceof Element && event.target.closest('[role="menu"], [role="dialog"]') !== null) return;
       if (helpOpen) setHelpOpen(false);
-      else if (selected !== null) select(null);
-      else if (maximised && !inFullScreen()) setMaximised(false);
+      else if (selected === null && maximised && !inFullScreen()) setMaximised(false);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [context.inspect.urlId, helpOpen, maximised, select, selected]);
+  }, [context.inspect.urlId, helpOpen, maximised, selected]);
 
   // The page's Export downloads the pages of the map
   useEffect(() => {
@@ -326,15 +244,13 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
   if (graph.nodes.length === 0) {
     return <EmptyState title={t('emptyTitle')} reason={t('empty')} headingLevel={3} />;
   }
-  if (summary === null || colour === null || focus === null) return <SkeletonRows />;
+  if (summary === null || colour === null || focus === null || picture === null) return <SkeletonRows />;
 
   const kind = t(drawnAuto ? 'kindAuto' : 'kindEditorial');
   const sentence = [
     t('summary', { pages: summary.pages, links: summary.links, kind }),
     summary.largest > 1 ? t('summaryLargest', { count: summary.largest }) : '',
-    summary.unlinked > 0
-      ? t('summaryUnlinked', { count: summary.unlinked, kind, side: below ? 'below' : 'right' })
-      : '',
+    summary.unlinked > 0 ? t('summaryUnlinked', { count: summary.unlinked, kind }) : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -372,13 +288,6 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
         onLens={onLens}
         onToggleFull={toggleFull}
       />
-      <MapLegend
-        mode={colourMode}
-        groups={colour.list}
-        hidden={hidden}
-        tierName={(group) => tierName(group.tier?.position ?? null)}
-        onToggle={toggleGroup}
-      />
       {graph.truncated ? (
         <Banner
           tone="info"
@@ -386,48 +295,50 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
           message={t('truncated', { shown: graph.nodes.length, total: graph.pagesTotal })}
         />
       ) : null}
-      <p className="border-b border-border-subtle px-3 py-2 type-meta text-foreground-secondary">{sentence}</p>
       <div
-        ref={stage}
         className={cn('relative isolate min-h-0 bg-surface-subtle', maximised && 'flex-1')}
         // The map is as tall as the room under the page's header, and never shorter than 32 rem
-        style={maximised ? undefined : { height: 'max(32rem, calc(100dvh - 19rem))' }}
+        style={maximised ? undefined : { height: 'max(32rem, calc(100dvh - 15rem))' }}
       >
-        {build === null ? (
-          <p role="status" className="absolute inset-0 grid place-items-center type-body text-foreground-secondary">
-            {t('arranging')}
-          </p>
-        ) : (
-          <LinkMapChart
-            ref={chart}
-            build={build}
-            label={t('canvas', { summary: sentence })}
-            onSelect={onSelect}
-            onMoved={onMoved}
-            onView={onView}
-            repaintAt={MAP_REPAINT_AT}
-          />
-        )}
+        <LinkMapCanvas
+          ref={canvas}
+          nodes={picture.nodes}
+          edges={picture.edges}
+          styleOf={picture.styleOf}
+          clusterOf={picture.clusterOf}
+          nameOf={picture.nameOf}
+          focus={focus}
+          spokes={spokes}
+          reducedMotion={prefersReducedMotion()}
+          label={t('canvas', { summary: sentence })}
+          viewKey={`${String(crawl.run)}|${colourMode}`}
+          onSelect={select}
+          blocked={() => helpOpen || context.inspect.urlId !== null}
+        />
         {node === undefined ? null : (
           <MapCard
             node={node}
             tier={tierName(node.tierPosition)}
-            colour={colour.list.find((group) => group.key === colour.keyOf(node))?.colour ?? { kind: 'other' }}
+            colour={colour.groupOf(node)?.colour ?? { kind: 'other' }}
             onClose={() => select(null)}
             onDetails={() => context.inspect.open(node.id)}
             onJourney={() => context.openJourney(node.id)}
           />
         )}
         {helpOpen ? <MapHelp id={HELP_ID} /> : null}
-        <MapViewControls
-          percent={Math.round(zoom * 100)}
-          minimap={minimap}
-          atMin={zoom <= MAP_ZOOM.min + 0.001}
-          atMax={zoom >= MAP_ZOOM.max - 0.001}
-          onZoomOut={() => chart.current?.zoomBy(1 / 1.4)}
-          onZoomIn={() => chart.current?.zoomBy(1.4)}
-          onFit={() => chart.current?.fit()}
-          onToggleMinimap={() => setMinimap((on) => !on)}
+        <MapFoot
+          mode={colourMode}
+          groups={colour.list}
+          hidden={hidden}
+          groupName={groupName}
+          onToggle={toggleGroup}
+          count={t('count', { pages: summary.pages, links: summary.links, kind, unlinked: summary.unlinked })}
+          sentence={sentence}
+          spokes={spokes}
+          onSpokes={() => setSearch({ mgl: spokes ? null : '1' })}
+          onZoomOut={() => canvas.current?.zoomBy(1 / 1.4)}
+          onZoomIn={() => canvas.current?.zoomBy(1.4)}
+          onFit={() => canvas.current?.fit()}
           helpOpen={helpOpen}
           helpId={HELP_ID}
           onToggleHelp={() => setHelpOpen((on) => !on)}

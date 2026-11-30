@@ -4,8 +4,7 @@ import { useImperativeHandle, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { findDrawerTitle } from '@/components/app/inspector/drawer-title';
-import type { LinkMapChartHandle, LinkMapChartProps } from '@/components/app/link-map/link-map-chart';
-import { readChartTokens } from '@/lib/design/read-tokens';
+import type { LinkMapCanvasHandle, LinkMapCanvasProps } from '@/components/app/link-map/link-map-canvas';
 import { setLinksScenario } from '@/mocks/internal-links-world';
 import { linkGraphFixture } from '@/mocks/fixtures/link-graph';
 import { mswPath } from '@/mocks/respond';
@@ -24,30 +23,21 @@ vi.mock('next/navigation', () => ({
 // The canvas is its own module with its own tests: here it is a stand-in that shows what the tab hands it
 const canvas = vi.hoisted(() => ({
   props: null as unknown,
-  handle: { zoomBy: vi.fn(), fit: vi.fn(), show: vi.fn() },
+  handle: { zoomBy: vi.fn(), fit: vi.fn(), frame: vi.fn(), screenOf: vi.fn() },
 }));
-vi.mock('@/components/app/link-map/link-map-chart', () => ({
-  LinkMapChart: (props: LinkMapChartProps): ReactElement => {
+vi.mock('@/components/app/link-map/link-map-canvas', () => ({
+  LinkMapCanvas: (props: LinkMapCanvasProps): ReactElement => {
     canvas.props = props;
-    useImperativeHandle(props.ref, () => canvas.handle as LinkMapChartHandle, []);
+    useImperativeHandle(props.ref, () => canvas.handle as LinkMapCanvasHandle, []);
     return <div role="img" aria-label={props.label} />;
   },
 }));
-const current = (): LinkMapChartProps => {
+const current = (): LinkMapCanvasProps => {
   if (canvas.props === null) throw new Error('the canvas was not drawn');
-  return canvas.props as LinkMapChartProps;
+  return canvas.props as LinkMapCanvasProps;
 };
-/** The pages the tab hands the canvas, by id, for a frame as large as the canvas of a laptop. */
-const drawn = (): string[] => {
-  const option = current().build({
-    tokens: readChartTokens(),
-    width: 1200,
-    height: 700,
-    view: { zoom: 1, center: null },
-  });
-  const series = (option.series as { data: { name: string }[] }[])[0];
-  return (series?.data ?? []).map((item) => item.name).filter((name) => !name.startsWith('h:'));
-};
+/** The pages the tab hands the canvas, by id. */
+const drawn = (): string[] => current().nodes.map((node) => node.id);
 
 const GRAPH = mswPath('/api/v1/workspaces/{workspace_id}/projects/{project_id}/internal-links/graph');
 
@@ -55,7 +45,7 @@ beforeEach(() => {
   canvas.props = null;
   canvas.handle.zoomBy.mockClear();
   canvas.handle.fit.mockClear();
-  canvas.handle.show.mockClear();
+  canvas.handle.frame.mockClear();
   stubWideScreen();
 });
 afterEach(() => restoreWideScreen());
@@ -75,11 +65,10 @@ describe('the Link map tab', () => {
     const canvasNode = await screen.findByRole('img', { name: FOUND });
     expect(canvasNode).toHaveAccessibleName(/15 pages and 13 editorial links\./);
     const region = await map();
-    expect(within(region).getByText(/15 pages and 13 editorial links\./)).toBeInTheDocument();
-    expect(within(region).getByText(/11 pages hang together in the largest group\./)).toBeInTheDocument();
-    expect(
-      within(region).getByText(/4 pages have no editorial link in or out: the block on the right\./),
-    ).toBeInTheDocument();
+    // The long sentence is the label of the canvas; the count line stands on its foot
+    expect(canvasNode).toHaveAccessibleName(/11 pages hang together in the largest group\./);
+    expect(canvasNode).toHaveAccessibleName(/4 pages have no editorial link in or out: the hollow dots\./);
+    expect(within(region).getByText('15 pages, 13 editorial links, 4 with no link')).toBeInTheDocument();
     const legend = within(region).getByRole('group', { name: 'Tiers shown' });
     const buttons = within(legend).getAllByRole('button');
     expect(buttons.map((button) => button.textContent)).toEqual([
@@ -107,7 +96,7 @@ describe('the Link map tab', () => {
     await user.click(await screen.findByRole('menuitemradio', { name: 'Editorial and auto-generated' }));
 
     await waitFor(() => expect(urls.at(-1)).toContain('mauto=1'));
-    expect(await screen.findByText(/15 pages and 15 editorial or auto-generated links\./)).toBeInTheDocument();
+    expect(await screen.findByText(/15 pages, 15 editorial or auto-generated links/)).toBeInTheDocument();
   });
 
   it('counts the pages a search lights and zooms to them on Enter', async () => {
@@ -125,7 +114,7 @@ describe('the Link map tab', () => {
     expect(await screen.findByText('1 of 15 pages')).toBeInTheDocument();
 
     await user.keyboard('{Enter}');
-    expect(canvas.handle.show).toHaveBeenCalledTimes(1);
+    expect(canvas.handle.frame).toHaveBeenCalledWith(['10']);
     // The one page found is selected too, and the box keeps focus
     await waitFor(() => expect(urls.at(-1)).toContain('mpage=10'));
     expect(box).toHaveFocus();
@@ -160,23 +149,18 @@ describe('the Link map tab', () => {
     expect(urls.at(-1)).toContain('focus=8');
   });
 
-  it('lets go of the selected page on Escape, on a click on the background and on a second click', async () => {
+  it('lets go of the selected page on a click on the background and on a second click', async () => {
     const urls: string[] = [];
-    const { user } = open('?tab=map&mpage=8', urls);
+    open('?tab=map&mpage=8', urls);
     await screen.findByRole('complementary', { name: 'Selected page' });
 
-    await user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Selected page' })).not.toBeInTheDocument());
-
-    act(() => current().onSelect('8'));
-    expect(await screen.findByRole('complementary', { name: 'Selected page' })).toBeInTheDocument();
+    // The canvas decides what a click on a page or the background means; the tab writes the page to the address
     act(() => current().onSelect(null));
     await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Selected page' })).not.toBeInTheDocument());
 
     act(() => current().onSelect('8'));
-    await screen.findByRole('complementary', { name: 'Selected page' });
-    act(() => current().onSelect('8'));
-    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Selected page' })).not.toBeInTheDocument());
+    expect(await screen.findByRole('complementary', { name: 'Selected page' })).toBeInTheDocument();
+    expect(urls.at(-1)).toContain('mpage=8');
   });
 
   it('takes a tier off the map when its legend button is switched off, and lets go of a selected page in it', async () => {
@@ -194,8 +178,9 @@ describe('the Link map tab', () => {
     expect(drawn()).toHaveLength(15);
   });
 
-  it('keeps the view controls apart from the address: zoom, fit, minimap and the help', async () => {
-    const { user } = open();
+  it('keeps the view controls apart from the address: zoom, fit and the help', async () => {
+    const urls: string[] = [];
+    const { user } = open('?tab=map', urls);
     await screen.findByRole('img', { name: FOUND });
 
     await user.click(screen.getByRole('button', { name: 'Zoom in' }));
@@ -204,6 +189,7 @@ describe('the Link map tab', () => {
     expect(canvas.handle.zoomBy).toHaveBeenCalledWith(1.4);
     expect(canvas.handle.zoomBy).toHaveBeenCalledWith(1 / 1.4);
     expect(canvas.handle.fit).toHaveBeenCalledTimes(1);
+    expect(urls.some((url) => url.includes('mgl'))).toBe(false);
 
     const help = screen.getByRole('button', { name: 'Reading the map' });
     expect(help).toHaveAttribute('aria-expanded', 'false');
@@ -211,6 +197,18 @@ describe('the Link map tab', () => {
     expect(await screen.findByRole('region', { name: 'Reading the map' })).toBeInTheDocument();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Reading the map' })).not.toBeInTheDocument());
+  });
+
+  it('turns the group lines on and off through the address', async () => {
+    const urls: string[] = [];
+    const { user } = open('?tab=map', urls);
+    await screen.findByRole('img', { name: FOUND });
+    expect(current().spokes).toBe(false);
+
+    await user.click(screen.getByRole('button', { name: 'Group lines' }));
+
+    await waitFor(() => expect(urls.at(-1)).toContain('mgl=1'));
+    await waitFor(() => expect(current().spokes).toBe(true));
   });
 
   it('says when the map is cut to the most linked pages', async () => {

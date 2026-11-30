@@ -52,12 +52,13 @@ export type LinksKey =
   | 'grp'
   | 'more'
   | 'topen'
-  // The Link map: search, auto-generated links drawn, colour, highlight and the selected page
+  // The Link map: search, auto-generated links drawn, colour, highlight, the selected page and the group lines
   | 'mq'
   | 'mauto'
   | 'mcol'
   | 'mhl'
   | 'mpage'
+  | 'mgl'
   // The inspector's own keys: a write that leaves the page's list (Open in journey) closes the inspector with it
   | 'inspect'
   | 'itab';
@@ -115,7 +116,15 @@ export interface LinksState {
   more: Map<string, number>;
   treeOpen: Set<string>;
   /** The Link map (plan 11, W12): the search, auto-generated links drawn, colour, highlight and the selected page. */
-  map: { query: string; includeAuto: boolean; colour: MapColourMode; lens: MapLens; selected: string | null };
+  map: {
+    query: string;
+    includeAuto: boolean;
+    colour: MapColourMode;
+    lens: MapLens;
+    selected: string | null;
+    /** Dashed lines from the middle of a group to its pages (plan 12, C5). */
+    spokes: boolean;
+  };
 }
 
 const text = searchText;
@@ -187,6 +196,7 @@ export function parseLinksSearch(search: LinksSearch): LinksState {
       colour: search.mcol === 'section' ? 'section' : 'tier',
       lens: parseLens(search.mhl),
       selected: readUrlId(search.mpage).id,
+      spokes: search.mgl === '1',
     },
   };
 }
@@ -218,6 +228,7 @@ const PARSERS = {
   mcol: parseAsString,
   mhl: parseAsString,
   mpage: parseAsString,
+  mgl: parseAsString,
   inspect: parseAsString,
   itab: parseAsString,
 } satisfies Record<LinksKey, typeof parseAsString>;

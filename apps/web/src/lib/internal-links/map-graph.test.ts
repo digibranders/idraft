@@ -104,6 +104,7 @@ describe('colourGroups', () => {
     ]);
     // Page 4 has a tier the workspace no longer has
     expect(graph.nodes.filter((node) => node.id === '4').map(groups.keyOf)).toEqual(['']);
+    expect(graph.nodes.filter((node) => node.id === '2').map((node) => groups.groupOf(node)?.key)).toEqual(['t2']);
   });
 
   it('groups by section, the largest first, and folds the rest into other after six', () => {
