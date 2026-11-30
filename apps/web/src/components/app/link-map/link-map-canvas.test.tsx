@@ -449,7 +449,7 @@ describe('LinkMapCanvas', () => {
     expect(at(handle, 'd')[1]).toBeCloseTo(home[1], 0);
   });
 
-  it('shows a path: the others dim, and while the second page is still to be chosen nothing dims', () => {
+  it('shows a path: the pages stay reachable, so another second page can be picked', () => {
     const { handle, canvas, rerender } = mount();
     const onSelect = vi.fn();
     rerender({ route: ['a'], onSelect });
@@ -460,8 +460,7 @@ describe('LinkMapCanvas', () => {
     flush(3);
     onSelect.mockClear();
     click(canvas, at(handle, 'c'));
-    // c is out of the light and cannot be reached with the pointer
-    expect(onSelect).not.toHaveBeenCalledWith('c');
+    expect(onSelect).toHaveBeenCalledWith('c');
   });
 
   it('cancels its frame and removes its listeners on unmount', () => {

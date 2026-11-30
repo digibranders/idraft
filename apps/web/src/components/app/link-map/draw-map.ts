@@ -185,7 +185,8 @@ function strokeQuiet(ctx: CanvasRenderingContext2D, lines: readonly MapLine[], s
   ctx.beginPath();
   for (const { a, b } of lines) {
     ctx.moveTo(a.sx, a.sy);
-    if (a.group === b.group) {
+    // Straight when the pages are not standing at their clouds: in a fan, or while a page or a cloud is dragged
+    if (a.group === b.group || state.fan || a.tx !== a.hx || a.ty !== a.hy || b.tx !== b.hx || b.ty !== b.hy) {
       ctx.lineTo(b.sx, b.sy);
       continue;
     }

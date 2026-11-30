@@ -262,6 +262,8 @@ function createEngine(
   let press: Press | null = null;
   let namedFor = '';
   let cursor: MapPoint | null = null;
+  // The cursor is the keyboard's: a mouse selection or a click on the background clears it
+  let keyboard = false;
   let raf = 0;
   let last = 0;
 
@@ -312,7 +314,7 @@ function createEngine(
   }
 
   /** Where every page belongs now: at home, or around the selected page; and how much of it shows. */
-  function retarget(): void {
+  function retarget(keepNames = false): void {
     const props = read();
     const { focus } = props;
     state.reducedMotion = props.reducedMotion;
@@ -335,9 +337,9 @@ function createEngine(
     }
     let spots: Map<string, Spot> | null = null;
     // A page with no link has no fan to open: it stays where it is and the rest of the map dims
-    state.fan = !routing && state.selected !== null && focus.sources.size + focus.targets.size > 0;
-    if (state.selected !== null) cursor = byId.get(state.selected) ?? null;
-    state.cursor = state.selected === null ? cursor : null;
+    state.fan = route.length === 0 && state.selected !== null && focus.sources.size + focus.targets.size > 0;
+    if (state.selected !== null && keyboard) cursor = byId.get(state.selected) ?? null;
+    state.cursor = state.selected === null && keyboard ? cursor : null;
     if (state.fan && state.selected !== null) {
       const home = byId.get(state.selected);
       if (!wasFan && home !== undefined) {
@@ -370,12 +372,14 @@ function createEngine(
       else if (routing) point.goal = onRoute.has(point) ? 1 : DIM;
       else point.goal = focus.lit !== null && !focus.lit.has(point.id) ? DIM : 1;
     }
-    namedFor = '';
+    if (!keepNames) namedFor = '';
   }
 
   /** The pages that carry their name: the ones with more links first, and none that would cover another. */
   function nameOverview(): void {
-    const key = `${Math.round(state.view.k * 1000)}|${state.width}|${state.searching}|${state.route?.length ?? 0}`;
+    // The key follows the view's place too: names are chosen for the pages in view, so a pan of a few dozen pixels
+    // brings other pages in
+    const key = `${Math.round(state.view.k * 1000)}|${Math.round((state.view.x * state.view.k) / 48)}|${Math.round((state.view.y * state.view.k) / 48)}|${state.width}|${state.searching}|${state.route?.length ?? 0}`;
     if (key === namedFor) return;
     namedFor = key;
     const named = new Set<MapPoint>();
@@ -472,7 +476,8 @@ function createEngine(
     let page: MapPoint | null = null;
     let nearest = Number.POSITIVE_INFINITY;
     for (const point of points) {
-      if (point.alpha < 0.5) continue;
+      // Around a path the others are dim but still reachable, so another second page can be picked
+      if (point.alpha < (state.route === null ? 0.5 : DIM)) continue;
       const distance = Math.hypot(point.sx - sx, point.sy - sy);
       if (distance < Math.max(point.r + 5, 11) && distance < nearest) {
         page = point;
@@ -502,6 +507,9 @@ function createEngine(
     if (typeof canvas.setPointerCapture === 'function') canvas.setPointerCapture(event.pointerId);
     press = { at: [sx, sy], world: toWorld(sx, sy), view: { ...state.view }, target: hit(sx, sy), moved: false };
     state.pressing = true;
+    keyboard = false;
+    cursor = null;
+    state.cursor = null;
     goalView = null;
   };
 
@@ -521,7 +529,7 @@ function createEngine(
     if (target?.page !== undefined) {
       const held = target.page;
       state.held = held;
-      retarget();
+      retarget(true);
       [held.x, held.y, held.vx, held.vy] = [x, y, 0, 0];
       for (const other of linked.get(held) ?? []) {
         other.tx += (x - held.tx) * FOLLOW;
@@ -589,7 +597,9 @@ function createEngine(
   };
 
   const zoomAt = (sx: number, sy: number, k: number, animate: boolean): void => {
-    const [x, y] = toWorld(sx, sy);
+    // A press that comes while the last ease is still running builds on where that ease is going
+    const from = animate && goalView !== null ? goalView : state.view;
+    const [x, y] = toWorld(sx, sy, from);
     const next = clampZoom(k);
     moveView({ k: next, x: x - (sx - state.width / 2) / next, y: y - (sy - state.height / 2) / next }, animate);
   };
@@ -624,6 +634,7 @@ function createEngine(
     const arrow = ARROWS[event.key];
     if (arrow !== undefined) {
       event.preventDefault();
+      keyboard = true;
       const props = read();
       const at = (props.focus.selected === null ? cursor : byId.get(props.focus.selected)) ?? null;
       if (at === null) {
@@ -656,22 +667,22 @@ function createEngine(
       const props = read();
       if (cursor !== null && props.focus.selected !== cursor.id) {
         event.preventDefault();
+        keyboard = true;
         props.onSelect(cursor.id);
       }
     } else if (event.key === '+' || event.key === '=') {
       event.preventDefault();
-      zoomAt(state.width / 2, state.height / 2, state.view.k * KEY_ZOOM, true);
+      zoomAt(state.width / 2, state.height / 2, (goalView ?? state.view).k * KEY_ZOOM, true);
     } else if (event.key === '-' || event.key === '_') {
       event.preventDefault();
-      zoomAt(state.width / 2, state.height / 2, state.view.k / KEY_ZOOM, true);
+      zoomAt(state.width / 2, state.height / 2, (goalView ?? state.view).k / KEY_ZOOM, true);
     }
   };
   const onBlur = (): void => {
-    if (state.selected === null) {
-      cursor = null;
-      state.cursor = null;
-      wake();
-    }
+    keyboard = false;
+    cursor = null;
+    state.cursor = null;
+    wake();
   };
 
   const resize = (): void => {
@@ -725,7 +736,7 @@ function createEngine(
     },
     wake,
     handle: {
-      zoomBy: (factor) => zoomAt(state.width / 2, state.height / 2, state.view.k * factor, true),
+      zoomBy: (factor) => zoomAt(state.width / 2, state.height / 2, (goalView ?? state.view).k * factor, true),
       fit,
       frame: (ids) => {
         // A selected page keeps its fan, which was placed for the view in force
@@ -743,7 +754,9 @@ function createEngine(
       },
     },
     destroy: () => {
-      kept = { key: initial.viewKey, view: fitted ? null : state.view };
+      // Mid-fan the view is the camera's move to the fan: what is kept is the view the reader had before it
+      const home = wasFan && beforeFan !== null ? beforeFan : { view: state.view, fitted };
+      kept = { key: initial.viewKey, view: home.fitted ? null : home.view };
       cancelAnimationFrame(raf);
       raf = 0;
       resizer.disconnect();
@@ -827,7 +840,7 @@ export function LinkMapCanvas(props: LinkMapCanvasProps): ReactElement {
         tabIndex={0}
         aria-label={props.label}
         aria-roledescription="map"
-        className="absolute inset-0 focus-ring-inset"
+        className="absolute inset-0 outline-none focus-visible:focus-ring-inset"
       >
         <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 touch-none" />
       </div>
