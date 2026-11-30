@@ -2247,3 +2247,20 @@ Built on 2026-11-26 by one Sonnet session, one task at a time. Reviews were by S
 - The mock graph (`mocks/fixtures/link-graph.ts`) has ids 1 to 15 and its own paths, not the pages of the mock crawl, so "Page details" in the mock API opens a not found inspector. The browser flow only checks the address.
 - Full screen does not hold the keyboard inside the panel; Enter on a search frames pages a legend switch has hidden; a stale `mpage` from another crawl has no card and the first Escape clears it.
 - The real Eventus numbers (389 pages, 385 editorial links, 133 in the largest group, 232 with no link) were not checked: there was no local API with that crawl and none was seeded. The real tab shows the mock numbers (15 pages, 13 editorial links, 11 in the largest group, 4 with no link), and the design preview mock shows the Eventus numbers from its own data.
+
+## Tuned for dense data (2026-11-27)
+
+After the relink the real Eventus crawl has 387 pages and 2,514 editorial links (3,772 with auto-generated links), about 7 times the mock: hubs of 100 to 200 links, 332 linked pages. The first release drew a hairball. The changes, each measured on that data and on a synthetic graph of the same shape (`mocks/fixtures/dense-link-graph.ts`, no content of the customer's crawl in the repository):
+
+- **Why `hideOverlap` did not hold:** the ECharts `LabelLayout` feature was not registered (`echarts/features`), so `labelLayout` was ignored in the app. It worked in the mock, which loads all of ECharts. `link-map-chart.tsx` registers it now, and a test holds that.
+- **Names are chosen, not left to the canvas** (`map-labels.ts`): by rank, kept only where the box clears the boxes kept and the lines of the block, at most 48 at 100 percent and `48 x step^1.6` at each zoom step (50, 100, 150, 200, 300, 400, 600, 800, 1,200 percent). `MAP_REPAINT_AT` repaints the canvas at each step. Names stay at 11 px on a laptop, 12 px on a large dot, and drop to 10 px under 700 px.
+- **Links** thin out with the density, arrowheads only below 4 links per 100 by 100 px or on a selection (doc 15 section 13.1 has the numbers).
+- **Dots** are capped at 30 px at 100 percent.
+- **Layout:** the block's dots are name obstacles, and the pull toward a hub is capped at 0.5. From 150 to 300 linked pages the numbers blend from the mock's to the dense ones (`dense()` in `map-layout.ts`); separation rounds are 80 up to 300 linked pages, 120 from 301 to 500, then 30 million over the square of the pages (83 at 600), reaching 30 by 1,000. The block is 12 columns wide and stands 130 units from the map (it was 14 and 250): the names keep clear of its text by themselves.
+- **Fit:** `fitBox` keeps the map's proportions (it never stretches it: a stretched canvas draws every dot as an oval). A dense map is wider from the layout, along x (`DENSE_STRETCH` 2.1, blended in with the density), and the canvas position of a dot is `canvasPoint(frameOf(...))`, held to what ECharts does by `map-frame.test.ts`. The block's title and the room its longest line needs are sized in pixels.
+
+Numbers on the real crawl, 1,350 by 596 px canvas (the stage of a 1,600 by 900 window), measured in Chromium on the SVG the option gives (real glyphs, Helvetica for the stub font): see the report of the tuning session; the committed tests (`map-density.test.ts`) hold the same limits on the synthetic graph.
+
+## Replaced by plan 12 (2026-11-30)
+
+The owner chose the canvas style on 2026-11-30, so plan 12 replaced the renderer of this plan: tasks 3 and 4 (layout in a worker), 6 and 7 (ECharts option and chart) and the parts of the tab and the design system entry that belonged to them. Tasks 1, 2 and 5 and the tab's wiring (address keys, toolbar, card, help, export, states) stand. Gone from this plan's text: W1, W2, W6 (the tooltip), W8, W9 and W10 (the block of unlinked pages, now hollow dots inside the clouds), the minimap, the zoom percent and the dense-data tuning of 2026-11-27. See plan 12, "Built, with notes".

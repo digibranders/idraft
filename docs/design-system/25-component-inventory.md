@@ -369,7 +369,7 @@ Paths are relative to `apps/web/src/`. `ui/` is `components/ui/`; `app/` is `com
 | AlertFields (link alert rules) | SEO | `app/link-alert-rules/alert-settings.tsx` | V1 | link tracker spec 7.10 |
 | LinkCard | SEO | `app/link-canvas/link-card.tsx` | V1 | 20 §7.1 |
 | LinkCanvas | SEO | `app/link-canvas/link-canvas.tsx` | V1 | 15 §13, 20 §7.1 |
-| LinkMapChart | SEO | `app/link-map/link-map-chart.tsx` | V1 | 15 §13.1, link tracker spec 7.11 |
+| LinkMapCanvas | SEO | `app/link-map/link-map-canvas.tsx` | V1 | 15 §13.1, link tracker spec 7.11 |
 | LayoutSwitch, LaneChips (canvas layout and tiers shown) | SEO | `app/link-canvas/layout-controls.tsx` | V1 | link tracker spec 7.9 |
 | InfoPanel (card facts) | SEO | `app/link-canvas/info-panel.tsx` | V1 | link tracker spec 7.9, 20 §7.1 |
 | SelectionBar (selected cards) | SEO | `app/link-canvas/selection-bar.tsx` | V1 | link tracker spec 7.9 |
@@ -4238,28 +4238,42 @@ interface AlertFieldsProps {
 - **Use:** project settings > Internal links (Alerts section), the Alert rules dialog of the Changes tab.
 - **Not for:** the account-level notification settings.
 
-### 14.19 LinkMapChart
-`components/app/link-map/link-map-chart.tsx` · V1 · internal link tracker spec 7.11, [15 §13.1](15-data-visualization.md)
+### 14.19 LinkMapCanvas
+`components/app/link-map/link-map-canvas.tsx` · V1 · internal link tracker spec 7.11, [15 §13.1](15-data-visualization.md)
 
-Purpose: the canvas of the Link map: an ECharts graph series that follows its size and the theme, keeps the view the reader chose across repaints, and tells a click from a drag. It knows nothing of pages or tiers: the option comes from the host.
+Purpose: the canvas of the Link map: pages in a cloud per group on a Canvas 2D that moves, follows its size and the theme, keeps the view the reader chose across pictures with the same `viewKey`, and tells a click from a drag. It knows nothing of tiers or sections: the host gives each page its group, name and colour token. The frame itself is drawn by the pure `draw-map.ts`; the places and the spring are in `lib/internal-links/map-cluster.ts`.
 
 ```ts
-interface LinkMapChartProps {
-  build: (frame: { tokens: ChartTokens; width: number; height: number; view: MapView }) => Record<string, unknown>;
-  label: string;                                     // what the map shows, for a reader who cannot see it
-  onSelect: (id: string | null) => void;             // a page was clicked, or the background (null)
-  onMoved: (id: string, position: readonly [number, number]) => void;   // a page was dragged, in layout units
-  onView: (view: MapView) => void;                   // the view after a zoom or a pan; MapView = { zoom, center | null }
-  repaintAt: readonly number[];                      // zooms at which the picture changes by itself
-  ref?: Ref<{ zoomBy: (factor: number) => void; fit: () => void; show: (view: MapView) => void }>;
+interface LinkMapCanvasProps {
+  nodes: { id: string; in: number; out: number }[];
+  edges: { from: string; to: string }[];
+  styleOf: (id: string) => { token: string; outline?: string };   // colour tokens, never literals
+  clusterOf: (id: string) => { key: string; label: string };      // the group of a page
+  nameOf: (id: string) => string;
+  focus: MapFocus;                                                // selected page, its sources and targets, lit pages
+  weights?: ReadonlyMap<string, number> | null;                   // size of a dot by page while a highlight is on
+  route?: readonly string[] | null;                               // the path being shown
+  added?: ReadonlySet<string>; lost?: { from: string; to: string }[]; rings?: ReadonlySet<string>;  // overlay marks
+  describe: (id: string) => string;                               // said aloud when a page is selected
+  spokes: boolean;                                                // dashed group lines
+  reducedMotion: boolean;
+  label: string;                                                  // what the map shows, for a reader who cannot see it
+  viewKey: string;                                                // the view is kept across pictures with the same key
+  onSelect: (id: string | null) => void;                          // a page was clicked, or the background (null)
+  blocked?: () => boolean;                                        // something over the map has the keys
+  ref?: Ref<{ zoomBy(factor: number): void; fit(): void; frame(ids: readonly string[]): void; screenOf(id: string): readonly [number, number] | null }>;
 }
 ```
 
-- **Pointer rules:** a press and a release more than 4 px apart never selects; a dragged page is saved on release anywhere on the canvas (a fast drag is released beside the dot), and only when it moved; a repaint replaces the series and keeps the tooltip (`replaceMerge`, never `notMerge`).
-- **The option** (`lib/internal-links/map-option.ts`) is a pure function of the graph model, the layout, the focus (selection, search, highlight), the colour groups, the tokens and the canvas size; the zoom limits are 40 to 1,200 percent and the minimap shows above 105 percent.
+- **Calm links:** quiet links are 0.7 px at 13 percent; a link between two groups is a curve drawn out towards the facing edges of the two clouds (`map-bundle.ts`), so the links of one pair of clouds run as one fan, and a link inside a group is straight. Names come from a budget that grows with the zoom (`map-names.ts`) and never cover one another, also around a fan.
+- **Overlays:** a ring on pages added since the last crawl (`chart-positive`), faint dashed `chart-negative` lines for lost links, a thin ring on first tier pages for Most links in, and the path drawn in `primary` over the map.
+- **Camera:** it eases in to a fan and back out to the view the reader had (instant with reduced motion).
+- **Pointer rules:** a press and a release more than 4 px apart never selects; the page under the pointer travels home like any other (it is spared the push so it can be clicked); an overlay that takes the pointer clears it; a stale clock never counts for more than a thirtieth of a second.
+- **The foot** (legend chips, view buttons, count) is `features/internal-links/map/map-foot.tsx`, built from `Button` and `IconButton`.
 - **Variants:** none.
-- **States:** arranging (the host shows a status until the layout is ready), drawn. Loading, error, empty and links dropped belong to the host tab.
-- **A11y:** `role="img"` with the host's label; the keyboard and the other controls are the host's buttons (search, choices, legend, zoom, fit, minimap, help, full screen) and the Pages tab is the accessible version.
+- **States:** drawn. Loading, error, empty and links dropped belong to the host tab.
+- **Keys:** the host is a focusable `role="group"` named by the host's label with a visible focus ring. Arrow keys move to the nearest linked page that way (the pure `nearestInDirection`), Enter selects it, Escape lets go, plus and minus zoom; the page reached is said through a polite live region beside the host.
+- **A11y:** the canvas itself is `aria-hidden`; the other controls are the host's buttons and the search box, and the Pages tab is the accessible version.
 - **Use:** the Link map tab of Internal links.
 - **Not for:** the journey of one page (LinkCanvas), a category chart (EChart).
 

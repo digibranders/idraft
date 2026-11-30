@@ -88,7 +88,17 @@ describe('the address of Internal links (URL state table)', () => {
       groups: new Set(),
       more: new Map(),
       treeOpen: new Set(),
-      map: { query: '', includeAuto: false, colour: 'tier', lens: 'none', selected: null },
+      map: {
+        query: '',
+        includeAuto: false,
+        colour: 'tier',
+        lens: 'none',
+        selected: null,
+        spokes: false,
+        pathFrom: null,
+        pathTo: null,
+        changes: false,
+      },
     });
   });
 
@@ -183,6 +193,8 @@ describe('the Link map keys (plan 11, W12)', () => {
       mcol: 'section',
       mhl: 'deadEnd',
       mpage: '8',
+      mgl: '1',
+      mch: '1',
     });
 
     expect(state.tab).toBe('map');
@@ -192,7 +204,17 @@ describe('the Link map keys (plan 11, W12)', () => {
       colour: 'section',
       lens: 'deadEnd',
       selected: '8',
+      spokes: true,
+      pathFrom: null,
+      pathTo: null,
+      changes: true,
     });
+  });
+
+  it('reads the two pages of a path', () => {
+    const { map } = parseLinksSearch({ tab: 'map', mfrom: '3', mto: '8' });
+    expect(map.pathFrom).toBe('3');
+    expect(map.pathTo).toBe('8');
   });
 
   it('falls back on a highlight, a colour or a page it does not know', () => {
@@ -202,7 +224,14 @@ describe('the Link map keys (plan 11, W12)', () => {
       colour: 'tier',
       lens: 'none',
       selected: null,
+      spokes: false,
+      pathFrom: null,
+      pathTo: null,
+      changes: false,
     });
     expect(parseLinksSearch({ mpage: '007' }).map.selected).toBeNull();
+    // A second page means nothing without a first, and a path leaves no selected page
+    expect(parseLinksSearch({ mto: '8' }).map.pathTo).toBeNull();
+    expect(parseLinksSearch({ mfrom: '3', mpage: '8' }).map.selected).toBeNull();
   });
 });

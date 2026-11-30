@@ -1,11 +1,45 @@
 import type { MapGraph, MapNode } from './map-graph';
 
-/** A highlight of the Link map: pages nothing links to, pages that link nowhere on, pages in the menu or footer. */
-export type MapLens = 'none' | 'noIn' | 'deadEnd' | 'sitewide';
+/**
+ * A highlight of the Link map: the pages most linked to, pages nothing links to, pages that link nowhere on, pages
+ * in the menu or footer.
+ */
+export type MapLens = 'none' | 'topIn' | 'noIn' | 'deadEnd' | 'sitewide';
 
-export const MAP_LENSES: readonly MapLens[] = ['none', 'noIn', 'deadEnd', 'sitewide'];
+export const MAP_LENSES: readonly MapLens[] = ['none', 'topIn', 'noIn', 'deadEnd', 'sitewide'];
 
-const LENS_TEST: Readonly<Record<MapLens, (node: MapNode) => boolean>> = {
+/** Share of the pages "Most links in" lights, with a floor and a ceiling so a small or a large crawl stays readable. */
+const TOP_SHARE = 0.1;
+const TOP_MIN = 5;
+const TOP_MAX = 30;
+
+/** The pages with the most links in: a tenth of the map, 5 to 30 pages, none with no link in. Ties go by address. */
+export function topInIds(graph: MapGraph): ReadonlySet<string> {
+  const size = Math.min(TOP_MAX, Math.max(TOP_MIN, Math.round(graph.nodes.length * TOP_SHARE)));
+  const ranked = graph.nodes
+    .filter((node) => node.linksIn > 0)
+    .sort((a, b) => b.linksIn - a.linksIn || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  return new Set(ranked.slice(0, size).map((node) => node.id));
+}
+
+/** How much bigger the pages a highlight picks out are drawn, and how much smaller the rest. */
+const LENS_BIG = 1.7;
+const LENS_SMALL = 0.8;
+
+/**
+ * The size of a dot follows the highlight: a page the highlight picks out is drawn bigger, the others a little
+ * smaller. Null (every dot at its own size) when nothing is highlighted.
+ */
+export function lensWeights(
+  graph: MapGraph,
+  lens: MapLens,
+  lit: ReadonlySet<string> | null,
+): ReadonlyMap<string, number> | null {
+  if (lens === 'none' || lit === null) return null;
+  return new Map(graph.nodes.map((node) => [node.id, lit.has(node.id) ? LENS_BIG : LENS_SMALL]));
+}
+
+const LENS_TEST: Readonly<Record<Exclude<MapLens, 'topIn'>, (node: MapNode) => boolean>> = {
   none: () => true,
   noIn: (node) => node.linksIn === 0,
   deadEnd: (node) => node.linksIn > 0 && node.linksOut === 0,
@@ -46,7 +80,9 @@ export function focusOf(
   if (text === '' && lens === 'none') {
     return { selected: null, sources: EMPTY, targets: EMPTY, lit: null, searching: false };
   }
-  const passes = LENS_TEST[lens];
+  const top = lens === 'topIn' ? topInIds(graph) : null;
+  const passes = (node: MapNode): boolean =>
+    top === null ? LENS_TEST[lens === 'topIn' ? 'none' : lens](node) : top.has(node.id);
   const lit = new Set(
     graph.nodes
       .filter(

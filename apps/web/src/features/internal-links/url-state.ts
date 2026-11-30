@@ -52,12 +52,17 @@ export type LinksKey =
   | 'grp'
   | 'more'
   | 'topen'
-  // The Link map: search, auto-generated links drawn, colour, highlight and the selected page
+  // The Link map: search, auto-generated links drawn, colour, highlight, the selected page and the group lines
   | 'mq'
   | 'mauto'
   | 'mcol'
   | 'mhl'
   | 'mpage'
+  | 'mgl'
+  // The path view (first and second page) and the changes overlay
+  | 'mfrom'
+  | 'mto'
+  | 'mch'
   // The inspector's own keys: a write that leaves the page's list (Open in journey) closes the inspector with it
   | 'inspect'
   | 'itab';
@@ -115,7 +120,19 @@ export interface LinksState {
   more: Map<string, number>;
   treeOpen: Set<string>;
   /** The Link map (plan 11, W12): the search, auto-generated links drawn, colour, highlight and the selected page. */
-  map: { query: string; includeAuto: boolean; colour: MapColourMode; lens: MapLens; selected: string | null };
+  map: {
+    query: string;
+    includeAuto: boolean;
+    colour: MapColourMode;
+    lens: MapLens;
+    selected: string | null;
+    /** Dashed lines from the middle of a group to its pages (plan 12, C5). */
+    spokes: boolean;
+    /** The path view (plan 13): the first page, the second page, and the changes overlay. */
+    pathFrom: string | null;
+    pathTo: string | null;
+    changes: boolean;
+  };
 }
 
 const text = searchText;
@@ -186,7 +203,12 @@ export function parseLinksSearch(search: LinksSearch): LinksState {
       includeAuto: search.mauto === '1',
       colour: search.mcol === 'section' ? 'section' : 'tier',
       lens: parseLens(search.mhl),
-      selected: readUrlId(search.mpage).id,
+      // A path owns the card: with a first page the selected page and without one the second page mean nothing
+      selected: readUrlId(search.mfrom).id === null ? readUrlId(search.mpage).id : null,
+      spokes: search.mgl === '1',
+      pathFrom: readUrlId(search.mfrom).id,
+      pathTo: readUrlId(search.mfrom).id === null ? null : readUrlId(search.mto).id,
+      changes: search.mch === '1',
     },
   };
 }
@@ -218,6 +240,10 @@ const PARSERS = {
   mcol: parseAsString,
   mhl: parseAsString,
   mpage: parseAsString,
+  mgl: parseAsString,
+  mfrom: parseAsString,
+  mto: parseAsString,
+  mch: parseAsString,
   inspect: parseAsString,
   itab: parseAsString,
 } satisfies Record<LinksKey, typeof parseAsString>;

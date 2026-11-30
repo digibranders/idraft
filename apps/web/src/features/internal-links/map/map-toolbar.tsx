@@ -17,6 +17,7 @@ const SEARCH_MAX_LENGTH = 200;
 
 const LENS_KEY = {
   none: 'lensNone',
+  topIn: 'lensTopIn',
   noIn: 'lensNoIn',
   deadEnd: 'lensDeadEnd',
   sitewide: 'lensSitewide',

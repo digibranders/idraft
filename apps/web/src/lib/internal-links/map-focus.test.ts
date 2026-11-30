@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { focusOf, parseLens } from './map-focus';
+import { focusOf, lensWeights, parseLens, topInIds } from './map-focus';
 import { toMapGraph } from './map-graph';
 import type { LinkGraph } from './types';
 
@@ -76,5 +76,37 @@ describe('parseLens', () => {
     expect(parseLens('deadEnd')).toBe('deadEnd');
     expect(parseLens('other')).toBe('none');
     expect(parseLens(null)).toBe('none');
+  });
+});
+
+describe('the Most links in highlight', () => {
+  it('lights the pages with the most links in, never one with none', () => {
+    const graph = toMapGraph(
+      {
+        run_id: 'r',
+        include_auto: false,
+        pages_total: 3,
+        truncated: false,
+        home_url_id: null,
+        nodes: [
+          { url_id: '1', path: '/a', title: null, tier_id: null, links_in: 5, links_out: 0, sitewide_from: 0 },
+          { url_id: '2', path: '/b', title: null, tier_id: null, links_in: 1, links_out: 0, sitewide_from: 0 },
+          { url_id: '3', path: '/c', title: null, tier_id: null, links_in: 0, links_out: 1, sitewide_from: 0 },
+        ],
+        edges: [
+          { source: '3', target: '1', links: 1 },
+          { source: '3', target: '2', links: 1 },
+        ],
+      },
+      [],
+    );
+    const top = topInIds(graph);
+    expect(top.has('1')).toBe(true);
+    expect(top.has('3')).toBe(false);
+    expect(focusOf(graph, { selected: null, query: '', lens: 'topIn' }).lit).toEqual(top);
+    const weights = lensWeights(graph, 'topIn', top);
+    expect(weights?.get('1')).toBeGreaterThan(1);
+    expect(weights?.get('3')).toBeLessThan(1);
+    expect(lensWeights(graph, 'none', null)).toBeNull();
   });
 });

@@ -164,6 +164,20 @@ async def units_of(
     return dict(found)
 
 
+async def citing_observations(db: AsyncSession, scope: SourceScope, url_id: int) -> frozenset[int]:
+    """The ids of any answer of the project in `[scope.since, scope.until)` that cites this
+    address, flagged citations left out.
+
+    This query does not filter by `scope.engine_codes` or `scope.prompt_ids`; the caller
+    intersects the returned ids with the counted answers (`lookback_answers`). The ids alone
+    are enough, as for `units_of`: one sequence, and `citation_bounds` already bounds
+    `observed_at`."""
+    rows = await db.execute(
+        select(_C.observation_id).where(*citation_bounds(scope), _C.url_id == url_id).distinct()
+    )
+    return frozenset(rows.scalars())
+
+
 async def prompt_texts(
     db: AsyncSession, workspace_id: UUID, prompt_ids: Collection[UUID]
 ) -> dict[UUID, str]:
