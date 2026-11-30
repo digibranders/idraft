@@ -177,7 +177,12 @@ export function columnLayout(
       spots.set(id, [x + side * gap * across, top + i * ROW]);
     });
     if (ids.length > shown.length) {
-      chips.push({ side: side < 0 ? 'left' : 'right', count: ids.length - shown.length, x: x + side * gap, y: top + shown.length * ROW });
+      chips.push({
+        side: side < 0 ? 'left' : 'right',
+        count: ids.length - shown.length,
+        x: x + side * gap,
+        y: top + shown.length * ROW,
+      });
     }
   };
   column(left, -1);

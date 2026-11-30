@@ -84,6 +84,14 @@ function mount(overrides: Partial<LinkMapCanvasProps> = {}): {
     nameOf,
     focus: NO_FOCUS,
     spokes: false,
+    night: true,
+    allLinks: false,
+    panelRoom: 0,
+    words: {
+      chip: (count) => `+${String(count)} less linked: open the list`,
+      ribbon: (a, b, n) => [`${a} and ${b}: ${String(n)} links`],
+    },
+    onMore: vi.fn(),
     reducedMotion: true,
     label: 'Map of internal links.',
     viewKey: `view-${Math.random()}`,
@@ -461,6 +469,77 @@ describe('LinkMapCanvas', () => {
     onSelect.mockClear();
     click(canvas, at(handle, 'c'));
     expect(onSelect).toHaveBeenCalledWith('c');
+  });
+
+  describe('the redesign', () => {
+    const calls = (name: string): unknown[][] =>
+      (context[name as keyof CanvasRenderingContext2D] as unknown as { mock: { calls: unknown[][] } }).mock.calls;
+
+    it('tells the first press, and opens the list of a side when its chip is pressed', () => {
+      const many = Array.from({ length: 40 }, (_, i) => ({ id: `n${i}`, in: 1, out: 0 }));
+      const everyone = [{ id: 'me', in: 0, out: 40 }, ...many];
+      const onMore = vi.fn();
+      const onPress = vi.fn();
+      const { canvas, rerender } = mount({
+        nodes: everyone,
+        edges: many.map((n) => ({ from: 'me', to: n.id })),
+        onMore,
+        onPress,
+        panelRoom: 320,
+      });
+      fireEvent.pointerDown(canvas, { clientX: 5, clientY: 5, button: 0, pointerId: 1 });
+      fireEvent.pointerUp(canvas, { clientX: 5, clientY: 5, button: 0, pointerId: 1 });
+      expect(onPress).toHaveBeenCalledTimes(1);
+
+      rerender({
+        focus: {
+          selected: 'me',
+          sources: new Set(),
+          targets: new Set(many.map((n) => n.id)),
+          lit: new Set(),
+          searching: false,
+        },
+      });
+      flush(30);
+      const chip = calls('fillText').find((call) => String(call[0]).startsWith('+28'));
+      expect(chip).toBeDefined();
+      click(canvas, [Number(chip?.[1]), Number(chip?.[2])]);
+      expect(onMore).toHaveBeenCalledWith('right');
+    });
+
+    it('shows the count each way over a ribbon when the pointer is on it', () => {
+      const two = [
+        { id: 'a', in: 1, out: 1 },
+        { id: 'b', in: 1, out: 0 },
+        { id: 'c', in: 0, out: 1 },
+        { id: 'd', in: 1, out: 0 },
+      ];
+      const { canvas } = mount({
+        nodes: two,
+        edges: [
+          { from: 'a', to: 'c' },
+          { from: 'c', to: 'b' },
+          { from: 'c', to: 'd' },
+        ],
+        clusterOf: (id) => (id === 'a' || id === 'b' ? { key: 'g1', label: 'One' } : { key: 'g2', label: 'Two' }),
+        reducedMotion: true,
+      });
+      flush(2);
+      const curve = calls('quadraticCurveTo').at(-1);
+      expect(curve).toBeDefined();
+      // The curve ran from a hub: find the move that began it, the last move before the quad curve
+      const moveBefore = calls('moveTo').at(-1) as number[];
+      const [cx, cy, bx, by] = curve as number[];
+      const from = moveBefore.length === 2 ? moveBefore : [0, 0];
+      const middle: [number, number] = [
+        0.25 * (from[0] ?? 0) + 0.5 * (cx ?? 0) + 0.25 * (bx ?? 0),
+        0.25 * (from[1] ?? 0) + 0.5 * (cy ?? 0) + 0.25 * (by ?? 0),
+      ];
+      fireEvent.pointerMove(canvas, { clientX: middle[0], clientY: middle[1], pointerId: 1 });
+      flush(2);
+      const words = calls('fillText').map((call) => String(call[0]));
+      expect(words.some((word) => word.includes(' and ') && word.includes('links'))).toBe(true);
+    });
   });
 
   it('cancels its frame and removes its listeners on unmount', () => {

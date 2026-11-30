@@ -67,7 +67,9 @@ describe('ringsFor', () => {
     const rings = ringsFor(100);
     expect(rings[0]?.radius).toBe(HUB_ROOM);
     expect(rings.reduce((sum, ring) => sum + ring.take, 0)).toBe(100);
-    expect(rings.slice(0, -1).every((ring, i) => ring.take >= 6 && (rings[i + 1]?.radius ?? 0) > ring.radius)).toBe(true);
+    expect(rings.slice(0, -1).every((ring, i) => ring.take >= 6 && (rings[i + 1]?.radius ?? 0) > ring.radius)).toBe(
+      true,
+    );
   });
 });
 

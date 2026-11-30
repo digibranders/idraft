@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { drawMap, type DrawState, type MapGroup, type MapPoint } from './draw-map';
+import { drawMap, type DrawState, type MapChip, type MapGroup, type MapPoint, type MapRibbon } from './draw-map';
 
 interface Call {
   op: string;
@@ -9,12 +9,20 @@ interface Call {
   strokeStyle: unknown;
   globalAlpha: number;
   dash: number[];
+  composite: unknown;
+  shadowBlur: unknown;
 }
 
 /** A recording stand-in for a 2D context: every drawing call with the style it was made under. */
 function fakeContext(): { ctx: CanvasRenderingContext2D; calls: Call[] } {
   const calls: Call[] = [];
-  const style: Record<string, unknown> = { fillStyle: '', strokeStyle: '', globalAlpha: 1 };
+  const style: Record<string, unknown> = {
+    fillStyle: '',
+    strokeStyle: '',
+    globalAlpha: 1,
+    globalCompositeOperation: 'source-over',
+    shadowBlur: 0,
+  };
   let dash: number[] = [];
   const record =
     (op: string) =>
@@ -26,6 +34,8 @@ function fakeContext(): { ctx: CanvasRenderingContext2D; calls: Call[] } {
         strokeStyle: style.strokeStyle,
         globalAlpha: style.globalAlpha as number,
         dash,
+        composite: style.globalCompositeOperation,
+        shadowBlur: style.shadowBlur,
       });
     };
   const target: Record<string, unknown> = {
@@ -41,6 +51,9 @@ function fakeContext(): { ctx: CanvasRenderingContext2D; calls: Call[] } {
     'moveTo',
     'lineTo',
     'bezierCurveTo',
+    'quadraticCurveTo',
+    'save',
+    'restore',
     'arc',
     'stroke',
     'fill',
@@ -69,6 +82,9 @@ const group: MapGroup = {
   label: 'Group',
   size: 12,
   box: null,
+  rings: [{ radius: 66, take: 4 }],
+  token: 'chart-1',
+  colour: 'hub',
 };
 
 const point = (id: string, x: number, y: number, degree: number, extra: Partial<MapPoint> = {}): MapPoint => ({
@@ -117,6 +133,12 @@ function stateOf(overrides: Partial<DrawState> = {}): DrawState {
       { a: c, b: a },
     ],
     groups: [group],
+    ribbons: [],
+    chips: [],
+    glowing: new Set(),
+    night: false,
+    allLinks: true,
+    ribbonWords: () => [],
     linked: new Map([
       [a, new Set([b, c])],
       [b, new Set([a])],
@@ -145,6 +167,101 @@ function stateOf(overrides: Partial<DrawState> = {}): DrawState {
   };
 }
 
+describe('drawMap at rest', () => {
+  it('draws no page link until asked for, and the links of a page in hand all the same', () => {
+    const quiet = (state: DrawState): number => {
+      const { ctx, calls } = fakeContext();
+      drawMap(ctx, state);
+      return calls.filter((call) => call.op === 'lineTo').length;
+    };
+    expect(quiet(stateOf({ allLinks: false }))).toBe(0);
+    expect(quiet(stateOf({ allLinks: true }))).toBe(2);
+    const base = stateOf({ allLinks: false, selected: 'a' });
+    const { ctx, calls } = fakeContext();
+    drawMap(ctx, base);
+    expect(calls.filter((call) => call.op === 'quadraticCurveTo')).toHaveLength(2);
+  });
+
+  it('draws a ribbon between two hubs as wide as its links say, and a box over the one pointed at', () => {
+    const other: MapGroup = { ...group, key: 'h', x: 300, label: 'Other', colour: 'hub-h' };
+    const ribbon: MapRibbon = { a: group, b: other, n: 9, ab: 6, ba: 3, geom: null, width: 0 };
+    const { ctx, calls } = fakeContext();
+    const state = stateOf({
+      allLinks: false,
+      groups: [group, other],
+      ribbons: [ribbon],
+      hover: { ribbon },
+      pointer: [100, 100],
+      ribbonWords: () => ['Group and Other: 9 links', 'Group to Other: 6', 'Other to Group: 3'],
+    });
+    drawMap(ctx, state);
+
+    expect(ribbon.width).toBeGreaterThan(6);
+    expect(ribbon.geom).not.toBeNull();
+    expect(calls.filter((call) => call.op === 'quadraticCurveTo')).toHaveLength(1);
+    const words = calls.filter((call) => call.op === 'fillText').map((call) => call.args[0]);
+    expect(words).toEqual(
+      expect.arrayContaining(['Group and Other: 9 links', 'Group to Other: 6', 'Other to Group: 3']),
+    );
+  });
+
+  it('draws the ribbons additively and glowing on a night canvas, and plainly by day', () => {
+    const other: MapGroup = { ...group, key: 'h', x: 300 };
+    const ribbon: MapRibbon = { a: group, b: other, n: 2, ab: 1, ba: 1, geom: null, width: 0 };
+    const night = fakeContext();
+    drawMap(night.ctx, stateOf({ night: true, allLinks: false, groups: [group, other], ribbons: [ribbon] }));
+    const nightRibbon = night.calls.find((call) => call.op === 'quadraticCurveTo');
+    expect(nightRibbon?.composite).toBe('lighter');
+    expect(nightRibbon?.shadowBlur).toBeGreaterThan(0);
+    const day = fakeContext();
+    drawMap(day.ctx, stateOf({ night: false, allLinks: false, groups: [group, other], ribbons: [ribbon] }));
+    const dayRibbon = day.calls.find((call) => call.op === 'quadraticCurveTo');
+    expect(dayRibbon?.composite).toBe('source-over');
+    expect(dayRibbon?.shadowBlur).toBe(0);
+  });
+
+  it('writes the group name above its cloud with its count, a glowing dot in the middle and no pill', () => {
+    const { ctx, calls } = fakeContext();
+    drawMap(ctx, stateOf({ night: true }));
+    const words = calls.filter((call) => call.op === 'fillText').map((call) => call.args[0]);
+    expect(words).toContain('Group');
+    expect(words).toContain('4');
+    const hub = calls.find((call) => call.op === 'fill' && call.fillStyle === 'hub');
+    expect(hub?.shadowBlur).toBeGreaterThan(0);
+    expect(calls.some((call) => call.op === 'roundRect')).toBe(false);
+  });
+
+  it('puts a plate in the canvas colour under the names at rest and keeps dots in a fan to 11 pixels', () => {
+    const base = stateOf();
+    const [a, b] = base.points;
+    if (a === undefined || b === undefined) throw new Error('fixture');
+    a.size = 30;
+    const rest = fakeContext();
+    drawMap(rest.ctx, { ...base, named: new Set([b]) });
+    expect(rest.calls.find((call) => call.op === 'fill' && call.fillStyle === 'token-background')).toBeDefined();
+
+    const fan = fakeContext();
+    drawMap(fan.ctx, { ...base, selected: 'b', fan: true });
+    expect(a.r).toBeLessThanOrEqual(11);
+  });
+
+  it('writes the chip under a column of a fan', () => {
+    const { ctx, calls } = fakeContext();
+    const chip: MapChip = {
+      side: 'left',
+      count: 5,
+      x: 0,
+      y: 0,
+      world: [0, 80],
+      label: '+5 less linked: open the list',
+      box: null,
+    };
+    drawMap(ctx, stateOf({ selected: 'a', fan: true, chips: [chip] }));
+    expect(calls.some((call) => call.op === 'fillText' && call.args[0] === '+5 less linked: open the list')).toBe(true);
+    expect(chip.box).not.toBeNull();
+  });
+});
+
 describe('drawMap', () => {
   it('fills the background first, with the background token', () => {
     const { ctx, calls } = fakeContext();
@@ -159,7 +276,8 @@ describe('drawMap', () => {
     drawMap(ctx, stateOf());
 
     const arcs = calls.filter((call) => call.op === 'arc');
-    expect(arcs).toHaveLength(4);
+    // Four pages and the dot in the middle of the group
+    expect(arcs).toHaveLength(5);
     const fillIndex = calls.findIndex((call) => call.op === 'fill' && call.fillStyle === 'fill-a');
     expect(fillIndex).toBeGreaterThan(-1);
     // d is hollow: its colour is only ever a stroke

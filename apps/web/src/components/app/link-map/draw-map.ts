@@ -1,6 +1,7 @@
 import { bundleControls } from '@/lib/internal-links/map-bundle';
 import { overlaps, type Box } from '@/lib/internal-links/map-names';
-import type { ClusterGroup, MotionPoint } from '@/lib/internal-links/map-cluster';
+import type { ClusterGroup, ColumnChip, MotionPoint } from '@/lib/internal-links/map-cluster';
+import { ribbonBend, ribbonWidth, type Ribbon } from '@/lib/internal-links/map-ribbons';
 
 /**
  * One frame of the Link map, drawn onto a 2D canvas context from a state object (plan 12, C1). Pure: it reads
@@ -19,6 +20,24 @@ export interface MapGroup extends ClusterGroup {
   /** The size of the caption in pixels, eased towards its goal. */
   size: number;
   /** Where the caption was drawn last, for hit tests: left, top, right, bottom. */
+  box: readonly [number, number, number, number] | null;
+  /** The token and colour of the hub: the colour of the group's first page. */
+  token: string;
+  colour: string;
+}
+
+/** A ribbon between two groups with what the last frame worked out for the hit test. */
+export interface MapRibbon extends Ribbon<MapGroup> {
+  /** Start, control and end point on screen, and the width in pixels; null before the first frame. */
+  geom: readonly [number, number, number, number, number, number] | null;
+  width: number;
+}
+
+/** The chip under a column of a fan, with its place in the world and where it was drawn last. */
+export interface MapChip extends ColumnChip {
+  world: readonly [number, number];
+  /** The words on the chip, from the caller (they are translated). */
+  label: string;
   box: readonly [number, number, number, number] | null;
 }
 
@@ -64,6 +83,8 @@ export interface MapView {
 export interface MapHover {
   page?: MapPoint;
   group?: MapGroup;
+  ribbon?: MapRibbon;
+  chip?: MapChip;
 }
 
 export interface DrawState {
@@ -76,6 +97,17 @@ export interface DrawState {
   byId: ReadonlyMap<string, MapPoint>;
   lines: readonly MapLine[];
   groups: readonly MapGroup[];
+  ribbons: readonly MapRibbon[];
+  /** Chips under the columns of a fan. */
+  chips: readonly MapChip[];
+  /** The pages with the most links: they glow on a night canvas. */
+  glowing: ReadonlySet<MapPoint>;
+  /** The canvas is a night canvas: glow and additive blending. */
+  night: boolean;
+  /** The lines of the box that opens over a ribbon the pointer is on. */
+  ribbonWords: (ribbon: MapRibbon) => readonly string[];
+  /** Every page link is drawn at rest, faint. */
+  allLinks: boolean;
   linked: ReadonlyMap<MapPoint, ReadonlySet<MapPoint>>;
   /** The page clicked, and whether it stands in the middle of a fan of the pages it links with. */
   selected: string | null;
@@ -119,6 +151,10 @@ const QUIET_ALPHA = 0.13;
 const QUIET_ALPHA_ACTIVE = 0.05;
 const ROUTE_WIDTH = 3;
 const SPOKE_DASH: readonly number[] = [3, 4];
+/** In a fan no dot is wider than a row leaves room for, so the pages in a column never touch. */
+const FAN_DOT_CAP = 11;
+/** How far a link in hand bends, all the same way, so a fan swirls. */
+const FAN_BEND = 0.1;
 
 const groupSpot = (group: MapGroup, state: DrawState): readonly [number, number] => [
   (group.x - state.view.x) * state.view.k + state.width / 2,
@@ -205,14 +241,15 @@ function strokeQuiet(ctx: CanvasRenderingContext2D, lines: readonly MapLine[], s
 
 /** Draws one frame. The screen positions of the points are updated as a side effect (hit tests read them). */
 export function drawMap(ctx: CanvasRenderingContext2D, state: DrawState): void {
-  const { width, height, view, points, lines, groups, linked, colour } = state;
+  const { width, height, view, points, lines, groups, linked, colour, night } = state;
   const seconds = state.now / 1000;
   ctx.setTransform(state.ratio, 0, 0, state.ratio, 0, 0);
   ctx.globalAlpha = 1;
   ctx.fillStyle = colour('background');
   ctx.fillRect(0, 0, width, height);
 
-  const grow = Math.min(2.2, Math.max(0.8, view.k ** 0.4));
+  // Dots shrink with the map, a little slower, so a small canvas does not turn the clouds into blobs
+  const grow = Math.min(2.2, Math.max(0.5, view.k ** 0.75));
   const focused = state.fan && state.selected !== null ? (state.byId.get(state.selected) ?? null) : null;
   const pointed = focused === null ? (state.hover?.page ?? state.cursor) : null;
   // A selected page without a fan keeps its plate while nothing else is pointed at
@@ -225,30 +262,76 @@ export function drawMap(ctx: CanvasRenderingContext2D, state: DrawState): void {
     const drift = state.reducedMotion || point === state.held || point === active ? 0 : 1.3;
     point.sx = (point.x - view.x) * view.k + width / 2 + Math.sin(seconds * 0.6 + point.phase) * drift;
     point.sy = (point.y - view.y) * view.k + height / 2 + Math.cos(seconds * 0.5 + point.phase * 1.7) * drift;
-    point.r = point.size * grow * (point === active ? 1.35 : 1);
+    const size = focused === null ? point.size * grow : Math.min(point.size * grow, FAN_DOT_CAP);
+    point.r = size * (point === active ? 1.35 : 1);
     point.near =
       state.pointer !== null && !state.pressing
         ? Math.max(0, 1 - Math.hypot(point.sx - state.pointer[0], point.sy - state.pointer[1]) / POINTER_REACH)
         : 0;
   }
 
+  // On a night canvas lines add their light, so where many cross the map glows
+  const light = (on: boolean): void => {
+    ctx.globalCompositeOperation = on && night ? 'lighter' : 'source-over';
+  };
+  const glow = (token: string, blur: number): void => {
+    ctx.shadowColor = night ? colour(token) : 'transparent';
+    ctx.shadowBlur = night ? blur : 0;
+  };
+  const unglow = (): void => {
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = 'transparent';
+  };
+
+  // Dashed spokes from the hub of a group to its pages: they say "belongs to", not "links to", so they are dashed
   if (state.spokes && focused === null) {
-    ctx.strokeStyle = colour('foreground-tertiary');
+    light(true);
     ctx.lineWidth = 1;
     ctx.setLineDash([...SPOKE_DASH]);
-    ctx.globalAlpha = 0.55;
-    ctx.beginPath();
-    for (const point of points) {
-      if (point.alpha < 0.5) continue;
-      const [gx, gy] = groupSpot(point.group, state);
-      ctx.moveTo(gx, gy);
-      ctx.lineTo(point.sx, point.sy);
+    for (const group of groups) {
+      const [gx, gy] = groupSpot(group, state);
+      ctx.strokeStyle = group.colour;
+      ctx.globalAlpha = active === null ? (night ? 0.2 : 0.3) : 0.08;
+      ctx.beginPath();
+      for (const id of group.ids) {
+        const point = state.byId.get(id);
+        if (point === undefined || point.alpha < 0.5) continue;
+        ctx.moveTo(gx, gy);
+        ctx.lineTo(point.sx, point.sy);
+      }
+      ctx.stroke();
     }
-    ctx.stroke();
     ctx.setLineDash([]);
+    light(false);
   }
 
-  // Links: the quiet ones first, one path per opacity, then the links of the page in hand on top
+  // At rest: ribbons from hub to hub, as wide as the number of links between the two groups. Page links stay out
+  // of sight until the reader points at a page, selects one or turns on "All page links".
+  if (focused === null && state.ribbons.length > 0) {
+    light(true);
+    const most = state.ribbons[0]?.n ?? 1;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = colour('chart-1');
+    state.ribbons.forEach((ribbon, index) => {
+      const a = groupSpot(ribbon.a, state);
+      const b = groupSpot(ribbon.b, state);
+      const c = ribbonBend(a, b, index);
+      ribbon.geom = [a[0], a[1], c[0], c[1], b[0], b[1]];
+      ribbon.width = ribbonWidth(ribbon.n, most);
+      const hot = state.hover?.ribbon === ribbon;
+      ctx.globalAlpha = hot ? 1 : active === null ? (night ? 0.5 : 0.28) : 0.08;
+      ctx.lineWidth = ribbon.width + (hot ? 1.5 : 0);
+      glow('chart-1', hot ? 18 : 10);
+      ctx.beginPath();
+      ctx.moveTo(a[0], a[1]);
+      ctx.quadraticCurveTo(c[0], c[1], b[0], b[1]);
+      ctx.stroke();
+    });
+    unglow();
+    light(false);
+  }
+
+  // Links: the quiet ones (only when asked for), then the links of the page in hand on top
   const lit: MapLine[] = [];
   const quiet = new Map<number, MapLine[]>();
   const base = active === null ? QUIET_ALPHA : QUIET_ALPHA_ACTIVE;
@@ -259,7 +342,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, state: DrawState): void {
       lit.push(line);
       continue;
     }
-    if (offScreen(line, width, height)) continue;
+    if (!state.allLinks || offScreen(line, width, height)) continue;
     const step = Math.round(alpha * 50);
     const bucket = quiet.get(step);
     if (bucket === undefined) quiet.set(step, [line]);
@@ -284,14 +367,29 @@ export function drawMap(ctx: CanvasRenderingContext2D, state: DrawState): void {
     ctx.setLineDash([]);
   }
   ctx.lineCap = 'round';
+  light(true);
   for (const line of lit) {
     const inward = line.b === active;
-    ctx.globalAlpha = Math.min(line.a.alpha, line.b.alpha) * 0.95;
-    ctx.strokeStyle = colour(inward ? 'chart-positive' : 'chart-1');
+    const token = inward ? 'chart-positive' : 'chart-1';
+    ctx.globalAlpha = Math.min(line.a.alpha, line.b.alpha) * (night ? 0.8 : 0.95);
+    ctx.strokeStyle = colour(token);
     ctx.lineWidth = inward ? 2.25 : 1.5;
     ctx.setLineDash(inward ? [...IN_DASH] : []);
-    strokeLines(ctx, [line]);
+    glow(token, 8);
+    const dx = line.b.sx - line.a.sx;
+    const dy = line.b.sy - line.a.sy;
+    ctx.beginPath();
+    ctx.moveTo(line.a.sx, line.a.sy);
+    ctx.quadraticCurveTo(
+      (line.a.sx + line.b.sx) / 2 - dy * FAN_BEND,
+      (line.a.sy + line.b.sy) / 2 + dx * FAN_BEND,
+      line.b.sx,
+      line.b.sy,
+    );
+    ctx.stroke();
   }
+  unglow();
+  light(false);
   ctx.setLineDash([]);
   if (state.route !== null && state.route.length > 1) {
     ctx.globalAlpha = 1;
@@ -310,7 +408,10 @@ export function drawMap(ctx: CanvasRenderingContext2D, state: DrawState): void {
   for (const point of points) {
     if (point.alpha < 0.02) continue;
     const inLight = active === null || point === active || (around?.has(point) ?? false);
-    ctx.globalAlpha = point.alpha * (inLight ? 1 : 0.4);
+    // Pages with no link are the quietest: they are there, but they are not the story
+    ctx.globalAlpha = point.alpha * (inLight ? 1 : 0.4) * (point.degree === 0 && active === null ? 0.6 : 1);
+    const glows = night && (state.glowing.has(point) || point === active);
+    if (glows) glow(point.style.token, point === active ? 16 : 7);
     ctx.beginPath();
     ctx.arc(point.sx, point.sy, point.r, 0, Math.PI * 2);
     if (point.degree === 0) {
@@ -326,6 +427,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, state: DrawState): void {
         ctx.stroke();
       }
     }
+    if (glows) unglow();
     if (point.near > 0 && point !== active) {
       ctx.globalAlpha = point.alpha * point.near * 0.6;
       ctx.fillStyle = colour('foreground');
@@ -354,14 +456,21 @@ export function drawMap(ctx: CanvasRenderingContext2D, state: DrawState): void {
   ctx.textBaseline = 'middle';
   if (focused === null) {
     for (const group of groups) {
-      // The name stands over the cloud like a caption, clear of its dots
+      // The name of the group stands above its cloud, clear of the pages; a small glowing dot marks the middle the
+      // spokes start from
       const [gx, middle] = groupSpot(group, state);
-      const gy = middle - group.radius * view.k - 13;
+      const gy = middle - group.radius * view.k - 12;
       const goal = state.hover?.group === group ? GROUP_SIZE_HOVER : GROUP_SIZE;
       group.size = state.reducedMotion ? goal : group.size + (goal - group.size) * 0.25;
+      ctx.globalAlpha = pointed === null ? 1 : 0.55;
+      glow(group.token, 12);
+      ctx.fillStyle = group.colour;
+      ctx.beginPath();
+      ctx.arc(gx, middle, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      unglow();
       ctx.font = `${Math.round(group.size * 10) / 10}px ${state.fontFamily}`;
       const wide = ctx.measureText(group.label).width;
-      ctx.globalAlpha = pointed === null ? 1 : 0.55;
       drawText(ctx, state, group.label, gx - wide / 2, gy, colour('foreground'));
       ctx.font = `${NAME_SIZE - 1}px ${state.fontFamily}`;
       drawText(ctx, state, String(group.ids.length), gx + wide / 2 + 5, gy - 5, colour('foreground-tertiary'));
@@ -383,6 +492,16 @@ export function drawMap(ctx: CanvasRenderingContext2D, state: DrawState): void {
     if (written.some((other) => overlaps(box, other))) continue;
     written.push(box);
     ctx.globalAlpha = point.alpha * (neighbour ? 1 : pointed === null ? 0.85 : 0.3);
+    if (focused === null) {
+      // At rest a name stands on a plate of the canvas colour, so it reads over dots and lines
+      ctx.save();
+      ctx.globalAlpha *= 0.82;
+      ctx.fillStyle = colour('background');
+      ctx.beginPath();
+      ctx.roundRect(point.sx + point.r + 3, point.sy - 8, wide + 6, 16, 4);
+      ctx.fill();
+      ctx.restore();
+    }
     drawText(
       ctx,
       state,
@@ -393,9 +512,52 @@ export function drawMap(ctx: CanvasRenderingContext2D, state: DrawState): void {
       leftward ? 'right' : 'left',
     );
   }
+  if (focused !== null) {
+    ctx.font = `${NAME_SIZE}px ${state.fontFamily}`;
+    for (const chip of state.chips) {
+      const sx = (chip.world[0] - view.x) * view.k + width / 2;
+      const sy = (chip.world[1] - view.y) * view.k + height / 2;
+      ctx.globalAlpha = 1;
+      const label = chip.label;
+      const wide = ctx.measureText(label).width;
+      chip.box = [sx - wide / 2 - 6, sy - 10, sx + wide / 2 + 6, sy + 10];
+      const hot = state.hover?.chip === chip;
+      drawText(ctx, state, label, sx, sy, colour(hot ? 'foreground' : 'foreground-secondary'), 'center');
+      if (hot) {
+        ctx.strokeStyle = colour('foreground-secondary');
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(sx - wide / 2, sy + 8);
+        ctx.lineTo(sx + wide / 2, sy + 8);
+        ctx.stroke();
+      }
+    }
+  }
   if (active !== null && active.alpha > 0.5) {
     ctx.globalAlpha = 1;
     drawPlate(ctx, state, active, focused !== null);
+  }
+  const hot = state.hover?.ribbon;
+  if (hot !== undefined && state.pointer !== null && focused === null) {
+    // What a band stands for: the links from one group to the other, each way
+    const rows = state.ribbonWords(hot);
+    ctx.font = `${NAME_SIZE}px ${state.fontFamily}`;
+    const wide = Math.max(...rows.map((row) => ctx.measureText(row).width)) + 20;
+    const x = Math.min(state.pointer[0] + 14, width - wide - 8);
+    const y = Math.min(state.pointer[1] + 14, height - 70);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = colour('surface-elevated');
+    ctx.strokeStyle = colour('border');
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(x, y, wide, 60, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.textAlign = 'left';
+    rows.forEach((row, i) => {
+      ctx.fillStyle = colour(i === 0 ? 'foreground' : 'foreground-secondary');
+      ctx.fillText(row, x + 10, y + 15 + i * 17);
+    });
   }
   ctx.globalAlpha = 1;
 }

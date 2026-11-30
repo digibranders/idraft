@@ -99,6 +99,9 @@ export function focusOf(
 /** How many pages each problem finds on the map, for the chips on the canvas. */
 export function problemCounts(graph: MapGraph): ReadonlyMap<MapLens, number> {
   return new Map(
-    PROBLEM_LENSES.map((lens): [MapLens, number] => [lens, graph.nodes.filter(LENS_TEST[lens as Exclude<MapLens, 'topIn'>]).length]),
+    PROBLEM_LENSES.map((lens): [MapLens, number] => [
+      lens,
+      graph.nodes.filter(LENS_TEST[lens as Exclude<MapLens, 'topIn'>]).length,
+    ]),
   );
 }
