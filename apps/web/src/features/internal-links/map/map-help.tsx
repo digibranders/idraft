@@ -13,6 +13,8 @@ const LINES = [
   ['helpClickTitle', 'helpClick'],
   ['helpScrollTitle', 'helpScroll'],
   ['helpDragTitle', 'helpDrag'],
+  ['helpPathTitle', 'helpPath'],
+  ['helpKeysTitle', 'helpKeys'],
 ] as const;
 
 /**

@@ -88,7 +88,17 @@ describe('the address of Internal links (URL state table)', () => {
       groups: new Set(),
       more: new Map(),
       treeOpen: new Set(),
-      map: { query: '', includeAuto: false, colour: 'tier', lens: 'none', selected: null, spokes: false },
+      map: {
+        query: '',
+        includeAuto: false,
+        colour: 'tier',
+        lens: 'none',
+        selected: null,
+        spokes: false,
+        pathFrom: null,
+        pathTo: null,
+        changes: false,
+      },
     });
   });
 
@@ -184,6 +194,9 @@ describe('the Link map keys (plan 11, W12)', () => {
       mhl: 'deadEnd',
       mpage: '8',
       mgl: '1',
+      mfrom: '3',
+      mto: '8',
+      mch: '1',
     });
 
     expect(state.tab).toBe('map');
@@ -194,6 +207,9 @@ describe('the Link map keys (plan 11, W12)', () => {
       lens: 'deadEnd',
       selected: '8',
       spokes: true,
+      pathFrom: '3',
+      pathTo: '8',
+      changes: true,
     });
   });
 
@@ -205,6 +221,9 @@ describe('the Link map keys (plan 11, W12)', () => {
       lens: 'none',
       selected: null,
       spokes: false,
+      pathFrom: null,
+      pathTo: null,
+      changes: false,
     });
     expect(parseLinksSearch({ mpage: '007' }).map.selected).toBeNull();
   });

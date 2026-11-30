@@ -84,12 +84,12 @@ export interface LinkMapCanvasProps {
   /** A multiplier of the size of a dot, by page, while a highlight is on; null for every dot at its own size. */
   weights?: ReadonlyMap<string, number> | null;
   /** The pages of the path being shown, in order; one page while the second is still to be chosen. */
-  route?: readonly string[] | null;
+  route?: readonly string[] | null | undefined;
   /** Changes overlay: pages added since the last crawl, links lost since then. Empty when it is off. */
-  added?: ReadonlySet<string>;
-  lost?: readonly MapEdgeInput[];
+  added?: ReadonlySet<string> | undefined;
+  lost?: readonly MapEdgeInput[] | undefined;
   /** Pages ringed to show they are in the first tier (the Most links in highlight). */
-  rings?: ReadonlySet<string>;
+  rings?: ReadonlySet<string> | undefined;
   /** What is said aloud when a page is selected or the keys reach it. */
   describe: (id: string) => string;
   spokes: boolean;
@@ -510,6 +510,7 @@ function createEngine(
     keyboard = false;
     cursor = null;
     state.cursor = null;
+    announce('');
     goalView = null;
   };
 
@@ -679,6 +680,7 @@ function createEngine(
     }
   };
   const onBlur = (): void => {
+    announce('');
     keyboard = false;
     cursor = null;
     state.cursor = null;
@@ -825,11 +827,8 @@ export function LinkMapCanvas(props: LinkMapCanvasProps): ReactElement {
     engine.current?.retarget();
   }, [focus, spokes, reducedMotion, weights, route, added, lost, rings]);
 
-  // A page that is selected is said aloud, and silence when it lets go
-  const selected = focus.selected;
-  useEffect(() => {
-    setSaid(selected === null ? '' : describe(selected));
-  }, [selected, describe]);
+  // A page that is selected is said aloud; the keys say the page they stand on
+  const spoken = focus.selected === null ? said : describe(focus.selected);
 
   return (
     <div className="absolute inset-0">
@@ -837,15 +836,16 @@ export function LinkMapCanvas(props: LinkMapCanvasProps): ReactElement {
       <div
         ref={host}
         role="group"
+        // The map takes the arrow keys, Enter, plus and minus while it has focus (plan 13, P7)
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
         aria-label={props.label}
-        aria-roledescription="map"
         className="absolute inset-0 outline-none focus-visible:focus-ring-inset"
       >
         <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 touch-none" />
       </div>
       <p role="status" aria-live="polite" className="sr-only">
-        {said}
+        {spoken}
       </p>
     </div>
   );

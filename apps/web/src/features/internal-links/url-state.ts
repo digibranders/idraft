@@ -59,6 +59,10 @@ export type LinksKey =
   | 'mhl'
   | 'mpage'
   | 'mgl'
+  // The path view (first and second page) and the changes overlay
+  | 'mfrom'
+  | 'mto'
+  | 'mch'
   // The inspector's own keys: a write that leaves the page's list (Open in journey) closes the inspector with it
   | 'inspect'
   | 'itab';
@@ -124,6 +128,10 @@ export interface LinksState {
     selected: string | null;
     /** Dashed lines from the middle of a group to its pages (plan 12, C5). */
     spokes: boolean;
+    /** The path view (plan 13): the first page, the second page, and the changes overlay. */
+    pathFrom: string | null;
+    pathTo: string | null;
+    changes: boolean;
   };
 }
 
@@ -197,6 +205,9 @@ export function parseLinksSearch(search: LinksSearch): LinksState {
       lens: parseLens(search.mhl),
       selected: readUrlId(search.mpage).id,
       spokes: search.mgl === '1',
+      pathFrom: readUrlId(search.mfrom).id,
+      pathTo: readUrlId(search.mto).id,
+      changes: search.mch === '1',
     },
   };
 }
@@ -229,6 +240,9 @@ const PARSERS = {
   mhl: parseAsString,
   mpage: parseAsString,
   mgl: parseAsString,
+  mfrom: parseAsString,
+  mto: parseAsString,
+  mch: parseAsString,
   inspect: parseAsString,
   itab: parseAsString,
 } satisfies Record<LinksKey, typeof parseAsString>;

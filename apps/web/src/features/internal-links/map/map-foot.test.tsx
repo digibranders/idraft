@@ -22,6 +22,9 @@ function foot(overrides: Partial<MapFootProps> = {}): MapFootProps {
     sentence: 'The long sentence.',
     spokes: false,
     onSpokes: vi.fn(),
+    changes: false,
+    changesNote: '',
+    onChanges: vi.fn(),
     onZoomOut: vi.fn(),
     onZoomIn: vi.fn(),
     onFit: vi.fn(),
@@ -63,6 +66,17 @@ describe('MapFoot', () => {
     expect(props.onSpokes).toHaveBeenCalledTimes(1);
     expect(props.onToggleHelp).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'Group lines' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('switches the changes overlay and says what it is doing', async () => {
+    const props = foot({ changes: true, changesNote: 'Reading the changes...' });
+    renderWithProviders(<MapFoot {...props} />);
+
+    const toggle = screen.getByRole('button', { name: 'Changes' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Reading the changes...')).toBeVisible();
+    await userEvent.click(toggle);
+    expect(props.onChanges).toHaveBeenCalledTimes(1);
   });
 
   it('shows the count line and gives the sentence as its tooltip', async () => {

@@ -1,11 +1,12 @@
 'use client';
 
-import { CircleHelp, Maximize2, Network, ZoomIn, ZoomOut } from 'lucide-react';
+import { CircleHelp, History, Maximize2, Network, ZoomIn, ZoomOut } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactElement } from 'react';
 
 import { MapSwatch } from './map-swatch';
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 import { IconButton } from '@/components/ui/icon-button';
 import { Tooltip } from '@/components/ui/tooltip';
 import { formatInteger } from '@/lib/format';
@@ -26,6 +27,10 @@ export interface MapFootProps {
   /** Dashed lines from the middle of a group to its pages (C5). */
   spokes: boolean;
   onSpokes: () => void;
+  /** The changes overlay (plan 13, P6): on or off, and the line that says what it is doing. */
+  changes: boolean;
+  changesNote: string;
+  onChanges: () => void;
   onZoomOut: () => void;
   onZoomIn: () => void;
   onFit: () => void;
@@ -73,6 +78,11 @@ export function MapFoot(props: MapFootProps): ReactElement {
           })}
         </div>
         <span className="type-meta text-foreground-tertiary">{t('sizeNote')}</span>
+        {props.changesNote === '' ? null : (
+          <span role="status" className="type-meta text-foreground-tertiary">
+            {props.changesNote}
+          </span>
+        )}
       </div>
       <div
         role="group"
@@ -84,6 +94,12 @@ export function MapFoot(props: MapFootProps): ReactElement {
         <IconButton icon={Maximize2} label={controls('fit')} onClick={props.onFit} />
         <span aria-hidden="true" className="h-4 w-px bg-border" />
         <IconButton icon={Network} label={t('groupLines')} aria-pressed={props.spokes} onClick={props.onSpokes} />
+        <Tooltip content={t('changesHint')} purpose="label">
+          <Button variant="secondary" size="sm" aria-pressed={props.changes} onClick={props.onChanges}>
+            <Icon icon={History} size="sm" className="text-foreground-tertiary" />
+            {t('changesLabel')}
+          </Button>
+        </Tooltip>
         <IconButton
           icon={CircleHelp}
           label={t('help')}

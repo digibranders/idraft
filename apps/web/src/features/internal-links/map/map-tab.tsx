@@ -7,10 +7,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } 
 import { SkeletonRows } from '../crawl-states';
 import { LinksDropped } from '../links-dropped';
 import type { LinksTabContext } from '../tabs';
-import { MapCard } from './map-card';
+import { MapCard, type MapCardFacts } from './map-card';
 import { MapFoot } from './map-foot';
 import { MapHelp } from './map-help';
+import { MapPathCard } from './map-path-card';
 import { MapToolbar } from './map-toolbar';
+import { useMapChanges } from './use-map-changes';
 import { LinkMapCanvas, type LinkMapCanvasHandle } from '@/components/app/link-map/link-map-canvas';
 import type { PointStyle } from '@/components/app/link-map/draw-map';
 import { Banner } from '@/components/app/status/banner';
@@ -19,7 +21,8 @@ import { InlineError } from '@/components/app/status/inline-error';
 import { prefersReducedMotion } from '@/lib/charts/rich-style';
 import { csvBlob, downloadBlob, safeText } from '@/lib/csv/csv-write';
 import type { ClusterNode } from '@/lib/internal-links/map-cluster';
-import { focusOf, type MapLens } from '@/lib/internal-links/map-focus';
+import { focusOf, lensWeights, type MapLens } from '@/lib/internal-links/map-focus';
+import { shortestPath } from '@/lib/internal-links/map-path';
 import {
   colourGroups,
   summarise,
@@ -28,7 +31,7 @@ import {
   type MapColourGroup,
   type MapColourMode,
 } from '@/lib/internal-links/map-graph';
-import { linkGraphQuery } from '@/lib/internal-links/queries';
+import { linkGraphQuery, pageDetailQuery } from '@/lib/internal-links/queries';
 import { tierLabel } from '@/lib/internal-links/tiers';
 import { cn } from '@/lib/utils';
 
@@ -58,7 +61,17 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
   const untiered = useTranslations('internalLinks.filters')('untiered');
   const common = useTranslations('common');
   const { scope, state, setSearch, tiers, crawl, registerExport } = context;
-  const { query, includeAuto, colour: colourMode, lens, selected, spokes } = state.map;
+  const {
+    query,
+    includeAuto,
+    colour: colourMode,
+    lens,
+    selected,
+    spokes,
+    pathFrom,
+    pathTo,
+    changes: changesOn,
+  } = state.map;
 
   // The map in view stays while the other links are read, so the toolbar (and the focus in it) is not replaced by a skeleton
   const read = useQuery({
@@ -91,6 +104,59 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
     [graph, selected, query, lens],
   );
   const summary = useMemo(() => (graph === null ? null : summarise(graph)), [graph]);
+  const node = selected === null ? undefined : graph?.byId.get(selected);
+
+  // A size for each dot while a highlight is on: the pages it picks out are drawn bigger
+  const weights = useMemo(
+    () =>
+      graph === null || lens === 'none'
+        ? null
+        : lensWeights(graph, lens, focusOf(graph, { selected: null, query, lens }).lit),
+    [graph, lens, query],
+  );
+  // Pages of the first tier carry a thin ring while the highlight is Most links in
+  const rings = useMemo(
+    () =>
+      new Set(
+        lens === 'topIn' && graph !== null ? graph.nodes.filter((n) => n.tierPosition === 1).map((n) => n.id) : [],
+      ),
+    [graph, lens],
+  );
+
+  // The path view: the fewest clicks over the links drawn, found in the browser (the graph holds every drawn link)
+  const path = useMemo(() => {
+    if (graph === null || pathFrom === null || !graph.byId.has(pathFrom)) return null;
+    const second = pathTo !== null && graph.byId.has(pathTo) ? pathTo : null;
+    const found = second === null ? null : shortestPath(graph.edges, pathFrom, second);
+    const steps = found !== null && found.length > 1 ? found : null;
+    return {
+      from: pathFrom,
+      to: second,
+      steps,
+      none: second !== null && steps === null,
+      route: steps ?? [pathFrom],
+    };
+  }, [graph, pathFrom, pathTo]);
+
+  // Changes since the last crawl, read only while the overlay is on
+  const changes = useMapChanges(scope, crawl.run, changesOn && crawl.linksAvailable);
+  const overlay = changes.changes;
+
+  // What the page read adds to the card: a figure only where the API has one
+  const detail = useQuery({
+    ...pageDetailQuery(scope, node?.id ?? '1', 'editorial', crawl.run),
+    enabled: node !== undefined && crawl.linksAvailable,
+  });
+  const facts = useMemo((): MapCardFacts | undefined => {
+    const read = detail.data?.data;
+    if (read === undefined || node === undefined || read.page.url_id !== node.id) return undefined;
+    const ranks = read.extras.keywords.flatMap((row) => (row.rank === null ? [] : [row.rank]));
+    return {
+      depth: read.page.click_depth,
+      rank: ranks.length === 0 ? null : Math.min(...ranks),
+      citations: read.extras.citations.citations_as_of === null ? null : read.extras.citations.total,
+    };
+  }, [detail.data, node]);
   const tierName = useCallback(
     (position: number | null): string => tierLabel(tiers.find((tier) => tier.position === position) ?? null, untiered),
     [tiers, untiered],
@@ -144,7 +210,27 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
     };
   }, [graph, colour, hidden, groupName, t]);
 
-  const select = useCallback((id: string | null) => setSearch({ mpage: id }), [setSearch]);
+  // With a path started a click chooses its second page instead of selecting one
+  const select = useCallback(
+    (id: string | null) => {
+      if (pathFrom !== null) {
+        if (id !== null) setSearch({ mto: id });
+        return;
+      }
+      setSearch({ mpage: id });
+    },
+    [pathFrom, setSearch],
+  );
+  const clearPath = useCallback(() => setSearch({ mfrom: null, mto: null }), [setSearch]);
+  const describe = useCallback(
+    (id: string): string => {
+      const page = graph?.byId.get(id);
+      return page === undefined
+        ? ''
+        : t('announce', { path: page.path, linksIn: page.degree === 0 ? 0 : page.linksIn, linksOut: page.linksOut });
+    },
+    [graph, t],
+  );
 
   /** Brings the lit pages into view: one page is selected, several are framed together. */
   const zoomToLit = useCallback(() => {
@@ -183,11 +269,12 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
       if (event.key !== 'Escape' || event.defaultPrevented || context.inspect.urlId !== null) return;
       if (event.target instanceof Element && event.target.closest('[role="menu"], [role="dialog"]') !== null) return;
       if (helpOpen) setHelpOpen(false);
+      else if (pathFrom !== null) clearPath();
       else if (selected === null && maximised && !inFullScreen()) setMaximised(false);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [context.inspect.urlId, helpOpen, maximised, selected]);
+  }, [context.inspect.urlId, helpOpen, maximised, selected, pathFrom, clearPath]);
 
   // The page's Export downloads the pages of the map
   useEffect(() => {
@@ -253,6 +340,19 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
   if (summary === null || colour === null || focus === null || picture === null) return <SkeletonRows />;
 
   const kind = t(drawnAuto ? 'kindAuto' : 'kindEditorial');
+  const changesNote = !changesOn
+    ? ''
+    : changes.failed
+      ? t('changesFailed')
+      : changes.loading
+        ? t('changesLoading')
+        : overlay === undefined
+          ? ''
+          : !overlay.compared
+            ? t('changesNone')
+            : overlay.cut
+              ? `${t('changesNote')} ${t('changesCut')}`
+              : t('changesNote');
   const sentence = [
     t('summary', { pages: summary.pages, links: summary.links, kind }),
     summary.largest > 1 ? t('summaryLargest', { count: summary.largest }) : '',
@@ -260,7 +360,6 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
   ]
     .filter(Boolean)
     .join(' ');
-  const node = selected === null ? undefined : graph.byId.get(selected);
   // The address keeps only what is not the default: a search, auto-generated links, Section colour, a highlight
   const onQuery = (value: string): void => setSearch({ mq: value === '' ? null : value, mpage: null });
   const onIncludeAuto = (on: boolean): void => setSearch({ mauto: on ? '1' : null });
@@ -314,6 +413,12 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
           clusterOf={picture.clusterOf}
           nameOf={picture.nameOf}
           focus={focus}
+          weights={weights}
+          rings={rings}
+          route={path?.route ?? null}
+          added={overlay?.added}
+          lost={overlay?.lost}
+          describe={describe}
           spokes={spokes}
           reducedMotion={prefersReducedMotion()}
           label={t('canvas', { summary: sentence })}
@@ -321,14 +426,25 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
           onSelect={select}
           blocked={() => helpOpen || context.inspect.urlId !== null}
         />
-        {node === undefined ? null : (
+        {path !== null ? (
+          <MapPathCard
+            from={graph.byId.get(path.from)?.path ?? ''}
+            to={path.to === null ? null : (graph.byId.get(path.to)?.path ?? null)}
+            steps={path.steps?.map((id) => ({ id, path: graph.byId.get(id)?.path ?? '' })) ?? null}
+            none={path.none}
+            kind={kind}
+            onClear={clearPath}
+          />
+        ) : node === undefined ? null : (
           <MapCard
             node={node}
             tier={tierName(node.tierPosition)}
             colour={colour.groupOf(node)?.colour ?? { kind: 'other' }}
+            facts={facts}
             onClose={() => select(null)}
             onDetails={() => context.inspect.open(node.id)}
             onJourney={() => context.openJourney(node.id)}
+            onFindPath={() => setSearch({ mfrom: node.id, mto: null, mpage: null })}
           />
         )}
         {helpOpen ? <MapHelp id={HELP_ID} /> : null}
@@ -342,6 +458,9 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
           sentence={sentence}
           spokes={spokes}
           onSpokes={() => setSearch({ mgl: spokes ? null : '1' })}
+          changes={changesOn}
+          changesNote={changesNote}
+          onChanges={() => setSearch({ mch: changesOn ? null : '1' })}
           onZoomOut={() => canvas.current?.zoomBy(1 / 1.4)}
           onZoomIn={() => canvas.current?.zoomBy(1.4)}
           onFit={() => canvas.current?.fit()}

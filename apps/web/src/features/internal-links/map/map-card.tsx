@@ -1,6 +1,6 @@
 'use client';
 
-import { Workflow, X } from 'lucide-react';
+import { Route, Workflow, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactElement } from 'react';
 
@@ -16,9 +16,21 @@ export interface MapCardProps {
   /** The tier of the page, or Untiered. */
   tier: string;
   colour: MapColour;
+  /** What the page read gives, a figure only where it has one. */
+  facts?: MapCardFacts | undefined;
   onClose: () => void;
   onDetails: () => void;
   onJourney: () => void;
+  onFindPath: () => void;
+}
+
+export interface MapCardFacts {
+  /** Clicks from the home page, null when the home page does not reach it. */
+  depth: number | null;
+  /** The best rank among the keywords tracked for the page, null when none is ranked. */
+  rank: number | null;
+  /** Citations in AI answers, null when no answer was collected. */
+  citations: number | null;
 }
 
 /** What a link drawn in the map looks like, so the card tells the two directions apart without colour. */
@@ -36,8 +48,26 @@ function LineSample({ direction }: { direction: 'in' | 'out' }): ReactElement {
   );
 }
 
+function Fact({ label, value }: { label: string; value: string }): ReactElement {
+  return (
+    <li className="flex items-baseline gap-2 type-meta text-foreground-secondary">
+      <span className="num type-body-strong text-foreground">{value}</span>
+      {label}
+    </li>
+  );
+}
+
 /** The card of the selected page (W6): its address, its tier, its links by direction, and the two ways on. */
-export function MapCard({ node, tier, colour, onClose, onDetails, onJourney }: MapCardProps): ReactElement {
+export function MapCard({
+  node,
+  tier,
+  colour,
+  facts,
+  onClose,
+  onDetails,
+  onJourney,
+  onFindPath,
+}: MapCardProps): ReactElement {
   const t = useTranslations('internalLinks.map');
   return (
     <aside
@@ -69,6 +99,16 @@ export function MapCard({ node, tier, colour, onClose, onDetails, onJourney }: M
           <span className="num type-body-strong text-foreground">{formatInteger(node.linksOut)}</span>{' '}
           {t('cardOut', { count: node.linksOut })}
         </li>
+        {node.degree === 0 ? <li className="type-meta text-foreground-secondary">{t('cardNoLinks')}</li> : null}
+        {facts !== undefined && facts.depth !== null ? (
+          <Fact label={t('cardDepth')} value={formatInteger(facts.depth)} />
+        ) : null}
+        {facts !== undefined && facts.rank !== null ? (
+          <Fact label={t('cardRank')} value={formatInteger(facts.rank)} />
+        ) : null}
+        {facts !== undefined && facts.citations !== null ? (
+          <Fact label={t('cardCitations')} value={formatInteger(facts.citations)} />
+        ) : null}
         {node.sitewideFrom > 0 ? (
           <li className="type-meta text-foreground-secondary">{t('cardSitewide', { count: node.sitewideFrom })}</li>
         ) : null}
@@ -80,6 +120,10 @@ export function MapCard({ node, tier, colour, onClose, onDetails, onJourney }: M
         <Button variant="secondary" size="sm" onClick={onJourney}>
           <Icon icon={Workflow} size="sm" />
           {t('openJourney')}
+        </Button>
+        <Button variant="secondary" size="sm" onClick={onFindPath}>
+          <Icon icon={Route} size="sm" />
+          {t('findPath')}
         </Button>
       </div>
     </aside>

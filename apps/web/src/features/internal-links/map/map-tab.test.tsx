@@ -130,6 +130,108 @@ describe('the Link map tab', () => {
     expect(card).toHaveTextContent('3 pages it links to');
   });
 
+  it('says so on the card of a page with no link in or out, and still draws it where it stands', async () => {
+    open('?tab=map&mpage=12');
+
+    const card = await screen.findByRole('complementary', { name: 'Selected page' });
+    expect(card).toHaveTextContent('No page links to this one, and it links to no page.');
+    expect(current().focus.selected).toBe('12');
+    expect(current().focus.sources.size + current().focus.targets.size).toBe(0);
+  });
+
+  it('adds what the page read gives to the card, only where it has a figure', async () => {
+    const DETAIL = mswPath('/api/v1/workspaces/{workspace_id}/projects/{project_id}/internal-links/pages/{url_id}');
+    server.use(
+      http.get(DETAIL, () =>
+        HttpResponse.json({
+          data: {
+            page: { url_id: '8', click_depth: 3 },
+            extras: {
+              keywords: [
+                { keyword: 'digital bank soc', rank: 7, volume: 10 },
+                { keyword: 'bank soc', rank: 4, volume: 20 },
+                { keyword: 'never checked', rank: null, volume: 5 },
+              ],
+              citations: { total: 0, citations_as_of: null },
+            },
+          },
+        }),
+      ),
+    );
+    open('?tab=map&mpage=8');
+
+    const card = await screen.findByRole('complementary', { name: 'Selected page' });
+    await waitFor(() => expect(card).toHaveTextContent('Clicks from the home page'));
+    expect(card).toHaveTextContent('Best rank');
+    expect(card).toHaveTextContent('4');
+    // No AI answer was collected: no citations figure, never a zero
+    expect(card).not.toHaveTextContent('Citations');
+  });
+
+  it('sizes the dots by the Most links in highlight and writes it to the address', async () => {
+    const urls: string[] = [];
+    const { user } = open('?tab=map', urls);
+    await screen.findByRole('img', { name: FOUND });
+    expect(current().weights ?? null).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Highlight, Nothing' }));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Most links in' }));
+
+    await waitFor(() => expect(urls.at(-1)).toContain('mhl=topIn'));
+    // The managed SOC service has the most links in: it is drawn bigger than a page nothing links to
+    expect(current().weights?.get('2')).toBeGreaterThan(1);
+    expect(current().weights?.get('12')).toBeLessThan(1);
+    // T1 pages carry a ring while this highlight is on
+    expect(current().rings?.has('2')).toBe(true);
+  });
+
+  it('starts a path from the card, takes the second page from a click, and shows its clicks and pages', async () => {
+    const urls: string[] = [];
+    const { user } = open('?tab=map&mpage=8', urls);
+    const card = await screen.findByRole('complementary', { name: 'Selected page' });
+
+    await user.click(within(card).getByRole('button', { name: 'Find a path to...' }));
+    await waitFor(() => expect(urls.at(-1)).toContain('mfrom=8'));
+    expect(await screen.findByRole('complementary', { name: 'Path between two pages' })).toHaveTextContent(
+      'Click the second page',
+    );
+    expect(current().route).toEqual(['8']);
+
+    act(() => current().onSelect('3'));
+    await waitFor(() => expect(urls.at(-1)).toContain('mto=3'));
+    const path = await screen.findByRole('complementary', { name: 'Path between two pages' });
+    expect(path).toHaveTextContent('2 clicks from /india/bfsi/case-study/digital-bank to /incident-response.');
+    expect(path).toHaveTextContent('/cybersecurity/soc/siem');
+    expect(current().route).toEqual(['8', '10', '3']);
+  });
+
+  it('says so when no run of links leads to the second page, and ends the path on Escape or Clear path', async () => {
+    const urls: string[] = [];
+    const { user } = open('?tab=map&mfrom=3&mto=1', urls);
+
+    const path = await screen.findByRole('complementary', { name: 'Path between two pages' });
+    expect(path).toHaveTextContent('No path: no run of editorial links leads from /incident-response to /.');
+
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByRole('complementary', { name: 'Path between two pages' })).not.toBeInTheDocument(),
+    );
+    expect(urls.at(-1) ?? '').not.toContain('mfrom');
+  });
+
+  it('marks the changes since the last crawl only while Changes is on', async () => {
+    const urls: string[] = [];
+    const { user } = open('?tab=map', urls);
+    await screen.findByRole('img', { name: FOUND });
+    expect(current().added?.size ?? 0).toBe(0);
+    expect(current().lost?.length ?? 0).toBe(0);
+
+    await user.click(screen.getByRole('button', { name: 'Changes' }));
+
+    await waitFor(() => expect(urls.at(-1)).toContain('mch=1'));
+    expect(await screen.findByText(/Ring: added since the last crawl|no earlier crawl/)).toBeInTheDocument();
+  });
+
   it('opens the inspector and the Journey from the card', async () => {
     const urls: string[] = [];
     const { user } = open('?tab=map&mpage=8', urls);
