@@ -148,10 +148,16 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
 
   /** Brings the lit pages into view: one page is selected, several are framed together. */
   const zoomToLit = useCallback(() => {
-    if (focus === null || focus.lit === null || focus.lit.size === 0) return;
-    canvas.current?.frame([...focus.lit]);
-    if (focus.lit.size === 1) select([...focus.lit][0] ?? null);
-  }, [focus, select]);
+    if (focus === null || focus.lit === null || graph === null || colour === null) return;
+    // Pages of a group switched off in the legend can match the search and are not on the map
+    const onMap = [...focus.lit].filter((id) => {
+      const node = graph.byId.get(id);
+      return node !== undefined && !hidden.has(colour.keyOf(node));
+    });
+    if (onMap.length === 0) return;
+    canvas.current?.frame(onMap);
+    if (onMap.length === 1) select(onMap[0] ?? null);
+  }, [focus, graph, colour, hidden, select]);
 
   const toggleFull = useCallback(() => {
     // The browser's own full screen comes on top where it is allowed; the map fills the window either way
