@@ -471,6 +471,22 @@ describe('LinkMapCanvas', () => {
     expect(onSelect).toHaveBeenCalledWith('c');
   });
 
+  it('brings the camera to a path, inside the room the panel leaves', () => {
+    const { handle, canvas, rerender } = mount({ panelRoom: 320 });
+    // The reader has zoomed into a corner, so the pages of the path are out of sight
+    for (let i = 0; i < 12; i += 1) fireEvent.wheel(canvas, { clientX: WIDTH - 10, clientY: 10, deltaY: -600 });
+    flush(3);
+    rerender({ route: ['a', 'b'] });
+    flush(30);
+    // Both pages of the path stand on the map, left of the panel, which takes the right 320 pixels
+    for (const id of ['a', 'b']) {
+      expect(at(handle, id)[0]).toBeGreaterThan(0);
+      expect(at(handle, id)[0]).toBeLessThan(WIDTH - 320);
+      expect(at(handle, id)[1]).toBeGreaterThan(0);
+      expect(at(handle, id)[1]).toBeLessThan(HEIGHT);
+    }
+  });
+
   describe('the redesign', () => {
     const calls = (name: string): unknown[][] =>
       (context[name as keyof CanvasRenderingContext2D] as unknown as { mock: { calls: unknown[][] } }).mock.calls;
