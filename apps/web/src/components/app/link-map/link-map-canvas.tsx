@@ -3,16 +3,10 @@
 import { useEffect, useImperativeHandle, useRef, useState, type ReactElement, type Ref } from 'react';
 
 import { readColorToken } from '@/lib/design/read-tokens';
-import {
-  clusterLayout,
-  focusLayout,
-  focusReach,
-  stepMotion,
-  type ClusterNode,
-  type Spot,
-} from '@/lib/internal-links/map-cluster';
+import { clusterLayout, columnLayout, stepMotion, type ClusterNode, type Spot } from '@/lib/internal-links/map-cluster';
 import { nearestInDirection, type Arrow, type Place } from '@/lib/internal-links/map-keys';
-import { nameBudget, overlaps, type Box } from '@/lib/internal-links/map-names';
+import { MAX_NAMES, nameBudget, overlaps, type Box } from '@/lib/internal-links/map-names';
+import { nearRibbon, ribbonsOf } from '@/lib/internal-links/map-ribbons';
 import type { MapFocus } from '@/lib/internal-links/map-focus';
 
 import {
@@ -21,19 +15,19 @@ import {
   POINTER_REACH,
   drawMap,
   type DrawState,
+  type MapChip,
   type MapGroup,
   type MapHover,
   type MapLine,
   type MapPoint,
+  type MapRibbon,
   type MapView,
   type PointStyle,
 } from './draw-map';
+import { MAP_FOOT, MAP_TOP } from './map-room';
 
 /** Zoom limits of the canvas. */
 export const MAP_ZOOM = { min: 0.3, max: 8 } as const;
-/** Height of the legend and the controls that stand on the foot of the canvas: the map keeps clear of it. */
-export const MAP_FOOT = 84;
-
 /** The push of the pointer, in pixels per second squared at its tip: enough to stir, too little to dodge a click. */
 const NUDGE = 300;
 /** How much of a dragged page's way the pages it links with follow. */
@@ -52,8 +46,14 @@ const ARROWS: Readonly<Record<string, Arrow>> = {
 };
 /** From this zoom on, pages with no link carry their name too. */
 const NAME_ALL_ZOOM = 2.2;
-/** Room the card of a selected page takes on the left of the canvas. */
-const CARD_ROOM = 150;
+/** Pages shown on each side of a selected page; the rest are counted in a chip and listed in the panel. */
+const FAN_LIMIT = 12;
+/** Pixels between two rows of the fan (the layout's rows). */
+const FAN_ROW = 30;
+/** Room a fan keeps on each side for the names of its pages (pixels). */
+const NAME_ROOM = 235;
+/** Glowing pages on a night canvas: the ones with the most links. */
+const GLOWING = 60;
 /** Farther than this between press and release is a drag, not a click. */
 const CLICK_SLOP = 4;
 const GOLDEN_ANGLE = 2.399963;
@@ -93,6 +93,21 @@ export interface LinkMapCanvasProps {
   /** What is said aloud when a page is selected or the keys reach it. */
   describe: (id: string) => string;
   spokes: boolean;
+  /** A night canvas: its stage carries class `dark`, tokens are read from it, lines glow. */
+  night: boolean;
+  /** Every page link is drawn at rest, faint. */
+  allLinks: boolean;
+  /** Width of the docked panel (0 when it is closed): the map fits into the room left of it. */
+  panelRoom: number;
+  /** The words drawn on the canvas, translated by the caller. */
+  words: {
+    chip: (count: number) => string;
+    ribbon: (a: string, b: string, total: number, ab: number, ba: number) => readonly string[];
+  };
+  /** A chip under a column was pressed: the list of that side. */
+  onMore: (side: 'left' | 'right') => void;
+  /** The first press on the canvas (the hint pill goes). */
+  onPress?: () => void;
   reducedMotion: boolean;
   /** What the map shows, for a reader who cannot see it. */
   label: string;
@@ -127,13 +142,13 @@ let kept: { key: string; view: MapView | null } = { key: '', view: null };
  * Resolves a token to a colour the canvas can paint. Colours are kept until `forget` is called, which a change of
  * theme calls (C10).
  */
-function palette(): { colour: (token: string) => string; forget: () => void } {
+function palette(scope: Element): { colour: (token: string) => string; forget: () => void } {
   const cache = new Map<string, string>();
   return {
     colour: (token) => {
       const known = cache.get(token);
       if (known !== undefined) return known;
-      const value = readColorToken(`--${token}`);
+      const value = readColorToken(`--${token}`, scope);
       cache.set(token, value);
       return value;
     },
@@ -158,7 +173,7 @@ function createEngine(
   const ctx: CanvasRenderingContext2D = found;
   ctx.lineJoin = 'round';
   const initial = read();
-  const { colour, forget } = palette();
+  const { colour, forget } = palette(host);
   const rootStyle = getComputedStyle(document.documentElement);
   const fontFamily = rootStyle.getPropertyValue('--font-mono-stack').trim() || 'ui-monospace, monospace';
 
@@ -169,6 +184,8 @@ function createEngine(
     label: clusters.get(group.ids[0] ?? '')?.label ?? group.key,
     size: GROUP_SIZE,
     box: null,
+    token: '',
+    colour: '',
   }));
   const groupByKey = new Map(groups.map((group) => [group.key, group]));
   const fresh = kept.key !== initial.viewKey;
@@ -214,7 +231,15 @@ function createEngine(
       point.outline = point.style.outline === undefined ? null : colour(point.style.outline);
     }
   };
+  const paintGroups = (): void => {
+    for (const group of groups) {
+      const first = points.find((point) => point.group === group);
+      group.token = first?.style.token ?? 'chart-other';
+      group.colour = colour(group.token);
+    }
+  };
   paint();
+  paintGroups();
   const byId = new Map(points.map((point) => [point.id, point]));
   const lines: MapLine[] = [];
   const linked = new Map<MapPoint, Set<MapPoint>>(points.map((point) => [point, new Set<MapPoint>()]));
@@ -227,6 +252,14 @@ function createEngine(
     linked.get(b)?.add(a);
   }
   const byDegree = [...points].sort((a, b) => b.degree - a.degree || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  // The pages with the most links glow on the night canvas
+  const glowing = new Set(byDegree.slice(0, GLOWING));
+  // At rest the links between two groups are drawn as one ribbon as wide as their number says
+  const ribbons: MapRibbon[] = ribbonsOf(lines.map((line) => [line.a.group, line.b.group] as const)).map((ribbon) => ({
+    ...ribbon,
+    geom: null,
+    width: 0,
+  }));
 
   const state: DrawState = {
     width: 1,
@@ -237,6 +270,12 @@ function createEngine(
     byId,
     lines,
     groups,
+    ribbons,
+    chips: [],
+    glowing,
+    night: initial.night,
+    allLinks: initial.allLinks,
+    ribbonWords: (ribbon) => read().words.ribbon(ribbon.a.label, ribbon.b.label, ribbon.n, ribbon.ab, ribbon.ba),
     linked,
     selected: null,
     fan: false,
@@ -261,6 +300,8 @@ function createEngine(
   let fitted = true;
   let press: Press | null = null;
   let namedFor = '';
+  let night = initial.night;
+  let room = initial.panelRoom;
   let cursor: MapPoint | null = null;
   // The cursor is the keyboard's: a mouse selection or a click on the background clears it
   let keyboard = false;
@@ -284,9 +325,12 @@ function createEngine(
     const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     const spanX = Math.max(1, maxX - minX + margin);
     const spanY = Math.max(1, maxY - minY + margin);
-    const k = clampZoom(Math.min((state.width - 48) / spanX, (state.height - MAP_FOOT - 32) / spanY, 4));
-    // Centred in the room above the foot of the canvas, where the legend and the controls stand
-    return { k, x: (maxX + minX) / 2, y: (maxY + minY) / 2 + MAP_FOOT / 2 / k };
+    // The panel, when it is open, takes the right side of the canvas
+    const k = clampZoom(
+      Math.min((state.width - room - 48) / spanX, (state.height - MAP_FOOT - MAP_TOP - 32) / spanY, 4),
+    );
+    // Centred in the room between the row of chips on top and the foot, where the controls and the legend stand
+    return { k, x: (maxX + minX) / 2 + room / 2 / k, y: (maxY + minY) / 2 + (MAP_FOOT - MAP_TOP) / 2 / k };
   };
   // Every cloud whole, with the room its caption takes above it
   const fitView = (): MapView =>
@@ -319,6 +363,17 @@ function createEngine(
     const { focus } = props;
     state.reducedMotion = props.reducedMotion;
     state.spokes = props.spokes;
+    state.allLinks = props.allLinks;
+    if (props.night !== night) {
+      night = props.night;
+      forget();
+      paint();
+      paintGroups();
+    }
+    state.night = night || document.documentElement.classList.contains('dark');
+    const roomChanged = props.panelRoom !== room;
+    room = props.panelRoom;
+    state.chips = [];
     state.selected = focus.selected !== null && byId.has(focus.selected) ? focus.selected : null;
     state.searching = focus.lit !== null;
     const route = (props.route ?? []).flatMap((id) => byId.get(id) ?? []);
@@ -337,24 +392,48 @@ function createEngine(
     }
     let spots: Map<string, Spot> | null = null;
     // A page with no link has no fan to open: it stays where it is and the rest of the map dims
-    state.fan = route.length === 0 && state.selected !== null && focus.sources.size + focus.targets.size > 0;
+    const wasFanBefore = wasFan;
+    // Only neighbours that are on the map count: a legend switch can hide some of them
+    const onMap = (ids: ReadonlySet<string>): string[] =>
+      [...ids].filter((id) => byId.has(id) && id !== state.selected);
+    const sources = onMap(focus.sources);
+    const targets = onMap(focus.targets);
+    state.fan = route.length === 0 && state.selected !== null && sources.length + targets.length > 0;
     if (state.selected !== null && keyboard) cursor = byId.get(state.selected) ?? null;
     state.cursor = state.selected === null && keyboard ? cursor : null;
     if (state.fan && state.selected !== null) {
       const home = byId.get(state.selected);
       if (!wasFan && home !== undefined) {
         beforeFan = { view: { ...state.view }, fitted };
-        moveView({ k: Math.min(FAN_ZOOM.max, Math.max(FAN_ZOOM.min, state.view.k)), x: home.hx, y: home.hy }, true);
+        // The camera puts the page where the fan wants it: the middle of the room the panel leaves
+        const k = Math.min(FAN_ZOOM.max, Math.max(FAN_ZOOM.min, state.view.k));
+        const target: Spot = [(state.width - room) / 2, (state.height - MAP_FOOT) / 2 + 8];
+        moveView(
+          { k, x: home.hx - (target[0] - state.width / 2) / k, y: home.hy - (target[1] - state.height / 2) / k },
+          true,
+        );
       }
       // The fan is placed for the view the camera is moving to
       const view = goalView ?? state.view;
-      const reach = focusReach(Math.max(focus.sources.size, focus.targets.size));
-      const radius = Math.max(
-        70,
-        Math.min((state.width - CARD_ROOM - 420) / 2, (state.height - MAP_FOOT - 56) / 2 / 0.92) / reach,
-      );
-      const [x, y] = toWorld(state.width / 2 + CARD_ROOM / 2, (state.height - MAP_FOOT) / 2 + 8, view);
-      spots = focusLayout(state.selected, focus.sources, focus.targets, { x, y, radius: radius / view.k });
+      // Built in pixels around the middle of the room the panel leaves, then moved into the map
+      const middle: Spot = [(state.width - room) / 2, (state.height - MAP_FOOT) / 2 + 8];
+      // A column keeps room outside it for the names, which run away from the middle
+      const gap = Math.max(90, Math.min(250, (state.width - room - 2 * NAME_ROOM) / 2));
+      const limit = Math.max(4, Math.min(FAN_LIMIT, Math.floor((state.height - MAP_FOOT - 110) / FAN_ROW)));
+      const laid = columnLayout(state.selected, sources, targets, {
+        x: middle[0],
+        y: middle[1],
+        gap,
+        limit,
+        rank: (id) => byId.get(id)?.degree ?? 0,
+      });
+      spots = new Map([...laid.spots].map(([id, [sx, sy]]): [string, Spot] => [id, toWorld(sx, sy, view)]));
+      state.chips = laid.chips.map((chip): MapChip => ({
+        ...chip,
+        world: toWorld(chip.x, chip.y, view),
+        label: props.words.chip(chip.count),
+        box: null,
+      }));
     } else if (wasFan && beforeFan !== null) {
       const back = beforeFan;
       beforeFan = null;
@@ -364,6 +443,11 @@ function createEngine(
       } else moveView(back.view, true);
     }
     wasFan = state.fan;
+    // A map nobody has moved follows the room it has: a panel opening or closing re-fits it
+    if (roomChanged && fitted && !state.fan && !wasFanBefore) {
+      moveView(fitView(), true);
+      fitted = true;
+    }
     const onRoute = new Set(route);
     for (const point of points) {
       const spot = spots?.get(point.id);
@@ -389,7 +473,7 @@ function createEngine(
       return [group.x - half, group.y - group.radius - 26 / state.view.k, group.x + half, group.y - group.radius];
     });
     // Only the pages in view are named, and no more than the zoom allows: this runs on every step of a zoom
-    const budget = nameBudget(state.view.k);
+    const budget = state.searching ? MAX_NAMES : nameBudget(state.view.k);
     const [west, north] = toWorld(0, 0);
     const [east, south] = toWorld(state.width, state.height);
     for (const point of byDegree) {
@@ -421,6 +505,7 @@ function createEngine(
     if (state.pointer !== null && press === null && props.blocked?.() === true) {
       state.pointer = null;
       state.hover = null;
+      setCursor();
     }
     const still = props.reducedMotion;
     state.reducedMotion = still;
@@ -485,11 +570,20 @@ function createEngine(
       }
     }
     if (page !== null) return { page };
-    if (state.fan) return null;
-    const group = groups.find(
-      ({ box }) => box !== null && sx >= box[0] && sx <= box[2] && sy >= box[1] && sy <= box[3],
+    const inside = (box: readonly [number, number, number, number] | null): boolean =>
+      box !== null && sx >= box[0] && sx <= box[2] && sy >= box[1] && sy <= box[3];
+    if (state.fan) {
+      const chip = state.chips.find(({ box }) => inside(box));
+      return chip === undefined ? null : { chip };
+    }
+    const group = groups.find(({ box }) => inside(box));
+    if (group !== undefined) return { group };
+    if (state.selected !== null) return null;
+    // A band between two groups: near enough to its curve
+    const ribbon = ribbons.find(({ geom, width }) =>
+      geom === null ? false : nearRibbon([sx, sy], [geom[0], geom[1]], [geom[2], geom[3]], [geom[4], geom[5]], width),
     );
-    return group === undefined ? null : { group };
+    return ribbon === undefined ? null : { ribbon };
   }
 
   const place = (event: PointerEvent | WheelEvent): readonly [number, number] => {
@@ -498,7 +592,13 @@ function createEngine(
   };
   const setCursor = (): void => {
     canvas.style.cursor =
-      press?.moved === true ? 'grabbing' : state.hover?.page ? 'pointer' : state.hover?.group ? 'grab' : 'default';
+      press?.moved === true
+        ? 'grabbing'
+        : state.hover?.page || state.hover?.chip
+          ? 'pointer'
+          : state.hover?.group
+            ? 'grab'
+            : 'default';
   };
 
   const onDown = (event: PointerEvent): void => {
@@ -507,10 +607,13 @@ function createEngine(
     if (typeof canvas.setPointerCapture === 'function') canvas.setPointerCapture(event.pointerId);
     press = { at: [sx, sy], world: toWorld(sx, sy), view: { ...state.view }, target: hit(sx, sy), moved: false };
     state.pressing = true;
+    read().onPress?.();
     keyboard = false;
     cursor = null;
     state.cursor = null;
     announce('');
+    // The fan was laid out for the view the camera is moving to: a press lands there, not part-way
+    if (goalView !== null && state.fan) state.view = goalView;
     goalView = null;
   };
 
@@ -568,6 +671,7 @@ function createEngine(
     if (moved) retarget();
     else if (target?.page !== undefined)
       props.onSelect(props.focus.selected === target.page.id ? null : target.page.id);
+    else if (target?.chip !== undefined) props.onMore(target.chip.side);
     else if (target?.group !== undefined) {
       moveView(
         frameOf(
@@ -719,6 +823,8 @@ function createEngine(
   const theme = new MutationObserver(() => {
     forget();
     paint();
+    paintGroups();
+    state.night = night || document.documentElement.classList.contains('dark');
     wake();
   });
   theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
@@ -822,10 +928,11 @@ export function LinkMapCanvas(props: LinkMapCanvasProps): ReactElement {
   }, [nodes, edges, styleOf, clusterOf, nameOf, viewKey]);
 
   // What changes without a new picture: the light, the selection, the group lines, the path, the overlay, reduced motion
-  const { focus, spokes, reducedMotion, weights, route, added, lost, rings, describe } = props;
+  const { focus, spokes, reducedMotion, weights, route, added, lost, rings, describe, night, allLinks, panelRoom } =
+    props;
   useEffect(() => {
     engine.current?.retarget();
-  }, [focus, spokes, reducedMotion, weights, route, added, lost, rings]);
+  }, [focus, spokes, reducedMotion, weights, route, added, lost, rings, night, allLinks, panelRoom]);
 
   // A page that is selected is said aloud; the keys say the page they stand on
   const spoken = focus.selected === null ? said : describe(focus.selected);

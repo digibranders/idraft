@@ -7,13 +7,16 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } 
 import { SkeletonRows } from '../crawl-states';
 import { LinksDropped } from '../links-dropped';
 import type { LinksTabContext } from '../tabs';
-import { MapCard, type MapCardFacts } from './map-card';
 import { MapFoot } from './map-foot';
 import { MapHelp } from './map-help';
+import { MapHint } from './map-hint';
+import { MapLensPanel, MapPagePanel, type MapCardFacts, type PageRow } from './map-panel';
 import { MapPathCard } from './map-path-card';
+import { MapProblems } from './map-problems';
 import { MapToolbar } from './map-toolbar';
 import { useMapChanges } from './use-map-changes';
 import { LinkMapCanvas, type LinkMapCanvasHandle } from '@/components/app/link-map/link-map-canvas';
+import { MAP_PANEL } from '@/components/app/link-map/map-room';
 import type { PointStyle } from '@/components/app/link-map/draw-map';
 import { Banner } from '@/components/app/status/banner';
 import { EmptyState } from '@/components/app/status/empty-state';
@@ -21,7 +24,7 @@ import { InlineError } from '@/components/app/status/inline-error';
 import { prefersReducedMotion } from '@/lib/charts/rich-style';
 import { csvBlob, downloadBlob, safeText } from '@/lib/csv/csv-write';
 import type { ClusterNode } from '@/lib/internal-links/map-cluster';
-import { focusOf, lensWeights, type MapLens } from '@/lib/internal-links/map-focus';
+import { focusOf, lensWeights, problemCounts, type MapLens } from '@/lib/internal-links/map-focus';
 import { shortestPath } from '@/lib/internal-links/map-path';
 import {
   colourGroups,
@@ -37,6 +40,17 @@ import { cn } from '@/lib/utils';
 
 const HELP_ID = 'link-map-help';
 const NO_HIDDEN: ReadonlySet<string> = new Set();
+
+/** The message of the name of each highlight, for the title of the list of its pages. */
+const LENS_NAME = {
+  none: 'lensNone',
+  topIn: 'lensTopIn',
+  isolated: 'lensIsolated',
+  noIn: 'lensNoIn',
+  deadEnd: 'lensDeadEnd',
+  starved: 'lensStarved',
+  sitewide: 'lensSitewide',
+} as const satisfies Record<MapLens, string>;
 
 /** The browser's own full screen is on. (`fullscreenElement` is `null` when it is off; a test browser may not have it.) */
 const inFullScreen = (): boolean => Boolean(document.fullscreenElement);
@@ -60,7 +74,7 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
   const t = useTranslations('internalLinks.map');
   const untiered = useTranslations('internalLinks.filters')('untiered');
   const common = useTranslations('common');
-  const { scope, state, setSearch, tiers, crawl, registerExport } = context;
+  const { scope, state, setSearch, tiers, crawl, registerExport, host } = context;
   const {
     query,
     includeAuto,
@@ -92,6 +106,12 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
   // Switches belong to the colouring they were made in: another colouring starts with every group on
   const hidden = hiddenState.mode === colourMode ? hiddenState.keys : NO_HIDDEN;
   const [helpOpen, setHelpOpen] = useState(false);
+  // The canvas is a night canvas unless the reader asks it to follow the theme; page links stay out of sight at rest
+  const [night, setNight] = useState(true);
+  const [allLinks, setAllLinks] = useState(false);
+  // The first press on the canvas takes the hint away; a press on a chip under a column asks a list for the keys
+  const [pressed, setPressed] = useState(false);
+  const [focusList, setFocusList] = useState<{ side: 'left' | 'right'; asked: number } | null>(null);
   const [maximised, setMaximised] = useState(false);
   const canvas = useRef<LinkMapCanvasHandle>(null);
 
@@ -100,8 +120,8 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
     [graph, colourMode, tiers],
   );
   const focus = useMemo(
-    () => (graph === null ? null : focusOf(graph, { selected, query, lens })),
-    [graph, selected, query, lens],
+    () => (graph === null ? null : focusOf(graph, { selected, query, lens, host })),
+    [graph, selected, query, lens, host],
   );
   const summary = useMemo(() => (graph === null ? null : summarise(graph)), [graph]);
   const node = selected === null ? undefined : graph?.byId.get(selected);
@@ -111,8 +131,8 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
     () =>
       graph === null || lens === 'none'
         ? null
-        : lensWeights(graph, lens, focusOf(graph, { selected: null, query, lens }).lit),
-    [graph, lens, query],
+        : lensWeights(graph, lens, focusOf(graph, { selected: null, query, lens, host }).lit),
+    [graph, lens, query, host],
   );
   // Pages of the first tier carry a thin ring while the highlight is Most links in
   const rings = useMemo(
@@ -210,6 +230,40 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
     };
   }, [graph, colour, hidden, groupName, t]);
 
+  const counts = useMemo(() => (graph === null ? new Map<MapLens, number>() : problemCounts(graph)), [graph]);
+  /** Pages of the map as rows of a list in the panel, most linked first; pages of a group switched off are left out. */
+  const rowsOf = useCallback(
+    (ids: Iterable<string>): PageRow[] => {
+      if (graph === null || colour === null) return [];
+      return [...ids]
+        .flatMap((id) => {
+          const page = graph.byId.get(id);
+          return page === undefined || hidden.has(colour.keyOf(page)) ? [] : [page];
+        })
+        .sort((a, b) => b.degree - a.degree || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+        .map((page) => ({ id: page.id, path: page.path, colour: colour.groupOf(page)?.colour ?? { kind: 'other' } }));
+    },
+    [graph, colour, hidden],
+  );
+  const fromRows = useMemo(() => rowsOf(focus?.sources ?? []), [rowsOf, focus]);
+  const toRows = useMemo(() => rowsOf(focus?.targets ?? []), [rowsOf, focus]);
+  const lensRows = useMemo(
+    () => (selected === null && lens !== 'none' ? rowsOf(focus?.lit ?? []) : []),
+    [rowsOf, focus, selected, lens],
+  );
+  const chipWords = useCallback((count: number): string => t('chipMore', { count }), [t]);
+  const words = useMemo(
+    () => ({
+      chip: chipWords,
+      ribbon: (a: string, b: string, total: number, ab: number, ba: number): readonly string[] => [
+        t('ribbonTotal', { a, b, count: total }),
+        t('ribbonWay', { from: a, to: b, count: ab }),
+        t('ribbonWay', { from: b, to: a, count: ba }),
+      ],
+    }),
+    [chipWords, t],
+  );
+
   // With a path started a click chooses its second page instead of selecting one
   const select = useCallback(
     (id: string | null) => {
@@ -223,6 +277,18 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
     [path, setSearch],
   );
   const clearPath = useCallback(() => setSearch({ mfrom: null, mto: null }), [setSearch]);
+  // A page chosen in the search list: with a path started it is the second page, else it is selected with its address as the search
+  const pickFromSearch = useCallback(
+    (id: string, address: string) => {
+      if (path !== null) setSearch({ mto: id });
+      else setSearch({ mq: address, mpage: id });
+    },
+    [path, setSearch],
+  );
+  const openList = useCallback(
+    (side: 'left' | 'right') => setFocusList((was) => ({ side, asked: (was?.asked ?? 0) + 1 })),
+    [],
+  );
   const describe = useCallback(
     (id: string): string => {
       const page = graph?.byId.get(id);
@@ -369,7 +435,14 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
     setHiddenState({ mode, keys: NO_HIDDEN });
     setSearch({ mcol: mode === 'section' ? 'section' : null });
   };
-  const onLens = (next: MapLens): void => setSearch({ mhl: next === 'none' ? null : next });
+  // A highlight starts from the whole map: the page selected before is let go
+  const onLens = (next: MapLens): void => setSearch({ mhl: next === 'none' ? null : next, mpage: null });
+  const countLine = t('count', { pages: summary.pages, links: summary.links, kind, unlinked: summary.unlinked });
+  // Out of a search the toolbar stays on one row: the count and what a dot means wait in the tooltip of the search box
+  const tip = `${countLine}. ${t('sizeNote')}`;
+  const lensOpen = node === undefined && path === null && lens !== 'none';
+  // The panel docks on the right while a page, a path or a problem is open; the map and the foot stand left of it
+  const panelOpen = path !== null || node !== undefined || lensOpen;
 
   return (
     <section
@@ -382,12 +455,16 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
     >
       <MapToolbar
         query={query}
+        nodes={graph.nodes}
+        host={host}
+        tip={tip}
         found={focus.searching ? t('found', { count: focus.lit?.size ?? 0, total: graph.nodes.length }) : ''}
         includeAuto={includeAuto}
         colour={colourMode}
         lens={lens}
         maximised={maximised}
         onQuery={onQuery}
+        onPick={pickFromSearch}
         onEnter={zoomToLit}
         onIncludeAuto={onIncludeAuto}
         onColour={onColour}
@@ -402,7 +479,9 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
         />
       ) : null}
       <div
-        className={cn('relative isolate min-h-0 bg-surface-subtle', maximised && 'flex-1')}
+        // The stage carries `dark` on a night canvas, so every token inside it, the panel and the foot included, is read dark
+        // eslint-disable-next-line better-tailwindcss/no-unknown-classes
+        className={cn('relative isolate min-h-0 bg-surface-subtle', night && 'dark', maximised && 'flex-1')}
         // The map is as tall as the room under the page's header, and never shorter than 32 rem
         style={maximised ? undefined : { height: 'max(32rem, calc(100dvh - 15rem))' }}
       >
@@ -421,12 +500,25 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
           lost={overlay?.lost}
           describe={describe}
           spokes={spokes}
+          night={night}
+          allLinks={allLinks}
+          panelRoom={panelOpen ? MAP_PANEL : 0}
+          words={words}
+          onMore={openList}
+          onPress={() => setPressed(true)}
           reducedMotion={prefersReducedMotion()}
           label={t('canvas', { summary: sentence })}
           viewKey={`${String(crawl.run)}|${colourMode}`}
           onSelect={select}
           blocked={() => helpOpen || context.inspect.urlId !== null}
         />
+        <div
+          className="absolute top-3 left-3 z-(--z-pinned-cell) flex flex-col items-start gap-2"
+          style={{ maxWidth: panelOpen ? `calc(100% - ${String(MAP_PANEL)}px - 1.5rem)` : 'calc(100% - 1.5rem)' }}
+        >
+          <MapProblems counts={counts} lens={lens} onToggle={(key) => onLens(lens === key ? 'none' : key)} />
+        </div>
+        <MapHint dismissed={pressed} />
         {path !== null ? (
           <MapPathCard
             from={graph.byId.get(path.from)?.path ?? ''}
@@ -436,18 +528,33 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
             kind={kind}
             onClear={clearPath}
           />
-        ) : node === undefined ? null : (
-          <MapCard
+        ) : node !== undefined ? (
+          <MapPagePanel
             node={node}
             tier={tierName(node.tierPosition)}
             colour={colour.groupOf(node)?.colour ?? { kind: 'other' }}
             facts={facts}
+            from={fromRows}
+            to={toRows}
+            fromTotal={focus.sources.size}
+            toTotal={focus.targets.size}
+            focusList={focusList}
             onClose={() => select(null)}
             onDetails={() => context.inspect.open(node.id)}
             onJourney={() => context.openJourney(node.id)}
             onFindPath={() => setSearch({ mfrom: node.id, mto: null, mpage: null })}
+            onPick={select}
           />
-        )}
+        ) : lensOpen ? (
+          <MapLensPanel
+            key={lens}
+            title={t(LENS_NAME[lens])}
+            total={focus.lit?.size ?? 0}
+            rows={lensRows}
+            onClose={() => onLens('none')}
+            onPick={select}
+          />
+        ) : null}
         {helpOpen ? <MapHelp id={HELP_ID} /> : null}
         <MapFoot
           mode={colourMode}
@@ -455,10 +562,13 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
           hidden={hidden}
           groupName={groupName}
           onToggle={toggleGroup}
-          count={t('count', { pages: summary.pages, links: summary.links, kind, unlinked: summary.unlinked })}
-          sentence={sentence}
+          panelOpen={panelOpen}
           spokes={spokes}
-          onSpokes={() => setSearch({ mgl: spokes ? null : '1' })}
+          onSpokes={() => setSearch({ mgl: spokes ? '0' : null })}
+          allLinks={allLinks}
+          onAllLinks={() => setAllLinks((on) => !on)}
+          night={night}
+          onNight={() => setNight((on) => !on)}
           changes={changesOn}
           changesNote={changesNote}
           onChanges={() => setSearch({ mch: changesOn ? null : '1' })}

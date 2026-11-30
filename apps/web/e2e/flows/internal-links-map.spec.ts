@@ -38,14 +38,14 @@ test.describe('Link map', () => {
       page.getByRole('group', { name: /^Map of internal links\. 15 pages and 13 editorial links\./ }),
     ).toBeVisible();
 
-    const search = page.getByRole('searchbox', { name: 'Find a page on the map' });
+    const search = page.getByRole('combobox', { name: 'Find a page on the map' });
     await search.fill('digital-bank');
     await expect(map.getByText('1 of 15 pages')).toBeVisible();
     await search.press('Enter');
 
     const card = page.getByRole('complementary', { name: 'Selected page' });
     await expect(card).toContainText('/india/bfsi/case-study/digital-bank');
-    await expect(card).toContainText('pages it links to');
+    await expect(card).toContainText('Links to (3)');
     await expect(page).toHaveURL(/mpage=8/);
 
     await card.getByRole('button', { name: 'Page details' }).click();
@@ -64,7 +64,8 @@ test.describe('Link map', () => {
     await tier.click();
     await expect(tier).toHaveAttribute('aria-pressed', 'true');
 
-    // The canvas follows the theme: the colour of its background changes with the class on the root
+    // The canvas is a night canvas by default; the sun and moon button makes it follow the theme, and then the colour
+    // of its background changes with the class on the root
     const background = (): Promise<string> =>
       page.evaluate(() => {
         const canvas = document.querySelector('section[aria-label="Link map"] canvas');
@@ -72,10 +73,69 @@ test.describe('Link map', () => {
         const pixel = canvas.getContext('2d')?.getImageData(1, 1, 1, 1).data;
         return pixel === undefined ? '' : pixel.join(',');
       });
+    await map.getByRole('button', { name: 'Night canvas' }).click();
+    await expect(map.getByRole('button', { name: 'Night canvas' })).toHaveAttribute('aria-pressed', 'false');
     const light = await background();
     await page.evaluate(() => document.documentElement.classList.toggle('dark'));
     await expect.poll(background).not.toBe(light);
     expect(errors).toEqual([]);
+  });
+
+  test('lights a problem from its chip and lists its pages, goes to one from a row', async ({ page }) => {
+    await signIn(page, EDITOR);
+    await openLinks(page, 'tab=map');
+    const map = page.getByRole('region', { name: 'Link map' });
+    const chip = map
+      .getByRole('group', { name: 'Find pages with a problem' })
+      .getByRole('button', { name: /no link in or out/ });
+    await expect(chip).toHaveAttribute('aria-pressed', 'false');
+
+    await chip.click();
+    await expect(chip).toHaveAttribute('aria-pressed', 'true');
+    await expect(page).toHaveURL(/mhl=isolated/);
+    const list = page.getByRole('complementary', { name: 'Pages with this problem' });
+    await expect(list).toContainText('4 pages on this map');
+
+    await list
+      .getByRole('button', { name: /^Centre the map on/ })
+      .first()
+      .click();
+    await expect(page.getByRole('complementary', { name: 'Selected page' })).toContainText(
+      'No page links to this one, and it links to no page.',
+    );
+    await expect(page).toHaveURL(/mpage=/);
+  });
+
+  test('takes a pasted URL, shows it as one page and opens its panel on Enter', async ({ page }) => {
+    await signIn(page, EDITOR);
+    await openLinks(page, 'tab=map');
+    const search = page.getByRole('combobox', { name: 'Find a page on the map' });
+    await search.fill('https://www.eventussecurity.com/cybersecurity/soc/siem/?utm_source=x#top');
+    await expect(page.getByRole('option')).toHaveCount(1);
+    await search.press('Enter');
+
+    const panel = page.getByRole('complementary', { name: 'Selected page' });
+    await expect(panel).toContainText('/cybersecurity/soc/siem');
+    await expect(page).toHaveURL(/mpage=10/);
+
+    // A row of a list puts that page in the middle
+    await panel
+      .getByRole('list', { name: /^Links to/ })
+      .getByRole('button')
+      .first()
+      .click();
+    await expect(page).not.toHaveURL(/mpage=10/);
+    await expect(page).toHaveURL(/mpage=\d+/);
+  });
+
+  test('opens the key from its button', async ({ page }) => {
+    await signIn(page, EDITOR);
+    await openLinks(page, 'tab=map');
+    await page.getByRole('button', { name: 'Reading the map' }).click();
+    const key = page.getByRole('region', { name: 'Reading the map' });
+    await expect(key).toBeVisible();
+    await expect(key).toContainText('Glowing band');
+    await expect(key).toContainText('Night canvas');
   });
 
   test('moves between pages with the keys, says the page aloud and lets go on Escape', async ({ page }) => {
@@ -107,7 +167,7 @@ test.describe('Link map', () => {
     await card.getByRole('button', { name: 'Find a path to...' }).click();
     await expect(page).toHaveURL(/mfrom=8/);
 
-    const search = page.getByRole('searchbox', { name: 'Find a page on the map' });
+    const search = page.getByRole('combobox', { name: 'Find a page on the map' });
     await search.fill('incident-response');
     await search.press('Enter');
     await expect(page).toHaveURL(/mto=3/);

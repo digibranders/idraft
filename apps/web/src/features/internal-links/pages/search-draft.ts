@@ -15,7 +15,7 @@ export function useSearchDraft(
   address: string | null,
   write: (search: string | null) => void,
   delay: number,
-): { draft: string; setDraft: (text: string) => void } {
+): { draft: string; setDraft: (text: string) => void; cancel: () => void } {
   const [draft, setDraftState] = useState(address ?? '');
   const timer = useRef<number | null>(null);
   // The address as this box last wrote it or took it, to tell its own writes from other changes
@@ -51,5 +51,5 @@ export function useSearchDraft(
     },
     [delay, stop],
   );
-  return { draft, setDraft };
+  return { draft, setDraft, cancel: stop };
 }

@@ -18,10 +18,13 @@ function foot(overrides: Partial<MapFootProps> = {}): MapFootProps {
     hidden: new Set(),
     groupName: (group) => (group.key === '' ? 'Untiered' : 'T1 Money pages'),
     onToggle: vi.fn(),
-    count: '10 pages, 8 editorial links, 3 with no link',
-    sentence: 'The long sentence.',
+    panelOpen: false,
     spokes: false,
     onSpokes: vi.fn(),
+    allLinks: false,
+    onAllLinks: vi.fn(),
+    night: true,
+    onNight: vi.fn(),
     changes: false,
     changesNote: '',
     onChanges: vi.fn(),
@@ -79,12 +82,20 @@ describe('MapFoot', () => {
     expect(props.onChanges).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the count line and gives the sentence as its tooltip', async () => {
-    renderWithProviders(<MapFoot {...foot()} />);
+  it('switches the night canvas and the page links, and keeps its legend away while a panel is open', async () => {
+    const props = foot();
+    const { rerender } = renderWithProviders(<MapFoot {...props} />);
 
-    const count = screen.getByText('10 pages, 8 editorial links, 3 with no link');
-    expect(count).toBeVisible();
-    await userEvent.hover(count);
-    expect(await screen.findByText('The long sentence.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Night canvas' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'All page links' })).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(screen.getByRole('button', { name: 'Night canvas' }));
+    await userEvent.click(screen.getByRole('button', { name: 'All page links' }));
+    expect(props.onNight).toHaveBeenCalledTimes(1);
+    expect(props.onAllLinks).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('group', { name: 'Tiers shown' })).toBeVisible();
+
+    rerender(<MapFoot {...props} panelOpen />);
+    expect(screen.queryByRole('group', { name: 'Tiers shown' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Zoom in' })).toBeVisible();
   });
 });

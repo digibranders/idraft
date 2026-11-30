@@ -1,8 +1,10 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { useImperativeHandle, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { resetMapHint } from './map-hint';
 import { findDrawerTitle } from '@/components/app/inspector/drawer-title';
 import type { LinkMapCanvasHandle, LinkMapCanvasProps } from '@/components/app/link-map/link-map-canvas';
 import { setLinksScenario } from '@/mocks/internal-links-world';
@@ -43,6 +45,7 @@ const GRAPH = mswPath('/api/v1/workspaces/{workspace_id}/projects/{project_id}/i
 
 beforeEach(() => {
   canvas.props = null;
+  resetMapHint();
   canvas.handle.zoomBy.mockClear();
   canvas.handle.fit.mockClear();
   canvas.handle.frame.mockClear();
@@ -65,10 +68,11 @@ describe('the Link map tab', () => {
     const canvasNode = await screen.findByRole('img', { name: FOUND });
     expect(canvasNode).toHaveAccessibleName(/15 pages and 13 editorial links\./);
     const region = await map();
-    // The long sentence is the label of the canvas; the count line stands on its foot
+    // The long sentence is the label of the canvas; the count line is the tooltip of the search box
     expect(canvasNode).toHaveAccessibleName(/11 pages hang together in the largest group\./);
     expect(canvasNode).toHaveAccessibleName(/4 pages have no editorial link in or out: the hollow dots\./);
-    expect(within(region).getByText('15 pages, 13 editorial links, 4 with no link')).toBeInTheDocument();
+    await userEvent.hover(within(region).getByRole('combobox', { name: 'Find a page on the map' }));
+    expect(await screen.findByText(/15 pages, 13 editorial links, 4 with no link/)).toBeInTheDocument();
     const legend = within(region).getByRole('group', { name: 'Tiers shown' });
     const buttons = within(legend).getAllByRole('button');
     expect(buttons.map((button) => button.textContent)).toEqual([
@@ -96,7 +100,9 @@ describe('the Link map tab', () => {
     await user.click(await screen.findByRole('menuitemradio', { name: 'Editorial and auto-generated' }));
 
     await waitFor(() => expect(urls.at(-1)).toContain('mauto=1'));
-    expect(await screen.findByText(/15 pages, 15 editorial or auto-generated links/)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('img', { name: /15 pages and 15 editorial or auto-generated links\./ }),
+    ).toBeInTheDocument();
   });
 
   it('counts the pages a search lights and zooms to them on Enter', async () => {
@@ -106,7 +112,7 @@ describe('the Link map tab', () => {
 
     expect(await screen.findByText('2 of 15 pages')).toBeInTheDocument();
 
-    const box = screen.getByRole('searchbox', { name: 'Find a page on the map' });
+    const box = screen.getByRole('combobox', { name: 'Find a page on the map' });
     await user.clear(box);
     await user.type(box, 'siem');
     await waitFor(() => expect(urls.at(-1)).toMatch(/mq=siem/));
@@ -126,8 +132,8 @@ describe('the Link map tab', () => {
     const card = await screen.findByRole('complementary', { name: 'Selected page' });
     expect(card).toHaveTextContent('/india/bfsi/case-study/digital-bank');
     expect(card).toHaveTextContent('Digital bank case study');
-    expect(card).toHaveTextContent('0 pages link to it');
-    expect(card).toHaveTextContent('3 pages it links to');
+    expect(card).toHaveTextContent('Linked from (0)');
+    expect(card).toHaveTextContent('Links to (3)');
   });
 
   it('says so on the card of a page with no link in or out, and still draws it where it stands', async () => {
@@ -275,9 +281,9 @@ describe('the Link map tab', () => {
     expect(urls.at(-1)).toContain('mpage=8');
   });
 
-  it('takes a tier off the map when its legend button is switched off, and lets go of a selected page in it', async () => {
-    const { user } = open('?tab=map&mpage=10');
-    await screen.findByRole('complementary', { name: 'Selected page' });
+  it('takes a tier off the map when its legend button is switched off', async () => {
+    const { user } = open('?tab=map');
+    await screen.findByRole('img', { name: FOUND });
     const t3 = screen.getByRole('button', { name: /^T3/ });
 
     await user.click(t3);
@@ -285,9 +291,15 @@ describe('the Link map tab', () => {
     expect(t3).toHaveAttribute('aria-pressed', 'false');
     expect(drawn()).toHaveLength(8);
     expect(drawn()).not.toContain('10');
-    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Selected page' })).not.toBeInTheDocument());
     await user.click(t3);
     expect(drawn()).toHaveLength(15);
+  });
+
+  it('keeps the legend off the foot while a page panel is open', async () => {
+    open('?tab=map&mpage=10');
+    await screen.findByRole('complementary', { name: 'Selected page' });
+    expect(screen.queryByRole('group', { name: 'Tiers shown' })).not.toBeInTheDocument();
+    expect(current().panelRoom).toBe(320);
   });
 
   it('keeps the view controls apart from the address: zoom, fit and the help', async () => {
@@ -315,12 +327,13 @@ describe('the Link map tab', () => {
     const urls: string[] = [];
     const { user } = open('?tab=map', urls);
     await screen.findByRole('img', { name: FOUND });
-    expect(current().spokes).toBe(false);
+    // The dashed lines are part of the picture: on unless the address says otherwise
+    expect(current().spokes).toBe(true);
 
     await user.click(screen.getByRole('button', { name: 'Group lines' }));
 
-    await waitFor(() => expect(urls.at(-1)).toContain('mgl=1'));
-    await waitFor(() => expect(current().spokes).toBe(true));
+    await waitFor(() => expect(urls.at(-1)).toContain('mgl=0'));
+    await waitFor(() => expect(current().spokes).toBe(false));
   });
 
   it('says when the map is cut to the most linked pages', async () => {
@@ -418,5 +431,149 @@ describe('the drawer opened from the map', () => {
     await user.keyboard('{Escape}');
     await waitFor(() => expect(findDrawerTitle()).toBeNull());
     await waitFor(() => expect(details).toHaveFocus());
+  });
+});
+
+describe('the redesign of the Link map tab', () => {
+  it('lights the pages of a problem from its chip, lists them in the panel and goes to one from a row', async () => {
+    const urls: string[] = [];
+    const { user } = open('?tab=map', urls);
+    await screen.findByRole('img', { name: FOUND });
+    const chips = screen.getByRole('group', { name: 'Find pages with a problem' });
+    const isolated = within(chips).getByRole('button', { name: /no link in or out/ });
+    expect(isolated).toHaveTextContent('4');
+    expect(isolated).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(isolated);
+
+    await waitFor(() => expect(urls.at(-1)).toContain('mhl=isolated'));
+    expect(isolated).toHaveAttribute('aria-pressed', 'true');
+    const panel = await screen.findByRole('complementary', { name: 'Pages with this problem' });
+    expect(panel).toHaveTextContent('4 pages on this map. Choose one to see its links.');
+    expect(current().focus.lit?.size).toBe(4);
+    expect(current().panelRoom).toBe(320);
+    expect(screen.queryByRole('group', { name: 'Tiers shown' })).not.toBeInTheDocument();
+
+    const rows = within(panel).getAllByRole('button', { name: /^Centre the map on/ });
+    expect(rows).toHaveLength(4);
+    await user.click(rows[0] as HTMLElement);
+    await waitFor(() => expect(urls.at(-1)).toMatch(/mpage=\d+/));
+    expect(await screen.findByRole('complementary', { name: 'Selected page' })).toBeInTheDocument();
+
+    // The same chip lets the highlight go
+    await user.click(isolated);
+    await waitFor(() => expect(urls.at(-1)).not.toContain('mhl'));
+  });
+
+  it('is a combobox: a pasted address is one page, found exactly, and Enter selects it', async () => {
+    const urls: string[] = [];
+    const { user } = open('?tab=map', urls);
+    await screen.findByRole('img', { name: FOUND });
+    const box = screen.getByRole('combobox', { name: 'Find a page on the map' });
+    expect(box).toHaveAttribute('aria-autocomplete', 'list');
+    expect(box).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(box);
+    await user.paste('https://www.eventussecurity.com/cybersecurity/soc/siem/?utm=x#top');
+
+    const list = await screen.findByRole('listbox', { name: 'Pages that match' });
+    expect(box).toHaveAttribute('aria-controls', list.id);
+    const options = within(list).getAllByRole('option');
+    expect(options).toHaveLength(1);
+    expect(options[0]).toHaveTextContent('/cybersecurity/soc/siem');
+    expect(box).toHaveAttribute('aria-activedescendant', options[0]?.id);
+
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(urls.at(-1)).toContain('mpage=10'));
+    expect(await screen.findByRole('complementary', { name: 'Selected page' })).toHaveTextContent(
+      '/cybersecurity/soc/siem',
+    );
+  });
+
+  it('offers up to seven pages for other text, moves through them with the arrow keys and picks with the mouse', async () => {
+    const urls: string[] = [];
+    const { user } = open('?tab=map', urls);
+    await screen.findByRole('img', { name: FOUND });
+    const box = screen.getByRole('combobox', { name: 'Find a page on the map' });
+
+    await user.type(box, 'soc');
+    const list = await screen.findByRole('listbox', { name: 'Pages that match' });
+    const options = within(list).getAllByRole('option');
+    expect(options.length).toBeGreaterThan(1);
+    expect(options.length).toBeLessThanOrEqual(7);
+    // Not an exact address: nothing is chosen until an arrow key
+    expect(box).not.toHaveAttribute('aria-activedescendant');
+    await user.keyboard('{ArrowDown}');
+    expect(box).toHaveAttribute('aria-activedescendant', options[0]?.id);
+    await user.keyboard('{ArrowDown}');
+    expect(box).toHaveAttribute('aria-activedescendant', options[1]?.id);
+
+    await user.click(options[2] as HTMLElement);
+    await waitFor(() => expect(urls.at(-1)).toMatch(/mpage=\d+/));
+  });
+
+  it('goes to a page from a row of its lists, and keeps the lists to the pages on the map', async () => {
+    const urls: string[] = [];
+    const { user } = open('?tab=map&mpage=8', urls);
+    const panel = await screen.findByRole('complementary', { name: 'Selected page' });
+    const targets = within(within(panel).getByRole('list', { name: 'Links to (3)' })).getAllByRole('button');
+    expect(targets).toHaveLength(3);
+
+    await user.click(targets[0] as HTMLElement);
+    await waitFor(() => expect(urls.at(-1)).toMatch(/mpage=(?!8\b)\d+/));
+  });
+
+  it('draws at night by default, follows the page theme when asked and shows every page link on request', async () => {
+    const { user } = open('?tab=map');
+    await screen.findByRole('img', { name: FOUND });
+    expect(current().night).toBe(true);
+    expect(current().allLinks).toBe(false);
+
+    await user.click(screen.getByRole('button', { name: 'Night canvas' }));
+    expect(current().night).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'All page links' }));
+    expect(current().allLinks).toBe(true);
+  });
+
+  it('opens the key from its button with every mark in it', async () => {
+    const { user } = open('?tab=map');
+    await screen.findByRole('img', { name: FOUND });
+    await user.click(screen.getByRole('button', { name: 'Reading the map' }));
+
+    const key = await screen.findByRole('region', { name: 'Reading the map' });
+    for (const word of [
+      'Group',
+      'Dot',
+      'Dashed line',
+      'Link',
+      'Glowing band',
+      'Number chips',
+      'Night canvas',
+      'Search',
+    ]) {
+      expect(within(key).getByText(word)).toBeInTheDocument();
+    }
+  });
+
+  it('says the hint once while the tab lives, and takes it away on the first press on the canvas', async () => {
+    const first = open('?tab=map');
+    await screen.findByRole('img', { name: FOUND });
+    expect(screen.getByRole('note')).toHaveTextContent('Click a page for its links');
+
+    act(() => current().onPress?.());
+    await waitFor(() => expect(screen.queryByRole('note')).not.toBeInTheDocument());
+
+    first.unmount();
+    open('?tab=map');
+    await screen.findByRole('img', { name: FOUND });
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
+  it('keeps the toolbar to one row with no count in it', async () => {
+    open('?tab=map');
+    const region = await map();
+    const bar = within(region).getByRole('combobox').closest('div.border-b') as HTMLElement;
+    expect(bar.className).toContain('items-center');
+    expect(bar).not.toHaveTextContent(/pages, \d+ editorial links/);
   });
 });

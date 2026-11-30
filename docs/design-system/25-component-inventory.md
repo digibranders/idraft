@@ -4241,7 +4241,7 @@ interface AlertFieldsProps {
 ### 14.19 LinkMapCanvas
 `components/app/link-map/link-map-canvas.tsx` · V1 · internal link tracker spec 7.11, [15 §13.1](15-data-visualization.md)
 
-Purpose: the canvas of the Link map: pages in a cloud per group on a Canvas 2D that moves, follows its size and the theme, keeps the view the reader chose across pictures with the same `viewKey`, and tells a click from a drag. It knows nothing of tiers or sections: the host gives each page its group, name and colour token. The frame itself is drawn by the pure `draw-map.ts`; the places and the spring are in `lib/internal-links/map-cluster.ts`.
+Purpose: the canvas of the Link map: pages on rings around the hub of their group on a Canvas 2D that moves, follows its size and the theme, keeps the view the reader chose across pictures with the same `viewKey`, and tells a click from a drag. It knows nothing of tiers or sections: the host gives each page its group, name and colour token. The frame itself is drawn by the pure `draw-map.ts`; the places and the spring are in `lib/internal-links/map-cluster.ts`.
 
 ```ts
 interface LinkMapCanvasProps {
@@ -4256,6 +4256,12 @@ interface LinkMapCanvasProps {
   added?: ReadonlySet<string>; lost?: { from: string; to: string }[]; rings?: ReadonlySet<string>;  // overlay marks
   describe: (id: string) => string;                               // said aloud when a page is selected
   spokes: boolean;                                                // dashed group lines
+  night: boolean;                                                 // a night canvas: the host's stage carries `dark`; glow and additive lines
+  allLinks: boolean;                                              // every page link at rest, faint
+  panelRoom: number;                                              // width of the docked panel (0 closed): the map fits in the room left of it
+  words: { chip(count): string; ribbon(a, b, total, ab, ba): string[] };  // translated words drawn on the canvas
+  onMore: (side: 'left' | 'right') => void;                       // a chip under a column of a fan was pressed
+  onPress?: () => void;                                           // the first press on the canvas (the hint goes)
   reducedMotion: boolean;
   label: string;                                                  // what the map shows, for a reader who cannot see it
   viewKey: string;                                                // the view is kept across pictures with the same key
@@ -4269,7 +4275,8 @@ interface LinkMapCanvasProps {
 - **Overlays:** a ring on pages added since the last crawl (`chart-positive`), faint dashed `chart-negative` lines for lost links, a thin ring on first tier pages for Most links in, and the path drawn in `primary` over the map.
 - **Camera:** it eases in to a fan and back out to the view the reader had (instant with reduced motion).
 - **Pointer rules:** a press and a release more than 4 px apart never selects; the page under the pointer travels home like any other (it is spared the push so it can be clicked); an overlay that takes the pointer clears it; a stale clock never counts for more than a thirtieth of a second.
-- **The foot** (legend chips, view buttons, count) is `features/internal-links/map/map-foot.tsx`, built from `Button` and `IconButton`.
+- **Night canvas, ribbons, fan:** see 15 §13.1 (plan 14): a night stage with glow, hub to hub ribbons at rest with a box on hover, the column fan with chips for the pages that do not fit. The canvas keeps its guards: the pointed page is not pushed but still travels, empty views never give NaN, a frame never counts for more than 1/30 s, reduced motion places everything at once.
+- **The tab pieces** are in `features/internal-links/map/`: `map-foot.tsx` (one row: view controls and compact legend), `map-panel.tsx` (the docked panel and its lists), `map-problems.tsx` (problem chips), `map-search-box.tsx` (the combobox), `map-help.tsx` (the key) and `map-hint.tsx` (the one-time hint), built from `Button`, `IconButton`, `Input` and `InputGroup`.
 - **Variants:** none.
 - **States:** drawn. Loading, error, empty and links dropped belong to the host tab.
 - **Keys:** the host is a focusable `role="group"` named by the host's label with a visible focus ring. Arrow keys move to the nearest linked page that way (the pure `nearestInDirection`), Enter selects it, Escape lets go, plus and minus zoom; the page reached is said through a polite live region beside the host.
