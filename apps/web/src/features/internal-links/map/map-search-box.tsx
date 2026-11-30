@@ -47,6 +47,8 @@ export function MapSearchBox(props: MapSearchBoxProps): ReactElement {
     0,
   );
   const [open, setOpen] = useState(false);
+  // The tooltip would take the first Escape (it closes itself on it) while the box has focus: it is for a pointer only
+  const [focused, setFocused] = useState(false);
   // The row the arrow keys reached, for the text it was reached with; a new text starts again
   const [reached, setReached] = useState<{ text: string; index: number } | null>(null);
   const items = useMemo(() => suggestions(props.nodes, draft, props.host), [props.nodes, props.host, draft]);
@@ -65,7 +67,7 @@ export function MapSearchBox(props: MapSearchBoxProps): ReactElement {
   };
   return (
     <div className="relative max-w-80 min-w-0" style={{ flex: '1 1 12rem' }}>
-      <Tooltip content={props.tip} purpose="label" side="bottom">
+      <Tooltip content={props.tip} purpose="label" side="bottom" disabled={focused}>
         <div>
           <InputGroup leadingIcon={Search} size="sm">
             <Input
@@ -84,8 +86,14 @@ export function MapSearchBox(props: MapSearchBoxProps): ReactElement {
                 setDraft(text);
                 setOpen(true);
               }}
-              onFocus={() => setOpen(draft.trim() !== '')}
-              onBlur={() => setOpen(false)}
+              onFocus={() => {
+                setFocused(true);
+                setOpen(draft.trim() !== '');
+              }}
+              onBlur={() => {
+                setFocused(false);
+                setOpen(false);
+              }}
               onKeyDown={(event) => {
                 if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                   if (items.length === 0) return;
