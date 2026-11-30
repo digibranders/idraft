@@ -300,7 +300,7 @@ function createEngine(canvas: HTMLCanvasElement, host: HTMLElement, read: () => 
 
   /** The pages that carry their name: the ones with more links first, and none that would cover another. */
   function nameOverview(): void {
-    const key = `${state.view.k}|${state.width}|${state.searching}`;
+    const key = `${Math.round(state.view.k * 1000)}|${state.width}|${state.searching}`;
     if (key === namedFor) return;
     namedFor = key;
     const named = new Set<MapPoint>();
@@ -589,6 +589,8 @@ function createEngine(canvas: HTMLCanvasElement, host: HTMLElement, read: () => 
       zoomBy: (factor) => zoomAt(state.width / 2, state.height / 2, state.view.k * factor, true),
       fit,
       frame: (ids) => {
+        // A selected page keeps its fan, which was placed for the view in force
+        if (read().focus.selected !== null) return;
         // Pages of a group switched off in the legend can match the search and are not on the map
         const spots = ids.flatMap((id): Spot[] => {
           const home = homes.get(id);
