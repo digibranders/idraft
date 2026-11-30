@@ -41,7 +41,7 @@ export interface MapSearchBoxProps {
 export function MapSearchBox(props: MapSearchBoxProps): ReactElement {
   const t = useTranslations('internalLinks.map');
   const listId = useId();
-  const { draft, setDraft } = useSearchDraft(
+  const { draft, setDraft, cancel } = useSearchDraft(
     props.query === '' ? null : props.query,
     (next) => props.onQuery(next ?? ''),
     0,
@@ -57,7 +57,9 @@ export function MapSearchBox(props: MapSearchBoxProps): ReactElement {
   const choose = (index: number): void => {
     const item = items[index];
     if (item === undefined) return;
-    // The address takes the path and the page together; the box follows the address
+    // The address takes the path and the page together; the box follows the address. A write of the typed text still
+    // waiting would clear the page again.
+    cancel();
     setOpen(false);
     props.onPick(item.id, item.path);
   };
@@ -92,7 +94,12 @@ export function MapSearchBox(props: MapSearchBoxProps): ReactElement {
                   else
                     setReached({
                       text: draft,
-                      index: (active + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length,
+                      index:
+                        active < 0
+                          ? event.key === 'ArrowDown'
+                            ? 0
+                            : items.length - 1
+                          : (active + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length,
                     });
                 } else if (event.key === 'Enter') {
                   if (shown && active >= 0) {

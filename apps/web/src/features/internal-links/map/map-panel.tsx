@@ -69,6 +69,8 @@ interface PageListProps {
   /** The name of the list: "Linked from". The count follows it. */
   name: string;
   rows: readonly PageRow[];
+  /** Every page of the list, counting those of groups switched off, which have no row. */
+  total: number;
   onPick: (id: string) => void;
   /** A press on the chip under a column: this list scrolls into view and takes the keys. */
   focusAsked: number;
@@ -78,12 +80,14 @@ interface PageListProps {
  * A list of pages, most linked first. A page in it is a button: choosing it puts that page in the middle of the map.
  * The lists share the height the panel has left and scroll inside it; a long one has a box to filter it.
  */
-function PageList({ side, name, rows, onPick, focusAsked }: PageListProps): ReactElement {
+function PageList({ side, name, rows, total, onPick, focusAsked }: PageListProps): ReactElement {
   const t = useTranslations('internalLinks.map');
   const [text, setText] = useState('');
   const section = useRef<HTMLElement>(null);
   const filterBox = useRef<HTMLInputElement>(null);
   const first = useRef<HTMLButtonElement>(null);
+  // A request that was already made when the list appeared (an earlier chip press) is not this list's
+  const seen = useRef(focusAsked);
   const shown = useMemo(() => {
     const needle = text.trim().toLowerCase();
     return needle === '' ? rows : rows.filter((row) => row.path.toLowerCase().includes(needle));
@@ -91,7 +95,8 @@ function PageList({ side, name, rows, onPick, focusAsked }: PageListProps): Reac
   const filtered = text.trim() !== '';
   const hasFilter = rows.length > FILTER_OVER;
   useEffect(() => {
-    if (focusAsked === 0) return;
+    if (focusAsked === seen.current) return;
+    seen.current = focusAsked;
     const box = section.current;
     // jsdom has no scrollIntoView
     if (box !== null && typeof box.scrollIntoView === 'function') box.scrollIntoView({ block: 'nearest' });
@@ -112,9 +117,7 @@ function PageList({ side, name, rows, onPick, focusAsked }: PageListProps): Reac
       <p className="flex items-center gap-2 type-label text-foreground-secondary">
         {side === 'lens' ? null : <LineSample direction={side} />}
         <span className="num">
-          {filtered
-            ? t('listFiltered', { name, shown: shown.length, total: rows.length })
-            : t('listCount', { name, count: rows.length })}
+          {filtered ? t('listFiltered', { name, shown: shown.length, total }) : t('listCount', { name, count: total })}
         </span>
       </p>
       {rows.length === 0 ? (
@@ -128,13 +131,13 @@ function PageList({ side, name, rows, onPick, focusAsked }: PageListProps): Reac
               type="search"
               value={text}
               onValueChange={setText}
-              placeholder={t('listFilter', { count: rows.length })}
+              placeholder={t('listFilter', { count: total })}
               aria-label={t('listFilterLabel', { name })}
               maxLength={200}
             />
           ) : null}
           <ul
-            aria-label={t('listCount', { name, count: rows.length })}
+            aria-label={t('listCount', { name, count: total })}
             className="flex min-h-0 flex-col overflow-y-auto rounded-md border border-border-subtle"
             style={{ flex: '1 1 auto', minHeight: rowsShown * ROW_HEIGHT + 2 }}
           >
@@ -179,6 +182,9 @@ export interface MapPagePanelProps {
   /** Pages that link to it and pages it links to that are on the map, with their colours. */
   from: readonly PageRow[];
   to: readonly PageRow[];
+  /** How many pages link to it and how many it links to, with the pages of groups switched off. */
+  fromTotal: number;
+  toTotal: number;
   /** The list a chip under a column of the map asked for, with a counter that changes on each press. */
   focusList: { side: 'left' | 'right'; asked: number } | null;
   onClose: () => void;
@@ -243,6 +249,7 @@ export function MapPagePanel(props: MapPagePanelProps): ReactElement {
             side="in"
             name={t('listFrom')}
             rows={props.from}
+            total={props.fromTotal}
             onPick={props.onPick}
             focusAsked={props.focusList?.side === 'left' ? props.focusList.asked : 0}
           />
@@ -251,6 +258,7 @@ export function MapPagePanel(props: MapPagePanelProps): ReactElement {
             side="out"
             name={t('listTo')}
             rows={props.to}
+            total={props.toTotal}
             onPick={props.onPick}
             focusAsked={props.focusList?.side === 'right' ? props.focusList.asked : 0}
           />
@@ -264,23 +272,25 @@ export interface MapLensPanelProps {
   /** The name of the highlight. */
   title: string;
   rows: readonly PageRow[];
+  /** Every page the highlight finds, with the pages of groups switched off. */
+  total: number;
   onClose: () => void;
   onPick: (id: string) => void;
 }
 
 /** With a problem chosen and no page selected, the panel lists the pages that have it. */
-export function MapLensPanel({ title, rows, onClose, onPick }: MapLensPanelProps): ReactElement {
+export function MapLensPanel({ title, rows, total, onClose, onPick }: MapLensPanelProps): ReactElement {
   const t = useTranslations('internalLinks.map');
   return (
     <PanelFrame label={t('panelLens')}>
       <div className="flex items-start gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <p className="type-body-strong text-foreground">{title}</p>
-          <p className="type-meta text-foreground-secondary">{t('lensPanelText', { count: rows.length })}</p>
+          <p className="type-meta text-foreground-secondary">{t('lensPanelText', { count: total })}</p>
         </div>
         <IconButton icon={X} label={t('lensPanelClose')} size="icon-xs" onClick={onClose} />
       </div>
-      <PageList side="lens" name={t('listPages')} rows={rows} onPick={onPick} focusAsked={0} />
+      <PageList side="lens" name={t('listPages')} rows={rows} total={total} onPick={onPick} focusAsked={0} />
     </PanelFrame>
   );
 }

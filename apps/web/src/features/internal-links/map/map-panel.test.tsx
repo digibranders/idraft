@@ -36,6 +36,8 @@ function panel(overrides: Partial<MapPagePanelProps> = {}): MapPagePanelProps {
     colour: { kind: 'palette', index: 0 },
     from: rows('a', 3),
     to: rows('b', 2),
+    fromTotal: 3,
+    toTotal: 2,
     focusList: null,
     onClose: vi.fn(),
     onDetails: vi.fn(),
@@ -73,7 +75,7 @@ describe('MapPagePanel', () => {
   });
 
   it('gives a list of more than twelve a filter box that narrows it and counts the match', async () => {
-    renderWithProviders(<MapPagePanel {...panel({ from: rows('a', 20), to: rows('b', 2) })} />);
+    renderWithProviders(<MapPagePanel {...panel({ from: rows('a', 20), fromTotal: 20, to: rows('b', 2) })} />);
 
     const box = screen.getByRole('searchbox', { name: /Filter Linked from/ });
     expect(box).toHaveAttribute('placeholder', 'Filter 20 pages');
@@ -85,9 +87,23 @@ describe('MapPagePanel', () => {
   });
 
   it('takes the keys in the list a chip under a column asked for', () => {
-    const { rerender } = renderWithProviders(<MapPagePanel {...panel({ from: rows('a', 20) })} />);
-    rerender(<MapPagePanel {...panel({ from: rows('a', 20), focusList: { side: 'left', asked: 1 } })} />);
+    const { rerender } = renderWithProviders(<MapPagePanel {...panel({ from: rows('a', 20), fromTotal: 20 })} />);
+    rerender(
+      <MapPagePanel {...panel({ from: rows('a', 20), fromTotal: 20, focusList: { side: 'left', asked: 1 } })} />,
+    );
     expect(screen.getByRole('searchbox', { name: /Filter Linked from/ })).toHaveFocus();
+  });
+
+  it('does not take the keys for a request made before the list appeared', () => {
+    renderWithProviders(
+      <MapPagePanel {...panel({ from: rows('a', 20), fromTotal: 20, focusList: { side: 'left', asked: 3 } })} />,
+    );
+    expect(screen.getByRole('searchbox', { name: /Filter Linked from/ })).not.toHaveFocus();
+  });
+
+  it('counts the pages of groups switched off in its headings', () => {
+    renderWithProviders(<MapPagePanel {...panel({ from: rows('a', 2), fromTotal: 5 })} />);
+    expect(screen.getByText('Linked from (5)')).toBeInTheDocument();
   });
 
   it('says so for a page with no link in or out, and shows no list', async () => {
@@ -109,7 +125,9 @@ describe('MapLensPanel', () => {
   it('lists the pages of a problem and lets the highlight go', async () => {
     const onClose = vi.fn();
     const onPick = vi.fn();
-    renderWithProviders(<MapLensPanel title="Dead ends" rows={rows('d', 2)} onClose={onClose} onPick={onPick} />);
+    renderWithProviders(
+      <MapLensPanel title="Dead ends" rows={rows('d', 2)} total={2} onClose={onClose} onPick={onPick} />,
+    );
 
     expect(screen.getByText('2 pages on this map. Choose one to see its links.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Centre the map on /d/page-0' }));

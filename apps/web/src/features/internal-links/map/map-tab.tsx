@@ -536,6 +536,8 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
             facts={facts}
             from={fromRows}
             to={toRows}
+            fromTotal={focus.sources.size}
+            toTotal={focus.targets.size}
             focusList={focusList}
             onClose={() => select(null)}
             onDetails={() => context.inspect.open(node.id)}
@@ -544,7 +546,14 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
             onPick={select}
           />
         ) : lensOpen ? (
-          <MapLensPanel title={t(LENS_NAME[lens])} rows={lensRows} onClose={() => onLens('none')} onPick={select} />
+          <MapLensPanel
+            key={lens}
+            title={t(LENS_NAME[lens])}
+            total={focus.lit?.size ?? 0}
+            rows={lensRows}
+            onClose={() => onLens('none')}
+            onPick={select}
+          />
         ) : null}
         {helpOpen ? <MapHelp id={HELP_ID} /> : null}
         <MapFoot
