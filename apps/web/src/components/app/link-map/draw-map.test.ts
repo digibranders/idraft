@@ -241,6 +241,17 @@ describe('drawMap', () => {
     expect(calls.filter((call) => call.op === 'lineTo' && call.strokeStyle === 'token-primary')).toHaveLength(2);
   });
 
+  it('never writes a name over another name', () => {
+    const base = stateOf();
+    const [a, b] = base.points;
+    if (a === undefined || b === undefined) throw new Error('fixture');
+    b.x = a.x + 2;
+    b.y = a.y;
+    const { ctx, calls } = fakeContext();
+    drawMap(ctx, { ...base, named: new Set([a, b]) });
+    expect(calls.filter((call) => call.op === 'fillText' && String(call.args[0]).startsWith('name-'))).toHaveLength(1);
+  });
+
   it('draws a dimmed page at its alpha', () => {
     const { ctx, calls } = fakeContext();
     const state = stateOf();

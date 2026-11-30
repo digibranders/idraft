@@ -1,4 +1,5 @@
 import { bundleControls } from '@/lib/internal-links/map-bundle';
+import { overlaps, type Box } from '@/lib/internal-links/map-names';
 import type { ClusterGroup, MotionPoint } from '@/lib/internal-links/map-cluster';
 
 /**
@@ -329,7 +330,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, state: DrawState): void {
       ctx.fillStyle = colour('foreground');
       ctx.fill();
     }
-    if (state.added.has(point) || state.rings.has(point) || onRoute.has(point)) {
+    if (state.added.has(point) || (state.rings.has(point) && point.alpha >= 0.5) || onRoute.has(point)) {
       ctx.globalAlpha = point.alpha;
       ctx.lineWidth = state.added.has(point) ? 2 : 1;
       ctx.strokeStyle = colour(
@@ -367,18 +368,25 @@ export function drawMap(ctx: CanvasRenderingContext2D, state: DrawState): void {
     }
   }
   ctx.font = `${NAME_SIZE}px ${state.fontFamily}`;
+  const written: Box[] = [];
   for (const point of points) {
     if (point.alpha < 0.5 || point === active) continue;
     const neighbour = (around?.has(point) ?? false) || onRoute.has(point);
     if (!(neighbour || (focused === null && state.named.has(point)))) continue;
     // Around a selected page the names stand outside the fan: left of the pages on the left
     const leftward = focused !== null && point.sx < focused.sx;
+    const x = point.sx + (leftward ? -1 : 1) * (point.r + 6);
+    const wide = ctx.measureText(point.name).width;
+    const box: Box = leftward ? [x - wide, point.sy - 7, x, point.sy + 7] : [x, point.sy - 7, x + wide, point.sy + 7];
+    // A name never covers another: the one met first keeps its place
+    if (written.some((other) => overlaps(box, other))) continue;
+    written.push(box);
     ctx.globalAlpha = point.alpha * (neighbour ? 1 : pointed === null ? 0.85 : 0.3);
     drawText(
       ctx,
       state,
       point.name,
-      point.sx + (leftward ? -1 : 1) * (point.r + 6),
+      x,
       point.sy,
       colour(neighbour || state.searching ? 'foreground' : 'foreground-secondary'),
       leftward ? 'right' : 'left',
