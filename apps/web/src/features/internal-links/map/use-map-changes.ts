@@ -37,13 +37,19 @@ const NOTHING: MapChanges = { compared: false, added: new Set(), lost: [], cut: 
  * lost editorial links window by window, and the pages list with its change flag until the summary's count of added
  * pages is found. Nothing is read until `enabled`.
  */
-async function readChanges(client: QueryClient, scope: LinksScope, run: string | null): Promise<MapChanges> {
+async function readChanges(
+  client: QueryClient,
+  scope: LinksScope,
+  run: string | null,
+  signal: AbortSignal,
+): Promise<MapChanges> {
   const summary = (await client.fetchQuery({ ...changesSummaryQuery(scope, run), staleTime: STALE_MS })).data;
   if (summary.previous_run_id === null || !summary.links_compared) return NOTHING;
 
   const lost: { from: string; to: string }[] = [];
   let cut = false;
   for (let window = 0; window < MAX_LOST_WINDOWS; window += 1) {
+    signal.throwIfAborted();
     const offset = window * WINDOW;
     if (offset >= summary.editorial_lost) break;
     const page = readChangeLinks(
@@ -60,6 +66,7 @@ async function readChanges(client: QueryClient, scope: LinksScope, run: string |
   const added = new Set<string>();
   let cursor: string | null = null;
   for (let window = 0; window < MAX_PAGE_WINDOWS && added.size < summary.pages_added; window += 1) {
+    signal.throwIfAborted();
     const answer: unknown = await client.fetchQuery({
       ...pagesQuery(scope, { ...DEFAULT_PAGE_QUERY, include: ['changes'], limit: WINDOW, cursor }, run),
       staleTime: STALE_MS,
@@ -68,6 +75,7 @@ async function readChanges(client: QueryClient, scope: LinksScope, run: string |
     for (const row of answer.data) if (row.extras?.change?.is_new === true) added.add(row.url_id);
     if (!answer.page.has_more) break;
     cursor = answer.page.next_cursor;
+    // Cut only when the list had more to give and the added pages were not all found
     if (window === MAX_PAGE_WINDOWS - 1 && added.size < summary.pages_added) cut = true;
   }
   return { compared: true, added, lost, cut };
@@ -81,7 +89,9 @@ export function useMapChanges(
   const client = useQueryClient();
   const read = useQuery({
     queryKey: ['internal-links', 'map-changes', scope, run],
-    queryFn: () => readChanges(client, scope, run),
+    queryFn: ({ signal }) => readChanges(client, scope, run, signal),
+    // A failed read says so at once instead of starting a dozen reads again
+    retry: false,
     enabled,
     staleTime: STALE_MS,
   });

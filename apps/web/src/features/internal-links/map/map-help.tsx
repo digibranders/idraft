@@ -14,6 +14,7 @@ const LINES = [
   ['helpScrollTitle', 'helpScroll'],
   ['helpDragTitle', 'helpDrag'],
   ['helpPathTitle', 'helpPath'],
+  ['helpChangesTitle', 'helpChanges'],
   ['helpKeysTitle', 'helpKeys'],
 ] as const;
 

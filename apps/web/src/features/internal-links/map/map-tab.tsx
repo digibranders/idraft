@@ -150,7 +150,7 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
   const facts = useMemo((): MapCardFacts | undefined => {
     const read = detail.data?.data;
     if (read === undefined || node === undefined || read.page.url_id !== node.id) return undefined;
-    const ranks = read.extras.keywords.flatMap((row) => (row.rank === null ? [] : [row.rank]));
+    const ranks = read.extras.keywords.flatMap((row) => (row.rank === null || row.rank < 1 ? [] : [row.rank]));
     return {
       depth: read.page.click_depth,
       rank: ranks.length === 0 ? null : Math.min(...ranks),
@@ -213,13 +213,14 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
   // With a path started a click chooses its second page instead of selecting one
   const select = useCallback(
     (id: string | null) => {
-      if (pathFrom !== null) {
+      // A path whose first page is not on the map (a shared address, another crawl) is not shown: clicks select
+      if (path !== null) {
         if (id !== null) setSearch({ mto: id });
         return;
       }
       setSearch({ mpage: id });
     },
-    [pathFrom, setSearch],
+    [path, setSearch],
   );
   const clearPath = useCallback(() => setSearch({ mfrom: null, mto: null }), [setSearch]);
   const describe = useCallback(

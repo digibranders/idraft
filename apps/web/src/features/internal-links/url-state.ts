@@ -203,10 +203,11 @@ export function parseLinksSearch(search: LinksSearch): LinksState {
       includeAuto: search.mauto === '1',
       colour: search.mcol === 'section' ? 'section' : 'tier',
       lens: parseLens(search.mhl),
-      selected: readUrlId(search.mpage).id,
+      // A path owns the card: with a first page the selected page and without one the second page mean nothing
+      selected: readUrlId(search.mfrom).id === null ? readUrlId(search.mpage).id : null,
       spokes: search.mgl === '1',
       pathFrom: readUrlId(search.mfrom).id,
-      pathTo: readUrlId(search.mto).id,
+      pathTo: readUrlId(search.mfrom).id === null ? null : readUrlId(search.mto).id,
       changes: search.mch === '1',
     },
   };

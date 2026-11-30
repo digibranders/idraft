@@ -1,11 +1,9 @@
 'use client';
 
-import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { ReactElement } from 'react';
+import { useEffect, useRef, type ReactElement } from 'react';
 
 import { Button } from '@/components/ui/button';
-import { IconButton } from '@/components/ui/icon-button';
 
 export interface MapPathCardProps {
   /** The address of the first page. */
@@ -27,6 +25,11 @@ export interface MapPathCardProps {
  */
 export function MapPathCard({ from, steps, none, to, kind, onClear }: MapPathCardProps): ReactElement {
   const t = useTranslations('internalLinks.map');
+  // The button that opened the path is gone with the page card: focus lands here, on the way out of it
+  const clear = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    clear.current?.focus();
+  }, []);
   return (
     <aside
       aria-label={t('pathCard')}
@@ -35,7 +38,6 @@ export function MapPathCard({ from, steps, none, to, kind, onClear }: MapPathCar
     >
       <div className="flex items-start gap-2">
         <p className="min-w-0 flex-1 type-body-strong wrap-anywhere text-foreground">{t('pathStart', { from })}</p>
-        <IconButton icon={X} label={t('pathClear')} size="icon-xs" onClick={onClear} />
       </div>
       {steps === null && !none ? <p className="type-meta text-foreground-secondary">{t('pathChoose')}</p> : null}
       {none && to !== null ? (
@@ -58,7 +60,7 @@ export function MapPathCard({ from, steps, none, to, kind, onClear }: MapPathCar
         </>
       ) : null}
       <div>
-        <Button variant="secondary" size="sm" onClick={onClear}>
+        <Button ref={clear} variant="secondary" size="sm" onClick={onClear}>
           {t('pathClear')}
         </Button>
       </div>

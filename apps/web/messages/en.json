@@ -10955,6 +10955,8 @@
       "helpKeysTitle": "Keyboard",
       "helpPath": "On a page's card: Find a path to, then click the second page. The shortest run of links is drawn, with its clicks. Escape or Clear path ends it.",
       "helpPathTitle": "Find a path",
+      "helpChanges": "Changes marks pages added since the last crawl with a ring and links lost since then with dashed lines, using the same reads as the Changes tab.",
+      "helpChangesTitle": "Changes",
       "viewLabel": "Map view",
       "help": "Reading the map",
       "helpDot": "A live page. Redirects and duplicate addresses count as the page they point to. A bigger dot has more links, and a hollow dot has none in or out.",

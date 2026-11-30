@@ -194,8 +194,6 @@ describe('the Link map keys (plan 11, W12)', () => {
       mhl: 'deadEnd',
       mpage: '8',
       mgl: '1',
-      mfrom: '3',
-      mto: '8',
       mch: '1',
     });
 
@@ -207,10 +205,16 @@ describe('the Link map keys (plan 11, W12)', () => {
       lens: 'deadEnd',
       selected: '8',
       spokes: true,
-      pathFrom: '3',
-      pathTo: '8',
+      pathFrom: null,
+      pathTo: null,
       changes: true,
     });
+  });
+
+  it('reads the two pages of a path', () => {
+    const { map } = parseLinksSearch({ tab: 'map', mfrom: '3', mto: '8' });
+    expect(map.pathFrom).toBe('3');
+    expect(map.pathTo).toBe('8');
   });
 
   it('falls back on a highlight, a colour or a page it does not know', () => {
@@ -226,5 +230,8 @@ describe('the Link map keys (plan 11, W12)', () => {
       changes: false,
     });
     expect(parseLinksSearch({ mpage: '007' }).map.selected).toBeNull();
+    // A second page means nothing without a first, and a path leaves no selected page
+    expect(parseLinksSearch({ mto: '8' }).map.pathTo).toBeNull();
+    expect(parseLinksSearch({ mfrom: '3', mpage: '8' }).map.selected).toBeNull();
   });
 });

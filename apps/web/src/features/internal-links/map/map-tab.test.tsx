@@ -219,6 +219,16 @@ describe('the Link map tab', () => {
     expect(urls.at(-1) ?? '').not.toContain('mfrom');
   });
 
+  it('treats a path whose first page is not on the map as no path: a click selects', async () => {
+    const urls: string[] = [];
+    open('?tab=map&mfrom=999', urls);
+    await screen.findByRole('img', { name: FOUND });
+    expect(screen.queryByRole('complementary', { name: 'Path between two pages' })).not.toBeInTheDocument();
+
+    act(() => current().onSelect('8'));
+    await waitFor(() => expect(urls.at(-1)).toContain('mpage=8'));
+  });
+
   it('marks the changes since the last crawl only while Changes is on', async () => {
     const urls: string[] = [];
     const { user } = open('?tab=map', urls);
