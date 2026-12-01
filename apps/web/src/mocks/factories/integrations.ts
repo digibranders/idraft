@@ -51,6 +51,7 @@ export function integrationFactory(overrides: Partial<Integration> = {}): Integr
       requested_at: null,
       last_attempt_at: null,
       data_through: null,
+      fresh_through: null,
       next_sync_at: null,
       retry_after: null,
       cooldown_until: null,

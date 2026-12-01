@@ -8,6 +8,7 @@ const point = (date: string, clicks: number, impressions: number, position: numb
   clicks,
   impressions,
   position,
+  provisional: false,
 });
 
 const now = [point('2026-10-01', 5, 100, 4.2), point('2026-10-02', 0, 0, null), point('2026-10-03', 3, 60, 5)];

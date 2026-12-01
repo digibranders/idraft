@@ -36,7 +36,13 @@ const NOW = numbers(317, 41_200, 5.9);
 const BEFORE = numbers(412, 39_000, 3.8);
 const DAYS = ['2026-10-01', '2026-10-02', '2026-10-03'];
 const series = (clicks: number): PageSearchDetail['series'] =>
-  DAYS.map((date, index) => ({ date, clicks: clicks + index, impressions: 1000 + index, position: 5 }));
+  DAYS.map((date, index) => ({
+    date,
+    clicks: clicks + index,
+    impressions: 1000 + index,
+    position: 5,
+    provisional: false,
+  }));
 
 const META: PageSearchMeta = {
   state: 'ok',
@@ -45,6 +51,7 @@ const META: PageSearchMeta = {
   window: WINDOW,
   compare_window: COMPARE,
   history_from: '2026-08-27',
+  first_provisional_date: null,
   retry_after: null,
 };
 
