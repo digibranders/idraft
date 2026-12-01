@@ -16,6 +16,8 @@ from idraft.providers.google.client import (
     SEARCH_CONSOLE_SCOPE,
     SITES_URL,
     URL_INSPECTION_URL,
+    AnalyticsPage,
+    AnalyticsRow,
     DimensionFilter,
     Ga4Report,
     Ga4Row,
@@ -823,3 +825,63 @@ async def test_an_inspection_server_error_is_retried_and_then_unavailable() -> N
             "ya29.x", site_url=INSPECT_SITE, page_url=INSPECT_PAGE
         )
     assert attempts == 3
+
+
+def _analytics_answer(metadata: object) -> httpx.MockTransport:
+    def answer(request: httpx.Request) -> httpx.Response:
+        body: dict[str, object] = {
+            "rows": [
+                {
+                    "keys": ["2026-11-20"],
+                    "clicks": 3.0,
+                    "impressions": 30,
+                    "ctr": 0.1,
+                    "position": 4.0,
+                }
+            ]
+        }
+        if metadata is not None:
+            body["metadata"] = metadata
+        return httpx.Response(200, json=body)
+
+    return httpx.MockTransport(answer)
+
+
+async def _page(metadata: object) -> AnalyticsPage:
+    return await _client(_analytics_answer(metadata)).search_analytics(
+        "ya29.x",
+        "sc-domain:a.example",
+        start_date=date(2026, 11, 20),
+        end_date=date(2026, 11, 22),
+        dimensions=("date",),
+        data_state="all",
+    )
+
+
+async def test_search_analytics_gives_the_rows_and_the_first_incomplete_date() -> None:
+    page = await _page({"first_incomplete_date": "2026-11-21"})
+
+    assert page.rows == [AnalyticsRow(keys=("2026-11-20",), clicks=3, impressions=30, position=4.0)]
+    assert page.first_incomplete_date == date(2026, 11, 21)
+
+
+async def test_the_camel_case_spelling_of_the_key_is_read_too() -> None:
+    assert (await _page({"firstIncompleteDate": "2026-11-21"})).first_incomplete_date == date(
+        2026, 11, 21
+    )
+
+
+async def test_an_answer_without_metadata_has_no_first_incomplete_date() -> None:
+    assert (await _page(None)).first_incomplete_date is None
+    assert (await _page({})).first_incomplete_date is None
+
+
+async def test_a_first_incomplete_date_that_is_not_a_date_is_refused() -> None:
+    with pytest.raises(GoogleResponseError):
+        await _page({"first_incomplete_date": "yesterday"})
+
+
+async def test_search_analytics_sends_the_data_state_it_is_given() -> None:
+    (final,) = await _search_bodies()
+    (fresh,) = await _search_bodies(data_state="all")
+    assert (final["dataState"], fresh["dataState"]) == ("final", "all")

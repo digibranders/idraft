@@ -10,7 +10,7 @@ import pytest
 
 from idraft.providers.google.client import AnalyticsRow, DimensionFilter, GoogleClient
 from idraft.providers.google.errors import GoogleResponseError
-from tests.collectors.gsc_support import SITE, FakeSearchConsole
+from tests.collectors.gsc_support import SITE, FakeSearchConsole, crm_rows
 from tests.providers.google.fake_google import CLIENT_ID, CLIENT_SECRET
 
 PAGE = "https://example.com/pricing"
@@ -52,7 +52,7 @@ async def _read(
         "dimensions": ("date", "query"),
         "filters": (PAGE_FILTER,),
     }
-    return await google.search_analytics(token, SITE, **{**options, **changes})
+    return (await google.search_analytics(token, SITE, **{**options, **changes})).rows
 
 
 async def test_a_day_after_the_final_days_is_served_to_all_data_only() -> None:
@@ -134,3 +134,22 @@ async def test_a_position_set_for_a_page_is_the_one_the_date_page_read_serves() 
         PAGE: 7.5,
         "https://example.com/other": 3.0,
     }
+
+
+async def test_an_all_data_probe_by_date_names_the_first_incomplete_day() -> None:
+    fake, google, token = await _session()
+    day = fake.final_through + timedelta(days=1)
+    fake.set_day(SITE, day, crm_rows())
+    options: dict[str, Any] = {"start_date": day, "end_date": day, "dimensions": ("date",)}
+
+    fresh = await google.search_analytics(token, SITE, data_state="all", **options)
+    final = await google.search_analytics(token, SITE, **options)
+
+    assert fresh.first_incomplete_date == day
+    assert [row.keys for row in fresh.rows] == [(day.isoformat(),)]
+    assert final.first_incomplete_date is None
+    assert final.rows == []
+
+    fake.first_incomplete = day + timedelta(days=1)
+    moved = await google.search_analytics(token, SITE, data_state="all", **options)
+    assert moved.first_incomplete_date == day + timedelta(days=1)

@@ -186,20 +186,24 @@ class _Pass:
             await self._ctx.limiter.acquire(user=facts.account, site=facts.site_url)
             self.calls += 1
             try:
-                return await self._ctx.google.search_analytics(
-                    token,
-                    facts.site_url,
-                    start_date=start,
-                    end_date=end,
-                    dimensions=dimensions,
-                    # Google refuses property aggregation for a call that filters by page.
-                    aggregation=(
-                        "byProperty" if tuple(dimensions) == ("date",) and not filters else "auto"
-                    ),
-                    start_row=start_row,
-                    row_limit=row_limit or self._ctx.page_size,
-                    filters=filters,
-                )
+                return (
+                    await self._ctx.google.search_analytics(
+                        token,
+                        facts.site_url,
+                        start_date=start,
+                        end_date=end,
+                        dimensions=dimensions,
+                        # Google refuses property aggregation for a call that filters by page.
+                        aggregation=(
+                            "byProperty"
+                            if tuple(dimensions) == ("date",) and not filters
+                            else "auto"
+                        ),
+                        start_row=start_row,
+                        row_limit=row_limit or self._ctx.page_size,
+                        filters=filters,
+                    )
+                ).rows
             except GoogleUnauthorizedError:
                 if renew:
                     raise

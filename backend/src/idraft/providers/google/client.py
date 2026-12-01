@@ -29,7 +29,7 @@ from typing import Any, Literal
 from urllib.parse import quote, urlencode
 
 import httpx
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
+from pydantic import AliasChoices, AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
 
 from idraft.providers.google.errors import (
     GoogleClientRejectedError,
@@ -189,11 +189,23 @@ class _AnalyticsRow(BaseModel):
     position: float = Field(ge=0)
 
 
+class _AnalyticsMetadata(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    # Doc 18 section 4.4 writes the key in snake case. UNVERIFIED against a live call: the camel
+    # case spelling is accepted as well, and a missing key is None.
+    first_incomplete_date: date | None = Field(
+        default=None,
+        validation_alias=AliasChoices("first_incomplete_date", "firstIncompleteDate"),
+    )
+
+
 class _AnalyticsBody(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     # Left out of the answer when nothing matched; a `startRow` past the end is HTTP 200 with none.
     rows: list[_AnalyticsRow] = Field(default_factory=list)
+    metadata: _AnalyticsMetadata = Field(default_factory=_AnalyticsMetadata)
 
 
 class _Ga4Value(BaseModel):
@@ -289,6 +301,16 @@ class AnalyticsRow:
     clicks: int
     impressions: int
     position: float
+
+
+@dataclass(frozen=True, slots=True)
+class AnalyticsPage:
+    """One page of `searchAnalytics.query`. `first_incomplete_date` is the first day whose numbers
+    may still change; Google sends it only for a request for `dataState = all` grouped by date
+    (docs/18 section 4.4), and it is None otherwise."""
+
+    rows: list[AnalyticsRow]
+    first_incomplete_date: date | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -432,11 +454,12 @@ class GoogleClient:
         start_row: int = 0,
         row_limit: int = SEARCH_ANALYTICS_ROW_LIMIT,
         timeout_seconds: float | None = None,
-    ) -> list[AnalyticsRow]:
+    ) -> AnalyticsPage:
         """One page of `searchAnalytics.query` (docs/18 section 4.2). Dates are Pacific Time
-        calendar days. An empty list is the end of the results; the caller pages with
-        `start_row`. `filters` are all required together. `timeout_seconds` replaces the HTTP
-        client's own timeout for this call: a read of 25,000 rows is a few megabytes."""
+        calendar days. It returns the rows and `first_incomplete_date`. No rows is the end of the
+        results; the caller pages with `start_row`. `filters` are all required together.
+        `timeout_seconds` replaces the HTTP client's own timeout for this call: a read of
+        25,000 rows is a few megabytes."""
         body: dict[str, Any] = {
             "startDate": start_date.isoformat(),
             "endDate": end_date.isoformat(),
@@ -469,18 +492,22 @@ class GoogleClient:
             **({} if timeout_seconds is None else {"timeout": timeout_seconds}),
         )
         _raise_for_api(response)
-        rows = _parse(_AnalyticsBody, response).rows
+        parsed = _parse(_AnalyticsBody, response)
+        rows = parsed.rows
         if any(len(row.keys) != len(dimensions) for row in rows):
             raise GoogleResponseError("a row does not carry the requested dimensions")
-        return [
-            AnalyticsRow(
-                keys=tuple(row.keys),
-                clicks=round(row.clicks),
-                impressions=round(row.impressions),
-                position=row.position,
-            )
-            for row in rows
-        ]
+        return AnalyticsPage(
+            rows=[
+                AnalyticsRow(
+                    keys=tuple(row.keys),
+                    clicks=round(row.clicks),
+                    impressions=round(row.impressions),
+                    position=row.position,
+                )
+                for row in rows
+            ],
+            first_incomplete_date=parsed.metadata.first_incomplete_date,
+        )
 
     async def inspect_url(
         self, access_token: str, *, site_url: str, page_url: str

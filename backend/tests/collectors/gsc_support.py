@@ -72,6 +72,9 @@ class FakeSearchConsole(FakeGoogle):
         super().__init__(REDIRECT)
         self.days: dict[str, dict[date, list[Row]]] = {}
         self.final_through: date = today() - timedelta(days=3)
+        # What an all-data probe by date names as `first_incomplete_date`; the day after
+        # `final_through` when None.
+        self.first_incomplete: date | None = None
         self.requests: list[tuple[str, dict[str, Any]]] = []
         # Answer these properties with these statuses, instead of numbers.
         self.statuses: dict[str, int] = {}
@@ -240,7 +243,11 @@ class FakeSearchConsole(FakeGoogle):
                 for r in day_rows
             ]
             rows = rows[body["startRow"] : body["startRow"] + body["rowLimit"]]
-        return httpx.Response(200, json={"rows": rows} if rows else {})
+        answer: dict[str, Any] = {"rows": rows} if rows else {}
+        if body["dataState"] == "all" and body["dimensions"] == ["date"]:
+            first = self.first_incomplete or self.final_through + timedelta(days=1)
+            answer["metadata"] = {"first_incomplete_date": first.isoformat()}
+        return httpx.Response(200, json=answer)
 
 
 @dataclass(frozen=True)
