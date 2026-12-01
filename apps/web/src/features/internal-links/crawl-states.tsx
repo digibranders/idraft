@@ -4,8 +4,9 @@ import { Globe, Radar } from 'lucide-react';
 import type { Route } from 'next';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import type { ReactElement, ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 
+import { AllowCrawlerDialog } from './allow-crawler-dialog';
 import { Banner } from '@/components/app/status/banner';
 import { EmptyState } from '@/components/app/status/empty-state';
 import { Button } from '@/components/ui/button';
@@ -155,8 +156,19 @@ export function SkeletonRows(): ReactElement {
  * "Read 940 of 1,000 pages; 60 refused our crawler, so numbers may be incomplete." Shown when the crawl in view was
  * refused by some pages (401, 403, 429). Neutral blue, never an error, and it asks nothing of the customer (plan 08).
  */
-export function CoverageNote({ run }: { run: CrawlRun | null }): ReactElement {
+export function CoverageNote({
+  run,
+  refusedHref,
+  host,
+}: {
+  run: CrawlRun | null;
+  /** The crawled site: with it, the note offers what to ask its firewall to allow. */
+  host?: string | undefined;
+  /** The Pages list narrowed to the pages that refused the crawler; no link without it. */
+  refusedHref?: Route | undefined;
+}): ReactElement {
   const t = useTranslations('internalLinks.coverage');
+  const [allowing, setAllowing] = useState(false);
   const pages = run === null ? null : readPages(run.pages_crawled, run.pages_blocked);
   // The crawl stopped itself (nothing new for 5 minutes, or 45 minutes in all) and kept the pages read so far
   const stoppedEarly = run?.stop_reason === 'stalled' || run?.stop_reason === 'time_limit';
@@ -171,8 +183,25 @@ export function CoverageNote({ run }: { run: CrawlRun | null }): ReactElement {
             crawled: formatInteger(pages.crawled),
             blocked: formatInteger(run.pages_blocked),
           })}
+          actions={
+            refusedHref === undefined && host === undefined ? undefined : (
+              <>
+                {refusedHref === undefined ? null : (
+                  <Link href={refusedHref} className="type-body text-link underline-offset-2 hover:underline">
+                    {t('showRefused')}
+                  </Link>
+                )}
+                {host === undefined ? null : (
+                  <Button variant="link" size="sm" onClick={() => setAllowing(true)}>
+                    {t('allowOpen')}
+                  </Button>
+                )}
+              </>
+            )
+          }
         />
       )}
+      {host === undefined ? null : <AllowCrawlerDialog open={allowing} onOpenChange={setAllowing} host={host} />}
       {stoppedEarly ? <Banner tone="info" placement="region" message={t('stoppedEarly')} /> : null}
     </>
   );
@@ -186,11 +215,14 @@ export function CrawlBanners({
   host,
   timeZone,
   settingsHref,
+  refusedHref,
   onRetry,
   onHigherLimit,
   canCrawl,
   shown: viewed = null,
 }: {
+  /** Where the coverage note's "Show them" goes: the Pages list of the refused pages. */
+  refusedHref?: Route | undefined;
   /** The crawl on screen, whose refused pages the coverage note counts; `null` for none. */
   shown?: CrawlRun | null | undefined;
   latest: CrawlRun;
@@ -207,7 +239,7 @@ export function CrawlBanners({
   const shown = formatTableDate(latest.finished_at ?? latest.created_at, timeZone);
   return (
     <>
-      <CoverageNote run={viewed} />
+      <CoverageNote run={viewed} refusedHref={refusedHref} host={host} />
       {active === null ? null : (
         <Banner
           tone="info"

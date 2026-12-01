@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import type { Route } from 'next';
 import { describe, expect, it } from 'vitest';
 
 import { CoverageNote } from './crawl-states';
@@ -61,6 +62,17 @@ describe('the coverage note', () => {
     expect(
       screen.getByText('Read 940 of 1,000 pages; 60 refused our crawler, so numbers may be incomplete.'),
     ).toBeInTheDocument();
+  });
+
+  it('links to the refused pages when it is given where they are, and not otherwise', () => {
+    const { unmount } = renderWithProviders(<CoverageNote run={run(60)} />);
+    expect(screen.queryByRole('link', { name: 'Show them' })).toBeNull();
+    unmount();
+    renderWithProviders(<CoverageNote run={run(60)} refusedHref={'/w/p/seo/pages/all?status=blocked' as Route} />);
+    expect(screen.getByRole('link', { name: 'Show them' })).toHaveAttribute(
+      'href',
+      '/w/p/seo/pages/all?status=blocked',
+    );
   });
 
   it.each(['stalled', 'time_limit'])('says a crawl that stopped itself (%s) is missing pages', (stop) => {

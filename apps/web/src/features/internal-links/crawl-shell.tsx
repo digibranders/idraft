@@ -16,7 +16,8 @@ import { crawlInView, type CrawlInView } from '@/lib/internal-links/crawl-choice
 import { failedText } from '@/lib/internal-links/crawl-failure';
 import type { CrawlRun, LinksScope, PageTier } from '@/lib/internal-links/types';
 import { useCan } from '@/lib/permissions';
-import { projectPath, workspaceSettingsPath } from '@/lib/routes/paths';
+import { REFUSED_QUERY } from './pages/page-filters';
+import { pagesTabPath, projectPath, withQuery, workspaceSettingsPath } from '@/lib/routes/paths';
 
 /** One empty list for every render: a new one each time re-runs the tabs' effects that depend on the tiers. */
 const NO_TIERS: readonly PageTier[] = [];
@@ -60,7 +61,7 @@ export interface CrawlShell {
   stateBody: ReactNode | null;
   /** The banners over a crawl that can be read (a newer crawl running or failed). */
   banners: ReactNode;
-  hrefs: { settings: Route; tiers: Route; domains: Route };
+  hrefs: { settings: Route; tiers: Route; domains: Route; refused: Route };
 }
 
 /**
@@ -108,6 +109,11 @@ export function useCrawlShell({
     settings: projectPath(workspaceSlug, project.slug, '/settings/links'),
     tiers: workspaceSettingsPath(workspaceSlug, 'tiers'),
     domains: projectPath(workspaceSlug, project.slug, '/settings/domains'),
+    // The crawl on screen travels with the link, so the list is the one the note counted
+    refused: withQuery(
+      pagesTabPath(workspaceSlug, project.slug, 'all'),
+      inView.run === null ? REFUSED_QUERY : `${REFUSED_QUERY}&run=${encodeURIComponent(inView.run)}`,
+    ),
   };
   // Only someone who may crawl can have pressed Crawl now, so only they are told crawls are not switched on yet
   // It is a child of the page's own column (`gap-3`) or of the tabs' (`gap-3`), so its spacing comes from the layout
@@ -180,6 +186,7 @@ export function useCrawlShell({
           host={host}
           timeZone={project.timeZone}
           settingsHref={hrefs.settings}
+          refusedHref={hrefs.refused}
           canCrawl={canCrawl}
           onRetry={() => crawl.start()}
           onHigherLimit={() => crawl.start(true)}

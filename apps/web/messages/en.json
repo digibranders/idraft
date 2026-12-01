@@ -10412,6 +10412,21 @@
     },
     "coverage": {
       "blocked": "Read {read} of {crawled} pages; {blocked} refused our crawler, so numbers may be incomplete.",
+      "showRefused": "Show them",
+      "allowOpen": "Allow our crawler",
+      "allow": {
+        "title": "Allow our crawler",
+        "description": "{host} refuses our crawler on some pages. Whoever runs its firewall can let the crawler in. Send them what is below.",
+        "agentLabel": "User agent",
+        "ipsLabel": "IP addresses",
+        "ipsReason": "The crawler connects on ports {ports} only.",
+        "cloudflareTitle": "In Cloudflare",
+        "cloudflareSteps": "Open Security, then WAF, then Custom rules. Add a rule that matches both: the IP source address is in the list above, and the user agent contains RSiteAuditor. Matching the user agent alone is easily spoofed. Set the action to Skip, and skip the bot protection and rate limiting features. Cloudflare's Security Events show which rule answers with a 403. Other firewalls have an equivalent allow list.",
+        "upkeep": "The crawler belongs to our data provider, who can change these addresses. Check them again if pages are refused later.",
+        "copy": "Copy message",
+        "copied": "Message copied",
+        "request": "Hello,\n\nWe crawl {host} to check its internal links, and the crawler is refused on some pages. Please allow it in your firewall.\n\nUser agent: {agent}\nIP addresses: {ips}\nPorts: {ports}\n\nIn Cloudflare: Security, WAF, Custom rules. Add a rule that matches both the IP source address being in the list above and the user agent containing RSiteAuditor, with the action Skip, and skip the bot protection and rate limiting features.\n\nThank you."
+      },
       "incomplete": "May be incomplete",
       "stoppedEarly": "This crawl was stopped early, so some pages are missing."
     },

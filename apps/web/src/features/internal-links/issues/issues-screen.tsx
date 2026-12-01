@@ -55,7 +55,8 @@ import {
   type IssuesTab,
 } from '@/lib/issues/url-state';
 import { useCan } from '@/lib/permissions';
-import { integrationsPath, projectPath, withQuery } from '@/lib/routes/paths';
+import { integrationsPath, pagesTabPath, projectPath, withQuery } from '@/lib/routes/paths';
+import { REFUSED_QUERY } from '../pages/page-filters';
 
 const HEADING_ID = 'issues-heading';
 const EXPORT_NAME = 'issues.csv';
@@ -462,6 +463,7 @@ function IssuesContent({ workspaceId, workspaceSlug, project, promptDrawer }: In
             host={host}
             timeZone={project.timeZone}
             settingsHref={settingsHref}
+            refusedHref={withQuery(pagesTabPath(workspaceSlug, project.slug, 'all'), REFUSED_QUERY)}
             canCrawl={canCrawl}
             onRetry={() => crawl.start()}
             onHigherLimit={() => crawl.start(true)}

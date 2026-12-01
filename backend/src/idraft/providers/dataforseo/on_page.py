@@ -32,6 +32,15 @@ PAGE_LIMIT: Final = 1000
 # crawl speed (60 pages took 139 s against 79 s at 200 ms, measured 2026-11-23); 250 ms is about
 # 4 hits a second at most, and the provider fetches one page at a time anyway.
 CRAWL_DELAY_MS: Final = 250
+# After a crawl that pages refused (401, 403, 429): one hit a second. Refusals of a firewall that
+# judges the rate may stop; refusals by address will not. Never a custom agent: the 2026-11-23 test
+# (plan 08) read 1 page of eventussecurity.com with one, against 439 with the provider's default,
+# and a site owner's allowlist names the default `RSiteAuditor`.
+GENTLE_DELAY_MS: Final = 1000
+# Above this many pages a gentle crawl at 1000 ms would pass the 45 minute crawl limit (about 2.1 s
+# a page), so it pauses 500 ms (about 1.6 s a page, 1,700 pages in 45 minutes).
+GENTLE_LARGE_PAGES: Final = 1000
+GENTLE_LARGE_DELAY_MS: Final = 500
 _TASK_ID: Final = re.compile(r"[0-9A-Za-z-]{1,64}")
 _COST_STEP: Final = Decimal("0.000001")
 # 200,000 pages (the largest ceiling) at the JavaScript price of $0.0015.
@@ -58,6 +67,15 @@ class CrawlOrder:
     tag: str
     # The provider waits this long between two hits on the site (its own default is 2000).
     crawl_delay_ms: int = CRAWL_DELAY_MS
+    # The crawl after one whose pages refused the crawler: slower.
+    gentle: bool = False
+
+    def _delay_ms(self) -> int:
+        if not self.gentle:
+            return self.crawl_delay_ms
+        return (
+            GENTLE_LARGE_DELAY_MS if self.max_crawl_pages > GENTLE_LARGE_PAGES else GENTLE_DELAY_MS
+        )
 
     def body(self) -> dict[str, object]:
         body: dict[str, object] = {
@@ -69,7 +87,7 @@ class CrawlOrder:
             "store_raw_html": True,
             "enable_javascript": self.enable_javascript,
             "allow_subdomains": False,
-            "crawl_delay": self.crawl_delay_ms,
+            "crawl_delay": self._delay_ms(),
             "tag": self.tag,
         }
         if self.allowed_subdomains:
