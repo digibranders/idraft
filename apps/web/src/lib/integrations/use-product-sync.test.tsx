@@ -188,8 +188,8 @@ describe('useProductSync', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Sync Search Console now' }));
 
-    // the cache is read again, so the wait reason of the real state is shown beside the refusal's note
-    expect(await screen.findAllByText('Try again in a few minutes.')).toHaveLength(2);
+    // the cache is read again and shows the cooldown: its wait reason replaces the refusal's note, once
+    expect(await screen.findAllByText('Try again in a few minutes.')).toHaveLength(1);
   });
 
   it('says why a press was refused', async () => {

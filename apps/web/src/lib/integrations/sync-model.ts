@@ -54,7 +54,8 @@ export const liveIntegration = (integrations: readonly Integration[], kind: Sync
   integrations.find((integration) => integration.kind === kind && integration.status !== 'disabled') ?? null;
 
 export function productSyncView(integration: Integration | null, now: Date): ProductSyncView | null {
-  if (integration === null || integration.refresh === null) return null;
+  // `refresh` is null for a kind that has no sync, and missing from an API older than this build
+  if (integration === null || integration.refresh == null) return null;
   const { refresh } = integration;
   const cooling = refresh.cooldown_until !== null && new Date(refresh.cooldown_until) > now;
   const healthy = integration.status === 'active' && integration.connection_status === 'active';

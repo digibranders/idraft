@@ -45,7 +45,8 @@ export function useProductSync(scope: IntegrationScope, product: SyncProduct, ti
   const now = new Date(Math.max(tick.getTime(), integrations.dataUpdatedAt));
   const view = productSyncView(liveIntegration(integrations.data?.data ?? [], product), now);
   // A refusal belongs to the state it was given in: once the server state moves on, the real state speaks
-  const stateKey = `${view?.state ?? ''}|${view?.lastSuccessAt ?? ''}`;
+  // A refusal is shown only while the state it was given in still holds, including a wait that has ended
+  const stateKey = `${view?.state ?? ''}|${view?.lastSuccessAt ?? ''}|${view?.blocked ?? ''}`;
   const refusal = refused?.stateKey === stateKey ? refused.reason : null;
   const pending = view?.state === 'pending';
 
