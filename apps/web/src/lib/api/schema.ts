@@ -6029,6 +6029,11 @@ export interface components {
         };
         /** CannKeyword */
         CannKeyword: {
+            /**
+             * Best Median
+             * @description Median rank of the ranking page.
+             */
+            best_median: number | null;
             /** Checks */
             checks: number;
             /** Current Rank */
@@ -6040,6 +6045,11 @@ export interface components {
              * @enum {string}
              */
             device: "desktop" | "mobile";
+            /**
+             * Early Sign
+             * @description Too early for a verdict, but a second page or a confirmed switch was seen.
+             */
+            early_sign: boolean;
             /** Flip Flops */
             flip_flops: number;
             /** Group Ids */
@@ -6060,11 +6070,16 @@ export interface components {
             /** Pages */
             pages: components["schemas"]["CannPage"][];
             /** Previous Verdict */
-            previous_verdict: ("likely" | "co_ranking" | "unstable" | "none" | "unranked" | "insufficient") | null;
+            previous_verdict: ("likely" | "co_ranking" | "unstable" | "none" | "unranked" | "insufficient" | "too_deep") | null;
             /** Rank Gap */
             rank_gap: number;
             /** Ranked Checks */
             ranked_checks: number;
+            /**
+             * Second Page Checks
+             * @description Ranked checks with a second own page within `compete_rank`.
+             */
+            second_page_checks: number;
             /** Strip */
             strip: components["schemas"]["CannStripCell"][];
             /** Switch Rate */
@@ -6083,7 +6098,7 @@ export interface components {
              * Verdict
              * @enum {string}
              */
-            verdict: "likely" | "co_ranking" | "unstable" | "none" | "unranked" | "insufficient";
+            verdict: "likely" | "co_ranking" | "unstable" | "none" | "unranked" | "insufficient" | "too_deep";
             /** Volume */
             volume: number | null;
         };
@@ -6102,6 +6117,17 @@ export interface components {
         };
         /** CannMeta */
         CannMeta: {
+            /**
+             * Checks Collected
+             * @description The most ranked checks any keyword of the scope has in the period: below `min_checks` no keyword has a verdict yet.
+             */
+            checks_collected: number;
+            /**
+             * Compete Rank
+             * @description A page that is not the ranking page counts only within this rank.
+             * @default 50
+             */
+            compete_rank: number;
             /**
              * Date From
              * Format: date
@@ -6128,8 +6154,14 @@ export interface components {
              */
             has_previous: boolean;
             /**
+             * Judge Rank
+             * @description A keyword gets a verdict only when its ranking page's median rank is within this.
+             * @default 30
+             */
+            judge_rank: number;
+            /**
              * Method Version
-             * @default 2
+             * @default 3
              */
             method_version: number;
             /**
@@ -16903,12 +16935,19 @@ export interface components {
             co_ranking: number;
             /** Conflicts */
             conflicts: number;
+            /**
+             * Early
+             * @description Keywords too early for a verdict that show an early sign.
+             */
+            early: number;
             /** Insufficient */
             insufficient: number;
             /** Likely */
             likely: number;
             /** None */
             none: number;
+            /** Too Deep */
+            too_deep: number;
             /** Unranked */
             unranked: number;
             /** Unstable */
@@ -21462,7 +21501,7 @@ export interface operations {
                 device?: "desktop" | "mobile";
                 /** @description The period in days. */
                 days?: "14" | "30" | "90";
-                verdict?: "conflicts" | "all" | "likely" | "co_ranking" | "unstable" | "none" | "unranked" | "insufficient";
+                verdict?: "conflicts" | "all" | "likely" | "co_ranking" | "unstable" | "none" | "unranked" | "insufficient" | "too_deep" | "early";
                 /** @description A keyword group, with the groups under it. */
                 group_id?: string | null;
                 limit?: number;
@@ -27144,7 +27183,7 @@ export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiSourcesPagesGet
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiSourcesPagesGetParametersQueryFilterDomain_role_inAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/sources/pages"]["get"]["parameters"]["query"]["filter[domain_role_in]"]> = ["own", "competitor", "third_party"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationGetParametersQueryDeviceValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization"]["get"]["parameters"]["query"]["device"]> = ["desktop", "mobile"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationGetParametersQueryDaysValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization"]["get"]["parameters"]["query"]["days"]> = ["14", "30", "90"];
-export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationGetParametersQueryVerdictValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization"]["get"]["parameters"]["query"]["verdict"]> = ["conflicts", "all", "likely", "co_ranking", "unstable", "none", "unranked", "insufficient"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationGetParametersQueryVerdictValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization"]["get"]["parameters"]["query"]["verdict"]> = ["conflicts", "all", "likely", "co_ranking", "unstable", "none", "unranked", "insufficient", "too_deep", "early"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationKeywordsTracked_keyword_idGetParametersQueryDeviceValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/keywords/{tracked_keyword_id}"]["get"]["parameters"]["query"]["device"]> = ["desktop", "mobile"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationKeywordsTracked_keyword_idGetParametersQueryDaysValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/keywords/{tracked_keyword_id}"]["get"]["parameters"]["query"]["days"]> = ["14", "30", "90"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationPairsGetParametersQueryDeviceValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/pairs"]["get"]["parameters"]["query"]["device"]> = ["desktop", "mobile"];
@@ -27242,8 +27281,8 @@ export const budgetCreateWorkloadValues: ReadonlyArray<FlattenedDeepRequired<com
 export const budgetStatusStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BudgetStatus"]["state"]> = ["ok", "soft_exceeded", "hard_exceeded"];
 export const budgetUpdateAction_on_hardValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BudgetUpdate"]["action_on_hard"]> = ["pause", "alert_only"];
 export const cannKeywordDeviceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannKeyword"]["device"]> = ["desktop", "mobile"];
-export const cannKeywordPrevious_verdictAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannKeyword"]["previous_verdict"]> = ["likely", "co_ranking", "unstable", "none", "unranked", "insufficient"];
-export const cannKeywordVerdictValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannKeyword"]["verdict"]> = ["likely", "co_ranking", "unstable", "none", "unranked", "insufficient"];
+export const cannKeywordPrevious_verdictAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannKeyword"]["previous_verdict"]> = ["likely", "co_ranking", "unstable", "none", "unranked", "insufficient", "too_deep"];
+export const cannKeywordVerdictValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannKeyword"]["verdict"]> = ["likely", "co_ranking", "unstable", "none", "unranked", "insufficient", "too_deep"];
 export const cannMetaDaysValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannMeta"]["days"]> = [14, 30, 90];
 export const cannMetaDeviceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannMeta"]["device"]> = ["desktop", "mobile"];
 export const cannStripCellKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannStripCell"]["kind"]> = ["page", "none", "unreadable"];
