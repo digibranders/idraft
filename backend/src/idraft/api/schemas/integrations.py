@@ -171,6 +171,11 @@ class IntegrationRefresh(BaseModel):
         description="The last day the stored numbers reach: the latest final day for Search "
         "Console, the last day pulled for GA4."
     )
+    fresh_through: date | None = Field(
+        description="Search Console only: the newest fresh day stored, a day after `data_through` "
+        "that Google has not finalised and may still change. Null when there is none, and for "
+        "GA4."
+    )
     next_sync_at: datetime | None = Field(
         description="The next daily sync, from the property's schedule; null when it has none "
         "or it is paused."

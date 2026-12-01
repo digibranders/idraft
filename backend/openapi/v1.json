@@ -11557,6 +11557,19 @@
             "description": "The last day the stored numbers reach: the latest final day for Search Console, the last day pulled for GA4.",
             "title": "Data Through"
           },
+          "fresh_through": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Search Console only: the newest fresh day stored, a day after `data_through` that Google has not finalised and may still change. Null when there is none, and for GA4.",
+            "title": "Fresh Through"
+          },
           "last_attempt_at": {
             "anyOf": [
               {
@@ -11627,6 +11640,7 @@
           "requested_at",
           "last_attempt_at",
           "data_through",
+          "fresh_through",
           "next_sync_at",
           "retry_after",
           "cooldown_until"

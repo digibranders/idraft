@@ -112,3 +112,36 @@ def test_data_through_and_retry_come_from_each_products_state() -> None:
     assert (gsc.data_through, gsc.retry_after) == (date(2026, 11, 28), gsc_wait)
     assert ga4 is not None
     assert (ga4.data_through, ga4.retry_after) == (date(2026, 11, 30), ga4_wait)
+
+
+def test_fresh_through_is_the_newest_day_after_the_final_one_for_search_console_only() -> None:
+    state = PullState(
+        recent_done=True,
+        complete=True,
+        window_end=date(2026, 11, 28),
+        fresh_through=date(2026, 11, 30),
+    )
+    ga4_state = Ga4PullState(through=date(2026, 11, 30), complete=True)
+
+    gsc = _of("gsc", backfill_state=state.write({}))
+    ga4 = _of("ga4", backfill_state=ga4_state.write({}))
+
+    assert gsc is not None
+    assert ga4 is not None
+    assert (gsc.data_through, gsc.fresh_through) == (date(2026, 11, 28), date(2026, 11, 30))
+    assert ga4.fresh_through is None
+
+
+def test_a_fresh_day_that_is_not_after_the_final_day_is_not_reported() -> None:
+    caught_up = PullState(
+        recent_done=True,
+        complete=True,
+        window_end=date(2026, 11, 30),
+        fresh_through=date(2026, 11, 29),
+    )
+    none = PullState(recent_done=True, complete=True, window_end=date(2026, 11, 30))
+
+    for state in (caught_up, none):
+        found = _of("gsc", backfill_state=state.write({}))
+        assert found is not None
+        assert found.fresh_through is None
