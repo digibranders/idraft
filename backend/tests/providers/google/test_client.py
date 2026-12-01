@@ -827,6 +827,9 @@ async def test_an_inspection_server_error_is_retried_and_then_unavailable() -> N
     assert attempts == 3
 
 
+_OMIT = object()
+
+
 def _analytics_answer(metadata: object) -> httpx.MockTransport:
     def answer(request: httpx.Request) -> httpx.Response:
         body: dict[str, object] = {
@@ -840,7 +843,7 @@ def _analytics_answer(metadata: object) -> httpx.MockTransport:
                 }
             ]
         }
-        if metadata is not None:
+        if metadata is not _OMIT:
             body["metadata"] = metadata
         return httpx.Response(200, json=body)
 
@@ -872,13 +875,29 @@ async def test_the_camel_case_spelling_of_the_key_is_read_too() -> None:
 
 
 async def test_an_answer_without_metadata_has_no_first_incomplete_date() -> None:
-    assert (await _page(None)).first_incomplete_date is None
+    assert (await _page(_OMIT)).first_incomplete_date is None
     assert (await _page({})).first_incomplete_date is None
 
 
-async def test_a_first_incomplete_date_that_is_not_a_date_is_refused() -> None:
-    with pytest.raises(GoogleResponseError):
-        await _page({"first_incomplete_date": "yesterday"})
+@pytest.mark.parametrize(
+    "metadata",
+    [
+        None,
+        [],
+        "metadata",
+        {"first_incomplete_date": ""},
+        {"first_incomplete_date": 20261201},
+        {"first_incomplete_date": "yesterday"},
+        {"firstIncompleteDate": None},
+    ],
+)
+async def test_metadata_that_is_not_usable_is_tolerated_and_the_rows_still_come(
+    metadata: object,
+) -> None:
+    page = await _page(metadata)
+
+    assert page.first_incomplete_date is None
+    assert len(page.rows) == 1
 
 
 async def test_search_analytics_sends_the_data_state_it_is_given() -> None:

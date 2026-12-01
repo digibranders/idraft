@@ -81,6 +81,9 @@ class FakeSearchConsole(FakeGoogle):
         # Answer any request after this many with a quota error.
         self.quota_after: int | None = None
         self.malformed = False
+        # Refuse the all-data probe by date with this status, or answer it with a bad shape.
+        self.fresh_probe_status: int | None = None
+        self.fresh_probe_malformed = False
         # (page, clicks, impressions) rows per property and day, for the `[date, page]` call.
         self.page_days: dict[str, dict[date, list[tuple[str, int, int]]]] = {}
         # Rows of a filtered read (one with `dimensionFilterGroups`), per property and
@@ -164,6 +167,11 @@ class FakeSearchConsole(FakeGoogle):
             return httpx.Response(403, json={"error": {"message": "No access"}})
         if self.malformed:
             return httpx.Response(200, json={"rows": [{"keys": ["x"], "clicks": 1}]})
+        if body["dataState"] == "all" and body["dimensions"] == ["date"]:
+            if self.fresh_probe_status is not None:
+                return httpx.Response(self.fresh_probe_status, json={"error": {"message": "no"}})
+            if self.fresh_probe_malformed:
+                return httpx.Response(200, json={"rows": [{"keys": ["x"], "clicks": 1}]})
         start, end = date.fromisoformat(body["startDate"]), date.fromisoformat(body["endDate"])
         if "dimensionFilterGroups" in body:
             if body["aggregationType"] == "byProperty" and any(

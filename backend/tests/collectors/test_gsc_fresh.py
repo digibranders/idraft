@@ -288,3 +288,51 @@ async def test_page_totals_of_a_fresh_day_are_fresh_and_replaced_once_the_day_is
     )
     rows = await fetch(migrated, sql, prop.integration_id, day)
     assert [(row["data_state"], row["clicks"]) for row in rows] == [("final", 6)]
+
+
+async def test_a_final_day_already_stored_inside_the_fresh_range_is_skipped_without_error(
+    worker_db: Sessions, migrated: PostgresServer, fake: FakeSearchConsole
+) -> None:
+    prop = await make_property(migrated, fake)
+    fill(fake, SITE, days=10)
+    await _pull(worker_db, fake, prop)
+    final_day = fake.final_through
+    before = [row for row in await stored(migrated, prop.integration_id) if row[0] == final_day]
+    # the final probe now answers one day short, so the stored final day lies in the fresh range
+    fake.final_through = final_day - timedelta(days=1)
+    fake.set_day(SITE, final_day, [Row("erp", "usa", "DESKTOP", 1, 2)])
+    fake.first_incomplete = final_day
+
+    report = await _pull(worker_db, fake, prop)
+
+    assert report.outcome is Outcome.DONE
+    after = [row for row in await stored(migrated, prop.integration_id) if row[0] == final_day]
+    assert after == before
+    assert {row[9] for row in after} == {"final"}
+
+
+async def test_a_final_page_day_already_stored_inside_the_fresh_range_is_skipped_without_error(
+    worker_db: Sessions, migrated: PostgresServer, fake: FakeSearchConsole
+) -> None:
+    prop = await make_property(migrated, fake)
+    await url_id(migrated, PRICING)
+    fill(fake, SITE, days=40)
+    final_day = fake.final_through
+    fake.set_page_day(SITE, final_day, [(PRICING, 6, 60)])
+    sql = (
+        "SELECT data_state, clicks FROM fp.gsc_page_daily "
+        "WHERE integration_id = $1 AND metric_date = $2"
+    )
+    context = sync_context(worker_db, fake, page_totals=True)
+    await sync_integration(context, prop.workspace_id, prop.integration_id)
+    first = await fetch(migrated, sql, prop.integration_id, final_day)
+    assert [(row["data_state"], row["clicks"]) for row in first] == [("final", 6)]
+    fake.final_through = final_day - timedelta(days=1)
+    fake.set_page_day(SITE, final_day, [(PRICING, 1, 2)])
+    fake.first_incomplete = final_day
+
+    report = await sync_integration(context, prop.workspace_id, prop.integration_id)
+
+    assert report.outcome is Outcome.DONE
+    rows = await fetch(migrated, sql, prop.integration_id, final_day)
+    assert [(row["data_state"], row["clicks"]) for row in rows] == [("final", 6)]

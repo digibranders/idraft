@@ -29,7 +29,15 @@ from typing import Any, Literal
 from urllib.parse import quote, urlencode
 
 import httpx
-from pydantic import AliasChoices, AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
+from pydantic import (
+    AliasChoices,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+)
 
 from idraft.providers.google.errors import (
     GoogleClientRejectedError,
@@ -199,6 +207,17 @@ class _AnalyticsMetadata(BaseModel):
         validation_alias=AliasChoices("first_incomplete_date", "firstIncompleteDate"),
     )
 
+    @field_validator("first_incomplete_date", mode="before")
+    @classmethod
+    def _only_an_iso_date(cls, value: object) -> date | None:
+        """The value is only logged, so one that is not an ISO date string is None, not an error."""
+        if not isinstance(value, str):
+            return None
+        try:
+            return date.fromisoformat(value)
+        except ValueError:
+            return None
+
 
 class _AnalyticsBody(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -206,6 +225,12 @@ class _AnalyticsBody(BaseModel):
     # Left out of the answer when nothing matched; a `startRow` past the end is HTTP 200 with none.
     rows: list[_AnalyticsRow] = Field(default_factory=list)
     metadata: _AnalyticsMetadata = Field(default_factory=_AnalyticsMetadata)
+
+    @field_validator("metadata", mode="before")
+    @classmethod
+    def _object_or_empty(cls, value: object) -> object:
+        """Metadata that is not an object (null, a list, a string) is left out, not refused."""
+        return value if isinstance(value, dict) else {}
 
 
 class _Ga4Value(BaseModel):

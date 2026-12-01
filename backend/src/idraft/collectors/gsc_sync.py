@@ -403,6 +403,13 @@ class _Pass:
                 )
             except ValueError:
                 raise GoogleResponseError("a day of the fresh probe is not a date") from None
+            # A final probe that answered with an older `latest` leaves final days inside the
+            # range; they are neither pulled nor written (a fresh write over them would fail).
+            async with workspace_transaction(self._ctx.sessions, self._facts.workspace_id) as db:
+                final = await gsc_store.stored_days(db, self._facts, *span)
+                if self._ctx.page_totals:
+                    final |= await gsc_pages.stored_page_days(db, self._facts, *span)
+            named = [day for day in named if day not in final]
             incomplete = probe.first_incomplete_date
             _log.info(
                 "gsc fresh probe",
@@ -483,9 +490,33 @@ class _Pass:
             await self._checkpoint(replace(self.state, complete=True))
         # The fresh days come after every final day, so a short budget never delays a final day, and
         # before the tracked pages, so a page Google cannot answer for never holds them back.
-        if await self._fresh(latest, today):
-            return True
-        return self._ctx.page_totals and await self._tracked_pages(latest)
+        fresh_error: GoogleError | None = None
+        try:
+            if await self._fresh(latest, today):
+                return True
+        except (
+            GoogleResponseError,
+            GoogleUnavailableError,
+            GoogleQuotaError,
+            GoogleClientRejectedError,
+        ) as error:
+            # The fresh days are an extra: a probe Google refuses must not hold the tracked pages
+            # back. The error is raised after them, so the planner's backoff still applies.
+            _log.warning(
+                "gsc fresh step failed",
+                integration_id=str(self._facts.integration_id),
+                reason=error.reason,
+            )
+            fresh_error = error
+        try:
+            more = self._ctx.page_totals and await self._tracked_pages(latest)
+        except GoogleError:
+            if fresh_error is not None:
+                raise fresh_error from None
+            raise
+        if fresh_error is not None:
+            raise fresh_error
+        return more
 
     async def _stored(self, start: date, end: date) -> set[date]:
         async with workspace_transaction(self._ctx.sessions, self._facts.workspace_id) as db:
