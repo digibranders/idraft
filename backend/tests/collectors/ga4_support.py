@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from idraft.collectors.ga4_sync import Ga4Context
 from idraft.providers.google.client import GoogleClient
 from tests.api.auth.support import fetch
+from tests.api.internal_links.support import set_website, url_id
 from tests.collectors.gsc_support import CIPHER, today
 from tests.conftest import PostgresServer
 from tests.providers.google.fake_google import CLIENT_ID, CLIENT_SECRET, FakeGoogle
@@ -109,6 +110,41 @@ async def stored(pg: PostgresServer, integration_id: uuid.UUID) -> list[tuple[An
         "SELECT metric_date, classifier, rules_version, assistant_code, sessions, "
         "engaged_sessions, key_events, total_revenue FROM fp.ai_referral_daily "
         "WHERE integration_id = $1 ORDER BY 1, 2, 4",
+        integration_id,
+    )
+    return [tuple(row) for row in rows]
+
+
+def landing_row(
+    day: date,
+    path: str,
+    channel: str,
+    sessions: int,
+    engaged: int,
+    key_events: str = "0",
+    revenue: str = "0",
+) -> ReportRow:
+    """One row of report 2, in the order of the pull's landing dimensions and its metrics."""
+    return (
+        (day.strftime("%Y%m%d"), path, channel),
+        (str(sessions), str(engaged), key_events, revenue),
+    )
+
+
+async def known_page(pg: PostgresServer, project_id: uuid.UUID, path: str) -> int:
+    """The project's website is example.com and `core.urls` knows its page `path`: its id."""
+    await set_website(pg, project_id, "example.com")
+    return await url_id(pg, f"https://example.com{path}")
+
+
+async def stored_traffic(pg: PostgresServer, integration_id: uuid.UUID) -> list[tuple[Any, ...]]:
+    """Every stored traffic row of the integration: day, channel, source, medium, page id,
+    sessions, engaged sessions, key events, revenue, state."""
+    rows = await fetch(
+        pg,
+        "SELECT metric_date, channel_group, source, medium, landing_url_id, sessions, "
+        "engaged_sessions, key_events, revenue, data_state FROM fp.ga4_traffic_daily "
+        "WHERE integration_id = $1 ORDER BY 1, 2, 3, 4, 5",
         integration_id,
     )
     return [tuple(row) for row in rows]

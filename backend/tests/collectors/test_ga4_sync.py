@@ -39,7 +39,13 @@ from tests.collectors.ga4_support import (
     stored,
     yesterday,
 )
-from tests.collectors.gsc_support import GA4_PROPERTY, Property, integration_row, make_property
+from tests.collectors.gsc_support import (
+    GA4_PROPERTY,
+    Property,
+    integration_row,
+    make_property,
+    today,
+)
 from tests.conftest import PostgresServer
 from tests.providers.google.fake_google import FakeGoogle
 
@@ -91,7 +97,7 @@ async def test_a_first_run_stores_ninety_days_for_both_classifiers_and_says_it_i
     assert rows == [row for day in window for row in _expected(day)]
     (body,) = reports(fake)
     assert body["dateRanges"] == [
-        {"startDate": window[0].isoformat(), "endDate": yesterday().isoformat()}
+        {"startDate": window[0].isoformat(), "endDate": today().isoformat()}
     ]
     assert [d["name"] for d in body["dimensions"]] == list(DIMENSIONS)
     assert [m["name"] for m in body["metrics"]] == list(METRICS)
@@ -155,7 +161,7 @@ async def test_a_later_run_reads_the_trailing_three_days_and_leaves_one_copy_of_
     assert second["dateRanges"] == [
         {
             "startDate": (yesterday() - timedelta(days=2)).isoformat(),
-            "endDate": yesterday().isoformat(),
+            "endDate": today().isoformat(),
         }
     ]
     rows = await stored(migrated, prop.integration_id)

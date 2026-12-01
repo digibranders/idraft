@@ -24,12 +24,12 @@ NOW = datetime(2026, 11, 26, 14, 0, tzinfo=UTC)
 FIRST_DAY = date(2026, 8, 28)
 
 
-def test_the_first_run_pulls_ninety_days_that_end_yesterday() -> None:
+def test_the_first_run_pulls_ninety_final_days_and_today() -> None:
     start, end = Ga4PullState().window(TODAY)
 
-    # today is partial and is never asked for
-    assert end == YESTERDAY
-    assert (end - start).days + 1 == FIRST_PULL_DAYS == 90
+    # the report ends today, which may still change; the last final day is yesterday
+    assert end == TODAY
+    assert (YESTERDAY - start).days + 1 == FIRST_PULL_DAYS == 90
 
 
 def test_a_run_that_has_not_finished_a_pull_asks_for_ninety_days_again() -> None:
@@ -49,13 +49,13 @@ def test_a_complete_state_without_traffic_asks_for_ninety_days_again() -> None:
     assert old.window(TODAY) == Ga4PullState().window(TODAY)
 
 
-def test_a_later_run_pulls_only_the_trailing_three_days() -> None:
+def test_a_later_run_pulls_the_trailing_three_final_days_and_today() -> None:
     state = Ga4PullState().succeeded(YESTERDAY - timedelta(days=1), first_day=FIRST_DAY)
 
     start, end = state.window(TODAY)
 
-    assert end == YESTERDAY
-    assert (end - start).days + 1 == TRAILING_DAYS == 3
+    assert end == TODAY
+    assert (YESTERDAY - start).days + 1 == TRAILING_DAYS == 3
 
 
 def test_a_run_after_a_gap_starts_where_the_last_one_ended_and_not_later() -> None:
@@ -65,7 +65,7 @@ def test_a_run_after_a_gap_starts_where_the_last_one_ended_and_not_later() -> No
 
     # the last day that was pulled is read again, since GA4 restates it
     assert start == YESTERDAY - timedelta(days=11)
-    assert end == YESTERDAY
+    assert end == TODAY
 
 
 def test_a_gap_longer_than_the_first_pull_is_cut_to_the_first_pull() -> None:

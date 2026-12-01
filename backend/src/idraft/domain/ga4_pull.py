@@ -3,8 +3,8 @@
 
 The first run reads the last 90 days. Every later run reads the last 3 days again, because GA4
 restates recent days; after a gap (the worker was down, the property failed for days) it starts at
-the last day it had pulled, so no day between is left out. A run ends yesterday until the pull asks
-for today too (`window`); `through` is always the last FINAL day.
+the last day it had pulled, so no day between is left out. A run ends today, the property's date,
+which may still change (`window`); `through` is always the last FINAL day.
 
 Version 2 (GA4 all traffic) adds `traffic_since` (the first day `fp.ga4_traffic_daily` holds),
 `landing_through` (the last final day of the landing page rows) and `time_zone` (the property's,
@@ -134,17 +134,17 @@ class Ga4PullState:
         }
 
     def window(self, today: date) -> tuple[date, date]:
-        """The first and last day the next run asks for, `today` being the property's date; the
-        last day is yesterday (the pull moves it to today later). A state without traffic asks for
+        """The first day and the last day (today) the next run asks for, `today` being the
+        property's date; the last final day is the day before. A state without traffic asks for
         the 90 days."""
-        end = today - timedelta(days=1)
-        first = end - timedelta(days=FIRST_PULL_DAYS - 1)
+        final_end = today - timedelta(days=1)
+        first = final_end - timedelta(days=FIRST_PULL_DAYS - 1)
         if not self.complete or self.through is None or self.traffic_since is None:
-            return first, end
-        # Normally `through` is the day before `end`, which gives the trailing days; after a gap
-        # the run starts one day before the last day it had, since GA4 restates it.
-        start = min(end - timedelta(days=TRAILING_DAYS - 1), self.through - timedelta(days=1))
-        return max(start, first), end
+            return first, today
+        # Normally `through` is the day before `final_end`, which gives the trailing days; after
+        # a gap the run starts one day before the last day it had, since GA4 restates it.
+        start = min(final_end - timedelta(days=TRAILING_DAYS - 1), self.through - timedelta(days=1))
+        return max(start, first), today
 
     def succeeded(
         self,
