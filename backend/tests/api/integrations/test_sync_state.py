@@ -221,3 +221,22 @@ async def test_a_ga4_property_reads_the_next_sync_from_its_own_schedule(google: 
     refresh = (await _row(google, world))["refresh"]
 
     assert datetime.fromisoformat(refresh["next_sync_at"]) == now + timedelta(hours=9)
+
+
+async def test_a_gsc_property_ignores_the_ga4_schedule(google: Harness) -> None:
+    world, _ = await _property(google)
+    now = datetime.now(UTC).replace(microsecond=0)
+    for workload, hours in (("gsc_sync", 3), ("ga4_sync", 9)):
+        await execute(
+            google.pg,
+            "INSERT INTO ops.schedules (workspace_id, project_id, workload, name, cadence, "
+            "timezone, next_run_at) VALUES ($1, $2, $3, 'Daily sync', 'daily', 'UTC', $4)",
+            world.workspace.id,
+            world.project_id,
+            workload,
+            now + timedelta(hours=hours),
+        )
+
+    refresh = (await _row(google, world))["refresh"]
+
+    assert datetime.fromisoformat(refresh["next_sync_at"]) == now + timedelta(hours=3)

@@ -97,17 +97,18 @@ def test_the_cooldown_ends_five_minutes_after_the_last_pass() -> None:
 
 
 def test_data_through_and_retry_come_from_each_products_state() -> None:
-    wait = NOW + timedelta(minutes=15)
+    gsc_wait = NOW + timedelta(minutes=15)
+    ga4_wait = NOW + timedelta(minutes=45)
     gsc_state = PullState(
-        recent_done=True, complete=True, window_end=date(2026, 11, 28), retry_after=wait
+        recent_done=True, complete=True, window_end=date(2026, 11, 28), retry_after=gsc_wait
     )
-    ga4_state = Ga4PullState(through=date(2026, 11, 30), complete=True, retry_at=wait)
+    ga4_state = Ga4PullState(through=date(2026, 11, 30), complete=True, retry_at=ga4_wait)
 
     gsc = _of("gsc", backfill_state=gsc_state.write({}))
     ga4 = _of("ga4", backfill_state=ga4_state.write({}))
 
     assert gsc is not None
 
-    assert (gsc.data_through, gsc.retry_after) == (date(2026, 11, 28), wait)
+    assert (gsc.data_through, gsc.retry_after) == (date(2026, 11, 28), gsc_wait)
     assert ga4 is not None
-    assert (ga4.data_through, ga4.retry_after) == (date(2026, 11, 30), wait)
+    assert (ga4.data_through, ga4.retry_after) == (date(2026, 11, 30), ga4_wait)
