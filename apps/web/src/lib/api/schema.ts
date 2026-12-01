@@ -2192,6 +2192,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/fp/traffic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Visits, engaged visits, key events and revenue of every channel in Google Analytics
+         * @description Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`). `data.totals` and `data.rows` sum the final days of `meta.totals_window` (the window cut at the last final day) over all pages, never by adding landing pages; `data.series` is visits per day and channel over the whole window and flags the property's current day `partial`, which GA4 may still change. Each value has `previous`, the same numbers over `meta.compare_window` (as many days just before the totals window), null unless that period is fully collected and holds a row for the key. `group_by` is `channel` (default), `source` (source and medium) or `landing_page` (pages the project knows); `data.rows` are the `limit` largest groups by visits and `meta.groups_total` counts them all. Revenue is in the property's currency. Answers `200` with `connected: false` and no rows when the project has no live GA4 integration; a key without a row is absent, never 0.
+         */
+        get: operations["traffic_api_v1_workspaces__workspace_id__projects__project_id__fp_traffic_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/integrations": {
         parameters: {
             query?: never;
@@ -16899,6 +16919,169 @@ export interface components {
              */
             tracked_keyword_id: string;
         };
+        /**
+         * TrafficCounts
+         * @description The four numbers of one key over one period. Counts are whole numbers; key events and
+         *     revenue are decimal strings with two decimals. Revenue is in the property's currency.
+         */
+        TrafficCounts: {
+            /** Engaged Sessions */
+            engaged_sessions: number;
+            /** Key Events */
+            key_events: string;
+            /** Revenue */
+            revenue: string;
+            /** Sessions */
+            sessions: number;
+        };
+        /** TrafficData */
+        TrafficData: {
+            /**
+             * Rows
+             * @description The `limit` largest groups by visits over `meta.totals_window`, final days.
+             */
+            rows: components["schemas"]["TrafficGroup"][];
+            /**
+             * Series
+             * @description Visits per day and channel over the whole window, the partial day included.
+             */
+            series: components["schemas"]["TrafficDay"][];
+            /** @description Final days of `meta.totals_window`, all pages. Null when no final day of the window is collected. */
+            totals: components["schemas"]["TrafficValue"] | null;
+        };
+        /** TrafficDay */
+        TrafficDay: {
+            /** Channel Group */
+            channel_group: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Partial
+             * @description True for the property's current day, which GA4 may still change.
+             */
+            partial: boolean;
+            /** Sessions */
+            sessions: number;
+        };
+        /** TrafficGroup */
+        TrafficGroup: {
+            /**
+             * Channel Group
+             * @description Set with `group_by=channel`.
+             */
+            channel_group: string | null;
+            /** Engaged Sessions */
+            engaged_sessions: number;
+            /**
+             * Key
+             * @description The channel, `source / medium`, or the page's `core.urls` id as text.
+             */
+            key: string;
+            /** Key Events */
+            key_events: string;
+            /**
+             * Medium
+             * @description Set with `group_by=source`.
+             */
+            medium: string | null;
+            /** @description The same numbers over the compared period. Null when nothing is compared, when the compared period is not fully collected, or when the key has no row in it. */
+            previous: components["schemas"]["TrafficCounts"] | null;
+            /** Revenue */
+            revenue: string;
+            /** Sessions */
+            sessions: number;
+            /**
+             * Source
+             * @description Set with `group_by=source`.
+             */
+            source: string | null;
+            /**
+             * Url
+             * @description The page's canonical URL; set with `group_by=landing_page`.
+             */
+            url: string | null;
+            /**
+             * Url Id
+             * @description Set with `group_by=landing_page`.
+             */
+            url_id: number | null;
+        };
+        /** TrafficMeta */
+        TrafficMeta: {
+            /** @description As many days as `totals_window`, just before it; null when not compared. */
+            compare_window: components["schemas"]["MetricWindow"] | null;
+            /**
+             * Connected
+             * @description The project has a ga4 integration whose status is not `disabled`.
+             */
+            connected: boolean;
+            /**
+             * Data Through
+             * @description The last final day a finished run stored; null when none did.
+             */
+            data_through: string | null;
+            /**
+             * Groups Total
+             * @description Groups with a row in `totals_window`, of which `rows` holds `limit`.
+             */
+            groups_total: number;
+            /**
+             * Landing Pages Through
+             * @description The last final day whose landing page rows are stored; null when none are.
+             */
+            landing_pages_through: string | null;
+            /** Last Success At */
+            last_success_at: string | null;
+            /**
+             * Notes
+             * @description Fixed English sentences the web shows (what is not collected).
+             */
+            notes: string[];
+            /**
+             * Partial Date
+             * @description The property's current day when `series` holds it as partial; else null.
+             */
+            partial_date: string | null;
+            /**
+             * Time Zone
+             * @description The property's time zone as read from Google; null while unknown, when the dates are taken as Pacific Time.
+             */
+            time_zone: string | null;
+            /** @description `window` cut at the last final day; null when it has no final day. */
+            totals_window: components["schemas"]["MetricWindow"] | null;
+            /**
+             * Traffic Since
+             * @description The first day of stored traffic; null when no run stored traffic yet.
+             */
+            traffic_since: string | null;
+            window: components["schemas"]["MetricWindow"];
+            /**
+             * Window Collected
+             * @description `traffic_since` is at or before the first day of `totals_window`.
+             */
+            window_collected: boolean;
+        };
+        /** TrafficResponse */
+        TrafficResponse: {
+            data: components["schemas"]["TrafficData"];
+            meta: components["schemas"]["TrafficMeta"];
+        };
+        /** TrafficValue */
+        TrafficValue: {
+            /** Engaged Sessions */
+            engaged_sessions: number;
+            /** Key Events */
+            key_events: string;
+            /** @description The same numbers over the compared period. Null when nothing is compared, when the compared period is not fully collected, or when the key has no row in it. */
+            previous: components["schemas"]["TrafficCounts"] | null;
+            /** Revenue */
+            revenue: string;
+            /** Sessions */
+            sessions: number;
+        };
         /** UnitCostResponse */
         UnitCostResponse: {
             /** Data */
@@ -22330,6 +22513,45 @@ export interface operations {
             };
         };
     };
+    traffic_api_v1_workspaces__workspace_id__projects__project_id__fp_traffic_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                /** @description `channel` (default), `source` (with its medium) or `landing_page`. */
+                group_by?: "channel" | "source" | "landing_page";
+                /** @description How many groups, the largest by visits first. */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrafficResponse"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     list_project_integrations_api_v1_workspaces__workspace_id__projects__project_id__integrations_get: {
         parameters: {
             query?: {
@@ -27309,6 +27531,7 @@ export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idEntitiesGetParame
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idFpAiReferralsGetParametersQueryCompareValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/fp/ai-referrals"]["get"]["parameters"]["query"]["compare"]> = ["none", "previous_period", "previous_year"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idFpAiReferralsGetParametersQueryGroup_byValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/fp/ai-referrals"]["get"]["parameters"]["query"]["group_by"]> = ["assistant", "origin", "landing_page"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idFpAiReferralsGetParametersQueryClassifierValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/fp/ai-referrals"]["get"]["parameters"]["query"]["classifier"]> = ["both", "ga4_ai_assistant_channel", "own_rules"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idFpTrafficGetParametersQueryGroup_byValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/fp/traffic"]["get"]["parameters"]["query"]["group_by"]> = ["channel", "source", "landing_page"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idInternalLinksChangesLinksGetParametersQueryChangeValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/internal-links/changes/links"]["get"]["parameters"]["query"]["change"]> = ["lost", "added"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idInternalLinksChangesLinksGetParametersQueryLink_scopeValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/internal-links/changes/links"]["get"]["parameters"]["query"]["link_scope"]> = ["editorial", "all"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idInternalLinksChangesLinksGetParametersQueryOnlyValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/internal-links/changes/links"]["get"]["parameters"]["query"]["only"]> = ["top", "all"];
