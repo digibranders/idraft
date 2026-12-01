@@ -10,6 +10,7 @@ import {
   productSyncView,
   syncRefusal,
   SYNC_POLL_MS,
+  type ProductSyncView,
   type SyncProduct,
   type SyncRefusal,
   type SyncStatusView,
@@ -17,6 +18,23 @@ import {
 import { projectKey } from '@/lib/api/keys';
 import { formatBusinessDate, formatRelative } from '@/lib/format';
 import { useCan } from '@/lib/permissions/context';
+
+/** The API names its reasons in snake_case; the message catalog names its keys in camelCase. */
+const REFUSED_KEY = {
+  pending: 'pending',
+  cooldown: 'cooldown',
+  disabled: 'disabled',
+  reauth_required: 'reauthRequired',
+  property_error: 'propertyError',
+  project_paused: 'projectPaused',
+  unknown: 'unknown',
+} as const satisfies Record<SyncRefusal, string>;
+const WAIT_KEY = {
+  pending: 'pending',
+  importing: 'importing',
+  cooldown: 'cooldown',
+  needs_attention: 'needsAttention',
+} as const satisfies Record<NonNullable<ProductSyncView['blocked']>, string>;
 
 /** The relative time is read again every minute, as `FreshnessIndicator` does. */
 const TICK_MS = 60_000;
@@ -82,7 +100,7 @@ export function useProductSync(scope: IntegrationScope, product: SyncProduct, ti
       : formatRelative(new Date(Math.min(Date.parse(view.lastSuccessAt), now.getTime())), timeZone, now);
   const busy = pending || ask.isPending;
   let note: string | null = null;
-  if (refusal !== null) note = t(`refused.${refusal}`);
+  if (refusal !== null) note = t(`refused.${REFUSED_KEY[refusal]}`);
   else if (view.state === 'stalled') note = t('stalled');
   else if (view.state === 'failed') note = t('failed');
   let detail = t('never');
@@ -106,7 +124,7 @@ export function useProductSync(scope: IntegrationScope, product: SyncProduct, ti
     accessibleLabel: t('syncNowFor', { product: name }),
     busyLabel: t('syncing'),
     busy,
-    waitReason: view.blocked === null || busy ? null : t(`wait.${view.blocked}`),
+    waitReason: view.blocked === null || busy ? null : t(`wait.${WAIT_KEY[view.blocked]}`),
     note,
     onSync: maySync
       ? () =>

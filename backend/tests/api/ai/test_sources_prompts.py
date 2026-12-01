@@ -33,7 +33,7 @@ from tests.api.entities.support import problem
 from tests.api.workspaces.support import make_project
 from tests.collectors.ai_support import Prompt, add_prompt
 from tests.collectors.support import Project
-from tests.conftest import PostgresServer
+from tests.conftest import PostgresServer, far_back_days
 
 NOT_FOUND = (404, "not_found")
 INVALID_CURSOR = (400, "invalid_cursor")
@@ -315,7 +315,7 @@ async def test_only_counted_answers_are_read(
     await answer(migrated, world, scene.b, days_ago=1, cites=[own], valid=False)
     await answer(migrated, world, scene.b, days_ago=1, cites=[own], current=False)
     await answer(migrated, world, scene.b, days_ago=1, cites=[own], superseded=True)
-    await answer(migrated, world, scene.b, days_ago=35, cites=[own])
+    await answer(migrated, world, scene.b, days_ago=far_back_days(35), cites=[own])
 
     row = _rows(await _prompts(world, api))[_key(scene.b, "chatgpt_web")]
 

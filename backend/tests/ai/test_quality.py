@@ -36,7 +36,7 @@ from tests.ai.quality_support import (
     make_world,
     put,
 )
-from tests.conftest import PostgresServer
+from tests.conftest import PostgresServer, far_back_days
 from tests.db.support import connection
 
 WORKSPACE_FILTER = re.compile(r"\bworkspace_id = \$\d+")
@@ -216,7 +216,9 @@ async def test_a_model_first_seen_today_is_flagged_and_a_known_one_is_not(
     async with connection(migrated) as db:
         for world in (changed, steady):
             # Known from long before the baseline: still known, not new.
-            await put(db, world, n=3, model="model-1", at=NOON - timedelta(days=40))
+            await put(
+                db, world, n=3, model="model-1", at=NOON - timedelta(days=far_back_days() - 3)
+            )
             await put(db, world, n=2, model="model-1")
             await put(db, world, n=1, model=None)
         await put(db, changed, n=4, model="model-2")

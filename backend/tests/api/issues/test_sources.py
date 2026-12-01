@@ -18,7 +18,7 @@ from tests.api.entities.support import member
 from tests.api.internal_links.support_changes import gsc_property, insert_citation, track_keyword
 from tests.api.issues.support import EXPECTED, audit_site
 from tests.api.keywords.support import keyword_project, project_url
-from tests.conftest import PostgresServer
+from tests.conftest import PostgresServer, far_back_days
 
 GSC_CHECKS = ("clicks-page-broken", "clicks-page-orphan")
 RANK_CHECKS = ("rank-page-broken", "off-target")
@@ -369,7 +369,7 @@ async def test_the_ai_check_reads_own_citations_of_the_last_28_days(
     await site.citation("/old", 1)
     await site.citation("/old", 2)
     # Too old, and an answer that was superseded: neither counts.
-    await site.citation("/gone", 40)
+    await site.citation("/gone", far_back_days())
     await site.citation("/error", 1)
     await execute(
         migrated,

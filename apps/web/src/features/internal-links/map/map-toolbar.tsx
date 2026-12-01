@@ -2,14 +2,16 @@
 
 import { ChevronDown, Maximize, Minimize } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 import { MapSearchBox } from './map-search-box';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Menu } from '@/components/ui/menu';
+import { SegmentedControl } from '@/components/ui/segmented-control';
+import { MAP_VIEWS, type MapTreeId, type MapViewId } from '@/lib/internal-links/graph-view';
 import { MAP_LENSES, type MapLens } from '@/lib/internal-links/map-focus';
-import type { MapColourMode, MapNode } from '@/lib/internal-links/map-graph';
+import type { MapNode } from '@/lib/internal-links/map-graph';
 
 const LENS_KEY = {
   none: 'lensNone',
@@ -21,6 +23,13 @@ const LENS_KEY = {
   sitewide: 'lensSitewide',
 } as const satisfies Record<MapLens, string>;
 
+const VIEW_KEY = {
+  diagram: 'viewDiagram',
+  '3d': 'view3d',
+  tree: 'viewTree',
+  hubs: 'viewHubs',
+} as const satisfies Record<MapViewId, string>;
+
 export interface MapToolbarProps {
   /** The search in the address; the box keeps its own text while it is typed. */
   query: string;
@@ -30,17 +39,20 @@ export interface MapToolbarProps {
   tip: string;
   /** "2 of 15 pages" while a search is lit, said to a screen reader only. */
   found: string;
-  includeAuto: boolean;
-  colour: MapColourMode;
+  view: MapViewId;
+  /** In a tree view: what its lines follow. */
+  tree: MapTreeId;
   lens: MapLens;
   maximised: boolean;
+  /** The settings of the view, as the button that opens them. */
+  settings: ReactNode;
   onQuery: (value: string) => void;
   /** A page chosen in the search list, or Enter on an exact address. */
   onPick: (id: string, path: string) => void;
   /** Enter in the search box with no page to choose. */
   onEnter: () => void;
-  onIncludeAuto: (on: boolean) => void;
-  onColour: (mode: MapColourMode) => void;
+  onView: (view: MapViewId) => void;
+  onTree: (tree: MapTreeId) => void;
   onLens: (lens: MapLens) => void;
   onToggleFull: () => void;
 }
@@ -77,7 +89,11 @@ function ChoiceMenu<T extends string>({ label, value, options, onChange }: Choic
   );
 }
 
-/** One row: the search box, three choices and Full screen (plan 14, R7). The count is the search box's tooltip. */
+/**
+ * One row with what a reader reaches for all the time: the search box, the view, what the lines of a tree view
+ * follow, the highlight, and Full screen. Everything else that changes the drawing is in Settings. The count is
+ * the search box's tooltip.
+ */
 export function MapToolbar(props: MapToolbarProps): ReactElement {
   const t = useTranslations('internalLinks.map');
   return (
@@ -94,29 +110,31 @@ export function MapToolbar(props: MapToolbarProps): ReactElement {
       />
       <div className="ml-auto flex items-center gap-x-3">
         <ChoiceMenu
-          label={t('links')}
-          value={props.includeAuto ? 'auto' : 'editorial'}
-          options={[
-            { value: 'editorial', label: t('linksEditorial') },
-            { value: 'auto', label: t('linksAuto') },
-          ]}
-          onChange={(value) => props.onIncludeAuto(value === 'auto')}
+          label={t('view')}
+          value={props.view}
+          options={MAP_VIEWS.map((view) => ({ value: view, label: t(VIEW_KEY[view]) }))}
+          onChange={props.onView}
         />
-        <ChoiceMenu
-          label={t('colour')}
-          value={props.colour}
-          options={[
-            { value: 'tier', label: t('colourTier') },
-            { value: 'section', label: t('colourSection') },
-          ]}
-          onChange={props.onColour}
-        />
+        {props.view === 'hubs' ? null : (
+          <SegmentedControl
+            semantics="view"
+            size="sm"
+            label={t('treeLabel')}
+            value={props.tree}
+            onValueChange={props.onTree}
+            items={[
+              { value: 'address', label: t('treeAddress') },
+              { value: 'links', label: t('treeLinks') },
+            ]}
+          />
+        )}
         <ChoiceMenu
           label={t('highlight')}
           value={props.lens}
           options={MAP_LENSES.map((lens) => ({ value: lens, label: t(LENS_KEY[lens]) }))}
           onChange={props.onLens}
         />
+        {props.settings}
         <Button variant="secondary" size="sm" onClick={props.onToggleFull}>
           <Icon icon={props.maximised ? Minimize : Maximize} size="sm" className="text-foreground-tertiary" />
           {t(props.maximised ? 'leaveFullScreen' : 'fullScreen')}

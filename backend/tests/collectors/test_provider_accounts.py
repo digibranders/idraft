@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import AsyncIterator
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 
 import pytest
@@ -25,9 +25,17 @@ from tests.api.auth.support import execute, fetch
 from tests.collectors.rank_support import Ledger
 from tests.conftest import PostgresServer
 
-NOW = datetime(2026, 10, 6, 12, 0, tzinfo=UTC)
+# Noon today: the spend it reads goes back eight days, into a month the partitions cover.
+NOW = datetime.now(UTC).replace(hour=12, minute=0, second=0, microsecond=0)
 TODAY = NOW.date()
 YESTERDAY = TODAY - timedelta(days=1)
+
+
+def _yesterday(hour: int, minute: int = 0) -> datetime:
+    """A time of day yesterday, which is in a month the partitions cover."""
+    return datetime.combine(YESTERDAY, time(hour, minute), tzinfo=UTC)
+
+
 CODE = "dataforseo"
 
 
@@ -148,15 +156,15 @@ async def test_a_naive_clock_is_refused(worker_db: Ledger, redis: Redis) -> None
     source: AccountSource = FakeAccount("5")
     with pytest.raises(ValueError, match="aware"):
         await check_balance(
-            worker_db, redis, source, provider_code=CODE, now=datetime(2026, 10, 6, 12, 0)
+            worker_db, redis, source, provider_code=CODE, now=NOW.replace(tzinfo=None)
         )
 
 
 async def test_the_last_reading_of_the_day_is_the_days_spend(
     worker_db: Ledger, migrated: PostgresServer, redis: Redis
 ) -> None:
-    morning = datetime(2026, 10, 5, 8, 0, tzinfo=UTC)
-    late = datetime(2026, 10, 5, 23, 50, tzinfo=UTC)
+    morning = _yesterday(8, 0)
+    late = _yesterday(23, 50)
     await check_balance(
         worker_db, redis, FakeAccount("90", spent_today="1.00"), provider_code=CODE, now=morning
     )
@@ -164,7 +172,7 @@ async def test_the_last_reading_of_the_day_is_the_days_spend(
         worker_db, redis, FakeAccount("85", spent_today="4.20"), provider_code=CODE, now=late
     )
 
-    reading = json.loads(await redis.get(spend_key(CODE, date(2026, 10, 5))) or "{}")
+    reading = json.loads(await redis.get(spend_key(CODE, YESTERDAY)) or "{}")
 
     assert (reading["spent_usd"], reading["read_at"]) == ("4.20", late.isoformat())
 
@@ -172,17 +180,17 @@ async def test_the_last_reading_of_the_day_is_the_days_spend(
 async def test_the_difference_is_reported_per_day_and_running_twice_counts_nothing_twice(
     worker_db: Ledger, migrated: PostgresServer, redis: Redis
 ) -> None:
-    read_at = datetime(2026, 10, 5, 23, 50, tzinfo=UTC)
+    read_at = _yesterday(23, 50)
     await redis.set(
         spend_key(CODE, YESTERDAY),
         json.dumps({"spent_usd": "10.00", "read_at": read_at.isoformat()}),
     )
-    await _event(migrated, datetime(2026, 10, 5, 3, 0, tzinfo=UTC), "6.00")
-    await _event(migrated, datetime(2026, 10, 5, 20, 0, tzinfo=UTC), "3.00")
+    await _event(migrated, _yesterday(3, 0), "6.00")
+    await _event(migrated, _yesterday(20, 0), "3.00")
     # After the reading, the day before it and another provider's are not this comparison.
-    await _event(migrated, datetime(2026, 10, 5, 23, 55, tzinfo=UTC), "50")
-    await _event(migrated, datetime(2026, 10, 4, 23, 59, tzinfo=UTC), "50")
-    await _event(migrated, datetime(2026, 10, 5, 4, 0, tzinfo=UTC), "50", provider="internal")
+    await _event(migrated, _yesterday(23, 55), "50")
+    await _event(migrated, _yesterday(23, 59) - timedelta(days=1), "50")
+    await _event(migrated, _yesterday(4, 0), "50", provider="internal")
 
     first = await reconcile_costs(worker_db, redis, provider_code=CODE, day=YESTERDAY)
     again = await reconcile_costs(worker_db, redis, provider_code=CODE, day=YESTERDAY)
@@ -205,13 +213,13 @@ async def _events(pg: PostgresServer) -> list[object]:
 async def test_a_small_difference_is_not_a_finding(
     worker_db: Ledger, migrated: PostgresServer, redis: Redis
 ) -> None:
-    read_at = datetime(2026, 10, 5, 23, 50, tzinfo=UTC)
+    read_at = _yesterday(23, 50)
     await redis.set(
         spend_key(CODE, YESTERDAY),
         json.dumps({"spent_usd": "100.00", "read_at": read_at.isoformat()}),
     )
     # 4% under: inside the tolerance of 5% of the day's spend.
-    await _event(migrated, datetime(2026, 10, 5, 10, 0, tzinfo=UTC), "96.00")
+    await _event(migrated, _yesterday(10, 0), "96.00")
 
     found = await reconcile_costs(worker_db, redis, provider_code=CODE, day=YESTERDAY)
 

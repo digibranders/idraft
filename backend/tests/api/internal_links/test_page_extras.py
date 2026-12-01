@@ -23,7 +23,7 @@ from tests.api.internal_links.support_changes import (
     two_crawls,
 )
 from tests.api.keywords.support import keyword_project, project_url
-from tests.conftest import PostgresServer
+from tests.conftest import PostgresServer, far_back_days
 
 type Sessions = async_sessionmaker[AsyncSession]
 
@@ -205,12 +205,12 @@ async def test_ai_citations_count_answers_of_the_last_28_days_per_engine(
 ) -> None:
     workspace, project, _, ids, _ = await _setup(migrated, worker_db)
     viewer = await member(resources, migrated, workspace, "viewer")
-    # Two answers of ChatGPT and one of Gemini cite /pricing; one of 40 days ago does not count.
+    # Two answers of ChatGPT and one of Gemini cite /pricing; one beyond the 28 days does not count.
     for engine, days_ago in (
         ("chatgpt_web", 1),
         ("chatgpt_web", 2),
         ("gemini_web", 3),
-        ("google_ai_mode", 40),
+        ("google_ai_mode", far_back_days()),
         ("google_ai_overview", 4),
     ):
         await insert_citation(migrated, workspace, project, ids["/pricing"], engine, days_ago)
