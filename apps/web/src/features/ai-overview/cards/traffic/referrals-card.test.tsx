@@ -9,6 +9,7 @@ import messages from '../../../../../messages/en.json';
 import { useOverview } from '../../overview-context';
 import { CardInfoProvider } from '@/components/app/chart/card-info';
 import type { Schemas } from '@/lib/api/types';
+import { integrationFactory } from '@/mocks/factories/integrations';
 import { problem } from '@/mocks/respond';
 import { axe } from '@/test/axe';
 import { cardInOverview } from '@/test/ai-overview-harness';
@@ -70,7 +71,7 @@ function linkGa4(): void {
   server.use(
     http.get('*/api/v1/workspaces/:w/projects/:p/integrations', () =>
       HttpResponse.json({
-        data: [{ integration_id: 'i1', kind: 'ga4', status: 'active' }],
+        data: [integrationFactory({ kind: 'ga4', external_property: 'properties/1' })],
         page: { limit: 50, offset: 0, total: 1 },
       }),
     ),
@@ -151,6 +152,34 @@ describe('the AI referral visits card', () => {
     expect(await screen.findByText('GA4 is connected, visits are not collected yet')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Connect GA4' })).not.toBeInTheDocument();
     expect(screen.queryByText('GA4 is not connected')).not.toBeInTheDocument();
+  });
+
+  it('says when Google Analytics was synced and offers the sync, with a live GA4 property', async () => {
+    server.use(
+      http.get('*/api/v1/workspaces/:w/projects/:p/integrations', () =>
+        HttpResponse.json({
+          data: [
+            integrationFactory({
+              kind: 'ga4',
+              external_property: 'properties/1',
+              last_success_at: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+            }),
+          ],
+          page: { limit: 50, offset: 0, total: 1 },
+        }),
+      ),
+    );
+    serve(answer(DATA));
+    render('cmp=off');
+    await listOf();
+    expect(await screen.findByText('Synced 2h ago')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sync Google Analytics now' })).toBeInTheDocument();
+  });
+
+  it('shows no sync button while GA4 is not connected', async () => {
+    render('cmp=off');
+    expect(await screen.findByText('GA4 is not connected')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sync Google Analytics now' })).toBeNull();
   });
 
   it('asks for the period, both ways of counting and the platform grouping, with the comparison the scope has', async () => {

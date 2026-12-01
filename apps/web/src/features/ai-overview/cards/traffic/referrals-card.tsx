@@ -25,11 +25,13 @@ import { BarList, type BarListProps, type ComparisonRow } from '@/components/app
 import { ChartFrame, type ChartEmpty, type ChartError, type ChartNotice } from '@/components/app/chart/chart-frame';
 import { EngineMark } from '@/components/app/engine/engine-logo';
 import { EmptyState } from '@/components/app/status/empty-state';
+import { SyncStatus } from '@/components/app/status/sync-status';
 import { Icon } from '@/components/ui/icon';
 import { LinkButton } from '@/components/ui/link-button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { formatBusinessDate, formatDateRange, formatInteger, formatList, formatMetricDelta } from '@/lib/format';
 import { integrationsQuery } from '@/lib/integrations/queries';
+import { useProductSync } from '@/lib/integrations/use-product-sync';
 import { integrationsPath } from '@/lib/routes/paths';
 
 /** The platforms whose visits Google Analytics cannot tell apart from Google organic (the info text says so). */
@@ -84,6 +86,7 @@ export default function ReferralsCard(): ReactElement {
   const platform = singlePlatform(scope);
   const measured = platform === null || !NOT_MEASURED.includes(platform);
   const read = useAiReferrals(measured && linked);
+  const ga4Sync = useProductSync({ workspaceId, projectId: project.id }, 'ga4', project.timeZone);
 
   const notConnected: ChartEmpty = { title: t('notConnectedTitle'), reason: t('notConnectedReason') };
   const notCollected: ChartEmpty = { title: t('linkedTitle'), reason: t('linkedReason') };
@@ -254,7 +257,16 @@ export default function ReferralsCard(): ReactElement {
       info={{ what: t('infoWhat'), how: t('infoHow') }}
       meta={shown && period !== null ? t('meta', { period, classifier }) : null}
       footnote={footnote}
-      controls={shown ? classifierControl : connect}
+      controls={
+        shown ? (
+          <>
+            {classifierControl}
+            {ga4Sync === null ? null : <SyncStatus {...ga4Sync} />}
+          </>
+        ) : (
+          connect
+        )
+      }
       height={180}
       summary={
         !shown

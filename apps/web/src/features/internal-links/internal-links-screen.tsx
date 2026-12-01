@@ -26,10 +26,12 @@ import { useInspector } from '@/components/app/inspector/use-inspector';
 import { PageToolbar } from '@/components/app/page-toolbar';
 import { PAGE_CLASS } from '@/components/app/shell/page-header';
 import { EmptyState } from '@/components/app/status/empty-state';
+import { SyncStatus } from '@/components/app/status/sync-status';
 import { Tabs, TabsPanel } from '@/components/ui/tabs';
 import { PromptOrderContext } from '@/lib/inspector/prompt-order';
 import { useFocusReturn } from '@/lib/inspector/use-focus-return';
 import { useInspectorStepping } from '@/lib/inspector/use-inspector-stepping';
+import { useProductSync } from '@/lib/integrations/use-product-sync';
 import { useCan } from '@/lib/permissions';
 import { pagesTabPath, projectPath, withQuery } from '@/lib/routes/paths';
 
@@ -136,6 +138,7 @@ function InternalLinksContent({
   });
   const { registerExport, onExport, exporting } = usePageExport();
 
+  const gscSync = useProductSync(scope, 'gsc', project.timeZone);
   const summary = useClientSummary({ scope, view: inView, host, timeZone: project.timeZone });
 
   const context: LinksTabContext = {
@@ -216,6 +219,7 @@ function InternalLinksContent({
           summaryPreparing={summary.preparing}
           onShare={ready && inView.crawl !== null && !crawlNotFound ? () => setDialog('share') : null}
           extraItems={actions.items}
+          sync={gscSync === null ? undefined : <SyncStatus {...gscSync} />}
           settingsHref={settingsHref}
           tiersHref={tiersHref}
         />

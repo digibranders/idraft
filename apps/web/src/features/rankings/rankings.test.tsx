@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import en from '../../../messages/en.json';
 
-import type { TrackedKeywordRow, TrackedKeywordState } from '@/lib/api/types';
+import type { Integration, TrackedKeywordRow, TrackedKeywordState } from '@/lib/api/types';
+import { integrationFactory } from '@/mocks/factories/integrations';
 import { MOCK_ENTITY_IDS } from '@/mocks/entity-fixtures';
 import { MOCK_KEYWORDS, MOCK_TRACKED_KEYWORDS } from '@/mocks/keyword-fixtures';
 import { KEYWORD_TABLE } from '@/mocks/keyword-table';
@@ -71,7 +72,32 @@ function urlWrites(): { onUrlUpdate: (event: UrlUpdateEvent) => void; latest: ()
 const named = (header: HTMLElement, text: string): boolean =>
   (header.textContent ?? '').startsWith(text) && /^\d*$/.test((header.textContent ?? '').slice(text.length));
 
+/** The project's properties, as the integrations list answers them. */
+function serveIntegrations(rows: Integration[]): void {
+  server.use(
+    http.get('*/api/v1/workspaces/:w/projects/:p/integrations', () =>
+      HttpResponse.json({ data: rows, page: { offset: 0, limit: 100, total: rows.length } }),
+    ),
+  );
+}
+
 describe('Rankings', () => {
+  it('says when Search Console was synced and offers the sync, only with a live property', async () => {
+    serveIntegrations([integrationFactory({ last_success_at: new Date(Date.now() - 2 * 3_600_000).toISOString() })]);
+    renderWithProviders(as('owner'));
+    await loadedGrid();
+    expect(await screen.findByText('Synced 2h ago')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sync Search Console now' })).toBeInTheDocument();
+  });
+
+  it('shows no sync control without a Search Console property', async () => {
+    serveIntegrations([]);
+    renderWithProviders(as('owner'));
+    await loadedGrid();
+    expect(screen.queryByText(/^Synced /)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sync Search Console now' })).toBeNull();
+  });
+
   it('lists the active keywords by volume, the ones still without metrics last, with the project count', async () => {
     const { container } = renderWithProviders(as('viewer'));
     const grid = await loadedGrid();
