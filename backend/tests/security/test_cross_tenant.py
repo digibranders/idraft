@@ -1161,6 +1161,15 @@ async def _tenant(resources: Resources, pg: PostgresServer, label: str, fake: Fa
         ga4_integration["id"],
         workspace.id,
     )
+    await execute(
+        pg,
+        "INSERT INTO fp.ga4_traffic_daily (integration_id, metric_date, channel_group, source, "
+        "medium, workspace_id, project_id, sessions, engaged_sessions, key_events, revenue) "
+        "VALUES ($1, current_date, 'Organic Search', 'google', 'organic', $2, $3, 5, 4, 1, 0)",
+        ga4_integration["id"],
+        workspace.id,
+        project_id,
+    )
 
     # WP-70 geo-readiness
 
@@ -1730,6 +1739,7 @@ _TENANT_ROWS = {
     # WP-68 llm-advanced
     # WP-69 first-party-signals
     "fp.ai_referral_daily": "workspace_id",
+    "fp.ga4_traffic_daily": "workspace_id",
     # Page search detail and Monitoring
     "fp.gsc_page_forms": "workspace_id",
     "fp.gsc_page_fetches": "workspace_id",

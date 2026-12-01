@@ -2401,6 +2401,35 @@ ai_referral_daily = Table(
     schema="fp",
 )
 
+ga4_traffic_daily = Table(
+    "ga4_traffic_daily",
+    metadata,
+    Column("integration_id", Uuid, primary_key=True),
+    Column("metric_date", Date, primary_key=True),
+    Column("channel_group", Text, primary_key=True),
+    Column("source", Text, primary_key=True),
+    Column("medium", Text, primary_key=True),
+    Column("landing_url_id", BigInteger, primary_key=True, server_default=FetchedValue()),
+    Column("workspace_id", Uuid, nullable=False),
+    Column("project_id", Uuid, nullable=False),
+    Column("sessions", Integer, nullable=False),
+    Column("engaged_sessions", Integer, nullable=False),
+    Column("key_events", Numeric(14, 2), nullable=False),
+    Column("revenue", Numeric(14, 2), nullable=False),
+    # `final`, or `partial` for the property's current day, which may still change (0051).
+    Column("data_state", Text, nullable=False, server_default=FetchedValue()),
+    Column("ingested_at", DateTime(timezone=True), nullable=False, server_default=FetchedValue()),
+    ForeignKeyConstraint(
+        ["project_id", "workspace_id"], [projects.c.id, projects.c.workspace_id], ondelete="CASCADE"
+    ),
+    ForeignKeyConstraint(
+        ["integration_id", "workspace_id"],
+        [integrations.c.id, integrations.c.workspace_id],
+        ondelete="CASCADE",
+    ),
+    schema="fp",
+)
+
 alert_rules = Table(
     "alert_rules",
     metadata,

@@ -609,6 +609,8 @@ MATRIX: dict[str, tuple[Access, Access]] = {
     # classified AI referral numbers a window at a time.
     "fp.ai_referrer_rules": (READ, READ),
     "fp.ai_referral_daily": (READ, access("SELECT, INSERT, DELETE")),
+    # Migration 0051: GA4 traffic per channel and day, replaced a window at a time by the worker.
+    "fp.ga4_traffic_daily": (READ, access("SELECT, INSERT, DELETE")),
 }
 
 _TABLES = """

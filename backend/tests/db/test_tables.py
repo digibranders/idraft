@@ -117,6 +117,7 @@ DECLARED = {
     "fp.gsc_page_daily",
     "fp.ai_referrer_rules",
     "fp.ai_referral_daily",
+    "fp.ga4_traffic_daily",
     "fp.gsc_page_forms",
     "fp.gsc_page_fetches",
     "fp.gsc_page_breakdown",
