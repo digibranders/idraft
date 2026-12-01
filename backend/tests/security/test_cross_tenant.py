@@ -566,6 +566,11 @@ QUERIES: dict[tuple[str, str], dict[str, str]] = {
         "compare": "previous_period",
         "group_by": "origin",
     },
+    # The widest read: the source grouping with the largest limit.
+    ("GET", _W + "/projects/{project_id}/fp/traffic"): {
+        "group_by": "source",
+        "limit": "100",
+    },
     # A tenant's own page: the dimension is required, and `query` is the widest read.
     ("GET", _W + "/projects/{project_id}/fp/page-search/{url_id}/breakdown"): {
         "dimension": "query"
@@ -1145,7 +1150,8 @@ async def _tenant(resources: Resources, pg: PostgresServer, label: str, fake: Fa
         "INSERT INTO fp.integrations (workspace_id, project_id, kind, external_account, "
         "external_property, connection_id, scopes, backfill_state) VALUES ($1, $2, 'ga4', $3, "
         "'properties/123', $4, '{openid}', jsonb_build_object('ga4', jsonb_build_object("
-        "'version', 1, 'through', current_date::text, 'complete', true, 'failures', 0))) "
+        "'version', 2, 'through', current_date::text, 'complete', true, 'failures', 0, "
+        "'traffic_since', (current_date - 30)::text, 'landing_through', current_date::text))) "
         "RETURNING id",
         workspace.id,
         project_id,

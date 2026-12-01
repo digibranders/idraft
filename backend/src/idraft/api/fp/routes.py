@@ -1,4 +1,5 @@
-"""AI referral sessions from the project's Google Analytics property (docs/18 section 7.3)."""
+"""AI referral sessions and all traffic from the project's Google Analytics property (docs/18
+sections 7.3 and 7.7)."""
 
 from __future__ import annotations
 
@@ -8,11 +9,17 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
-from idraft.api.fp.service import AiReferralsQuery, FpService
+from idraft.api.fp.service import AiReferralsQuery, FpService, TrafficQuery
 from idraft.api.permissions import Permission
 from idraft.api.resources import Resources, get_resources
 from idraft.api.schemas.ai import SummaryCompare
-from idraft.api.schemas.fp import AiReferralsResponse, ReferralClassifier, ReferralGroupBy
+from idraft.api.schemas.fp import (
+    AiReferralsResponse,
+    ReferralClassifier,
+    ReferralGroupBy,
+    TrafficGroupBy,
+    TrafficResponse,
+)
 from idraft.api.workspaces.access import WorkspaceAccess
 from idraft.api.workspaces.dependencies import require_permission
 
@@ -98,4 +105,39 @@ async def ai_referrals(
             group_by=group_by,
             classifier=classifier,
         ),
+    )
+
+
+@router.get(
+    "/traffic",
+    summary="Visits, engaged visits, key events and revenue of every channel in Google Analytics",
+    description="Over `from` to `to`, project-local days both included (default the 28 days "
+    "ending today; at most 92, `422 window_too_large`). `data.totals` and `data.rows` sum the "
+    "final days of `meta.totals_window` (the window cut at the last final day) over all pages, "
+    "never by adding landing pages; `data.series` is visits per day and channel over the whole "
+    "window and flags the property's current day `partial`, which GA4 may still change. Each "
+    "value has `previous`, the same numbers over `meta.compare_window` (as many days just before "
+    "the totals window), null unless that period is fully collected and holds a row for the key. "
+    "`group_by` is `channel` (default), `source` (source and medium) or `landing_page` (pages the "
+    "project knows); `data.rows` are the `limit` largest groups by visits and `meta.groups_total` "
+    "counts them all. Revenue is in the property's currency. Answers `200` with `connected: false` "
+    "and no rows when the project has no live GA4 integration; a key without a row is absent, "
+    "never 0.",
+)
+async def traffic(
+    project_id: UUID,
+    access: ReadData,
+    service: FirstParty,
+    start: Annotated[date | None, Query(alias="from")] = None,
+    end: Annotated[date | None, Query(alias="to")] = None,
+    group_by: Annotated[
+        TrafficGroupBy,
+        Query(description="`channel` (default), `source` (with its medium) or `landing_page`."),
+    ] = "channel",
+    limit: Annotated[
+        int, Query(ge=1, le=100, description="How many groups, the largest by visits first.")
+    ] = 25,
+) -> TrafficResponse:
+    return await service.traffic(
+        access, project_id, TrafficQuery(start=start, end=end, group_by=group_by, limit=limit)
     )
