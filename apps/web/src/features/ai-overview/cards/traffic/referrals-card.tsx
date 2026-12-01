@@ -28,15 +28,12 @@ import { EmptyState } from '@/components/app/status/empty-state';
 import { Icon } from '@/components/ui/icon';
 import { LinkButton } from '@/components/ui/link-button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { apiAllPagesQuery } from '@/lib/api/query';
 import { formatBusinessDate, formatDateRange, formatInteger, formatList, formatMetricDelta } from '@/lib/format';
+import { integrationsQuery } from '@/lib/integrations/queries';
 import { integrationsPath } from '@/lib/routes/paths';
 
 /** The platforms whose visits Google Analytics cannot tell apart from Google organic (the info text says so). */
 const NOT_MEASURED = ['google_ai_mode', 'google_ai_overview'];
-
-/** The properties linked to the project (the integrations page reads the same route). */
-const INTEGRATIONS = '/api/v1/workspaces/{workspace_id}/projects/{project_id}/integrations' as const;
 
 /** The bars drawn; every platform the answer lists is in the Table view. */
 const MAX_BARS = 5;
@@ -77,12 +74,7 @@ export default function ReferralsCard(): ReactElement {
   const { workspaceId, workspaceSlug, project, scope } = useOverview();
   const [classifier, setClassifier] = useState<Classifier>(DEFAULT_CLASSIFIER);
   const headers = useReferralHeaders();
-  const integrations = useQuery({
-    ...apiAllPagesQuery(INTEGRATIONS, (integration) => integration.integration_id, {
-      params: { path: { workspace_id: workspaceId, project_id: project.id } },
-    }),
-    staleTime: 0,
-  });
+  const integrations = useQuery(integrationsQuery({ workspaceId, projectId: project.id }));
   // A switched off property is history, not state
   const linked = (integrations.data?.data ?? []).some(
     (integration) => integration.kind === 'ga4' && integration.status !== 'disabled',

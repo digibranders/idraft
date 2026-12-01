@@ -1,4 +1,7 @@
 import type { AnalyticsProperty, Connection, ConnectionStatus, Integration, SiteProperty } from '@/lib/api/types';
+import { liveIntegration } from '@/lib/integrations/sync-model';
+
+export { liveIntegration };
 
 /**
  * What Integrations > Google shows, decided from what the API said (docs/18 section 4.1 and
@@ -62,10 +65,6 @@ export type GoogleView =
       gsc: Integration | null;
       ga4: Integration | null;
     };
-
-/** The property of `kind` the project reads now: a switched off one is history, not state. */
-export const liveIntegration = (integrations: readonly Integration[], kind: Product): Integration | null =>
-  integrations.find((integration) => integration.kind === kind && integration.status !== 'disabled') ?? null;
 
 /**
  * The connection the pickers are for: the one Google just returned (`?connection_id=`) when it is still

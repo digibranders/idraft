@@ -2,6 +2,10 @@ import type { QueryClient } from '@tanstack/react-query';
 
 import { projectKey, workspaceKey } from '@/lib/api/keys';
 import { apiAllPagesQuery, apiMutation, apiQuery, type ApiQueryOptions } from '@/lib/api/query';
+import { integrationsQuery, type IntegrationScope } from '@/lib/integrations/queries';
+
+export { integrationsQuery };
+export type GoogleScope = IntegrationScope;
 
 /**
  * The Google connection and the properties a project reads from it (19 section 3.10): what the page shows,
@@ -18,20 +22,6 @@ const ANALYTICS_PROPERTIES = `${CONNECTION}/properties/ga4` as const;
 const INTEGRATIONS = `${W}/projects/{project_id}/integrations` as const;
 const INTEGRATION = `${INTEGRATIONS}/{integration_id}` as const;
 const AUTHORIZE = `${INTEGRATIONS}/google/authorize` as const;
-
-/** The workspace and the project whose Google page is open. */
-export interface GoogleScope {
-  workspaceId: string;
-  projectId: string;
-}
-
-/** The properties linked to the project, of both products, switched off ones included (the page reads which are live). */
-export const integrationsQuery = (scope: GoogleScope): ApiQueryOptions<typeof INTEGRATIONS> => ({
-  ...apiAllPagesQuery(INTEGRATIONS, (integration) => integration.integration_id, {
-    params: { path: { workspace_id: scope.workspaceId, project_id: scope.projectId } },
-  }),
-  staleTime: 0,
-});
 
 /** The workspace's Google connections, newest first. Only those who manage integrations may list them. */
 export const connectionsQuery = (workspaceId: string): ApiQueryOptions<typeof CONNECTIONS> => ({
