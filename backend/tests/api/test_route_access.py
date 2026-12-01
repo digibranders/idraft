@@ -775,6 +775,8 @@ EXPECTED: dict[tuple[str, str], str] = {
     ("GET", "/api/v1/workspaces/{workspace_id}/projects/{project_id}/fp/ai-referrals"): (
         "data:read"
     ),
+    # GA4 all traffic (Traffic page).
+    ("GET", "/api/v1/workspaces/{workspace_id}/projects/{project_id}/fp/traffic"): "data:read",
     # Page search detail and Monitoring: tracked pages.
     ("GET", "/api/v1/workspaces/{workspace_id}/projects/{project_id}/fp/tracked-pages"): (
         "data:read"
