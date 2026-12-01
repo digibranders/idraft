@@ -11380,6 +11380,17 @@
             ],
             "title": "Project Id"
           },
+          "refresh": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IntegrationRefresh"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Last and next sync, for a Search Console or GA4 property; null for others."
+          },
           "status": {
             "enum": [
               "active",
@@ -11415,6 +11426,7 @@
           "last_error",
           "backfill_state",
           "sync",
+          "refresh",
           "created_at"
         ],
         "title": "Integration",
@@ -11469,6 +11481,112 @@
           "page"
         ],
         "title": "IntegrationPage",
+        "type": "object"
+      },
+      "IntegrationRefresh": {
+        "description": "When a property was last synced and whether a sync a person asked for is under way: what\nthe Sync now control shows. For Search Console and GA4 properties.",
+        "properties": {
+          "cooldown_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A new request is refused until then (`429 sync_cooldown`); null when one is accepted now.",
+            "title": "Cooldown Until"
+          },
+          "data_through": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last day the stored numbers reach: the latest final day for Search Console, the last day pulled for GA4.",
+            "title": "Data Through"
+          },
+          "last_attempt_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the last sync ended, whatever its outcome.",
+            "title": "Last Attempt At"
+          },
+          "next_sync_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The next daily sync, from the property's schedule; null when it has none or it is paused.",
+            "title": "Next Sync At"
+          },
+          "requested_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last time a person asked for a sync.",
+            "title": "Requested At"
+          },
+          "retry_after": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When a failed sync is tried again by itself.",
+            "title": "Retry After"
+          },
+          "state": {
+            "description": "`pending`: a person asked for a sync and it has not ended. `stalled`: they asked more than 15 minutes ago and no sync ran, so they may ask again. `failed`: the last sync ended in an error. `importing`: the first import is still running, sync after sync, and a request is refused (`409 sync_pending`). `idle` otherwise.",
+            "enum": [
+              "idle",
+              "pending",
+              "stalled",
+              "failed",
+              "importing"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "requested_at",
+          "last_attempt_at",
+          "data_through",
+          "next_sync_at",
+          "retry_after",
+          "cooldown_until"
+        ],
+        "title": "IntegrationRefresh",
         "type": "object"
       },
       "IntegrationResponse": {

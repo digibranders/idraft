@@ -8,6 +8,7 @@ from Google is a 302 to the project's integrations page, whatever happens.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -15,6 +16,7 @@ from fastapi import APIRouter, Depends, Query, Response
 from fastapi.responses import RedirectResponse
 
 from idraft.api.auth.dependencies import LenientSession
+from idraft.api.integrations.refresh import refresh_of
 from idraft.api.integrations.repository import ConnectionRecord, IntegrationRecord
 from idraft.api.integrations.service import IntegrationService
 from idraft.api.pagination import Offset, OffsetPageInfo
@@ -33,6 +35,7 @@ from idraft.api.schemas.integrations import (
     Integration,
     IntegrationCreate,
     IntegrationPage,
+    IntegrationRefresh,
     IntegrationResponse,
     IntegrationSync,
     SitePropertyList,
@@ -122,6 +125,28 @@ def _sync(record: IntegrationRecord) -> IntegrationSync | None:
     )
 
 
+def _refresh(record: IntegrationRecord) -> IntegrationRefresh | None:
+    found = refresh_of(
+        kind=record.kind,
+        backfill_state=record.backfill_state,
+        last_error=record.last_error,
+        requested_at=record.sync_requested_at,
+        last_attempt_at=record.last_attempt_at,
+        now=datetime.now(UTC),
+    )
+    if found is None:
+        return None
+    return IntegrationRefresh(
+        state=found.state,
+        requested_at=found.requested_at,
+        last_attempt_at=found.last_attempt_at,
+        data_through=found.data_through,
+        next_sync_at=record.next_sync_at,
+        retry_after=found.retry_after,
+        cooldown_until=found.cooldown_until,
+    )
+
+
 def _integration(record: IntegrationRecord) -> Integration:
     return Integration.model_validate(
         {
@@ -137,6 +162,7 @@ def _integration(record: IntegrationRecord) -> Integration:
             "last_error": record.last_error,
             "backfill_state": record.backfill_state,
             "sync": _sync(record),
+            "refresh": _refresh(record),
             "created_at": record.created_at,
         }
     )

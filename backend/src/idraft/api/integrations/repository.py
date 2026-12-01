@@ -83,7 +83,9 @@ class IntegrationRecord:
     last_success_at: datetime | None
     last_error: str | None
     backfill_state: dict[str, object]
-    # The next daily sync of a Search Console property, from its schedule.
+    sync_requested_at: datetime | None
+    last_attempt_at: datetime | None
+    # The next daily sync of the property, from the schedule of its kind.
     next_sync_at: datetime | None
     created_at: datetime
 
@@ -400,6 +402,8 @@ def _integration(row: Row[tuple[object, ...]]) -> IntegrationRecord:
         last_success_at=fields["last_success_at"],
         last_error=fields["last_error"],
         backfill_state=dict(fields["backfill_state"] or {}),
+        sync_requested_at=fields["sync_requested_at"],
+        last_attempt_at=fields["last_attempt_at"],
         next_sync_at=fields["next_sync_at"],
         created_at=fields["created_at"],
     )
@@ -412,7 +416,8 @@ def _next_sync() -> ScalarSelect[datetime]:
         .where(
             schedules.c.workspace_id == integrations.c.workspace_id,
             schedules.c.project_id == integrations.c.project_id,
-            schedules.c.workload == "gsc_sync",
+            # `gsc_sync` for a Search Console property, `ga4_sync` for a GA4 one.
+            schedules.c.workload == func.concat(integrations.c.kind, "_sync"),
             schedules.c.is_active,
             schedules.c.deleted_at.is_(None),
         )
@@ -436,6 +441,8 @@ def _integrations(workspace_id: UUID) -> Select[tuple[object, ...]]:
             integrations.c.last_success_at,
             integrations.c.last_error,
             integrations.c.backfill_state,
+            integrations.c.sync_requested_at,
+            integrations.c.last_attempt_at,
             _next_sync().label("next_sync_at"),
             integrations.c.created_at,
         )
