@@ -15,7 +15,7 @@ from decimal import Decimal
 from typing import Any, Protocol, cast
 from uuid import UUID
 
-from sqlalchemy import CursorResult, delete, select, update
+from sqlalchemy import CursorResult, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert as upsert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -224,6 +224,16 @@ class StateWriter(Protocol):
     """A pull's state: Search Console's `PullState` or GA4's `Ga4PullState`."""
 
     def write(self, backfill_state: Mapping[str, Any] | None) -> dict[str, Any]: ...
+
+
+async def note_attempt(db: AsyncSession, workspace_id: UUID, integration_id: UUID) -> None:
+    """A pass over the property ended, whatever its outcome. This closes a person's request to
+    sync it (`sync_requested_at`), and starts the wait before the next request is accepted."""
+    await db.execute(
+        update(integrations)
+        .where(integrations.c.workspace_id == workspace_id, integrations.c.id == integration_id)
+        .values(last_attempt_at=func.now())
+    )
 
 
 async def save_state(

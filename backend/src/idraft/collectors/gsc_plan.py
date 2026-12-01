@@ -7,6 +7,7 @@ down are not caught up. A property whose first pass or backfill is not finished 
 soon as its last message is done, and after a wait that grows when its last pass failed
 (`PullState.retry_due`), so a backfill that needs many passes keeps going without waiting a day.
 A property with a tracked page whose history is not fetched yet is sent again in the same way.
+A property a person asked to sync (Sync now) is sent on the next tick, retry wait or not.
 
 `ops.schedules` is the clock only: the ledger planner skips workloads it has no plan for, and this
 one has no tasks, no provider and no cost to hold against a budget.
@@ -80,6 +81,8 @@ class PlanReport:
     # whose property already has a message waiting is not sent again).
     scheduled: int = 0
     continued: int = 0
+    # Messages sent because a person asked for a sync (Sync now), whatever the retry wait.
+    requested: int = 0
 
     @property
     def quiet(self) -> bool:
@@ -250,6 +253,31 @@ async def _send_unfinished(db: AsyncSession, send: Send, now: datetime) -> int:
     return sent
 
 
+async def requested_syncs(db: AsyncSession, kind: str) -> list[tuple[UUID, UUID]]:
+    """The workspace and id of each live property of `kind` that a person asked to sync and that
+    no pass has ended for since (`fp.integrations.sync_requested_at` later than
+    `last_attempt_at`). The retry wait of a failed pass does not hold these back: a person asked."""
+    rows = await db.execute(
+        select(integrations.c.workspace_id, integrations.c.id)
+        .select_from(_joined())
+        .where(
+            integrations.c.kind == kind,
+            integrations.c.status == "active",
+            integrations.c.project_id.is_not(None),
+            connections.c.status == "active",
+            _collecting,
+            integrations.c.sync_requested_at.is_not(None),
+            or_(
+                integrations.c.last_attempt_at.is_(None),
+                integrations.c.sync_requested_at > integrations.c.last_attempt_at,
+            ),
+        )
+        .order_by(integrations.c.sync_requested_at, integrations.c.id)
+        .limit(PLAN_LIMIT)
+    )
+    return [(row.workspace_id, row.id) for row in rows]
+
+
 async def plan_syncs(
     sessions: async_sessionmaker[AsyncSession], send: Send, *, now: datetime
 ) -> PlanReport:
@@ -260,4 +288,11 @@ async def plan_syncs(
         made = await _ensure_schedules(db, now)
         scheduled = await _send_due_schedules(db, send, now)
         continued = await _send_unfinished(db, send, now)
-    return PlanReport(schedules_made=made, scheduled=scheduled, continued=continued)
+        requested = 0
+        for workspace_id, integration_id in await requested_syncs(db, "gsc"):
+            requested += await send(
+                GscSyncTask(workspace_id=workspace_id, integration_id=integration_id)
+            )
+    return PlanReport(
+        schedules_made=made, scheduled=scheduled, continued=continued, requested=requested
+    )

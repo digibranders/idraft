@@ -73,6 +73,9 @@ async def _state(pg: PostgresServer, prop: Property, state: PullState) -> None:
     )
 
 
+FINISHED = PullState(recent_done=True, complete=True)
+
+
 async def test_a_property_gets_a_daily_schedule_in_pacific_time_once(
     worker_db: Sessions, migrated: PostgresServer, fake: FakeSearchConsole
 ) -> None:
@@ -428,3 +431,65 @@ async def test_two_workspaces_each_get_their_own_schedule(
         [one.project_id, other.project_id],
     )
     assert row["n"] == 2
+
+
+async def test_a_property_a_person_asked_to_sync_is_sent_even_inside_its_retry_wait(
+    worker_db: Sessions, migrated: PostgresServer, fake: FakeSearchConsole
+) -> None:
+    prop = await make_property(migrated, fake)
+    now = datetime.now(UTC)
+    # a pull whose last pass failed just now: left alone, the planner waits
+    await _state(migrated, prop, PullState().failed(now))
+    await execute(
+        migrated,
+        "UPDATE fp.integrations SET sync_requested_at = $2 WHERE id = $1",
+        prop.integration_id,
+        now,
+    )
+    sent = Sent()
+
+    report = await plan_syncs(worker_db, sent, now=now)
+
+    assert sent.integrations == {prop.integration_id}
+    assert report.requested == 1
+
+
+async def test_a_request_a_pass_has_answered_is_not_sent_again(
+    worker_db: Sessions, migrated: PostgresServer, fake: FakeSearchConsole
+) -> None:
+    prop = await make_property(migrated, fake)
+    now = datetime.now(UTC)
+    await _state(migrated, prop, FINISHED)
+    await execute(
+        migrated,
+        "UPDATE fp.integrations SET sync_requested_at = $2, last_attempt_at = $3 WHERE id = $1",
+        prop.integration_id,
+        now - timedelta(minutes=2),
+        now - timedelta(minutes=1),
+    )
+    sent = Sent()
+
+    report = await plan_syncs(worker_db, sent, now=now)
+
+    assert sent.tasks == []
+    assert report.requested == 0
+
+
+async def test_a_request_for_a_property_that_needs_a_sign_in_is_not_sent(
+    worker_db: Sessions, migrated: PostgresServer, fake: FakeSearchConsole
+) -> None:
+    prop = await make_property(migrated, fake)
+    now = datetime.now(UTC)
+    await _state(migrated, prop, FINISHED)
+    await execute(
+        migrated,
+        "UPDATE fp.integrations SET sync_requested_at = $2, status = 'reauth_required' "
+        "WHERE id = $1",
+        prop.integration_id,
+        now,
+    )
+    sent = Sent()
+
+    await plan_syncs(worker_db, sent, now=now)
+
+    assert sent.tasks == []
