@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { WEBMASTERS_SCOPE } from './google-model';
 import { GoogleScreen } from './google-screen';
 import { FreshSessionProvider } from '@/features/session';
+import { formatTableDateTime } from '@/lib/format';
 import type { Role } from '@/lib/api/types';
 import { PermissionProvider } from '@/lib/permissions';
 import { membershipFactory } from '@/mocks/factories/identity';
@@ -451,7 +452,142 @@ describe('Integrations, Google', () => {
       expect(within(strip).getByText('Not scheduled')).toBeInTheDocument();
       const history = screen.getByRole('region', { name: 'Search Console sync history' });
       expect(within(history).getByText('No sync yet')).toBeInTheDocument();
-      expect(within(history).getByText(/Importing its numbers is not available yet/)).toBeInTheDocument();
+      expect(within(history).getByText(/The first sync starts within a minute/)).toBeInTheDocument();
+    });
+
+    describe('sync strips', () => {
+      const HOUR = 3_600_000;
+      const gscSync = {
+        phase: 'synced',
+        covered_from: '2025-08-03',
+        window_start: '2026-11-01',
+        window_end: '2026-11-28',
+        days_stored: 480,
+        rows_stored: 1_250_000,
+        next_sync_at: '2026-12-02T17:00:00Z',
+        retry_after: null,
+        consecutive_failures: 0,
+      } as const;
+      const idleRefresh = integrationFactory().refresh;
+      if (idleRefresh === null || idleRefresh === undefined) throw new Error('no idle refresh');
+      const GA4_ID = '0192d1a8-e00f-7a10-8e0f-000000000002';
+
+      /** What the API lists for the project: the mock world holds no sync state, so a test says it here. */
+      function serve(rows: Parameters<typeof integrationFactory>[0][]): void {
+        server.use(
+          http.get(`${W}/projects/${fynix?.project_id ?? ''}/integrations`, () =>
+            HttpResponse.json({
+              data: rows.map((row) => integrationFactory(row)),
+              page: { offset: 0, limit: 100, total: rows.length },
+            }),
+          ),
+          http.get(`${W}/connections`, () =>
+            HttpResponse.json({
+              data: [connectionFactory({ integration_count: rows.length })],
+              page: { offset: 0, limit: 100, total: 1 },
+            }),
+          ),
+        );
+      }
+      const syncedGsc = (): Parameters<typeof integrationFactory>[0] => ({
+        last_success_at: new Date(Date.now() - 2 * HOUR).toISOString(),
+        sync: gscSync,
+        refresh: { ...idleRefresh, data_through: '2026-11-28', next_sync_at: gscSync.next_sync_at },
+      });
+
+      it('shows the real last sync, coverage, rows and next sync of Search Console', async () => {
+        serve([syncedGsc()]);
+        renderWithProviders(screenAs('owner'));
+        const strip = await screen.findByRole('group', { name: 'Search Console sync status' });
+        expect(within(strip).getByText('2h ago')).toBeInTheDocument();
+        expect(within(strip).getByText('Aug 3, 2025 to Nov 28, 2026')).toBeInTheDocument();
+        expect(within(strip).getByText('1,250,000')).toBeInTheDocument();
+        expect(
+          within(strip).getByText(formatTableDateTime('2026-12-02T17:00:00Z', 'Europe/Berlin')),
+        ).toBeInTheDocument();
+        expect(within(strip).queryByText('Never')).not.toBeInTheDocument();
+        // A product that has synced has no empty history to explain
+        expect(screen.queryByRole('region', { name: 'Search Console sync history' })).not.toBeInTheDocument();
+      });
+
+      it('shows a second strip for Google Analytics with the day its data reaches', async () => {
+        serve([
+          syncedGsc(),
+          {
+            integration_id: GA4_ID,
+            kind: 'ga4',
+            external_property: 'properties/398844007',
+            last_success_at: new Date(Date.now() - 3 * HOUR).toISOString(),
+            refresh: { ...idleRefresh, data_through: '2026-11-30', next_sync_at: '2026-12-02T05:00:00Z' },
+          },
+        ]);
+        renderWithProviders(screenAs('owner'));
+        const strip = await screen.findByRole('group', { name: 'Google Analytics sync status' });
+        expect(within(strip).getByText('3h ago')).toBeInTheDocument();
+        expect(within(strip).getByText('Data through Nov 30, 2026')).toBeInTheDocument();
+        expect(
+          within(strip).getByText(formatTableDateTime('2026-12-02T05:00:00Z', 'Europe/Berlin')),
+        ).toBeInTheDocument();
+        expect(within(strip).queryByText('Rows imported')).not.toBeInTheDocument();
+      });
+
+      it('asks for a sync of Search Console from its own button', async () => {
+        serve([syncedGsc()]);
+        const posted: string[] = [];
+        server.use(
+          http.post(`${W}/projects/${fynix?.project_id ?? ''}/integrations/:id/sync`, ({ params }) => {
+            posted.push(String(params.id));
+            return HttpResponse.json(
+              {
+                data: integrationFactory({
+                  ...syncedGsc(),
+                  refresh: { ...idleRefresh, state: 'pending', requested_at: new Date().toISOString() },
+                }),
+              },
+              { status: 202 },
+            );
+          }),
+        );
+        const { user } = renderWithProviders(screenAs('owner'));
+        await user.click(await screen.findByRole('button', { name: 'Sync Search Console now' }));
+        await waitFor(() => expect(posted).toEqual([integrationFactory().integration_id]));
+      });
+
+      it('gives a reader the times and no button', async () => {
+        serve([syncedGsc()]);
+        renderWithProviders(screenAs('viewer'));
+        expect(await screen.findByRole('group', { name: 'Search Console sync status' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Sync Search Console now' })).not.toBeInTheDocument();
+      });
+
+      it('says history is still being imported while the older days come in', async () => {
+        serve([{ ...syncedGsc(), sync: { ...gscSync, phase: 'backfilling' } }]);
+        renderWithProviders(screenAs('owner'));
+        const strip = await screen.findByRole('group', { name: 'Search Console sync status' });
+        expect(within(strip).getByText('Aug 3, 2025 to Nov 28, 2026')).toBeInTheDocument();
+        expect(within(strip).getByText('Importing history')).toBeInTheDocument();
+      });
+
+      it('disables the button while the first import runs, and says why', async () => {
+        serve([{ ...syncedGsc(), refresh: { ...idleRefresh, state: 'importing' } }]);
+        const { user } = renderWithProviders(screenAs('owner'));
+        const button = await screen.findByRole('button', { name: 'Sync Search Console now' });
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+        await user.hover(button);
+        await waitFor(() =>
+          expect(document.querySelector('[data-slot="tooltip"]')).toHaveTextContent(
+            'The first import is still running.',
+          ),
+        );
+      });
+
+      it('names a failed sync and when it is tried again', async () => {
+        const retry = new Date(Date.now() + 30 * 60_000).toISOString();
+        serve([{ ...syncedGsc(), refresh: { ...idleRefresh, state: 'failed', retry_after: retry } }]);
+        renderWithProviders(screenAs('owner'));
+        expect(await screen.findByText('The last sync failed')).toBeInTheDocument();
+        expect(screen.getByText(`Tries again ${formatTableDateTime(retry, 'Europe/Berlin')}`)).toBeInTheDocument();
+      });
     });
 
     it('lets a reader see the state without any way to change it', async () => {

@@ -4000,7 +4000,12 @@
       "historyTitle": "Search Console sync history",
       "emptyTitle": "No sync yet",
       "emptyBeforeProperty": "The first sync starts after a property is chosen.",
-      "emptyAfterProperty": "The property is saved. Importing its numbers is not available yet, so nothing has been synced."
+      "emptyAfterProperty": "The first sync starts within a minute of choosing a property.",
+      "dataThrough": "Data through",
+      "coverageRange": "{from} to {to}",
+      "backfilling": "Importing history",
+      "retryAt": "Tries again {time}",
+      "ga4StripLabel": "Google Analytics sync status"
     },
     "disconnect": {
       "title": "Disconnect Google?",

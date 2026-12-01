@@ -413,7 +413,7 @@ function ConnectedBody({
           onReconnect={onReconnect}
         />
       ))}
-      <SyncSection propertyChosen={view.gsc !== null} />
+      <SyncSection scope={scope} timeZone={timeZone} gsc={view.gsc} ga4={view.ga4} />
     </>
   );
 }
