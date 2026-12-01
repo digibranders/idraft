@@ -330,13 +330,18 @@ export interface Line {
   values: Record<string, string | number>;
 }
 
-const pageName = (page: Pick<CannPage, 'letter' | 'path'>): string => `${page.letter} ${page.path}`;
-
 /**
  * The one sentence a row says of its checks (docs/33 section 6.5, 7.2). A row with no verdict never says a rank gap, a
  * switch count or a share of checks together. Pages are named by letter and short path; A is the page to compare with.
  */
-export function evidenceLine(row: CannKeyword, meta: Pick<CannMeta, 'min_checks' | 'judge_rank'>): Line {
+export function evidenceLine(
+  row: CannKeyword,
+  meta: Pick<CannMeta, 'min_checks' | 'judge_rank'>,
+  // In the table the Pages cell beside the sentence names the pages, so the sentence says the letters only
+  names: 'full' | 'letter' = 'full',
+): Line {
+  const pageName = (page: Pick<CannPage, 'letter' | 'path'>): string =>
+    names === 'letter' ? page.letter : `${page.letter} ${page.path}`;
   const a = row.pages.find((page) => page.is_primary) ?? [...row.pages].sort(byLetter)[0];
   const b = shownPages(row).find((page) => page.url_id !== a?.url_id);
   const first = a === undefined ? '' : pageName(a);
@@ -424,7 +429,7 @@ export function pagesColumnWidth(rows: readonly CannKeyword[]): number {
     );
   });
   // 24 px of cell padding, 4 for the button, 26 for the chevron
-  return Math.min(260, Math.max(176, Math.ceil(Math.max(0, ...need) + 54)));
+  return Math.min(200, Math.max(176, Math.ceil(Math.max(0, ...need) + 54)));
 }
 
 // -------------------------------------------------------------------------------------------------

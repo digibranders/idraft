@@ -37,7 +37,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { LinkButton } from '@/components/ui/link-button';
 import { Tooltip } from '@/components/ui/tooltip';
-import { Truncate } from '@/components/ui/truncate';
 import type { CannConflictList, CannKeyword } from '@/lib/api/types';
 import { formatBusinessDate, formatInteger } from '@/lib/format';
 
@@ -60,7 +59,7 @@ export interface KeywordViewProps {
 
 const FLEX_MIN = 200;
 /** The history strip's column: its fixed strip and the cell's padding. */
-const HISTORY_WIDTH = 220;
+const HISTORY_WIDTH = 168;
 const NO_RANGE = { from: '', to: '', days: 0 };
 /** The inspector's tab that lists the keyword's pages. */
 const PAGES_TAB = 'pages';
@@ -107,7 +106,7 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
       {
         id: 'keyword',
         header: t('columns.keyword'),
-        width: 176,
+        width: 168,
         sortKey: 'keyword',
         cell: (row) => <KeywordCell row={row} />,
       },
@@ -115,14 +114,11 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
         id: 'status',
         header: t('columns.status'),
         tip: t('tips.status'),
-        width: 176,
+        width: 112,
         sortKey: 'status',
-        cell: (row) => (
-          <span className="flex items-center gap-1.5">
-            <VerdictBadge verdict={row.verdict} />
-            {row.early_sign ? <EarlySignBadge /> : null}
-          </span>
-        ),
+        cell: (row) =>
+          // One badge: an early sign is still too early for a verdict, and its tooltip says so
+          row.early_sign ? <EarlySignBadge /> : <VerdictBadge verdict={row.verdict} />,
       },
       {
         id: 'pages',
@@ -137,9 +133,11 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
         tip: t('tips.evidence'),
         width: null,
         cell: (row) => {
-          const line = meta === undefined ? null : evidenceLine(row, meta);
+          const line = meta === undefined ? null : evidenceLine(row, meta, 'letter');
           return line === null ? null : (
-            <Truncate text={t(`line.${line.key}`, line.values)} className="text-foreground-secondary" />
+            <span className="line-clamp-2 whitespace-normal text-foreground-secondary">
+              {t(`line.${line.key}`, line.values)}
+            </span>
           );
         },
       },

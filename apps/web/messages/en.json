@@ -8758,7 +8758,7 @@
       "earlyPage": "{b} ranked beside {a} on {n} of {checks} checks. Too early for a verdict.",
       "earlySwitch": "The ranking page changed once in {checks, plural, one {# check} other {# checks}}. Too early for a verdict.",
       "insufficient": "{checks} of {min} checks so far.",
-      "tooDeep": "The ranking page sits around rank {rank}. Verdicts are given within the top {judge}.",
+      "tooDeep": "Around rank {rank}. Verdicts are given within the top {judge}.",
       "unranked": "None of your pages ranked in the top 100."
     }
   },

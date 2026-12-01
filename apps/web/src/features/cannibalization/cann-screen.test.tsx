@@ -197,7 +197,7 @@ describe('the Cannibalization screen: before the first verdicts', () => {
     ).toBeVisible();
     expect(screen.getByRole('button', { name: /^Early signs/ })).toHaveAttribute('aria-pressed', 'true');
     expect(
-      within(table).getByText('B /b ranked beside A /a on 3 of 6 checks. Too early for a verdict.', {
+      within(table).getByText('B ranked beside A on 3 of 6 checks. Too early for a verdict.', {
         exact: false,
       }),
     ).toBeVisible();
