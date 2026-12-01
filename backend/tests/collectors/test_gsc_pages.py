@@ -294,3 +294,25 @@ async def test_rows_of_forty_days_ago_are_kept(
 
     rows = await _stored(migrated, prop, "fp.gsc_page_daily")
     assert [row["metric_date"] for row in rows] == [day]
+
+
+async def test_page_clicks_count_final_days_only(
+    migrated: PostgresServer, worker_db: Sessions
+) -> None:
+    prop = await make_property(migrated, FakeSearchConsole())
+    pricing = "https://example.com/pricing"
+    page = await url_id(migrated, pricing)
+    fresh_day = DAY + timedelta(days=1)
+    async with workspace_transaction(worker_db, prop.workspace_id) as db:
+        facts = await load_integration(db, prop.workspace_id, prop.integration_id)
+        assert facts is not None
+        final_rows, _ = page_day_rows([row(pricing, 3, 30, DAY)], DAY)
+        await replace_page_day(db, facts, DAY, final_rows)
+        fresh_rows, _ = page_day_rows([row(pricing, 500, 5000, fresh_day)], fresh_day)
+        await replace_page_day(db, facts, fresh_day, fresh_rows, data_state="all")
+
+        found = await page_clicks(
+            db, prop.workspace_id, prop.project_id, prop.integration_id, (DAY, fresh_day), None
+        )
+
+    assert (found[page].clicks, found[page].impressions) == (3, 30)

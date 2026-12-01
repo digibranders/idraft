@@ -8,7 +8,7 @@ import asyncio
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 import httpx
@@ -190,6 +190,29 @@ async def test_a_day_without_a_row_is_zero_with_no_position(
     assert body["data"]["previous"] is None
     assert body["data"]["previous_series"] == []
     assert body["meta"]["compare_window"] is None
+
+
+async def test_a_fresh_day_inside_the_period_is_not_in_the_totals_or_the_series(
+    google: Harness, limiter: GscLimiter
+) -> None:
+    w = await world(google)
+    workspace, project, _, fake = w
+    integration = await connect(google.pg, workspace, project, fake=fake)
+    page = (await seed_pages(google.pg, workspace, project, {"/p": None}))["/p"]
+    await days(
+        google.pg, workspace, project, integration, page, OCT, [10, 0, 5], [100, 50, 20], "4.0"
+    )
+    await days(
+        google.pg, workspace, project, integration, page, OCT + timedelta(days=9), [777], [7770],
+        "4.0", data_state="all",
+    )  # fmt: skip
+    await marker(google.pg, workspace, project, integration, page, "history", HISTORY_START, FINAL)
+
+    response = await get(google, w, page, compare="none", **OCTOBER)
+
+    data = response.json()["data"]
+    assert (data["current"]["clicks"], data["current"]["impressions"]) == (15, 170)
+    assert data["series"][9]["clicks"] == 0
 
 
 async def test_the_first_open_fetches_the_history_then_answers_from_it(

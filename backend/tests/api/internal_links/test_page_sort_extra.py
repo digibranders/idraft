@@ -190,6 +190,34 @@ async def test_clicks_sort_by_google_clicks_and_are_all_equal_without_a_property
     assert len(set(down)) == len(PAGES)
 
 
+async def test_the_clicks_sort_ignores_fresh_days(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
+) -> None:
+    workspace, project, ids, headers = await _site(migrated, resources)
+    integration = await gsc_property(migrated, workspace, project)
+    for path, clicks, days_ago, state in (
+        ("/c", 9, 3, "final"),
+        ("/e", 4, 3, "final"),
+        ("/a", 9999, 5, "all"),
+    ):
+        await execute(
+            migrated,
+            "INSERT INTO fp.gsc_page_daily (integration_id, metric_date, url_id, workspace_id, "
+            "project_id, clicks, impressions, data_state) VALUES ($1, $2, $3, $4, $5, $6, 90, $7)",
+            integration,
+            date.today() - timedelta(days=days_ago),
+            ids[path],
+            workspace.id,
+            project,
+            clicks,
+            state,
+        )
+
+    down = await _walk(api, workspace, project, headers, "-clicks")
+
+    assert down[:2] == ["/c", "/e"]
+
+
 async def test_impressions_sort_by_google_impressions_and_are_all_equal_without_a_property(
     api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
 ) -> None:

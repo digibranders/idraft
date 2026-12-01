@@ -223,9 +223,9 @@ async def page_clicks(
     window: tuple[date, date],
     url_ids: Collection[int] | None,
 ) -> dict[int, PageClicks]:
-    """Clicks and impressions per page over `window` (inclusive), for `url_ids` or, when None,
-    for every page that has a row. A page with no row in the window is absent, not zero: the
-    caller says 0 only when the property is connected and its pull is `ok`."""
+    """Final days only: clicks and impressions per page over `window` (inclusive), for `url_ids`
+    or, when None, for every page that has a row. A page with no row in the window is absent, not
+    zero: the caller says 0 only when the property is connected and its pull is `ok`."""
     statement = (
         select(
             gsc_page_daily.c.url_id,
@@ -236,6 +236,7 @@ async def page_clicks(
             gsc_page_daily.c.workspace_id == workspace_id,
             gsc_page_daily.c.project_id == project_id,
             gsc_page_daily.c.integration_id == integration_id,
+            gsc_page_daily.c.data_state == "final",
             gsc_page_daily.c.metric_date.between(*window),
         )
         .group_by(gsc_page_daily.c.url_id)

@@ -190,6 +190,7 @@ def _gsc_total(
             gsc_page_daily.c.workspace_id == scope.workspace_id,
             gsc_page_daily.c.project_id == scope.project_id,
             gsc_page_daily.c.integration_id == integration_id,
+            gsc_page_daily.c.data_state == "final",
             gsc_page_daily.c.metric_date.between(start, end),
         )
         .group_by(gsc_page_daily.c.url_id)

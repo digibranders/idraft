@@ -228,7 +228,8 @@ async def totals(
     url_ids: Collection[int],
     window: tuple[date, date],
 ) -> dict[int, Totals]:
-    """The stored sums of each page over `window`; a page with no row in it is absent."""
+    """The stored sums of each page over `window`, final days only; a page with no row in it is
+    absent."""
     if not url_ids:
         return {}
     rows = await db.execute(
@@ -243,6 +244,7 @@ async def totals(
             _D.workspace_id == workspace_id,
             _D.project_id == project_id,
             _D.integration_id == integration_id,
+            _D.data_state == "final",
             _D.url_id.in_(url_ids),
             _D.metric_date.between(*window),
         )
@@ -275,6 +277,7 @@ async def clicks_by_day(
             _D.workspace_id == workspace_id,
             _D.project_id == project_id,
             _D.integration_id == integration_id,
+            _D.data_state == "final",
             _D.url_id.in_(url_ids),
             _D.metric_date.between(*window),
         )
@@ -298,6 +301,7 @@ async def series(
             _D.workspace_id == workspace_id,
             _D.project_id == project_id,
             _D.integration_id == integration_id,
+            _D.data_state == "final",
             _D.url_id == url_id,
             _D.metric_date.between(*window),
         )
@@ -444,6 +448,7 @@ async def suggestions(
             _D.workspace_id == workspace_id,
             _D.project_id == project_id,
             _D.integration_id == integration_id,
+            _D.data_state == "final",
             _D.metric_date.between(*window),
             ~exists().where(
                 _T.workspace_id == workspace_id, _T.project_id == project_id, _T.url_id == _D.url_id
