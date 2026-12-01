@@ -2269,6 +2269,8 @@ gsc_page_daily = Table(
     Column("ingested_at", DateTime(timezone=True), nullable=False, server_default=FetchedValue()),
     # Position x impressions of the day; null on rows stored before migration 0045.
     Column("position_sum", Numeric(14, 2)),
+    # `final` for a day Google has finalised, `all` for a fresh day that may still change (0050).
+    Column("data_state", Text, nullable=False, server_default=FetchedValue()),
     ForeignKeyConstraint(
         ["integration_id", "workspace_id"],
         [integrations.c.id, integrations.c.workspace_id],
