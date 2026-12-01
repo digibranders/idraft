@@ -30,3 +30,13 @@ export function decimalOf(text: string): number | null {
   const parsed = Number(text);
   return Number.isFinite(parsed) ? parsed : null;
 }
+
+/** The path (and query) of a page address, for a table cell; the address as it is when it cannot be read. */
+export function pathOf(url: string): string {
+  try {
+    const parsed = new URL(url);
+    return `${parsed.pathname}${parsed.search}`;
+  } catch {
+    return url;
+  }
+}

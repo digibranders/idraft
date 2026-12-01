@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { changeOf, engagementRate, rateChangeOf } from './traffic-model';
+import { changeOf, engagementRate, pathOf, rateChangeOf } from './traffic-model';
 import type { TrafficCounts, TrafficValue } from './types';
 
 const counts = (sessions: number, engaged: number): TrafficCounts => ({
@@ -48,5 +48,17 @@ describe('rateChangeOf', () => {
     expect(rateChangeOf(value(100, 60, null))).toBeNull();
     expect(rateChangeOf(value(100, 60, counts(0, 0)))).toBeNull();
     expect(rateChangeOf(value(0, 0, counts(10, 5)))).toBeNull();
+  });
+});
+
+describe('pathOf', () => {
+  it('is the path and query of a page address', () => {
+    expect(pathOf('https://example.com/pricing')).toBe('/pricing');
+    expect(pathOf('https://example.com/blog/a?page=2')).toBe('/blog/a?page=2');
+    expect(pathOf('https://example.com')).toBe('/');
+  });
+
+  it('keeps what it cannot read as it is', () => {
+    expect(pathOf('not an address')).toBe('not an address');
   });
 });

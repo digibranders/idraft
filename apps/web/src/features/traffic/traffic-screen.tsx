@@ -7,6 +7,7 @@ import { useMemo, type ReactElement } from 'react';
 import { LoadFailed, NoAccess, NotCollected, NotConnected } from './traffic-states';
 import { periodRange, useTrafficState } from './traffic-period';
 import { TrafficChart } from './traffic-chart';
+import { TrafficTable } from './traffic-table';
 import { TrafficTiles } from './traffic-tiles';
 import { useTraffic } from './traffic-read';
 import { PERIOD_DAYS, ROW_LIMIT, type TrafficProject } from './types';
@@ -68,6 +69,14 @@ function TrafficContent({ workspaceId, workspaceSlug, project }: TrafficScreenPr
     <>
       <TrafficTiles totals={null} status="loading" />
       <TrafficChart points={[]} from={range.from} to={range.to} partialDate={null} status="loading" />
+      <TrafficTable
+        group={state.group}
+        onGroupChange={state.setGroup}
+        rows={[]}
+        groupsTotal={0}
+        landingCollected
+        status="loading"
+      />
     </>
   );
   let body: ReactElement;
@@ -91,6 +100,14 @@ function TrafficContent({ workspaceId, workspaceSlug, project }: TrafficScreenPr
           to={range.to}
           partialDate={answer.meta.partial_date}
           status={read.isFetching ? 'refetching' : 'ready'}
+        />
+        <TrafficTable
+          group={state.group}
+          onGroupChange={state.setGroup}
+          rows={answer.data.rows}
+          groupsTotal={answer.meta.groups_total}
+          landingCollected={answer.meta.landing_pages_through !== null}
+          status="ready"
         />
       </>
     );

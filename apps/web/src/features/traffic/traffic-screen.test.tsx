@@ -48,7 +48,7 @@ function serveTraffic(patch: (answer: ReturnType<typeof trafficAnswer>) => JsonB
       const answer = trafficAnswer({
         from: url.searchParams.get('from') ?? '',
         to: url.searchParams.get('to') ?? '',
-        groupBy: 'channel',
+        groupBy: (url.searchParams.get('group_by') ?? 'channel') as 'channel' | 'source' | 'landing_page',
         limit: Number(url.searchParams.get('limit') ?? '25'),
         timezone: 'Europe/Berlin',
         connected: true,
@@ -158,6 +158,30 @@ describe('TrafficScreen', () => {
     expect(await screen.findByText('Nov 12, 2026 is not finished and may still change')).toBeInTheDocument();
     expect(screen.getByText('Visits by day and channel')).toBeInTheDocument();
     expect(await screen.findByTestId('echart-canvas')).toBeInTheDocument();
+  });
+
+  it('lists the channels under the chart and changes to sources and landing pages', async () => {
+    const seen = serveTraffic();
+    const { user } = renderScreen();
+    expect(await screen.findByRole('table', { name: 'Visits by channel, for the period' })).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Landing pages' }));
+    await waitFor(() => expect(seen.some((url) => url.searchParams.get('group_by') === 'landing_page')).toBe(true));
+  });
+
+  it('reads the grouping from the address', async () => {
+    const seen = serveTraffic();
+    renderScreen({ searchParams: 'by=source' });
+    await screen.findByText('Visits by source and medium');
+    await waitFor(() => expect(seen[0]?.searchParams.get('group_by')).toBe('source'));
+  });
+
+  it('says landing pages are not collected yet when the run stored none', async () => {
+    serveTraffic((answer) => ({
+      data: { ...answer.data, rows: [] },
+      meta: { ...answer.meta, landing_pages_through: null, groups_total: 0 },
+    }));
+    renderScreen({ searchParams: 'by=landing_page' });
+    expect(await screen.findByText('Landing pages are not collected yet')).toBeInTheDocument();
   });
 
   it('says it could not load, with Try again, when the route fails', async () => {

@@ -9547,6 +9547,30 @@
       "summary": "Visits for each of {days} days, in columns split by the {channels, plural, one {# channel} other {# channels}} with the most visits and the others together. The last day may be unfinished.",
       "emptyTitle": "No visits in this period",
       "emptyReason": "Google Analytics has no visits stored for these days."
+    },
+    "table": {
+      "showBy": "Show by",
+      "channels": "Channels",
+      "sources": "Sources",
+      "landingPages": "Landing pages",
+      "titleChannel": "Visits by channel",
+      "titleSource": "Visits by source and medium",
+      "titleLandingPage": "Visits by landing page",
+      "caption": "{title}, for the period",
+      "channel": "Channel",
+      "source": "Source",
+      "medium": "Medium",
+      "landingPage": "Landing page",
+      "visits": "Visits",
+      "change": "Change",
+      "engaged": "Engaged visits",
+      "rate": "Engagement rate",
+      "keyEvents": "Key events",
+      "revenue": "Revenue",
+      "top": "Top {shown} of {total}",
+      "empty": "No visits in this period",
+      "landingNotCollectedTitle": "Landing pages are not collected yet",
+      "landingNotCollectedReason": "They are collected for the pages of your site that Pages knows, once your project has a website and Google Analytics has been synced."
     }
   },
   "internalLinksSettings": {
