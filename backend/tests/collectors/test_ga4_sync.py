@@ -98,7 +98,9 @@ async def test_a_first_run_stores_ninety_days_for_both_classifiers_and_says_it_i
     assert (body["offset"], body["limit"], body["returnPropertyQuota"]) == ("0", "100000", True)
     row = await integration_row(migrated, prop.integration_id)
     # the first pulled day is kept, for the route to tell what part of a window was collected
-    assert _state(row) == Ga4PullState(through=yesterday(), since=window[0], complete=True)
+    assert _state(row) == Ga4PullState(
+        through=yesterday(), since=window[0], complete=True, traffic_since=window[0]
+    )
     assert row["last_success_at"] is not None
     assert (row["status"], row["last_error"]) == ("active", None)
 
