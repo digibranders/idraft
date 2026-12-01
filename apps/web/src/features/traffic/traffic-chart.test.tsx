@@ -30,8 +30,26 @@ describe('TrafficChart', () => {
     renderWithProviders(<TrafficChart points={POINTS} {...RANGE} partialDate="2026-11-12" status="ready" />);
     expect(screen.getByText('Visits by day and channel')).toBeInTheDocument();
     expect(screen.getByText('Nov 10 to Nov 12, 2026')).toBeInTheDocument();
-    expect(screen.getByText('Nov 12, 2026 is not finished and may still change')).toBeInTheDocument();
+    expect(screen.getByText('Today so far, may still change')).toBeInTheDocument();
     expect(await screen.findByTestId('echart-canvas')).toBeInTheDocument();
+  });
+
+  it('ends the date of the unfinished day with "(so far)" in the table view', async () => {
+    const { user } = renderWithProviders(
+      <TrafficChart points={POINTS} {...RANGE} partialDate="2026-11-12" status="ready" />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Table' }));
+    expect(screen.getByRole('rowheader', { name: 'Nov 12 (so far)' })).toBeInTheDocument();
+    expect(screen.getByRole('rowheader', { name: 'Nov 11' })).toBeInTheDocument();
+  });
+
+  it('offers the image and the CSV of the chart in its menu', async () => {
+    const { user } = renderWithProviders(
+      <TrafficChart points={POINTS} {...RANGE} partialDate="2026-11-12" status="ready" />,
+    );
+    await user.click(screen.getByRole('button', { name: 'More actions for Visits by day and channel' }));
+    expect(await screen.findByRole('menuitem', { name: 'Download CSV' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Download PNG' })).toBeInTheDocument();
   });
 
   it('names each channel in the legend', () => {

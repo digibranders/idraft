@@ -16,8 +16,11 @@ export type PeriodDays = (typeof PERIOD_DAYS)[number];
 export const DEFAULT_DAYS: PeriodDays = 28;
 export const DEFAULT_GROUP: TrafficGroupBy = 'channel';
 
-/** The most groups one table asks for: `PlainTable` is for a dozen rows at most (decision P15). */
-export const ROW_LIMIT = 12;
+/**
+ * The most groups one table asks for: `PlainTable` is for a dozen rows at most (decision P15), and eight keep the
+ * table's header and its first rows on a 1280 by 720 screen without scrolling.
+ */
+export const ROW_LIMIT = 8;
 
 export interface TrafficProject {
   id: string;

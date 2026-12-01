@@ -9543,10 +9543,11 @@
       "day": "Day",
       "other": "Other channels",
       "soFar": "{date} (so far)",
-      "partialNotice": "{date} is not finished and may still change",
+      "partialNotice": "Today so far, may still change",
       "summary": "Visits for each of {days} days, in columns split by the {channels, plural, one {# channel} other {# channels}} with the most visits and the others together. The last day may be unfinished.",
       "emptyTitle": "No visits in this period",
-      "emptyReason": "Google Analytics has no visits stored for these days."
+      "emptyReason": "Google Analytics has no visits stored for these days.",
+      "fileName": "visits-by-day-and-channel"
     },
     "table": {
       "showBy": "Show by",
@@ -9571,6 +9572,11 @@
       "empty": "No visits in this period",
       "landingNotCollectedTitle": "Landing pages are not collected yet",
       "landingNotCollectedReason": "They are collected for the pages of your site that Pages knows, once your project has a website and Google Analytics has been synced."
+    },
+    "notes": {
+      "sinceCollected": "Visits are collected from {date}. The numbers of this period count only the days from then.",
+      "noChange": "No change is shown: the previous period is not collected in full.",
+      "noFinishedDay": "The numbers of the period need one finished day, and there is none yet."
     }
   },
   "internalLinksSettings": {

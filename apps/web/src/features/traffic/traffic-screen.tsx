@@ -7,6 +7,7 @@ import { useMemo, type ReactElement } from 'react';
 import { LoadFailed, NoAccess, NotCollected, NotConnected } from './traffic-states';
 import { periodRange, useTrafficState } from './traffic-period';
 import { TrafficChart } from './traffic-chart';
+import { TrafficNotes } from './traffic-notes';
 import { TrafficTable } from './traffic-table';
 import { TrafficTiles } from './traffic-tiles';
 import { useTraffic } from './traffic-read';
@@ -88,12 +89,16 @@ function TrafficContent({ workspaceId, workspaceSlug, project }: TrafficScreenPr
     body = <NotConnected workspaceSlug={workspaceSlug} projectSlug={project.slug} />;
   } else if (answer === undefined) {
     body = read.isError ? <LoadFailed onRetry={() => void read.refetch()} retrying={read.isFetching} /> : loading;
+  } else if (!answer.meta.connected) {
+    // The route knows better than the list of integrations, which may be a moment older
+    body = <NotConnected workspaceSlug={workspaceSlug} projectSlug={project.slug} />;
   } else if (answer.meta.traffic_since === null) {
     body = <NotCollected />;
   } else {
     body = (
       <>
         <TrafficTiles totals={answer.data.totals} status={read.isFetching ? 'refetching' : 'ready'} />
+        <TrafficNotes meta={answer.meta} />
         <TrafficChart
           points={answer.data.series}
           from={range.from}

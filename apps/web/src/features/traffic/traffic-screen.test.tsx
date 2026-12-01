@@ -39,12 +39,17 @@ const serveIntegrations = (rows: Integration[]): void =>
   );
 
 /** The route answers as the mock does for a connected project; the asked urls are kept. */
-function serveTraffic(patch: (answer: ReturnType<typeof trafficAnswer>) => JsonBodyType = (answer) => answer): URL[] {
+function serveTraffic(
+  patch: (answer: ReturnType<typeof trafficAnswer>) => JsonBodyType = (answer) => answer,
+  /** Holds the answer of an ask until the promise settles, to look at the page while it waits. */
+  hold?: (url: URL) => Promise<void> | undefined,
+): URL[] {
   const seen: URL[] = [];
   server.use(
-    http.get(TRAFFIC, ({ request }) => {
+    http.get(TRAFFIC, async ({ request }) => {
       const url = new URL(request.url);
       seen.push(url);
+      await hold?.(url);
       const answer = trafficAnswer({
         from: url.searchParams.get('from') ?? '',
         to: url.searchParams.get('to') ?? '',
@@ -155,7 +160,7 @@ describe('TrafficScreen', () => {
   it('draws the daily chart by channel under the tiles, with today marked', async () => {
     serveTraffic();
     renderScreen();
-    expect(await screen.findByText('Nov 12, 2026 is not finished and may still change')).toBeInTheDocument();
+    expect(await screen.findByText('Today so far, may still change')).toBeInTheDocument();
     expect(screen.getByText('Visits by day and channel')).toBeInTheDocument();
     expect(await screen.findByTestId('echart-canvas')).toBeInTheDocument();
   });
@@ -164,6 +169,7 @@ describe('TrafficScreen', () => {
     const seen = serveTraffic();
     const { user } = renderScreen();
     expect(await screen.findByRole('table', { name: 'Visits by channel, for the period' })).toBeInTheDocument();
+    expect(await screen.findByRole('rowheader', { name: 'Organic Search' })).toBeInTheDocument();
     await user.click(screen.getByRole('radio', { name: 'Landing pages' }));
     await waitFor(() => expect(seen.some((url) => url.searchParams.get('group_by') === 'landing_page')).toBe(true));
   });
@@ -182,6 +188,96 @@ describe('TrafficScreen', () => {
     }));
     renderScreen({ searchParams: 'by=landing_page' });
     expect(await screen.findByText('Landing pages are not collected yet')).toBeInTheDocument();
+  });
+
+  it('asks for the eight largest groups, so that the table fits under the chart', async () => {
+    const seen = serveTraffic();
+    renderScreen();
+    await ready();
+    expect(seen[0]?.searchParams.get('limit')).toBe('8');
+  });
+
+  it('does not show the rows of the other grouping under the new heading while the new rows load', async () => {
+    let release = (): void => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    serveTraffic(undefined, (url) => (url.searchParams.get('group_by') === 'landing_page' ? gate : undefined));
+    const { user } = renderScreen();
+    expect(await screen.findByRole('rowheader', { name: 'Organic Search' })).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Landing pages' }));
+    expect(await screen.findByRole('heading', { name: 'Visits by landing page' })).toBeInTheDocument();
+    expect(screen.queryByRole('rowheader', { name: 'Organic Search' })).toBeNull();
+    expect(screen.queryByTestId('echart-canvas')).toBeNull();
+    release();
+    expect(await screen.findByRole('rowheader', { name: '/pricing' })).toBeInTheDocument();
+  });
+
+  it('does not show the numbers of the other period while those of the new period load', async () => {
+    let release = (): void => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    serveTraffic(undefined, (url) => (url.searchParams.get('from') === '2026-11-06' ? gate : undefined));
+    const { user } = renderScreen();
+    await ready();
+    expect(screen.getByRole('rowheader', { name: 'Organic Search' })).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: '7 days' }));
+    await waitFor(() => expect(screen.queryByRole('rowheader', { name: 'Organic Search' })).toBeNull());
+    expect(screen.queryByText('Oct 16 to Nov 11, 2026')).toBeNull();
+    expect(screen.queryByTestId('echart-canvas')).toBeNull();
+    release();
+    expect(await screen.findByText('Nov 6 to Nov 11, 2026')).toBeInTheDocument();
+    expect(await screen.findByRole('rowheader', { name: 'Organic Search' })).toBeInTheDocument();
+  });
+
+  it('says what the answer says about its numbers only when it applies', async () => {
+    serveTraffic();
+    renderScreen();
+    await ready();
+    expect(screen.queryByText(/collected from/)).toBeNull();
+    expect(screen.queryByText(/not collected in full/)).toBeNull();
+    expect(screen.queryByText(/finished day/)).toBeNull();
+  });
+
+  it('says the numbers count only the days collected when the period starts before the first stored day', async () => {
+    serveTraffic((answer) => ({
+      ...answer,
+      meta: { ...answer.meta, window_collected: false, traffic_since: '2026-11-01' },
+    }));
+    renderScreen();
+    expect(
+      await screen.findByText(
+        'Visits are collected from Nov 1, 2026. The numbers of this period count only the days from then.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('says why no change is shown when the previous period is not collected', async () => {
+    serveTraffic((answer) => ({ ...answer, meta: { ...answer.meta, compare_window: null } }));
+    renderScreen();
+    expect(
+      await screen.findByText('No change is shown: the previous period is not collected in full.'),
+    ).toBeInTheDocument();
+  });
+
+  it('says why the tiles are n/a when the period has no finished day', async () => {
+    serveTraffic((answer) => ({
+      data: { totals: null, series: answer.data.series.slice(0, 1), rows: [] },
+      meta: { ...answer.meta, totals_window: null, compare_window: null },
+    }));
+    renderScreen();
+    expect(
+      await screen.findByText('The numbers of the period need one finished day, and there is none yet.'),
+    ).toBeInTheDocument();
+    expect(within(tiles()).getAllByText('n/a').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/not collected in full/)).toBeNull();
+  });
+
+  it('says Google Analytics is not connected when the answer says the project is not', async () => {
+    serveTraffic((answer) => ({
+      data: { totals: null, series: [], rows: [] },
+      meta: { ...answer.meta, connected: false, traffic_since: null, data_through: null },
+    }));
+    renderScreen();
+    expect(await screen.findByText('Google Analytics is not connected')).toBeInTheDocument();
+    expect(screen.queryByText('Traffic is not collected yet')).toBeNull();
   });
 
   it('says it could not load, with Try again, when the route fails', async () => {
