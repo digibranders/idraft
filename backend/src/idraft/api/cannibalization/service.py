@@ -94,6 +94,7 @@ class CannibalizationService:
             date_from=date.fromordinal(window.start + 1),
             date_to=date.fromordinal(window.today),
             has_previous=any(r.before is not None for r in results),
+            checks_collected=max((r.now.ranked_checks for r in results), default=0),
             total=total,
         )
 

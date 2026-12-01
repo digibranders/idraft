@@ -1,6 +1,8 @@
 """Which of a site's own pages competes for a tracked keyword (docs/33 section 6).
 
-Method version `cannibalization_v2`.
+Method version `cannibalization_v3`: a keyword is judged only when its best page ranks within
+`JUDGE_RANK`, a second page counts only within `COMPETE_RANK`, and the rank gap is measured on
+confirmed holds, never on a one-check change.
 
 Pure rules over the checks of one tracked keyword in one period: no I/O, no clock. A check names
 the own pages that ranked on it, one `(page, rank)` pair per distinct organic rank; a page nested
@@ -14,17 +16,22 @@ from dataclasses import dataclass
 from statistics import median
 from typing import Final, Literal
 
-Verdict = Literal["likely", "co_ranking", "unstable", "none", "unranked", "insufficient"]
+Verdict = Literal[
+    "likely", "co_ranking", "unstable", "none", "unranked", "insufficient", "too_deep"
+]
 StripKind = Literal["page", "none", "unreadable"]
 
 MIN_CHECKS: Final = 10  # ranked checks before a verdict is given
 FLIP_DAYS: Final = 14  # a page that returns within this many days makes its return a flip-flop
 MIN_READABLE_DEPTH: Final = 20  # a lighter check cannot show the top 20 the rules look at
 TOGETHER_RANK: Final = 20
+JUDGE_RANK: Final = 30  # the best page's median rank must be within this to give a verdict
+COMPETE_RANK: Final = 50  # a page that is not the ranking page counts only within this
+EARLY_SIGN_CHECKS: Final = 2  # checks with a second page that make an early sign
 LIKELY_SWITCH_RATE: Final = 0.2
 LIKELY_RANK_GAP: Final = 3
 CO_RANKING_RATE: Final = 0.5
-PRIMARY_MIN_BEST: Final = 3  # the page to compare with must have ranked first on this many checks
+PRIMARY_MIN_BEST: Final = 3  # the page to compare with must have held on this many checks
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,6 +99,9 @@ class Analysis:
     held_now: int
     grouped_pages: tuple[int, ...]
     strip: tuple[StripCell, ...]
+    best_median: float | None = None  # median rank of the ranking page over the ranked checks
+    second_page_checks: int = 0  # ranked checks with a second page within COMPETE_RANK
+    early_sign: bool = False  # too early for a verdict, but a second page or a switch was seen
 
 
 def check_from_observation(
@@ -125,27 +135,32 @@ def check_from_observation(
     return Check(day=day, readable=True, ranks=pairs, grouped=tuple(grouped))
 
 
-def _switches(ranked: Sequence[Check]) -> tuple[list[Switch], int, int]:
-    """Confirmed switches, one-check flickers, longest hold. A change counts when the new page
-    holds the best rank on the next ranked check too."""
+def _switches(ranked: Sequence[Check]) -> tuple[list[Switch], int, int, list[int | None]]:
+    """Confirmed switches, one-check flickers, longest hold, and the page that holds the keyword
+    on each ranked check (None on a one-check change). A change counts when the new page holds
+    the best rank on the next ranked check too."""
     events: list[Switch] = []
     flickers = 0
     longest = 0
+    holders: list[int | None] = []
     if not ranked:
-        return events, flickers, longest
+        return events, flickers, longest, holders
     first_best = ranked[0].best
     assert first_best is not None
     current, since = first_best[0], ranked[0].day
+    holders.append(current)
     for i in range(1, len(ranked)):
         best = ranked[i].best
         previous = ranked[i - 1].best
         assert best is not None
         assert previous is not None
         if best[0] == current:
+            holders.append(current)
             continue
         following = ranked[i + 1].best if i + 1 < len(ranked) else None
         if following is None or following[0] != best[0]:
             flickers += 1
+            holders.append(None)
             continue
         held = ranked[i].day - since
         longest = max(longest, held)
@@ -155,14 +170,26 @@ def _switches(ranked: Sequence[Check]) -> tuple[list[Switch], int, int]:
         )
         events.append(Switch(ranked[i].day, current, best[0], previous[1], best[1], held, revert))
         current, since = best[0], ranked[i].day
+        holders.append(current)
     longest = max(longest, ranked[-1].day - since)
-    return events, flickers, longest
+    return events, flickers, longest, holders
 
 
 def analyse(checks: Sequence[Check]) -> Analysis:
+    # A page far down the results is not competing: beside the ranking page, only pages within
+    # COMPETE_RANK are pages of the keyword.
+    checks = [
+        Check(
+            c.day,
+            c.readable,
+            c.ranks[:1] + tuple(r for r in c.ranks[1:] if r[1] <= COMPETE_RANK),
+            c.grouped,
+        )
+        for c in checks
+    ]
     readable = [c for c in checks if c.readable]
     ranked = [c for c in readable if c.best is not None]
-    events, flickers, longest = _switches(ranked)
+    events, flickers, longest, holders = _switches(ranked)
 
     ranks_of: dict[int, list[int]] = {}
     best_ranks_of: dict[int, list[int]] = {}
@@ -197,19 +224,23 @@ def analyse(checks: Sequence[Check]) -> Analysis:
         )
     )
 
-    # The page to compare with ranks best when it is the ranking page, not the page that ranks
+    # The page to compare with ranks best while it holds the keyword, not the page that ranks
     # most often: a keyword Google hands to the weaker page half the time is the case to find.
-    candidates = [s for s in pages if s.best_count >= PRIMARY_MIN_BEST]
+    # Holds, not single checks: a one-check change is noise and is left out of both sides.
+    held_ranks_of: dict[int, list[int]] = {}
+    for check, holder in zip(ranked, holders, strict=True):
+        if holder is not None and check.best is not None:
+            held_ranks_of.setdefault(holder, []).append(check.best[1])
+    candidates = [p for p, ranks in held_ranks_of.items() if len(ranks) >= PRIMARY_MIN_BEST]
     primary: int | None
     if candidates:
         primary = min(
-            candidates,
-            key=lambda s: (median(best_ranks_of[s.page]), -s.best_count, -s.ranked, s.page),
-        ).page
+            candidates, key=lambda p: (median(held_ranks_of[p]), -len(held_ranks_of[p]), p)
+        )
     else:
         primary = pages[0].page if pages else None
-    primary_ranks = [c.best[1] for c in ranked if c.best and c.best[0] == primary]
-    other_ranks = [c.best[1] for c in ranked if c.best and c.best[0] != primary]
+    primary_ranks = held_ranks_of.get(primary, []) if primary is not None else []
+    other_ranks = [r for p, ranks in held_ranks_of.items() if p != primary for r in ranks]
     rank_gap = (
         max(0.0, float(median(other_ranks)) - float(median(primary_ranks)))
         if primary_ranks and other_ranks
@@ -221,11 +252,15 @@ def analyse(checks: Sequence[Check]) -> Analysis:
         else 0.0
     )
     switch_rate = len(events) / (len(ranked) - 1) if len(ranked) > 1 else 0.0
-    ranking_pages = {c.best[0] for c in ranked if c.best}
+    ranking_pages = set(held_ranks_of)
+    best_median = float(median(c.best[1] for c in ranked if c.best)) if ranked else None
+    second_page_checks = sum(1 for c in ranked if len(c.ranks) >= 2)
 
     verdict: Verdict
     if not ranked:
         verdict = "unranked"
+    elif best_median is not None and best_median > JUDGE_RANK:
+        verdict = "too_deep"
     elif len(ranked) < MIN_CHECKS:
         verdict = "insufficient"
     elif (
@@ -277,4 +312,8 @@ def analyse(checks: Sequence[Check]) -> Analysis:
         held_now=held_now,
         grouped_pages=grouped_pages,
         strip=strip,
+        best_median=best_median,
+        second_page_checks=second_page_checks,
+        early_sign=verdict == "insufficient"
+        and (second_page_checks >= EARLY_SIGN_CHECKS or bool(events)),
     )

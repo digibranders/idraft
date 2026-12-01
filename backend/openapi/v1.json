@@ -4000,6 +4000,18 @@
       },
       "CannKeyword": {
         "properties": {
+          "best_median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Median rank of the ranking page.",
+            "title": "Best Median"
+          },
           "checks": {
             "title": "Checks",
             "type": "integer"
@@ -4033,6 +4045,11 @@
             ],
             "title": "Device",
             "type": "string"
+          },
+          "early_sign": {
+            "description": "Too early for a verdict, but a second page or a confirmed switch was seen.",
+            "title": "Early Sign",
+            "type": "boolean"
           },
           "flip_flops": {
             "title": "Flip Flops",
@@ -4089,7 +4106,8 @@
                   "unstable",
                   "none",
                   "unranked",
-                  "insufficient"
+                  "insufficient",
+                  "too_deep"
                 ],
                 "type": "string"
               },
@@ -4105,6 +4123,11 @@
           },
           "ranked_checks": {
             "title": "Ranked Checks",
+            "type": "integer"
+          },
+          "second_page_checks": {
+            "description": "Ranked checks with a second own page within `compete_rank`.",
+            "title": "Second Page Checks",
             "type": "integer"
           },
           "strip": {
@@ -4155,7 +4178,8 @@
               "unstable",
               "none",
               "unranked",
-              "insufficient"
+              "insufficient",
+              "too_deep"
             ],
             "title": "Verdict",
             "type": "string"
@@ -4195,6 +4219,9 @@
           "current_url_id",
           "current_rank",
           "target_url_id",
+          "early_sign",
+          "best_median",
+          "second_page_checks",
           "on_target",
           "strip"
         ],
@@ -4247,6 +4274,17 @@
       },
       "CannMeta": {
         "properties": {
+          "checks_collected": {
+            "description": "The most ranked checks any keyword of the scope has in the period: below `min_checks` no keyword has a verdict yet.",
+            "title": "Checks Collected",
+            "type": "integer"
+          },
+          "compete_rank": {
+            "default": 50,
+            "description": "A page that is not the ranking page counts only within this rank.",
+            "title": "Compete Rank",
+            "type": "integer"
+          },
           "date_from": {
             "format": "date",
             "title": "Date From",
@@ -4279,8 +4317,14 @@
             "title": "Has Previous",
             "type": "boolean"
           },
+          "judge_rank": {
+            "default": 30,
+            "description": "A keyword gets a verdict only when its ranking page's median rank is within this.",
+            "title": "Judge Rank",
+            "type": "integer"
+          },
           "method_version": {
-            "default": 2,
+            "default": 3,
             "title": "Method Version",
             "type": "integer"
           },
@@ -4298,6 +4342,7 @@
         "required": [
           "days",
           "device",
+          "checks_collected",
           "date_from",
           "date_to",
           "has_previous",
@@ -33113,6 +33158,11 @@
             "title": "Conflicts",
             "type": "integer"
           },
+          "early": {
+            "description": "Keywords too early for a verdict that show an early sign.",
+            "title": "Early",
+            "type": "integer"
+          },
           "insufficient": {
             "title": "Insufficient",
             "type": "integer"
@@ -33123,6 +33173,10 @@
           },
           "none": {
             "title": "None",
+            "type": "integer"
+          },
+          "too_deep": {
+            "title": "Too Deep",
             "type": "integer"
           },
           "unranked": {
@@ -33142,7 +33196,9 @@
           "unstable",
           "none",
           "unranked",
-          "insufficient"
+          "insufficient",
+          "too_deep",
+          "early"
         ],
         "title": "VerdictCounts",
         "type": "object"
@@ -44534,7 +44590,9 @@
                 "unstable",
                 "none",
                 "unranked",
-                "insufficient"
+                "insufficient",
+                "too_deep",
+                "early"
               ],
               "title": "Verdict",
               "type": "string"

@@ -5,7 +5,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from idraft.ranks.cannibalization import (
+    COMPETE_RANK,
     FLIP_DAYS,
+    JUDGE_RANK,
     MIN_CHECKS,
     Check,
     analyse,
@@ -198,3 +200,43 @@ def test_held_now_without_a_switch_is_in_days() -> None:
 def test_together_marks_the_strip_cell() -> None:
     checks = [Check(day=d, readable=True, ranks=((A, 4), (B, 9))) for d in range(3)]
     assert analyse(checks).strip[0].together is True
+
+
+def test_a_keyword_whose_best_page_ranks_below_the_judging_depth_is_too_deep() -> None:
+    result = analyse(series([A] * 6 + [B] * 6, rank=JUDGE_RANK + 20))
+    assert result.verdict == "too_deep"
+    assert result.best_median == JUDGE_RANK + 20
+
+
+def test_too_deep_is_said_before_too_early() -> None:
+    assert analyse(series([A] * 3, rank=68)).verdict == "too_deep"
+
+
+def test_a_second_page_below_the_competing_depth_is_not_a_page_of_the_keyword() -> None:
+    checks = [
+        Check(day=d, readable=True, ranks=((A, 4), (B, COMPETE_RANK + 40))) for d in range(12)
+    ]
+    result = analyse(checks)
+    assert [p.page for p in result.pages] == [A]
+    assert result.strip[0].together is False
+    assert result.second_page_checks == 0
+
+
+def test_the_rank_gap_is_measured_on_confirmed_holds_not_on_one_check_changes() -> None:
+    # B takes the best rank on one check only, far worse: no switch, so no gap either
+    checks = [one(d, A, 5) for d in range(12)]
+    checks[6] = one(6, B, 40)
+    result = analyse(checks)
+    assert result.events == ()
+    assert result.flickers == 1
+    assert result.rank_gap == 0
+
+
+def test_an_early_sign_is_a_second_page_or_a_switch_before_there_are_enough_checks() -> None:
+    beside = [Check(day=d, readable=True, ranks=((A, 4), (B, 30))) for d in range(5)]
+    assert analyse(beside).verdict == "insufficient"
+    assert analyse(beside).early_sign is True
+    assert analyse(series([A] * 3 + [B] * 3)).early_sign is True
+    assert analyse(series([A] * 6)).early_sign is False
+    # with enough checks it is a verdict, not a sign
+    assert analyse(series([A] * 6 + [B] * 6)).early_sign is False
