@@ -515,6 +515,23 @@ async def _site_is_live(db: AsyncSession, run: Row[Any]) -> bool:
     )
 
 
+async def _refused_last_time(db: AsyncSession, run: Row[Any]) -> bool:
+    """The project's latest crawl that kept data had pages that refused the crawler."""
+    blocked = (
+        await db.execute(
+            select(crawl_runs.c.pages_blocked)
+            .where(
+                crawl_runs.c.workspace_id == run.workspace_id,
+                crawl_runs.c.project_id == run.project_id,
+                crawl_runs.c.state.in_(DATA_STATES),
+            )
+            .order_by(crawl_runs.c.finished_at.desc().nulls_last(), crawl_runs.c.id.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    return bool(blocked)
+
+
 async def _send(
     sessions: async_sessionmaker[AsyncSession],
     on_page: OnPageApi,
@@ -524,12 +541,15 @@ async def _send(
 ) -> PostOutcome:
     """Send the crawl `_post_one` chose and record what came of it. `recorded` gets the task id
     as soon as the provider has given one."""
+    async with sessions() as db:
+        refused_last_time = await _refused_last_time(db, run)
     order = CrawlOrder(
         host=run.target_host,
         max_crawl_pages=run.ceiling,
         enable_javascript=bool(run.settings.get("render_javascript")),
         allowed_subdomains=tuple(run.settings.get("allowed_subdomains", ())),
         tag=str(run.id),
+        gentle=refused_last_time,
     )
     try:
         posted = await on_page.post(order)

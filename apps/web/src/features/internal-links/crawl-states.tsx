@@ -155,7 +155,14 @@ export function SkeletonRows(): ReactElement {
  * "Read 940 of 1,000 pages; 60 refused our crawler, so numbers may be incomplete." Shown when the crawl in view was
  * refused by some pages (401, 403, 429). Neutral blue, never an error, and it asks nothing of the customer (plan 08).
  */
-export function CoverageNote({ run }: { run: CrawlRun | null }): ReactElement {
+export function CoverageNote({
+  run,
+  refusedHref,
+}: {
+  run: CrawlRun | null;
+  /** The Pages list narrowed to the pages that refused the crawler; no link without it. */
+  refusedHref?: Route | undefined;
+}): ReactElement {
   const t = useTranslations('internalLinks.coverage');
   const pages = run === null ? null : readPages(run.pages_crawled, run.pages_blocked);
   // The crawl stopped itself (nothing new for 5 minutes, or 45 minutes in all) and kept the pages read so far
@@ -171,6 +178,13 @@ export function CoverageNote({ run }: { run: CrawlRun | null }): ReactElement {
             crawled: formatInteger(pages.crawled),
             blocked: formatInteger(run.pages_blocked),
           })}
+          actions={
+            refusedHref === undefined ? undefined : (
+              <Link href={refusedHref} className="type-body text-link underline-offset-2 hover:underline">
+                {t('showRefused')}
+              </Link>
+            )
+          }
         />
       )}
       {stoppedEarly ? <Banner tone="info" placement="region" message={t('stoppedEarly')} /> : null}
@@ -186,11 +200,14 @@ export function CrawlBanners({
   host,
   timeZone,
   settingsHref,
+  refusedHref,
   onRetry,
   onHigherLimit,
   canCrawl,
   shown: viewed = null,
 }: {
+  /** Where the coverage note's "Show them" goes: the Pages list of the refused pages. */
+  refusedHref?: Route | undefined;
   /** The crawl on screen, whose refused pages the coverage note counts; `null` for none. */
   shown?: CrawlRun | null | undefined;
   latest: CrawlRun;
@@ -207,7 +224,7 @@ export function CrawlBanners({
   const shown = formatTableDate(latest.finished_at ?? latest.created_at, timeZone);
   return (
     <>
-      <CoverageNote run={viewed} />
+      <CoverageNote run={viewed} refusedHref={refusedHref} />
       {active === null ? null : (
         <Banner
           tone="info"

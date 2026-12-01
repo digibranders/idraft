@@ -32,6 +32,18 @@ PAGE_LIMIT: Final = 1000
 # crawl speed (60 pages took 139 s against 79 s at 200 ms, measured 2026-11-23); 250 ms is about
 # 4 hits a second at most, and the provider fetches one page at a time anyway.
 CRAWL_DELAY_MS: Final = 250
+# After a crawl that pages refused (401, 403, 429): one hit a second, and a browser-like agent that
+# still names us. Refusals of a firewall that judges the rate or the agent may stop; refusals by
+# address will not, and the next crawl shows which it was.
+GENTLE_DELAY_MS: Final = 1000
+# Above this many pages a gentle crawl at 1000 ms would pass the 45 minute crawl limit (about 2.1 s
+# a page), so it pauses 500 ms (about 1.6 s a page, 1,700 pages in 45 minutes).
+GENTLE_LARGE_PAGES: Final = 1000
+GENTLE_LARGE_DELAY_MS: Final = 500
+CRAWL_USER_AGENT: Final = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/131.0.0.0 Safari/537.36 iDraftBot/1.0 (+https://idraft.ai)"
+)
 _TASK_ID: Final = re.compile(r"[0-9A-Za-z-]{1,64}")
 _COST_STEP: Final = Decimal("0.000001")
 # 200,000 pages (the largest ceiling) at the JavaScript price of $0.0015.
@@ -58,6 +70,15 @@ class CrawlOrder:
     tag: str
     # The provider waits this long between two hits on the site (its own default is 2000).
     crawl_delay_ms: int = CRAWL_DELAY_MS
+    # The retry after pages refused the crawler: slower, with `CRAWL_USER_AGENT`.
+    gentle: bool = False
+
+    def _delay_ms(self) -> int:
+        if not self.gentle:
+            return self.crawl_delay_ms
+        return (
+            GENTLE_LARGE_DELAY_MS if self.max_crawl_pages > GENTLE_LARGE_PAGES else GENTLE_DELAY_MS
+        )
 
     def body(self) -> dict[str, object]:
         body: dict[str, object] = {
@@ -69,9 +90,11 @@ class CrawlOrder:
             "store_raw_html": True,
             "enable_javascript": self.enable_javascript,
             "allow_subdomains": False,
-            "crawl_delay": self.crawl_delay_ms,
+            "crawl_delay": self._delay_ms(),
             "tag": self.tag,
         }
+        if self.gentle:
+            body["custom_user_agent"] = CRAWL_USER_AGENT
         if self.allowed_subdomains:
             body["allowed_subdomains"] = list(self.allowed_subdomains)
         return body

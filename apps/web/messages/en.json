@@ -10412,6 +10412,7 @@
     },
     "coverage": {
       "blocked": "Read {read} of {crawled} pages; {blocked} refused our crawler, so numbers may be incomplete.",
+      "showRefused": "Show them",
       "incomplete": "May be incomplete",
       "stoppedEarly": "This crawl was stopped early, so some pages are missing."
     },

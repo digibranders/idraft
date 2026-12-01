@@ -11,6 +11,8 @@ import type { PagesState } from '@/lib/pages/url-state';
 export const UNTIERED_VALUE = 'none';
 /** The Pages tab narrowed to the pages without a tier: the summary strip's Tiered link and the Tier filter agree on it. */
 export const UNTIERED_QUERY = `tier=${UNTIERED_VALUE}`;
+/** The Pages tab narrowed to the pages that refused the crawler (`status=blocked`): the coverage note's link. */
+export const REFUSED_QUERY = 'status=blocked';
 
 /** The most ids the API takes for each list filter (a workspace has 8 tiers and Untiered, so the tier cap cannot bite). */
 export const MAX_TIERS = 9;

@@ -24,8 +24,14 @@ from idraft.collectors.crawl_runs import (
 from idraft.crawl.schedule import NIGHT_START, slot_offset
 from idraft.domain.retries import ProviderErrorKind
 from idraft.providers.contract import ProviderCallError, ProviderError
-from idraft.providers.dataforseo.on_page import CrawlOrder, PostedCrawl
-from tests.api.auth.support import execute, fetch, fetchrow
+from idraft.providers.dataforseo.on_page import (
+    CRAWL_USER_AGENT,
+    GENTLE_DELAY_MS,
+    GENTLE_LARGE_DELAY_MS,
+    CrawlOrder,
+    PostedCrawl,
+)
+from tests.api.auth.support import Workspace, execute, fetch, fetchrow
 from tests.api.internal_links.support import seed_crawl, set_website
 from tests.collectors.crawl_support import FakeOnPage, clear_crawls, site_project, summary
 from tests.collectors.support import NOW, Project, make_budget
@@ -963,6 +969,49 @@ async def test_the_tick_sends_the_enrich_job_for_ready_crawls_that_still_have_ex
 
     assert enriched == [pending]
     assert report.enrich_sent == 1
+
+
+def test_a_gentle_order_slows_the_crawl_and_names_the_crawler_like_a_browser() -> None:
+    order = CrawlOrder(
+        host="example.com",
+        max_crawl_pages=10,
+        enable_javascript=False,
+        allowed_subdomains=(),
+        tag="t",
+        gentle=True,
+    )
+
+    body = order.body()
+    assert body["crawl_delay"] == GENTLE_DELAY_MS
+    assert body["custom_user_agent"] == CRAWL_USER_AGENT
+    assert "iDraftBot" in CRAWL_USER_AGENT
+    assert "custom_user_agent" not in CrawlOrder("example.com", 10, False, (), "t").body()
+    large = CrawlOrder("example.com", 2000, False, (), "t", gentle=True)
+    assert large.body()["crawl_delay"] == GENTLE_LARGE_DELAY_MS
+
+
+async def _last_crawl_refused(
+    migrated: PostgresServer, workspace: Workspace, project: uuid.UUID, blocked: int | None
+) -> None:
+    run_id, _ = await seed_crawl(migrated, workspace, project, [("/", 200)])
+    await execute(
+        migrated, "UPDATE seo.crawl_runs SET pages_blocked = $2 WHERE id = $1", run_id, blocked
+    )
+
+
+@pytest.mark.parametrize(("blocked", "gentle"), [(30, True), (0, False), (None, False)])
+async def test_a_crawl_after_one_that_was_refused_is_posted_gently(
+    migrated: PostgresServer, worker_db: Sessions, blocked: int | None, gentle: bool
+) -> None:
+    workspace, project = await site_project(migrated)
+    await _last_crawl_refused(migrated, workspace, project, blocked)
+    await _queue(worker_db, workspace.id, project)
+    on_page = FakeOnPage(summaries=[summary(finished=False, crawled=1, queue=1)])
+
+    await crawl_tick(worker_db, on_page, _Sent(), now=NOW)
+
+    (order,) = on_page.posted
+    assert order.gentle is gentle
 
 
 def test_the_order_asks_the_provider_for_a_250_ms_pause_between_hits() -> None:

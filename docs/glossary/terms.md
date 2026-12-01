@@ -515,3 +515,4 @@ Live numbers in the strip tooltips (`cannibalization.measures.*.whatLive` and `h
 | 2026-11-28 | Cited with this page (E13) | | Added | Page drawer, AI tab: other addresses cited in the same answers as one page |
 | 2026-12-01 | Fresh (S16) | | Added | Search Console fresh days (docs/superpowers/specs/2026-12-01-gsc-ga4-freshness-design.md section 5): a word for a day that may still change, apart from Provisional (S3) |
 | 2026-12-01 | Traffic (A21), Visits and the Traffic measures (M19 to M21), Today so far (S17) | | Added | The Traffic page (docs/superpowers/plans/2026-12-01-ga4-traffic.md): words for GA4's numbers and for the current day |
+| 2026-12-01 | Show them (S10 link) | | Added | The coverage sentence (S10) links to the Pages list narrowed to Blocked pages; the sentence itself still asks nothing of the customer |
