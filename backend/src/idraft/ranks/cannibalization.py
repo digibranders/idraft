@@ -287,7 +287,13 @@ def analyse(checks: Sequence[Check]) -> Analysis:
     strip = tuple(
         StripCell(c.day, "unreadable")
         if not c.readable
-        else StripCell(c.day, "page", c.best[0], c.best[1], len(c.ranks) > 1)
+        else StripCell(
+            c.day,
+            "page",
+            c.best[0],
+            c.best[1],
+            len(c.ranks) > 1 and c.ranks[1][1] <= TOGETHER_RANK,
+        )
         if c.best
         else StripCell(c.day, "none")
         for c in checks

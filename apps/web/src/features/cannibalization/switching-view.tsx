@@ -315,7 +315,12 @@ export function SwitchingView(props: SwitchingViewProps): ReactElement {
         );
   }, [switchRows, state, changeSort]);
   const keywordRows = keywords.data?.items ?? NO_ROWS;
-  const ranked = useMemo(() => keywordRows.filter((row) => row.verdict !== 'unranked'), [keywordRows]);
+  const ranked = useMemo(
+    () =>
+      // A keyword too deep to judge has no switches to act on (docs/33 section 6.5)
+      keywordRows.filter((row) => row.verdict !== 'unranked' && row.verdict !== 'too_deep'),
+    [keywordRows],
+  );
   const byKeywordRows = useMemo(() => {
     const filtered = filterSwitchKeywords(keywordRows, state);
     const value = KEYWORD_SORT_VALUE[keywordSort.key];

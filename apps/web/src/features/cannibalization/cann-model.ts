@@ -343,7 +343,10 @@ export function evidenceLine(
   const pageName = (page: Pick<CannPage, 'letter' | 'path'>): string =>
     names === 'letter' ? page.letter : `${page.letter} ${page.path}`;
   const a = row.pages.find((page) => page.is_primary) ?? [...row.pages].sort(byLetter)[0];
-  const b = shownPages(row).find((page) => page.url_id !== a?.url_id);
+  // The other page the sentence names: the one that ranked most, whatever the Pages cell has room for
+  const b = row.pages
+    .filter((page) => page.url_id !== a?.url_id)
+    .sort((x, y) => y.ranked - x.ranked || byLetter(x, y))[0];
   const first = a === undefined ? '' : pageName(a);
   switch (row.verdict) {
     case 'unranked':
@@ -354,17 +357,12 @@ export function evidenceLine(
         values: { rank: Math.round(row.best_median ?? row.current_rank ?? meta.judge_rank), judge: meta.judge_rank },
       };
     case 'insufficient': {
-      const beside = row.pages
-        .filter((page) => page.url_id !== a?.url_id)
-        .sort((x, y) => y.ranked - x.ranked || byLetter(x, y))[0];
-      if (row.early_sign && row.second_page_checks > 0 && beside !== undefined) {
-        return {
-          key: 'earlyPage',
-          values: { a: first, b: pageName(beside), n: row.second_page_checks, checks: row.ranked_checks },
-        };
-      }
       if (row.early_sign && row.switches.length > 0) {
-        return { key: 'earlySwitch', values: { checks: row.ranked_checks } };
+        return { key: 'earlySwitch', values: { count: row.switches.length, checks: row.ranked_checks } };
+      }
+      if (row.early_sign && b !== undefined) {
+        // The page's own count of checks, so the sentence never says more than the checks show
+        return { key: 'earlyPage', values: { a: first, b: pageName(b), n: b.ranked, checks: row.ranked_checks } };
       }
       return { key: 'insufficient', values: { checks: row.ranked_checks, min: meta.min_checks } };
     }

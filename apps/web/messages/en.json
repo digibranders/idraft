@@ -8752,11 +8752,11 @@
     "line": {
       "likely": "{a} and {b} take turns. {places, plural, one {# place} other {# places}} lower when {b} ranks.",
       "coRanking": "{a} and {b} both rank in the top 20 on {share} of checks.",
-      "unstable": "The ranking page changed {count, plural, one {# time} other {# times}}. The rank did not get worse.",
+      "unstable": "The ranking page changed {count, plural, one {# time} other {# times}}, with little change in rank.",
       "noneAlone": "{a} ranks alone.",
       "noneSeveral": "{a} ranks. {b} shows now and then.",
-      "earlyPage": "{b} ranked beside {a} on {n} of {checks} checks. Too early for a verdict.",
-      "earlySwitch": "The ranking page changed once in {checks, plural, one {# check} other {# checks}}. Too early for a verdict.",
+      "earlyPage": "{b} also ranked on {n} of {checks} checks, beside {a}. Too early for a verdict.",
+      "earlySwitch": "The ranking page changed {count, plural, one {once} other {# times}} in {checks, plural, one {# check} other {# checks}}. Too early for a verdict.",
       "insufficient": "{checks} of {min} checks so far.",
       "tooDeep": "Around rank {rank}. Verdicts are given within the top {judge}.",
       "unranked": "None of your pages ranked in the top 100."

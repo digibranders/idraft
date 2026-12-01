@@ -451,7 +451,7 @@ describe('evidenceLine', () => {
         row('insufficient', { early_sign: true, second_page_checks: 0, switches: [event], ranked_checks: 6 }),
         META,
       ),
-    ).toEqual({ key: 'earlySwitch', values: { checks: 6 } });
+    ).toEqual({ key: 'earlySwitch', values: { count: 1, checks: 6 } });
     expect(evidenceLine(row('insufficient', { ranked_checks: 6 }), META)).toEqual({
       key: 'insufficient',
       values: { checks: 6, min: 10 },

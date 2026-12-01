@@ -59,7 +59,7 @@ export interface KeywordViewProps {
 
 const FLEX_MIN = 200;
 /** The history strip's column: its fixed strip and the cell's padding. */
-const HISTORY_WIDTH = 168;
+const HISTORY_WIDTH = 208;
 const NO_RANGE = { from: '', to: '', days: 0 };
 /** The inspector's tab that lists the keyword's pages. */
 const PAGES_TAB = 'pages';
@@ -164,7 +164,7 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
         header: t('columns.history'),
         tip: t('tips.history'),
         width: HISTORY_WIDTH,
-        cell: (row) => <HistoryStrip row={row} range={range} className="w-49" />,
+        cell: (row) => <HistoryStrip row={row} range={range} className="w-full" />,
       },
     ],
     [t, pagesWidth, state.days, onOpen, meta, range],

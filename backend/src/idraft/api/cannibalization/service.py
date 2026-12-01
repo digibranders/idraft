@@ -94,7 +94,10 @@ class CannibalizationService:
             date_from=date.fromordinal(window.start + 1),
             date_to=date.fromordinal(window.today),
             has_previous=any(r.before is not None for r in results),
-            checks_collected=max((r.now.ranked_checks for r in results), default=0),
+            # Of the keywords that can get a verdict: a deep keyword's checks start no verdict
+            checks_collected=max(
+                (r.now.ranked_checks for r in results if r.now.verdict != "too_deep"), default=0
+            ),
             total=total,
         )
 
