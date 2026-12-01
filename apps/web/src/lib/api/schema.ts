@@ -2204,7 +2204,7 @@ export interface paths {
         put?: never;
         /**
          * Link a Search Console or GA4 property to the project
-         * @description `kind` is `gsc` (a Search Console property) or `ga4` (`properties/<number>`). The connection must be active, must have been granted that product (`integration_scope_missing`, 409) and its account must be able to read the property (`property_not_accessible`, 422). A project has one live property per kind and a property belongs to one project of the workspace (`duplicate`, 409). Nothing is pulled yet for GA4.
+         * @description `kind` is `gsc` (a Search Console property) or `ga4` (`properties/<number>`). The connection must be active, must have been granted that product (`integration_scope_missing`, 409) and its account must be able to read the property (`property_not_accessible`, 422). A project has one live property per kind and a property belongs to one project of the workspace (`duplicate`, 409). A GA4 property is synced daily (sessions from AI assistants).
          */
         post: operations["choose_property_api_v1_workspaces__workspace_id__projects__project_id__integrations_post"];
         delete?: never;
@@ -2248,6 +2248,26 @@ export interface paths {
          * @description The property is switched off and the numbers already stored are kept.
          */
         delete: operations["disable_integration_api_v1_workspaces__workspace_id__projects__project_id__integrations__integration_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/integrations/{integration_id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync a Search Console or GA4 property now
+         * @description Records the request; the worker starts the sync within a minute, through the queue the daily schedule uses, and a wait left by a failed sync is ignored. Read the property's `refresh.state` for progress: `pending` until the sync ends. `409 sync_pending` while an earlier request is open and less than 15 minutes old, or while the property's first import is still running (`refresh.state` is `importing`). `409 sync_unavailable` with `reason` (`disabled`, `reauth_required`, `property_error`, `project_paused`) when the sync could not run. `429 sync_cooldown` with `retry_after_seconds` and a `Retry-After` header within five minutes of the last sync. `404 not_found` for a property of another kind.
+         */
+        post: operations["sync_now_api_v1_workspaces__workspace_id__projects__project_id__integrations__integration_id__sync_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -8852,6 +8872,8 @@ export interface components {
             last_success_at: string | null;
             /** Project Id */
             project_id: string | null;
+            /** @description Last and next sync, for a Search Console or GA4 property; null for others. */
+            refresh: components["schemas"]["IntegrationRefresh"] | null;
             /**
              * Status
              * @enum {string}
@@ -8880,6 +8902,49 @@ export interface components {
             /** Data */
             data: components["schemas"]["Integration"][];
             page: components["schemas"]["OffsetPageInfo"];
+        };
+        /**
+         * IntegrationRefresh
+         * @description When a property was last synced and whether a sync a person asked for is under way: what
+         *     the Sync now control shows. For Search Console and GA4 properties.
+         */
+        IntegrationRefresh: {
+            /**
+             * Cooldown Until
+             * @description A new request is refused until then (`429 sync_cooldown`); null when one is accepted now.
+             */
+            cooldown_until: string | null;
+            /**
+             * Data Through
+             * @description The last day the stored numbers reach: the latest final day for Search Console, the last day pulled for GA4.
+             */
+            data_through: string | null;
+            /**
+             * Last Attempt At
+             * @description When the last sync ended, whatever its outcome.
+             */
+            last_attempt_at: string | null;
+            /**
+             * Next Sync At
+             * @description The next daily sync, from the property's schedule; null when it has none or it is paused.
+             */
+            next_sync_at: string | null;
+            /**
+             * Requested At
+             * @description The last time a person asked for a sync.
+             */
+            requested_at: string | null;
+            /**
+             * Retry After
+             * @description When a failed sync is tried again by itself.
+             */
+            retry_after: string | null;
+            /**
+             * State
+             * @description `pending`: a person asked for a sync and it has not ended. `stalled`: they asked more than 15 minutes ago and no sync ran, so they may ask again. `failed`: the last sync ended in an error. `importing`: the first import is still running, sync after sync, and a request is refused (`409 sync_pending`). `idle` otherwise.
+             * @enum {string}
+             */
+            state: "idle" | "pending" | "stalled" | "failed" | "importing";
         };
         /** IntegrationResponse */
         IntegrationResponse: {
@@ -22347,6 +22412,39 @@ export interface operations {
             };
         };
     };
+    sync_now_api_v1_workspaces__workspace_id__projects__project_id__integrations__integration_id__sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                integration_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationResponse"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     changes_links_api_v1_workspaces__workspace_id__projects__project_id__internal_links_changes_links_get: {
         parameters: {
             query: {
@@ -27315,6 +27413,7 @@ export const integrationConnection_statusAnyOf0Values: ReadonlyArray<FlattenedDe
 export const integrationKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Integration"]["kind"]> = ["gsc", "bing_wmt", "ga4", "cloudflare", "server_logs"];
 export const integrationStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Integration"]["status"]> = ["active", "reauth_required", "disabled", "error"];
 export const integrationCreateKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["IntegrationCreate"]["kind"]> = ["gsc", "ga4"];
+export const integrationRefreshStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["IntegrationRefresh"]["state"]> = ["idle", "pending", "stalled", "failed", "importing"];
 export const integrationSyncPhaseValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["IntegrationSync"]["phase"]> = ["pending", "backfilling", "synced"];
 export const internalLinksSettingsScheduleValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["InternalLinksSettings"]["schedule"]> = ["weekly", "every_two_weeks", "monthly", "off"];
 export const internalLinksSettingsPatchScheduleValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["InternalLinksSettingsPatch"]["schedule"]> = ["weekly", "every_two_weeks", "monthly", "off"];

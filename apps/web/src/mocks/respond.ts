@@ -94,6 +94,9 @@ const PROBLEMS = {
   workspace_suspended: [403, 'Workspace is suspended'],
   duplicate: [409, 'Already exists'],
   last_owner: [409, 'The workspace needs an owner'],
+  sync_pending: [409, 'A sync is already under way'],
+  sync_unavailable: [409, 'The property cannot be synced'],
+  sync_cooldown: [429, 'The property was synced a moment ago'],
   invalid_state_transition: [409, 'Not possible in this state'],
   // Internal links (backend api/internal_links/problems.py)
   no_crawl: [404, 'The site has no finished crawl yet'],
