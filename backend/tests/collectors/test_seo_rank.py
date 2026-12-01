@@ -5,7 +5,7 @@ plans for a window, what it asks the provider, and the tick that checks new keyw
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -34,7 +34,9 @@ from tests.collectors.test_fetching import MemoryStore
 from tests.conftest import PostgresServer
 
 WORKLOAD = SeoRankWorkload()
-MONDAY = datetime(2026, 10, 5, 2, 0, tzinfo=UTC)  # the default deep-check weekday
+# The default deep-check weekday: the Monday of last week, past and in a month the partitions cover.
+_LAST_MONDAY = datetime.now(UTC).date() - timedelta(days=datetime.now(UTC).weekday() + 7)
+MONDAY = datetime.combine(_LAST_MONDAY, time(2), tzinfo=UTC)
 TUESDAY = MONDAY + timedelta(days=1)
 
 

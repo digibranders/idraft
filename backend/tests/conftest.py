@@ -6,6 +6,7 @@ import asyncio
 import time
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import asyncpg
@@ -26,6 +27,18 @@ from idraft.db.engine import create_engine
 from idraft.db.migrate import upgrade_to_head
 
 BASE_URL = "https://app.example.com"
+
+
+# The monthly partitions of the test database start one month before the month it was made in
+# (`ops.partitioned_tables`, months_back 1), so a row can be written only as far back as the first
+# of last month: 28 days on the 1st of March, 30 on the 1st of December. A test that needs a row
+# "long ago" asks for as far as that goes (at most `limit`), not for a fixed number of days that
+# stops working when the calendar moves.
+def far_back_days(limit: int = 40) -> int:
+    today = datetime.now(UTC).date()
+    first_of_last_month = (today.replace(day=1) - timedelta(days=1)).replace(day=1)
+    return min(limit, (today - first_of_last_month).days)
+
 
 SETTINGS_VARIABLES = (
     "APP_ENV",
