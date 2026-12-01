@@ -296,7 +296,9 @@ function createEngine(
   // Everything the places depend on: which nodes, what each hangs under, and what sizes them
   const sizedBy = first.options.size === 'depth' ? null : first.options.size === 'in' ? linksIn : linksOut;
   const shape = shown.ids
-    .map((id) => `${id}>${tree.parent.get(id) ?? ''}${sizedBy === null ? '' : `:${String(sizedBy.get(id)?.size ?? 0)}`}`)
+    .map(
+      (id) => `${id}>${tree.parent.get(id) ?? ''}${sizedBy === null ? '' : `:${String(sizedBy.get(id)?.size ?? 0)}`}`,
+    )
     .join(',');
   const placesKey = `${viewKey}|${String(first.options.length)}|${first.options.size}|${String(first.options.dot)}|${shape}`;
   const upright = first.options.orient === 'tb' || first.options.orient === 'bt';
