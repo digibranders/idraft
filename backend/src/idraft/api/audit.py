@@ -77,6 +77,7 @@ AuditAction = Literal[
     "connection.revoked",
     "integration.created",
     "integration.disabled",
+    "integration.sync_requested",
     "project_engine.updated",
     "project_engine.deleted",
     "prompt.created",

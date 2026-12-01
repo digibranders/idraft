@@ -239,6 +239,7 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
         "external_property": "sc-domain:acme.example",
     },
     ("POST", _W + "/projects/{project_id}/integrations/google/authorize"): {},
+    ("POST", _W + "/projects/{project_id}/integrations/{integration_id}/sync"): {},
     ("POST", _W + "/projects/{project_id}/keyword-imports/{import_id}/cancel"): {},
     ("POST", _W + "/projects/{project_id}/keyword-imports/{import_id}/confirm"): {
         "duplicate_action": "merge_terms",
@@ -412,6 +413,9 @@ EVERY_PROJECT_ONLY = {
 # Routes a tenant's own project answers `409 crawl_in_progress` for, as the tenant has a queued
 # crawl (it is what the cancel route is exercised on).
 CRAWL_UNDER_WAY = {("POST", _W + "/projects/{project_id}/link-crawls")}
+# The tenant's seeded property is switched off, so a member inside their scope who presses Sync now
+# is told the property cannot sync.
+SYNC_UNAVAILABLE = {("POST", _W + "/projects/{project_id}/integrations/{integration_id}/sync")}
 # What a member inside their own scope is answered for an observation of their own: the test
 # installation has no DataForSEO account, so no screenshot is taken, and none is stored.
 SCREENSHOT_ROUTES = {
@@ -1874,6 +1878,8 @@ async def test_a_project_outside_the_members_scope_is_not_found(
     elif (method, path) in CRAWL_UNDER_WAY:
         # The scope let the member in; the project's queued crawl is why nothing is started.
         assert _problem(inside) == (409, "crawl_in_progress")
+    elif (method, path) in SYNC_UNAVAILABLE:
+        assert _problem(inside) == (409, "sync_unavailable")
     elif (method, path) in SCREENSHOT_ROUTES:
         assert _problem(inside) == SCREENSHOT_ROUTES[(method, path)]
     elif (method, path) in NOTE_ROUTES:

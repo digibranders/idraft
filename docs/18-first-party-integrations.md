@@ -833,6 +833,8 @@ One `ops.schedules` row per project and workload, created when the first integra
 
 Platform tasks outside `ops.schedules` (Taskiq scheduler maintenance cron jobs): `bot_ip_refresh` daily 04:00 UTC; `logs_sync` every 15 minutes for Logpush integrations; `gsc_property_hourly` prune daily; `match_gsc_queries` nightly after `gsc_sync`. Backfills are runs with `trigger = 'backfill'` and no schedule.
 
+**Sync now.** A person can ask for a sync of a Search Console or GA4 property (`POST {P}/integrations/{integration_id}/sync`, `runs:trigger`). The request is `fp.integrations.sync_requested_at`. The planner ticks that run every minute send a requested property through the same queue and dedupe key as the daily schedule, and ignore the retry wait of a failed pass. The worker stamps `last_attempt_at` when a pass ends, whatever the outcome, which closes the request. A press is refused while a request is open, within five minutes of the last pass, and while the property cannot sync.
+
 ## 14. Privacy and retention
 
 | Data | Retention | Notes |

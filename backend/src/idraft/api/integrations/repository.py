@@ -471,16 +471,52 @@ async def list_integrations(
 
 
 async def get_integration(
-    db: AsyncSession, workspace_id: UUID, project_id: UUID, integration_id: UUID
+    db: AsyncSession,
+    workspace_id: UUID,
+    project_id: UUID,
+    integration_id: UUID,
+    *,
+    lock: bool = False,
 ) -> IntegrationRecord | None:
-    row = (
-        await db.execute(
-            _integrations(workspace_id).where(
-                integrations.c.project_id == project_id, integrations.c.id == integration_id
-            )
-        )
-    ).one_or_none()
+    query = _integrations(workspace_id).where(
+        integrations.c.project_id == project_id, integrations.c.id == integration_id
+    )
+    if lock:
+        # The joined connection is not locked: only the property's row is changed.
+        query = query.with_for_update(of=integrations)
+    row = (await db.execute(query)).one_or_none()
     return None if row is None else _integration(row)
+
+
+async def database_now(db: AsyncSession) -> datetime:
+    """The database clock: the one the stored timestamps were written with."""
+    now: datetime = (await db.execute(select(func.now()))).scalar_one()
+    return now
+
+
+async def project_collecting(db: AsyncSession, workspace_id: UUID, project_id: UUID) -> bool:
+    """Whether the sync planner sends anything for the project: it and its workspace are active
+    (the condition `_collecting` of `collectors.gsc_plan`)."""
+    found = await db.execute(
+        select(projects.c.id)
+        .join(workspaces, workspaces.c.id == projects.c.workspace_id)
+        .where(
+            projects.c.workspace_id == workspace_id,
+            projects.c.id == project_id,
+            projects.c.status == "active",
+            projects.c.deleted_at.is_(None),
+            workspaces.c.status == "active",
+        )
+    )
+    return found.first() is not None
+
+
+async def request_sync(db: AsyncSession, *, workspace_id: UUID, integration_id: UUID) -> None:
+    await db.execute(
+        update(integrations)
+        .where(integrations.c.workspace_id == workspace_id, integrations.c.id == integration_id)
+        .values(sync_requested_at=func.now())
+    )
 
 
 async def linked_properties(db: AsyncSession, workspace_id: UUID, kind: str) -> dict[str, UUID]:

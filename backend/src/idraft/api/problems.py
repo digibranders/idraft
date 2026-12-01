@@ -322,6 +322,24 @@ class CheckPendingError(ProblemError):
     status, code, title = 409, "check_pending", "A check is already under way"
 
 
+class SyncPendingError(ProblemError):
+    """A person already asked for a sync of the property and it has not ended."""
+
+    status, code, title = 409, "sync_pending", "A sync is already under way"
+
+
+class SyncUnavailableError(ProblemError):
+    """Carries `reason`: `disabled`, `reauth_required`, `property_error` or `project_paused`."""
+
+    status, code, title = 409, "sync_unavailable", "The property cannot be synced"
+
+
+class SyncCooldownError(ProblemError):
+    """Carries `retry_after_seconds`: the property was synced less than five minutes ago."""
+
+    status, code, title = 429, "sync_cooldown", "The property was synced a moment ago"
+
+
 class NothingToRunError(ProblemError):
     """Carries `skipped`: every prompt and engine of a bulk run would be skipped, none of them
     because an answer is on its way."""

@@ -64,6 +64,7 @@ ManageFresh = Annotated[
     Depends(require_permission(Permission.INTEGRATIONS_MANAGE, every_project=True, fresh=True)),
 ]
 ReadProject = Annotated[WorkspaceAccess, Depends(require_permission(Permission.DATA_READ))]
+TriggerRuns = Annotated[WorkspaceAccess, Depends(require_permission(Permission.RUNS_TRIGGER))]
 
 
 def get_integration_service(
@@ -208,8 +209,8 @@ async def list_project_integrations(
         "connection must be active, must have been granted that product "
         "(`integration_scope_missing`, 409) and its account must be able to read the property "
         "(`property_not_accessible`, 422). A project has one live property per kind and a "
-        "property belongs to one project of the workspace (`duplicate`, 409). Nothing is pulled "
-        "yet for GA4."
+        "property belongs to one project of the workspace (`duplicate`, 409). A GA4 property is "
+        "synced daily (sessions from AI assistants)."
     ),
 )
 async def choose_property(
@@ -243,6 +244,33 @@ async def disable_integration(
     info: Info,
 ) -> IntegrationResponse:
     record = await integrations.disable(access, project_id, integration_id, info)
+    return IntegrationResponse(data=_integration(record))
+
+
+@project_router.post(
+    "/{integration_id}/sync",
+    status_code=202,
+    summary="Sync a Search Console or GA4 property now",
+    description=(
+        "Records the request; the worker starts the sync within a minute, through the queue the "
+        "daily schedule uses, and a wait left by a failed sync is ignored. Read the property's "
+        "`refresh.state` for progress: `pending` until the sync ends. `409 sync_pending` while an "
+        "earlier request is open and less than 15 minutes old, or while the property's first "
+        "import is still running (`refresh.state` is `importing`). `409 sync_unavailable` with "
+        "`reason` (`disabled`, `reauth_required`, `property_error`, `project_paused`) when the "
+        "sync could not run. `429 sync_cooldown` with `retry_after_seconds` and a `Retry-After` "
+        "header within five minutes of the last sync. `404 not_found` for a property of another "
+        "kind."
+    ),
+)
+async def sync_now(
+    project_id: UUID,
+    integration_id: UUID,
+    access: TriggerRuns,
+    integrations: Integrations,
+    info: Info,
+) -> IntegrationResponse:
+    record = await integrations.request_sync(access, project_id, integration_id, info)
     return IntegrationResponse(data=_integration(record))
 
 

@@ -46435,7 +46435,7 @@
         ]
       },
       "post": {
-        "description": "`kind` is `gsc` (a Search Console property) or `ga4` (`properties/<number>`). The connection must be active, must have been granted that product (`integration_scope_missing`, 409) and its account must be able to read the property (`property_not_accessible`, 422). A project has one live property per kind and a property belongs to one project of the workspace (`duplicate`, 409). Nothing is pulled yet for GA4.",
+        "description": "`kind` is `gsc` (a Search Console property) or `ga4` (`properties/<number>`). The connection must be active, must have been granted that product (`integration_scope_missing`, 409) and its account must be able to read the property (`property_not_accessible`, 422). A project has one live property per kind and a property belongs to one project of the workspace (`duplicate`, 409). A GA4 property is synced daily (sessions from AI assistants).",
         "operationId": "choose_property_api_v1_workspaces__workspace_id__projects__project_id__integrations_post",
         "parameters": [
           {
@@ -46610,6 +46610,70 @@
           }
         },
         "summary": "Stop using a property for the project",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/integrations/{integration_id}/sync": {
+      "post": {
+        "description": "Records the request; the worker starts the sync within a minute, through the queue the daily schedule uses, and a wait left by a failed sync is ignored. Read the property's `refresh.state` for progress: `pending` until the sync ends. `409 sync_pending` while an earlier request is open and less than 15 minutes old, or while the property's first import is still running (`refresh.state` is `importing`). `409 sync_unavailable` with `reason` (`disabled`, `reauth_required`, `property_error`, `project_paused`) when the sync could not run. `429 sync_cooldown` with `retry_after_seconds` and a `Retry-After` header within five minutes of the last sync. `404 not_found` for a property of another kind.",
+        "operationId": "sync_now_api_v1_workspaces__workspace_id__projects__project_id__integrations__integration_id__sync_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "integration_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Integration Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "Sync a Search Console or GA4 property now",
         "tags": [
           "integrations"
         ]
