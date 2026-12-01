@@ -42,9 +42,9 @@ No provider cost in any slice: Search Console and GA4 calls are free and bounded
 | D3 | A press is refused with `409 sync_pending` while a request is pending, unless the request is older than 15 minutes. | A queue handler may run 8 minutes at most. A request still unanswered after 15 minutes means the worker did not take it, and the person must be able to ask again. |
 | D4 | A press within 5 minutes of the last attempt is refused with `429 sync_cooldown` and a `Retry-After` header. | Google would return the same numbers. GA4 allows 14,000 tokens per property per hour, and repeated presses must not use them up. |
 | D5 | A manual request clears the wait left by a failed pass (`retry_after`). | A person asked; the backoff is for the unattended retry. One attempt is made, and a new failure starts the wait again. |
-| D6 | A property that needs a new Google sign-in, is disabled, or belongs to a paused project is refused with `409 sync_unavailable` and a reason. | The sync could not run, and the answer must say why, not sit pending. |
+| D6 | A property that needs a new Google sign-in, is disabled, can no longer be read by the Google account, or belongs to a paused project is refused with `409 sync_unavailable` and a reason. | The sync could not run, and the answer must say why, not sit pending. |
 | D7 | Permission is `RUNS_TRIGGER`, the one Check now uses. | The same people already start paid checks; a free sync needs no stricter rule. |
-| D8 | A new block `Integration.refresh` for both kinds: `state` (`idle`, `pending`, `failed`), `requested_at`, `last_attempt_at`, `data_through`, `next_sync_at`, `retry_after`, `cooldown_until`. `Integration.sync` stays as it is for Search Console. | GA4 has no status today. One shape for both lets one web control serve every screen. |
+| D8 | A new block `Integration.refresh` for both kinds: `state` (`idle`, `pending`, `stalled`, `failed`; `stalled` is a request older than 15 minutes that no sync answered, D3), `requested_at`, `last_attempt_at`, `data_through`, `next_sync_at`, `retry_after`, `cooldown_until`. `Integration.sync` stays as it is for Search Console. | GA4 has no status today. One shape for both lets one web control serve every screen. |
 | D9 | The Integrations sync strip reads real values, and each product has a Sync now button beside its status. GA4 gets its own strip: last sync, data through, covered since, next sync. | The strip's labels exist already; only the values are fixed words. |
 | D10 | One shared control, "Synced 2 h ago" with a Sync now button, in the header of Keywords, Monitoring, Internal links (Search Console) and the AI traffic card (GA4). It reads the project's integrations query, polls every 5 seconds while a request is pending, and reloads the screen's data when the request ends. Without `RUNS_TRIGGER` it shows the time and no button. With no property linked it is not shown. | The owner chose Integrations plus data screens. One component and one query keep the four places the same. |
 | D11 | The shared control is built in the real app from existing components, with no design preview mock first. | It is one line of text and one button of the existing kind. The owner sees it in screenshots at 1280 by 720 before the slice is merged. |
@@ -76,7 +76,7 @@ Migration `0049_integration_sync_requests`: adds `sync_requested_at` and `last_a
 | `202` | The request was recorded. |
 | `404 not_found` | The integration is not the project's, or is not `gsc` or `ga4`. |
 | `409 sync_pending` | A request is pending and is less than 15 minutes old (D3). |
-| `409 sync_unavailable` | `reason` is `reauth_required`, `disabled` or `project_paused` (D6). |
+| `409 sync_unavailable` | `reason` is `reauth_required`, `disabled`, `property_error` or `project_paused` (D6). |
 | `429 sync_cooldown` | The last attempt ended less than 5 minutes ago; `Retry-After` in seconds (D4). |
 
 The request is written under a row lock, so two presses at once cannot both pass. It is recorded in the audit log like other manual runs.
@@ -91,7 +91,8 @@ The request is written under a row lock, so two presses at once cannot both pass
 
 `Integration.refresh` (D8), built in `api/integrations/routes.py` beside `_sync`:
 
-- `state`: `pending` when a request is pending; `failed` when the last pass failed and none is pending; `idle` otherwise.
+- `state`: `pending` when a request is open and less than 15 minutes old; `stalled` when it is open and older; `failed` when the last pass failed and no request is open; `idle` otherwise.
+- The end of a pass is stamped by the worker's queue handlers, not inside the pass, so every way a pass can end (done, failed, skipped, sign-in refused) closes the request.
 - `data_through`: Search Console `window_end` (and the fresh day after slice 2); GA4 `through`.
 - `next_sync_at`: from the property's schedule row, for both workloads.
 - `cooldown_until`: `last_attempt_at` plus 5 minutes, or null when it has passed.
