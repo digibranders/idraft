@@ -226,6 +226,9 @@ describe('the views of the Link map', () => {
     expect(current().night).toBe(false);
 
     await user.click(screen.getByRole('button', { name: 'Settings' }));
+    // The popover is named and every control in it is: it lives outside the tab, at the end of the page
+    expect(await screen.findByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
+    expect(await axe(document.body)).toHaveNoViolations();
     await user.click(await screen.findByRole('combobox', { name: 'Colour by' }));
     await user.click(await screen.findByRole('option', { name: 'Level' }));
     await waitFor(() => expect(current().colourBy).toBe('depth'));

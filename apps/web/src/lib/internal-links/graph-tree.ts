@@ -218,6 +218,14 @@ const SPRING = 0.55;
 const GRAVITY = 0.012;
 const DRAG = 0.58;
 const ALPHA_MIN = 0.004;
+// The grid of the settling: cells are numbered so that a neighbour is a fixed step away
+const CELL_SHIFT = 2048;
+const CELL_SPAN = 4096;
+const CELL_NEIGHBOURS = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => dx * CELL_SPAN + dy));
+// Steps of the settling: a small graph takes them all, a big one as many as the budget of nodes times steps allows
+const STEPS_MOST = 365;
+const STEPS_LEAST = 36;
+const STEP_BUDGET = 60_000;
 
 interface SimNode {
   id: string;
@@ -315,28 +323,28 @@ export function tick(sim: GraphSim, alpha: number): void {
   const { nodes, springs, dims } = sim;
   const flat = dims === 2;
   // Nodes further apart than the reach do not push each other: a grid of that size finds the pairs that do
-  const cells = new Map<string, number[]>();
-  const cellOf = (node: SimNode): readonly [number, number] => [
-    Math.floor(node.x / CHARGE_REACH),
-    Math.floor(node.y / CHARGE_REACH),
-  ];
-  nodes.forEach((node, i) => {
-    const [cx, cy] = cellOf(node);
-    const key = `${String(cx)},${String(cy)}`;
+  // A cell has one number: its column and row, each moved into the positive and packed side by side
+  const cells = new Map<number, number[]>();
+  const keys = nodes.map((node) => {
+    const cx = Math.floor(node.x / CHARGE_REACH) + CELL_SHIFT;
+    const cy = Math.floor(node.y / CHARGE_REACH) + CELL_SHIFT;
+    return cx * CELL_SPAN + cy;
+  });
+  keys.forEach((key, i) => {
     const list = cells.get(key);
     if (list === undefined) cells.set(key, [i]);
     else list.push(i);
   });
-  nodes.forEach((node, i) => {
-    const [cx, cy] = cellOf(node);
-    for (let ox = -1; ox <= 1; ox += 1) {
-      for (let oy = -1; oy <= 1; oy += 1) {
-        for (const j of cells.get(`${String(cx + ox)},${String(cy + oy)}`) ?? []) {
-          if (j > i) repel(sim, i, j, alpha);
-        }
+  for (let i = 0; i < nodes.length; i += 1) {
+    const key = keys[i] ?? 0;
+    for (const around of CELL_NEIGHBOURS) {
+      const list = cells.get(key + around);
+      if (list === undefined) continue;
+      for (const j of list) {
+        if (j > i) repel(sim, i, j, alpha);
       }
     }
-  });
+  }
   for (const spring of springs) {
     const a = nodes[spring.a];
     const b = nodes[spring.b];
@@ -369,8 +377,8 @@ export function tick(sim: GraphSim, alpha: number): void {
  * it, which is near its rest already, and the reader must not wait for it.
  */
 export function settle(sim: GraphSim): GraphSim {
-  const count = sim.nodes.length;
-  const decay = count > 2000 ? 0.94 : count > 800 ? 0.96 : 0.985;
+  const steps = Math.round(Math.min(STEPS_MOST, Math.max(STEPS_LEAST, STEP_BUDGET / Math.max(1, sim.nodes.length))));
+  const decay = ALPHA_MIN ** (1 / steps);
   for (let alpha = 1; alpha > ALPHA_MIN; alpha *= decay) tick(sim, alpha);
   return sim;
 }

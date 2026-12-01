@@ -192,6 +192,7 @@ export function MapSettings(props: MapSettingsProps): ReactElement {
     <Popover
       align="end"
       width="narrow"
+      aria-label={t('settings')}
       // Every setting of a tree view fits a laptop screen without scrolling
       className="max-h-(--available-height) w-80"
       trigger={
@@ -202,7 +203,10 @@ export function MapSettings(props: MapSettingsProps): ReactElement {
       }
     >
       <div className="flex items-center justify-between">
-        <h3 className="type-subsection-title text-foreground">{t('settings')}</h3>
+        {/* The popover is named Settings (its label); a heading here would sit outside the page's outline */}
+        <p aria-hidden="true" className="type-subsection-title text-foreground">
+          {t('settings')}
+        </p>
         {tree ? (
           <Button variant="ghost" size="sm" onClick={props.onReset}>
             {t('settingsReset')}

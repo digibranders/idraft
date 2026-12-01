@@ -141,7 +141,7 @@ export function GraphStage(props: GraphStageProps): ReactElement {
   // A page chosen where it is out of sight (the search box, a list) is brought into view once: `reveal` opens the
   // way to it until the reader folds or shows a branch again. A selection alone is no new picture.
   const [reveal, setReveal] = useState<string | null>(null);
-  const [seen, setSeen] = useState<string | null>(null);
+  const [seen, setSeen] = useState('');
   const scope = useMemo(
     () => scopeFor(tree, { root: asked, collapsed: folded, level: settings.level }, reveal),
     [tree, asked, folded, settings.level, reveal],
@@ -149,8 +149,10 @@ export function GraphStage(props: GraphStageProps): ReactElement {
   const { root } = scope;
   const shown = useMemo(() => visible(tree, scope), [tree, scope]);
   const shownIds = useMemo(() => new Set(shown.ids), [shown]);
-  if (focus.selected !== seen) {
-    setSeen(focus.selected);
+  // Another selection, or the same one in another tree or layout (a tree starts with its big branches folded)
+  const asking = `${foldKey}|${focus.selected ?? ''}`;
+  if (asking !== seen) {
+    setSeen(asking);
     if (focus.selected !== null && !shownIds.has(focus.selected) && tree.parent.has(focus.selected)) {
       setReveal(focus.selected);
     }
