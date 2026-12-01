@@ -1583,23 +1583,31 @@ def _json_parts(node: object) -> list[object]:
     return [node]
 
 
+def _id_numbers(node: object, key: str = "") -> list[int]:
+    """The JSON integers that stand as an id: under the key `id` or one that ends in `_id` or
+    `_ids`, directly or in a list. A count, a depth or a position is also a small integer."""
+    if isinstance(node, dict):
+        return [number for name, item in node.items() for number in _id_numbers(item, str(name))]
+    if isinstance(node, list):
+        return [number for item in node for number in _id_numbers(item, key)]
+    named = key == "id" or key.endswith(("_id", "_ids"))
+    return [node] if named and isinstance(node, int) and not isinstance(node, bool) else []
+
+
 def _shows(body: object, text: str, secret: str) -> bool:
     """Whether a response shows `secret`. Ids, slugs and addresses are found anywhere in the text. A
-    numeric id only as a whole number: a JSON number equal to it, or in a string or key a run of
+    numeric id only as a whole number: a JSON number equal to it under an id key (`id`, `*_id`,
+    `*_ids`: any other number is a count, a depth or a position that equals a small id by chance,
+    and which one it is changes with the order the tests ran in), or in a string or key a run of
     digits not part of a longer number, word or decimal (`kw-232`, `id:232` and `/k/232` count;
     `9232`, `0.232` and `22:32.232Z` do not). As a substring, `232` is inside the other tenant's own
     UUIDs, times and decimals, and the ids stay that short on a fresh test database."""
     if not secret.isdigit():
         return secret in text
     whole = re.compile(rf"(?<![0-9A-Za-z.]){secret}(?![0-9A-Za-z]|\.\d)")
-    for part in _json_parts(body):
-        if isinstance(part, bool):
-            continue
-        if isinstance(part, int) and str(part) == secret:
-            return True
-        if isinstance(part, str) and whole.search(part):
-            return True
-    return False
+    if any(str(number) == secret for number in _id_numbers(body)):
+        return True
+    return any(isinstance(part, str) and whole.search(part) for part in _json_parts(body))
 
 
 def _leaks(body: object, secret: str) -> bool:
@@ -1615,7 +1623,6 @@ def _leaks(body: object, secret: str) -> bool:
 
 def test_a_page_count_is_not_an_id_of_another_tenant() -> None:
     body = {"data": [{"id": "a"}], "page": {"offset": 0, "limit": 50, "total": 12}}
-    assert _shows(body, str(body), "12")
     assert not _leaks(body, "12")
     assert _leaks({**body, "data": [{"keyword_id": 12}]}, "12")
     assert _leaks({"page": {"next_cursor": "tenant-b-cursor"}}, "tenant-b-cursor")
@@ -1644,6 +1651,19 @@ def test_a_numeric_id_counts_as_shown_only_as_a_whole_value() -> None:
         assert _shows(shown, str(shown), "232"), shown
     assert not _shows({"ok": True}, '{"ok": true}', "1")  # a boolean is not the number 1
     assert _shows({}, "acme-crm@client.example", "acme-crm")
+
+
+def test_only_a_number_under_an_id_key_counts_as_an_id() -> None:
+    """The order-dependent flake: a count of A's rows equal to B's small id is not a leak."""
+    assert not _shows({"entities": 12, "depth": 12, "ids": [12]}, "", "12")
+    assert not _shows({"data": [{"position": 12}]}, "", "12")
+    for leak in (
+        {"id": 12},
+        {"keyword_id": 12},
+        {"data": [{"project_id": 12}]},
+        {"page_ids": [3, 12]},
+    ):
+        assert _shows(leak, "", "12"), leak
 
 
 def _without_request_details(response: httpx.Response) -> dict[str, Any]:
