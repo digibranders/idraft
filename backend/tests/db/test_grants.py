@@ -455,9 +455,19 @@ MATRIX: dict[str, tuple[Access, Access]] = {
     "fp.integrations": (
         access(
             "SELECT, INSERT",
-            UPDATE=("external_account", "connection_id", "scopes", "status", "last_error"),
+            UPDATE=(
+                "external_account",
+                "connection_id",
+                "scopes",
+                "status",
+                "last_error",
+                "sync_requested_at",
+            ),
         ),
-        access("SELECT", UPDATE=("status", "last_success_at", "last_error", "backfill_state")),
+        access(
+            "SELECT",
+            UPDATE=("status", "last_success_at", "last_error", "backfill_state", "last_attempt_at"),
+        ),
     ),
     "fp.gsc_queries": (READ, access("SELECT, INSERT", UPDATE=("matched_keyword_ids",))),
     # The worker replaces a day of numbers: a DELETE and an INSERT (docs/18 section 4.4).

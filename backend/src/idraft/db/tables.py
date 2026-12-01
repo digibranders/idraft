@@ -1336,6 +1336,9 @@ integrations = Table(
     Column("last_success_at", DateTime(timezone=True)),
     Column("last_error", Text),
     Column("backfill_state", JSONB, nullable=False, server_default=FetchedValue()),
+    # Sync now (migration 0049): the last press, and the end of the last pass.
+    Column("sync_requested_at", DateTime(timezone=True)),
+    Column("last_attempt_at", DateTime(timezone=True)),
     _created_at(),
     UniqueConstraint(
         "workspace_id",
