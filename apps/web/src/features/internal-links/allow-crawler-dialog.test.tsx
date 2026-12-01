@@ -15,6 +15,9 @@ vi.mock('@/lib/dom/clipboard', () => ({ copyText: vi.fn(() => Promise.resolve(tr
 
 afterEach(() => vi.mocked(copyText).mockClear());
 
+// Built from code points, so this file does not contain the characters it looks for.
+const DASHES = new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`);
+
 const refused = (): CrawlRun => ({
   ...(crawlsOf(EVENTUS.project_id)[0] as CrawlRun),
   pages_crawled: 1000,
@@ -37,7 +40,7 @@ describe('what to ask a site to allow', () => {
     expect(message).toContain('example.com');
     expect(message).toContain(CRAWLER_AGENT);
     expect(CRAWLER_IPS.every((ip) => message.includes(ip))).toBe(true);
-    expect(message).not.toMatch(/[–—]/);
+    expect(message).not.toMatch(DASHES);
   });
 
   it('has no accessibility violations', async () => {
