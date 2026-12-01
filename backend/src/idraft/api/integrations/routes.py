@@ -142,6 +142,7 @@ def _refresh(record: IntegrationRecord) -> IntegrationRefresh | None:
         requested_at=found.requested_at,
         last_attempt_at=found.last_attempt_at,
         data_through=found.data_through,
+        fresh_through=found.fresh_through,
         next_sync_at=record.next_sync_at,
         retry_after=found.retry_after,
         cooldown_until=found.cooldown_until,

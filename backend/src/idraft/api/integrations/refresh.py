@@ -33,6 +33,7 @@ class Refresh:
     requested_at: datetime | None
     last_attempt_at: datetime | None
     data_through: date | None
+    fresh_through: date | None
     retry_after: datetime | None
     cooldown_until: datetime | None
 
@@ -52,14 +53,22 @@ def cooldown_until(last_attempt_at: datetime | None, now: datetime) -> datetime 
 
 def _progress(
     kind: str, backfill_state: Mapping[str, Any] | None
-) -> tuple[date | None, datetime | None, bool]:
-    """The last day the property's stored numbers reach, when a failed pass is tried again, and
-    whether the first import is finished."""
+) -> tuple[date | None, datetime | None, bool, date | None]:
+    """The last day the property's stored numbers reach, when a failed pass is tried again,
+    whether the first import is finished, and the newest fresh day (Search Console only: a day
+    after the last final day that Google may still change)."""
     if kind == "gsc":
         gsc = PullState.read(backfill_state)
-        return gsc.window_end, gsc.retry_after, gsc.complete
+        fresh = (
+            gsc.fresh_through
+            if gsc.window_end is not None
+            and gsc.fresh_through is not None
+            and gsc.fresh_through > gsc.window_end
+            else None
+        )
+        return gsc.window_end, gsc.retry_after, gsc.complete, fresh
     ga4 = Ga4PullState.read(backfill_state)
-    return ga4.through, ga4.retry_at, ga4.complete
+    return ga4.through, ga4.retry_at, ga4.complete, None
 
 
 def refresh_of(
@@ -74,7 +83,7 @@ def refresh_of(
     """The refresh block of a property; None for a kind that has no sync."""
     if kind not in SYNCED_KINDS:
         return None
-    through, retry, complete = _progress(kind, backfill_state)
+    through, retry, complete, fresh = _progress(kind, backfill_state)
     state: RefreshState
     if requested_at is not None and unanswered(requested_at, last_attempt_at):
         state = "pending" if now - requested_at < PENDING_FOR else "stalled"
@@ -89,6 +98,7 @@ def refresh_of(
         requested_at=requested_at,
         last_attempt_at=last_attempt_at,
         data_through=through,
+        fresh_through=fresh,
         retry_after=retry,
         cooldown_until=cooldown_until(last_attempt_at, now),
     )

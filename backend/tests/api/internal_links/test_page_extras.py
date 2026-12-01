@@ -365,6 +365,49 @@ async def test_search_console_is_pending_until_a_page_day_is_stored_then_missing
     assert detail.json()["data"]["extras"]["gsc"]["clicks"] == 0
 
 
+async def test_a_fresh_page_day_inside_the_window_is_not_clicks_and_not_a_stored_day(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer, worker_db: Sessions
+) -> None:
+    workspace, project, _, ids, _ = await _setup(migrated, worker_db)
+    viewer = await member(resources, migrated, workspace, "viewer")
+    integration = await gsc_property(migrated, workspace, project)
+    base = project_url(workspace, project, "internal-links", "pages")
+
+    await _page_day_row(migrated, workspace, project, integration, ids["/pricing"], 5, 500, "all")
+    only_fresh = await api.get(base, params={"include": "gsc"}, headers=viewer.headers)
+    await _page_day_row(migrated, workspace, project, integration, ids["/pricing"], 3, 7, "final")
+    both = await api.get(base, params={"include": "gsc"}, headers=viewer.headers)
+
+    assert {row["extras"]["gsc"]["state"] for row in only_fresh.json()["data"]} == {"pending"}
+    rows = {row["path"]: row["extras"]["gsc"] for row in both.json()["data"]}
+    assert (rows["/pricing"]["state"], rows["/pricing"]["clicks"]) == ("ok", 7)
+    assert rows["/pricing"]["impressions"] == 70
+
+
+async def _page_day_row(
+    pg: PostgresServer,
+    workspace: Workspace,
+    project: uuid.UUID,
+    integration: uuid.UUID,
+    url: int,
+    days_ago: int,
+    clicks: int,
+    data_state: str,
+) -> None:
+    await execute(
+        pg,
+        "INSERT INTO fp.gsc_page_daily (integration_id, metric_date, url_id, workspace_id, "
+        "project_id, clicks, impressions, data_state) VALUES ($1, $2, $3, $4, $5, $6, $6 * 10, $7)",
+        integration,
+        date.today() - timedelta(days=days_ago),
+        url,
+        workspace.id,
+        project,
+        clicks,
+        data_state,
+    )
+
+
 async def test_a_change_is_null_while_the_crawl_is_not_compared_yet(
     api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer, worker_db: Sessions
 ) -> None:

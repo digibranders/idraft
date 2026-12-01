@@ -3,16 +3,17 @@ spec D21 and section 5)."""
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from idraft.collectors.gsc_page_detail import page_pattern
-from idraft.collectors.gsc_sync import Outcome, SyncReport, sync_integration
+from idraft.collectors.gsc_sync import Outcome, SyncReport, _Pass, sync_integration
 from idraft.domain.gsc_pull import PullState
 from idraft.domain.page_search import compare_window, last_full_month
+from idraft.providers.google.errors import GoogleInvalidGrantError
 from tests.api.auth.support import execute, fetch, fetchrow
 from tests.api.internal_links.support import url_id
 from tests.collectors.gsc_support import (
@@ -22,6 +23,7 @@ from tests.collectors.gsc_support import (
     fill,
     integration_row,
     make_property,
+    stored,
     sync_context,
     today,
 )
@@ -236,13 +238,95 @@ async def test_a_quota_error_in_the_step_fails_the_pass_and_keeps_what_was_store
     prop = await make_property(migrated, fake)
     await track(migrated, prop, "pricing")
     give_defaults(fake)
-    # The probe and the history are answered; the first breakdown call is refused.
-    fake.quota_after = 2
+    # The probe, the fresh probe and the history are answered; the first breakdown call is refused.
+    fake.quota_after = 3
 
     report = await run_pass(worker_db, fake, prop)
 
     assert report.outcome is Outcome.FAILED
     assert [row["kind"] for row in await markers(migrated, prop)] == ["history"]
+
+
+@pytest.mark.parametrize(
+    ("status", "malformed", "error"),
+    [(429, False, "quota_exceeded"), (None, True, "bad_response"), (503, False, "unavailable")],
+)
+async def test_a_fresh_probe_google_refuses_does_not_hold_back_the_tracked_pages(
+    migrated: PostgresServer,
+    worker_db: Sessions,
+    fake: FakeSearchConsole,
+    status: int | None,
+    malformed: bool,
+    error: str,
+) -> None:
+    prop = await make_property(migrated, fake)
+    await track(migrated, prop, "pricing")
+    give_defaults(fake)
+    final = fill(fake, SITE, days=5)
+    fake.fresh_probe_status, fake.fresh_probe_malformed = status, malformed
+
+    report = await run_pass(worker_db, fake, prop)
+
+    assert report.outcome is Outcome.FAILED
+    assert report.error == error
+    assert {row["kind"] for row in await markers(migrated, prop)} >= {"history"}
+    assert {row[0] for row in await stored(migrated, prop.integration_id)} == set(final)
+    state = PullState.read((await integration_row(migrated, prop.integration_id))["backfill_state"])
+    assert state.failures == 1
+    assert state.retry_after is not None
+
+
+async def test_a_permission_error_in_the_fresh_step_stops_the_pass_at_once(
+    migrated: PostgresServer, worker_db: Sessions, fake: FakeSearchConsole
+) -> None:
+    prop = await make_property(migrated, fake)
+    await track(migrated, prop, "pricing")
+    give_defaults(fake)
+    fill(fake, SITE, days=5)
+    fake.fresh_probe_status = 403
+
+    report = await run_pass(worker_db, fake, prop)
+
+    assert report.outcome is Outcome.PERMISSION_REVOKED
+    assert await markers(migrated, prop) == []
+
+
+async def test_an_invalid_grant_in_the_fresh_step_stops_the_pass_at_once(
+    migrated: PostgresServer,
+    worker_db: Sessions,
+    fake: FakeSearchConsole,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    prop = await make_property(migrated, fake)
+    await track(migrated, prop, "pricing")
+    give_defaults(fake)
+    fill(fake, SITE, days=5)
+
+    async def refused(self: object, latest: date, today: date) -> bool:
+        raise GoogleInvalidGrantError("revoked")
+
+    monkeypatch.setattr(_Pass, "_fresh", refused)
+
+    report = await run_pass(worker_db, fake, prop)
+
+    assert report.outcome is Outcome.REAUTH_REQUIRED
+    assert await markers(migrated, prop) == []
+
+
+async def test_when_the_fresh_step_and_a_tracked_page_both_fail_the_fresh_error_is_reported(
+    migrated: PostgresServer, worker_db: Sessions, fake: FakeSearchConsole
+) -> None:
+    prop = await make_property(migrated, fake)
+    (page,) = await track(migrated, prop, "pricing")
+    give_defaults(fake)
+    fill(fake, SITE, days=5)
+    broken = await fetchrow(migrated, "SELECT canonical_url FROM core.urls WHERE id = $1", page)
+    fake.malformed_patterns.add(page_pattern(broken["canonical_url"], []))
+    fake.fresh_probe_status = 429
+
+    report = await run_pass(worker_db, fake, prop)
+
+    assert (report.outcome, report.error) == (Outcome.FAILED, "quota_exceeded")
 
 
 async def test_filtered_calls_never_ask_for_property_aggregation(

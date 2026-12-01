@@ -119,27 +119,34 @@ async def test_the_window_comes_first_then_the_history_oldest_day_first(
     assert len(older) == 12
 
 
-async def test_the_pull_asks_only_for_final_data_one_day_at_a_time(
+async def test_the_final_pull_asks_for_final_data_one_day_at_a_time_and_the_fresh_pull_for_all_data(
     worker_db: Sessions, migrated: PostgresServer, fake: FakeSearchConsole
 ) -> None:
     prop = await make_property(migrated, fake)
     fill(fake, SITE, days=5)
-    # numbers of days that are not final yet exist, and are never stored
-    provisional = fake.final_through + timedelta(days=1)
-    fake.set_day(SITE, provisional, crm_rows())
+    # numbers of a day that is not final yet exist: they are stored apart, as fresh
+    fresh = fake.final_through + timedelta(days=1)
+    fake.set_day(SITE, fresh, crm_rows())
 
     await _pull(worker_db, fake, prop)
 
-    assert {body["dataState"] for _, body in fake.requests} == {"final"}
+    for _, body in fake.requests:
+        assert (body["dataState"] == "all") == (body["startDate"] == fresh.isoformat())
     for body in fake.detail_requests():
         assert body["startDate"] == body["endDate"]
         # No page: grouped by page, a search that shows two pages counts an impression for each
         assert body["dimensions"] == ["date", "query", "country", "device"]
         assert body["type"] == "web"
-    probe = [body for _, body in fake.requests if body["dimensions"] == ["date"]]
+    probe = [
+        body
+        for _, body in fake.requests
+        if body["dimensions"] == ["date"] and body["dataState"] == "final"
+    ]
     assert len(probe) == 1
     assert probe[0]["startDate"] == history_start(today()).isoformat()
-    assert provisional not in {row[0] for row in await stored(migrated, prop.integration_id)}
+    states = {row[0]: row[9] for row in await stored(migrated, prop.integration_id)}
+    assert states[fresh] == "all"
+    assert {state for day, state in states.items() if day != fresh} == {"final"}
 
 
 async def test_a_second_pass_changes_nothing_and_asks_for_no_stored_day_again(

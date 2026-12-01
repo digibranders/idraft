@@ -87,6 +87,7 @@ Every chart renders inside `ChartFrame`:
 | Reference series (previous period, baselines, averages) | 2 px dashed, pattern `[4, 4]`, `chart-reference` | same |
 | "All" and "Other" aggregates | 2 px dashed, pattern `[8, 4]`, `chart-other` | same |
 | Estimates | 2 px dotted, pattern `[1, 3]`, "Estimate" in the series name | same |
+| Fresh days (provisional tail) | 2 px dotted, pattern `[1, 3]`, the series' own colour (the brand `chart-1` on the page search charts), starting on the last final point, named "Fresh, may still change" in the legend; no tint, no end label | same |
 | Area | A flat tint under each data line and stacked areas in flat colours at 85% opacity (section 1a) | same |
 | Bars | Max width 24 px, 2 px gap within groups, radius 2 (top corners only for vertical bars). `BarList` and 100% stacked bars have their own specs (sections 5.1 and 5.2) | same |
 | Crosshair | On a time chart a 2 px vertical line fading toward the axis (section 1a); on a bar chart the shadow band | same |

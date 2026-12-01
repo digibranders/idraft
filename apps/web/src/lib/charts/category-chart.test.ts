@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { categoryChartOption, seriesColor, seriesColorVar, type CategorySeries } from './category-chart';
+import { categoryChartOption, seriesColor, seriesColorVar, valueAt, type CategorySeries } from './category-chart';
 import type { ChartTokens } from '@/lib/design/read-tokens';
 
 // Stand-ins named after their tokens: the builder only passes colours through
@@ -133,6 +133,28 @@ describe('categoryChartOption', () => {
   });
 });
 
+describe('a provisional series', () => {
+  it('is drawn dotted in the brand colour, with no tint and no end label', () => {
+    const built = categoryChartOption({
+      kind: 'line',
+      categories: ['Jul', 'Aug', 'Sep'],
+      series: [
+        { id: 'own', name: 'You', role: { kind: 'brand' }, values: [10, 20, null] },
+        { id: 'fresh', name: 'Fresh, may still change', role: { kind: 'provisional' }, values: [null, 20, 30] },
+      ],
+      hidden: new Set(),
+      patterns: false,
+      tokens: TOKENS,
+      formatValue: (value) => String(value),
+    });
+    const [, fresh] = built['series'] as Record<string, unknown>[];
+    expect(fresh).toMatchObject({ id: 'fresh', lineStyle: { width: 2, type: [1, 3] }, endLabel: { show: false } });
+    expect(fresh).not.toHaveProperty('areaStyle');
+    expect(seriesColor({ kind: 'provisional' }, TOKENS)).toBe('chart-1');
+    expect(seriesColorVar({ kind: 'provisional' })).toBe('var(--chart-1)');
+  });
+});
+
 describe('series colours', () => {
   it('give the brand chart-1 and a competitor its stored index', () => {
     expect(seriesColor({ kind: 'palette', index: 3 }, TOKENS)).toBe('chart-3');
@@ -163,5 +185,70 @@ describe('the tooltip of a category with no value', () => {
     expect(text).toContain('Sep');
     expect(text).toContain('You');
     expect(text).not.toContain('hubspot.com');
+  });
+});
+
+describe('a series that joins another', () => {
+  const joined: CategorySeries[] = [
+    { id: 'own', name: 'Final', role: { kind: 'brand' }, values: [10, 20, null] },
+    { id: 'fresh', name: 'Fresh, may still change', role: { kind: 'provisional' }, values: [null, 20, 30], joinsAt: 1 },
+  ];
+  const built = (): Record<string, unknown> =>
+    categoryChartOption({
+      kind: 'line',
+      categories: ['Jul', 'Aug', 'Sep'],
+      series: joined,
+      hidden: new Set(),
+      patterns: false,
+      tokens: TOKENS,
+      formatValue: (value) => String(value),
+    });
+  type Params = {
+    axisValueLabel: string;
+    seriesId: string;
+    dataIndex: number;
+    seriesName: string;
+    value: unknown;
+    color: string;
+  }[];
+
+  it('has no value at its joining day', () => {
+    expect(valueAt(joined[1] as CategorySeries, 1)).toBeNull();
+    expect(valueAt(joined[1] as CategorySeries, 2)).toBe(30);
+    expect(valueAt(joined[0] as CategorySeries, 1)).toBe(20);
+  });
+
+  it('draws no marker at its joining day and keeps the others', () => {
+    const [, fresh] = built()['series'] as { symbol: (value: unknown, params: { dataIndex: number }) => string }[];
+    expect(fresh?.symbol(20, { dataIndex: 1 })).toBe('none');
+    expect(fresh?.symbol(30, { dataIndex: 2 })).toBe('circle');
+  });
+
+  it('is left out of the tooltip at its joining day, so a final value is not called fresh', () => {
+    const formatter = (built()['tooltip'] as { formatter: (params: Params) => string }).formatter;
+    const aug = formatter([
+      { axisValueLabel: 'Aug', seriesId: 'own', dataIndex: 1, seriesName: 'Final', value: 20, color: 'c' },
+      {
+        axisValueLabel: 'Aug',
+        seriesId: 'fresh',
+        dataIndex: 1,
+        seriesName: 'Fresh, may still change',
+        value: 20,
+        color: 'c',
+      },
+    ]);
+    expect(aug).toContain('Final');
+    expect(aug).not.toContain('Fresh');
+    const sep = formatter([
+      {
+        axisValueLabel: 'Sep',
+        seriesId: 'fresh',
+        dataIndex: 2,
+        seriesName: 'Fresh, may still change',
+        value: 30,
+        color: 'c',
+      },
+    ]);
+    expect(sep).toContain('Fresh, may still change');
   });
 });

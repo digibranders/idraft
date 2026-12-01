@@ -172,6 +172,7 @@ async def test_a_new_property_is_importing_and_a_synced_one_is_idle(google: Harn
         "requested_at": None,
         "last_attempt_at": None,
         "data_through": None,
+        "fresh_through": None,
         "next_sync_at": None,
         "retry_after": None,
         "cooldown_until": None,

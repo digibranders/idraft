@@ -8952,6 +8952,11 @@ export interface components {
              */
             data_through: string | null;
             /**
+             * Fresh Through
+             * @description Search Console only: the newest fresh day stored, a day after `data_through` that Google has not finalised and may still change. Null when there is none, and for GA4.
+             */
+            fresh_through: string | null;
+            /**
              * Last Attempt At
              * @description When the last sync ended, whatever its outcome.
              */
@@ -11976,6 +11981,11 @@ export interface components {
              */
             final_through: string | null;
             /**
+             * First Provisional Date
+             * @description The first fresh day of the series, which then ends with fresh points. Null when the series has none: the period ends before the last final day, or no fresh day is stored.
+             */
+            first_provisional_date: string | null;
+            /**
              * History From
              * @description The first day the page's history covers; null before it was fetched.
              */
@@ -14484,6 +14494,11 @@ export interface components {
              * @description Average position that day; null for a day without a stored row or position.
              */
             position: number | null;
+            /**
+             * Provisional
+             * @description True for a fresh day: Search Console has not finalised it and its numbers may still change. False for a final day.
+             */
+            provisional: boolean;
         };
         /** SerpCurrent */
         SerpCurrent: {

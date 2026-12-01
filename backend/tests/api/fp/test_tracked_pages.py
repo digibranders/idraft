@@ -179,6 +179,33 @@ async def test_the_list_gives_each_tracked_page_its_numbers_health_and_trend(
     assert row["trend"][-1] == 17
 
 
+async def test_a_fresh_day_inside_the_period_is_left_out_of_the_numbers_and_the_trend(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
+) -> None:
+    workspace, project, owner = await _world(resources, migrated)
+    integration = await connect(migrated, workspace, project)
+    page = (await seed_pages(migrated, workspace, project, {"/pricing": "Pricing"}))["/pricing"]
+    await track(migrated, workspace, project, [page])
+    await days(
+        migrated, workspace, project, integration, page, OCT, [10, 0, 5], [100, 50, 20], "4.0"
+    )
+    # a fresh row on a day of the period that has no final row
+    await days(
+        migrated, workspace, project, integration, page, OCT + timedelta(days=9), [777], [7770],
+        "4.0", data_state="all",
+    )  # fmt: skip
+    await marker(migrated, workspace, project, integration, page, "history", HISTORY_START, FINAL)
+
+    body = await _list(
+        api, workspace, project, owner, compare="none", **{"from": "2026-10-01", "to": "2026-10-31"}
+    )
+
+    [row] = body["data"]
+    assert (row["current"]["clicks"], row["current"]["impressions"]) == (15, 170)
+    assert row["trend"][9] == 0
+    assert sum(row["trend"]) == 15
+
+
 async def test_a_page_without_its_history_has_no_numbers_though_its_rows_exist(
     api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
 ) -> None:
@@ -643,6 +670,24 @@ async def test_suggestions_are_the_untracked_pages_with_the_most_clicks(
             "impressions_28d": 500,
         },
     ]
+
+
+async def test_a_page_with_only_fresh_rows_is_not_a_suggestion(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
+) -> None:
+    workspace, project, owner = await _world(resources, migrated)
+    integration = await connect(migrated, workspace, project)
+    ids = await seed_pages(migrated, workspace, project, {"/top": "Top", "/fresh": None})
+    since = FINAL - timedelta(days=27)
+    await days(migrated, workspace, project, integration, ids["/top"], since, [400], [4000], None)
+    await days(
+        migrated, workspace, project, integration, ids["/fresh"], since + timedelta(days=1),
+        [900], [9000], None, data_state="all",
+    )  # fmt: skip
+
+    body = (await _get(api, workspace, project, owner, "suggestions")).json()
+
+    assert [row["path"] for row in body["data"]] == ["/top"]
 
 
 async def test_suggestions_are_at_most_25(

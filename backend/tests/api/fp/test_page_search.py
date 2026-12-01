@@ -8,7 +8,7 @@ import asyncio
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 import httpx
@@ -185,11 +185,41 @@ async def test_a_day_without_a_row_is_zero_with_no_position(
         "clicks": 10,
         "impressions": 100,
         "position": pytest.approx(4.0),
+        "provisional": False,
     }
-    assert series[3] == {"date": "2026-10-04", "clicks": 0, "impressions": 0, "position": None}
+    assert series[3] == {
+        "date": "2026-10-04",
+        "clicks": 0,
+        "impressions": 0,
+        "position": None,
+        "provisional": False,
+    }
     assert body["data"]["previous"] is None
     assert body["data"]["previous_series"] == []
     assert body["meta"]["compare_window"] is None
+
+
+async def test_a_fresh_day_inside_the_period_is_not_in_the_totals_or_the_series(
+    google: Harness, limiter: GscLimiter
+) -> None:
+    w = await world(google)
+    workspace, project, _, fake = w
+    integration = await connect(google.pg, workspace, project, fake=fake)
+    page = (await seed_pages(google.pg, workspace, project, {"/p": None}))["/p"]
+    await days(
+        google.pg, workspace, project, integration, page, OCT, [10, 0, 5], [100, 50, 20], "4.0"
+    )
+    await days(
+        google.pg, workspace, project, integration, page, OCT + timedelta(days=9), [777], [7770],
+        "4.0", data_state="all",
+    )  # fmt: skip
+    await marker(google.pg, workspace, project, integration, page, "history", HISTORY_START, FINAL)
+
+    response = await get(google, w, page, compare="none", **OCTOBER)
+
+    data = response.json()["data"]
+    assert (data["current"]["clicks"], data["current"]["impressions"]) == (15, 170)
+    assert data["series"][9]["clicks"] == 0
 
 
 async def test_the_first_open_fetches_the_history_then_answers_from_it(
@@ -545,3 +575,81 @@ async def test_a_window_over_92_days_is_refused(google: Harness, limiter: GscLim
     response = await get(google, w, page, **{"from": "2026-07-01", "to": "2026-10-31"})
 
     assert problem(response) == (422, "window_too_large")
+
+
+async def test_a_period_that_ends_on_the_last_final_day_goes_on_into_the_fresh_days(
+    google: Harness, limiter: GscLimiter
+) -> None:
+    w = await world(google)
+    workspace, project, _, fake = w
+    integration = await connect(google.pg, workspace, project, fake=fake)
+    page = (await seed_pages(google.pg, workspace, project, {"/p": None}))["/p"]
+    await days(
+        google.pg, workspace, project, integration, page, FINAL - timedelta(days=2),
+        [10, 20, 30], [100, 200, 300], "4.0",
+    )  # fmt: skip
+    await days(
+        google.pg, workspace, project, integration, page, FINAL + timedelta(days=1),
+        [900, 800], [9000, 8000], "6.0", data_state="all",
+    )  # fmt: skip
+    await marker(google.pg, workspace, project, integration, page, "history", HISTORY_START, FINAL)
+
+    response = await get(
+        google, w, page, compare="none", **{"from": "2026-11-20", "to": "2026-11-22"}
+    )
+
+    body = response.json()
+    series = body["data"]["series"]
+    assert [point["date"] for point in series] == [
+        "2026-11-20",
+        "2026-11-21",
+        "2026-11-22",
+        "2026-11-23",
+        "2026-11-24",
+    ]
+    assert [point["provisional"] for point in series] == [False, False, False, True, True]
+    assert series[3]["clicks"] == 900
+    assert series[3]["position"] == pytest.approx(6.0)
+    # the totals are the final days' alone
+    assert (body["data"]["current"]["clicks"], body["data"]["current"]["impressions"]) == (60, 600)
+    assert body["meta"]["window"] == {"from": "2026-11-20", "to": "2026-11-22", "days": 3}
+    assert body["meta"]["first_provisional_date"] == "2026-11-23"
+
+
+async def test_the_default_period_has_no_fresh_tail(google: Harness, limiter: GscLimiter) -> None:
+    w = await world(google)
+    workspace, project, _, _ = w
+    integration, page = await pricing(google, w)
+    await days(
+        google.pg, workspace, project, integration, page, FINAL + timedelta(days=1),
+        [900], [9000], "6.0", data_state="all",
+    )  # fmt: skip
+
+    response = await get(google, w, page)
+
+    body = response.json()
+    assert len(body["data"]["series"]) == 31
+    assert {point["provisional"] for point in body["data"]["series"]} == {False}
+    assert body["meta"]["first_provisional_date"] is None
+    assert body["data"]["current"]["clicks"] == 317
+
+
+async def test_a_fresh_day_is_not_read_from_a_period_that_ends_before_the_last_final_day(
+    google: Harness, limiter: GscLimiter
+) -> None:
+    w = await world(google)
+    workspace, project, _, fake = w
+    integration = await connect(google.pg, workspace, project, fake=fake)
+    page = (await seed_pages(google.pg, workspace, project, {"/p": None}))["/p"]
+    await days(
+        google.pg, workspace, project, integration, page, FINAL + timedelta(days=1),
+        [900], [9000], "6.0", data_state="all",
+    )  # fmt: skip
+    await marker(google.pg, workspace, project, integration, page, "history", HISTORY_START, FINAL)
+
+    response = await get(
+        google, w, page, compare="none", **{"from": "2026-11-01", "to": "2026-11-10"}
+    )
+
+    assert len(response.json()["data"]["series"]) == 10
+    assert response.json()["meta"]["first_provisional_date"] is None

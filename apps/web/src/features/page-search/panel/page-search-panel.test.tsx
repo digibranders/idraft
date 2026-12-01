@@ -7,9 +7,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageSearchPanel } from './page-search-panel';
 import type { PageNumbers, PageSearchDetail, PageSearchMeta } from '../types';
 import type { Role, Schemas } from '@/lib/api/types';
+import { formatBusinessDate } from '@/lib/format';
 import { PermissionProvider } from '@/lib/permissions';
 import { membershipFactory } from '@/mocks/factories/identity';
 import { axe } from '@/test/axe';
+import { chartSummaryText } from '@/test/chart-summary';
 import { stubViewport } from '@/test/customize-harness';
 import { server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
@@ -36,7 +38,13 @@ const NOW = numbers(317, 41_200, 5.9);
 const BEFORE = numbers(412, 39_000, 3.8);
 const DAYS = ['2026-10-01', '2026-10-02', '2026-10-03'];
 const series = (clicks: number): PageSearchDetail['series'] =>
-  DAYS.map((date, index) => ({ date, clicks: clicks + index, impressions: 1000 + index, position: 5 }));
+  DAYS.map((date, index) => ({
+    date,
+    clicks: clicks + index,
+    impressions: 1000 + index,
+    position: 5,
+    provisional: false,
+  }));
 
 const META: PageSearchMeta = {
   state: 'ok',
@@ -45,6 +53,7 @@ const META: PageSearchMeta = {
   window: WINDOW,
   compare_window: COMPARE,
   history_from: '2026-08-27',
+  first_provisional_date: null,
   retry_after: null,
 };
 
@@ -126,6 +135,45 @@ beforeEach(() => {
 });
 
 describe('PageSearchPanel', () => {
+  it('draws fresh days as their own line and says that they may still change', async () => {
+    serve(() =>
+      answer(
+        {
+          series: [
+            ...series(10),
+            { date: '2026-10-04', clicks: 40, impressions: 1500, position: 6, provisional: true },
+          ],
+        },
+        { first_provisional_date: '2026-10-04' },
+      ),
+    );
+    renderPanel();
+
+    await strip();
+    // The note names the last day of the series, not the first fresh day or the end of the period
+    expect(
+      screen.getByText(
+        `Search Console, web search. Days are Pacific Time. Final data to ${formatBusinessDate('2026-11-24')}. Fresh days to ${formatBusinessDate('2026-10-04')} may still change.`,
+      ),
+    ).toBeInTheDocument();
+    // The legend names the dotted line, and the screen reader text mentions it too
+    const legend = screen.getByRole('list', { name: 'Series in Clicks' });
+    expect(within(legend).getByRole('button', { name: 'Fresh, may still change' })).toBeInTheDocument();
+    expect(chartSummaryText(screen.getByRole('heading', { level: 3, name: 'Clicks' }))).toContain(
+      `Fresh days to ${formatBusinessDate('2026-10-04')} may still change.`,
+    );
+  });
+
+  it('says nothing about fresh days when the series has none', async () => {
+    serve();
+    renderPanel();
+
+    await strip();
+    expect(screen.queryByText('Fresh, may still change')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Fresh days to/)).not.toBeInTheDocument();
+    expect(chartSummaryText(screen.getByRole('heading', { level: 3, name: 'Clicks' }))).not.toContain('Fresh');
+  });
+
   it('shows the four numbers of the period with their change', async () => {
     serve();
     renderPanel();

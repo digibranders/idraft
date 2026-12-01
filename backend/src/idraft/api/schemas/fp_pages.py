@@ -261,6 +261,10 @@ class SeriesPoint(BaseModel):
     position: float | None = Field(
         description="Average position that day; null for a day without a stored row or position."
     )
+    provisional: bool = Field(
+        description="True for a fresh day: Search Console has not finalised it and its numbers "
+        "may still change. False for a final day."
+    )
 
 
 class PageSearchData(BaseModel):
@@ -298,6 +302,11 @@ class PageSearchMeta(SearchMeta):
     retry_after: int | None = Field(
         description="Seconds to wait before asking again, when the history could not be "
         "fetched because this installation's budget is spent. Null otherwise."
+    )
+    first_provisional_date: date | None = Field(
+        description="The first fresh day of the series, which then ends with fresh points. Null "
+        "when the series has none: the period ends before the last final day, or no fresh day "
+        "is stored."
     )
 
 

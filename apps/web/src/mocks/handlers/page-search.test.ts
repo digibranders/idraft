@@ -69,6 +69,7 @@ const POINT: z.ZodType<Schemas['SeriesPoint']> = z.strictObject({
   clicks: z.number(),
   impressions: z.number(),
   position: z.number().nullable(),
+  provisional: z.boolean(),
 });
 const DETAIL: z.ZodType<Schemas['PageSearchResponse']> = z.strictObject({
   data: z.strictObject({
@@ -90,6 +91,7 @@ const DETAIL: z.ZodType<Schemas['PageSearchResponse']> = z.strictObject({
     final_through: z.string().nullable(),
     window: WINDOW.nullable(),
     compare_window: WINDOW.nullable(),
+    first_provisional_date: z.string().nullable(),
     history_from: z.string().nullable(),
     retry_after: z.number().nullable(),
   }),

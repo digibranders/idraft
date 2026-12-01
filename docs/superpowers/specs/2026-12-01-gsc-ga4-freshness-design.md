@@ -130,21 +130,36 @@ Expected cost per run: two to three fresh days, each a few calls. The call budge
 
 ### 5.2 Readers
 
+As built (plan 2026-12-01-gsc-fresh-days, decisions P9 to P11). Every reader below names final days with an explicit `data_state = 'final'` condition in its own query, except the one that shows fresh days.
+
 | Reader | Module | Fresh days |
 |---|---|---|
-| Rankings clicks and impressions (28 days) | `api/keywords/gsc_repository.py` | Left out |
-| Keyword detail Search Console trend | `api/keywords/gsc_repository.py`, web `features/rankings/gsc-trend.ts` | Shown in the series, marked |
-| Page search tiles, change and verdict | `api/fp/pages_repository.py` | Left out |
-| Page search charts | `api/fp/pages_repository.py`, web `features/page-search/panel/metric-charts.tsx` | Shown, marked |
-| Monitoring table | `api/fp/pages_repository.py` | Left out |
-| Internal links clicks and sort | `api/internal_links/extras.py`, `page_sort.py` | Left out |
-| Issues rules | `api/issues/rules.py` | Left out |
+| Rankings clicks and impressions (28 days) | `api/keywords/gsc_repository.py` | Left out (final-only) |
+| Keyword detail Search Console trend | `api/keywords/gsc_repository.py`, web `features/rankings/gsc-trend.ts` | Left out (final-only). Deviation from the first draft of this spec (plan decision P9): the trend is seven 4-day buckets of the final window, compared three against three, and no daily keyword series exists; a fresh day cannot join a bucket without breaking "the buckets add up to the totals". `gsc-trend.ts` does not change |
+| Page search tiles, change and verdict | `api/fp/pages_repository.py` (`totals`, `clicks_by_day`) | Left out (final-only) |
+| Page search breakdown coverage | `api/fp/pages_repository.py` | Left out (final-only) |
+| Page search charts | `api/fp/pages_repository.py` (`series` final-only, `fresh_series` the only reader of `data_state = 'all'`), `api/fp/page_search.py`, web `features/page-search/series.ts`, `panel/metric-charts.tsx` | Shown, marked (see below) |
+| Monitoring numbers, trend and suggestions | `api/fp/pages_repository.py` (`suggestions`) | Left out (final-only) |
+| Tier suggestions and Pages table clicks | `collectors/gsc_pages.py` (`page_clicks`), `api/internal_links/suggestions.py`, `extras.py` | Left out (final-only) |
+| Internal links clicks (`gsc_window`) and sort | `api/internal_links/extras.py`, `page_sort.py` | Left out (final-only) |
+| Internal links page drawer daily read (`page_search_daily`) | `api/internal_links/extras.py` | Left out (final-only): a fixed 28-day final window that is summed (plan decision P9) |
+| Issues rules (`_has_clicks`) | `api/issues/rules.py` | Left out (final-only) |
 
-Every "left out" reader gets an explicit `data_state = 'final'` condition and a test with a fresh day present. Series responses carry `provisional: true` on fresh points and `first_provisional_date` in `meta`.
+Fresh days are never summed or compared. Only the page search series shows them: each is a `SeriesPoint` with `provisional: true`, appended after the period's last day and only when the period ends on the last final day (plan decision P10); the default period (the last full calendar month) usually ends earlier and has no tail. `current`, `previous` and `health` are summed from final rows only, never from the series.
+
+New fields (plan decision P11):
+
+| Field | Meaning |
+|---|---|
+| `SeriesPoint.provisional: bool` | Always sent. True for a fresh day, false for a final day |
+| `PageSearchMeta.first_provisional_date: date \| null` | The first fresh day of the series; null when the series has none |
+| `IntegrationRefresh.fresh_through: date \| null` | Search Console only: the newest fresh day stored; null when it is not after `data_through` (and for GA4). `data_through` keeps its meaning, the latest final day |
+
+Google behaviour that was never checked against a live call is UNVERIFIED and listed in doc 18 section 4.4: that `dataState = all` with `byProperty` and `[date]` returns the current partial day, the JSON key of `first_incomplete_date`, the completeness of the `[date, page]` call for fresh days, and when Google finalises a day.
 
 ### 5.3 Web
 
-Fresh points are drawn as the design system's provisional series (doc 15), with the legend "Fresh, may still change". `Integration.refresh.data_through` and the shared control name the fresh day.
+Fresh points are drawn as the design system's provisional series (doc 15), with the legend "Fresh, may still change". The line starts from the last final day so it is not broken, but that joining day is a final day: it has no marker, tooltip row, table cell or CSV value in the fresh column. `Integration.refresh.data_through` stays the latest final day; the Sync control tooltip names the fresh day through `refresh.fresh_through`.
 
 ## 6. Slice 3: GA4 all traffic and the Traffic page
 

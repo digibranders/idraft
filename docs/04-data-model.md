@@ -1537,7 +1537,7 @@ CREATE TABLE fp.gsc_page_daily (
     clicks          integer NOT NULL,
     impressions     integer NOT NULL,
     position_sum    numeric(14,2) NOT NULL,
-    data_state      text NOT NULL,
+    data_state      text NOT NULL DEFAULT 'final' CHECK (data_state IN ('final','all')),  -- 0050; 'all' is a fresh day
     PRIMARY KEY (integration_id, metric_date, search_type, url_id)
 ) PARTITION BY RANGE (metric_date);
 

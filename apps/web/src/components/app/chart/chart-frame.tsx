@@ -25,7 +25,13 @@ import { Icon } from '@/components/ui/icon';
 import { IconButton } from '@/components/ui/icon-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
-import { categoryChartOption, lineSymbolOf, seriesColor, type CategorySeries } from '@/lib/charts/category-chart';
+import {
+  categoryChartOption,
+  lineSymbolOf,
+  seriesColor,
+  valueAt,
+  type CategorySeries,
+} from '@/lib/charts/category-chart';
 import { chartCsv } from '@/lib/charts/chart-csv';
 import { readLightChartColors, type LightChartColors } from '@/lib/charts/light-tokens';
 import type { PngFrameText } from '@/lib/charts/png-layout';
@@ -227,7 +233,11 @@ function CategoryFrame(props: CategoryProps): ReactElement {
     name: entry.name,
     role: entry.role,
     // A line drawn with markers shows its marker shape in the legend (15 section 2); dashed roles keep their line
-    ...(legendMarkers === true && kind === 'line' && entry.role.kind !== 'other' && entry.role.kind !== 'reference'
+    ...(legendMarkers === true &&
+    kind === 'line' &&
+    entry.role.kind !== 'other' &&
+    entry.role.kind !== 'reference' &&
+    entry.role.kind !== 'provisional'
       ? { swatch: { marker: lineSymbolOf(entry.role, position) } }
       : {}),
     pressed: !hidden.has(entry.id),
@@ -403,7 +413,11 @@ function pngFrameText(
             .map((item) => ({
               name: item.name,
               color: seriesColor(item.role, tokens),
-              dash: item.role.kind === 'reference' || item.role.kind === 'other' ? 'dashed' : 'solid',
+              // shortcut: the PNG legend knows solid and dashed only; upgrade when a dotted swatch is wanted
+              dash:
+                item.role.kind === 'reference' || item.role.kind === 'other' || item.role.kind === 'provisional'
+                  ? 'dashed'
+                  : 'solid',
             })),
     footnote: note === '' ? null : note,
   };
@@ -729,7 +743,7 @@ function ChartTable({
                 {category}
               </th>
               {series.map((entry) => {
-                const value = entry.values[index];
+                const value = valueAt(entry, index);
                 return (
                   <td key={entry.id} className="h-row-compact px-4 text-left num">
                     {value === 'failed' ? (
