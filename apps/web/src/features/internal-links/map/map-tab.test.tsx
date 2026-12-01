@@ -53,9 +53,11 @@ beforeEach(() => {
 });
 afterEach(() => restoreWideScreen());
 
+// These are the tests of the Hubs view: an address that names no view opens it here (the tree views have their own
+// tests in `map-tab-views.test.tsx`)
 const open = (query = '?tab=map', urls?: string[]): ReturnType<typeof renderWithProviders> =>
   renderWithProviders(internalLinksAs('editor', EVENTUS_LINKS), {
-    searchParams: query,
+    searchParams: query.includes('mv=') ? query : `${query}&mv=hubs`,
     onUrlUpdate: ({ queryString }) => urls?.push(queryString),
   });
 const map = (): Promise<HTMLElement> => screen.findByRole('region', { name: 'Link map' });
@@ -96,8 +98,9 @@ describe('the Link map tab', () => {
     const { user } = open('?tab=map', urls);
     await screen.findByRole('img', { name: FOUND });
 
-    await user.click(screen.getByRole('button', { name: 'Links, Editorial' }));
-    await user.click(await screen.findByRole('menuitemradio', { name: 'Editorial and auto-generated' }));
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await user.click(await screen.findByRole('combobox', { name: 'Links' }));
+    await user.click(await screen.findByRole('option', { name: 'Editorial and auto-generated' }));
 
     await waitFor(() => expect(urls.at(-1)).toContain('mauto=1'));
     expect(
@@ -242,7 +245,8 @@ describe('the Link map tab', () => {
     expect(current().added?.size ?? 0).toBe(0);
     expect(current().lost?.length ?? 0).toBe(0);
 
-    await user.click(screen.getByRole('button', { name: 'Changes' }));
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await user.click(await screen.findByRole('switch', { name: 'Changes' }));
 
     await waitFor(() => expect(urls.at(-1)).toContain('mch=1'));
     expect(await screen.findByText(/Ring: added since the last crawl|no earlier crawl/)).toBeInTheDocument();
@@ -330,7 +334,8 @@ describe('the Link map tab', () => {
     // The dashed lines are part of the picture: on unless the address says otherwise
     expect(current().spokes).toBe(true);
 
-    await user.click(screen.getByRole('button', { name: 'Group lines' }));
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await user.click(await screen.findByRole('switch', { name: 'Group lines' }));
 
     await waitFor(() => expect(urls.at(-1)).toContain('mgl=0'));
     await waitFor(() => expect(current().spokes).toBe(false));
@@ -529,9 +534,10 @@ describe('the redesign of the Link map tab', () => {
     expect(current().night).toBe(true);
     expect(current().allLinks).toBe(false);
 
-    await user.click(screen.getByRole('button', { name: 'Night canvas' }));
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await user.click(await screen.findByRole('switch', { name: 'Night canvas' }));
     expect(current().night).toBe(false);
-    await user.click(screen.getByRole('button', { name: 'All page links' }));
+    await user.click(screen.getByRole('switch', { name: 'All page links' }));
     expect(current().allLinks).toBe(true);
   });
 

@@ -67,9 +67,24 @@ def _points(window: Window, found: dict[date, Totals]) -> list[SeriesPoint]:
                 clicks=totals.clicks,
                 impressions=totals.impressions,
                 position=totals.position,
+                provisional=False,
             )
         )
     return points
+
+
+def _fresh_points(found: dict[date, Totals]) -> list[SeriesPoint]:
+    """The fresh days after a period, oldest first, each marked provisional."""
+    return [
+        SeriesPoint(
+            date=day,
+            clicks=totals.clicks,
+            impressions=totals.impressions,
+            position=totals.position,
+            provisional=True,
+        )
+        for day, totals in sorted(found.items())
+    ]
 
 
 async def _with_numbers(
@@ -77,9 +92,12 @@ async def _with_numbers(
     data: PageSearchData,
     history: date,
     windows: Windows,
+    final_through: date,
 ) -> PageSearchData:
     """The page with its stored totals, health and series for the periods. `key` is the
-    database, workspace, project and integration the statements of the repository take."""
+    database, workspace, project and integration the statements of the repository take. The
+    totals are sums of final days; a period that ends on the last final day also gets the fresh
+    days after it in its series, marked, and never in a total."""
     url_id = int(data.url_id)
     window, compared = windows
     days_now = await repository.series(*key, url_id, window)
@@ -93,12 +111,15 @@ async def _with_numbers(
     earlier: list[SeriesPoint] = []
     if previous is not None and compared is not None:
         earlier = _points(compared, days_before)
+    tail: list[SeriesPoint] = []
+    if window[1] == final_through:
+        tail = _fresh_points(await repository.fresh_series(*key, url_id, final_through))
     return data.model_copy(
         update={
             "current": current_view,
             "previous": previous_view,
             "health": health,
-            "series": _points(window, days_now),
+            "series": [*_points(window, days_now), *tail],
             "previous_series": earlier,
         }
     )
@@ -210,16 +231,26 @@ class PageSearchService:
             previous_series=[],
         )
         history: date | None = None
-        if windows is not None and scope.integration_id is not None:
+        if (
+            windows is not None
+            and scope.integration_id is not None
+            and scope.final_through is not None
+        ):
             async with self._transaction(access) as db:
                 key = (db, ws, project_id, scope.integration_id)
                 history = (await repository.history_starts(*key, [url_id])).get(url_id)
                 if history is not None:
-                    data = await _with_numbers(key, data, history, windows)
+                    data = await _with_numbers(key, data, history, windows, scope.final_through)
         meta = search_meta(scope, windows)
+        first_fresh = next((point.date for point in data.series if point.provisional), None)
         return PageSearchResponse(
             data=data,
-            meta=PageSearchMeta(**meta.model_dump(), history_from=history, retry_after=retry_after),
+            meta=PageSearchMeta(
+                **meta.model_dump(),
+                history_from=history,
+                retry_after=retry_after,
+                first_provisional_date=first_fresh,
+            ),
         )
 
     async def _fetch_history(

@@ -6,8 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CRAWL_POLL_MS, seenCrawlKey } from './crawl-reads';
 import { findDrawerTitle } from '@/components/app/inspector/drawer-title';
 import { announce, LIVE_REGION_ID } from '@/lib/a11y/announcer';
+import type { Integration } from '@/lib/api/types';
 import { CRAWL_SCREEN_LIMIT } from '@/lib/internal-links/queries';
 import type { CrawlRun } from '@/lib/internal-links/types';
+import { integrationFactory } from '@/mocks/factories/integrations';
 import { MOCK_WORKSPACE } from '@/mocks/fixtures';
 import { EVENTUS, linksWorld, MOCK_RUN_ID, setCrawlsEnabled } from '@/mocks/internal-links-world';
 import { mswPath } from '@/mocks/respond';
@@ -128,7 +130,30 @@ afterEach(() => {
   document.documentElement.classList.remove('dark');
 });
 
+const serveIntegrations = (rows: Integration[]): void =>
+  server.use(
+    http.get('*/api/v1/workspaces/:w/projects/:p/integrations', () =>
+      HttpResponse.json({ data: rows, page: { offset: 0, limit: 100, total: rows.length } }),
+    ),
+  );
+
 describe('the Internal links page (spec 7.1 and 9)', () => {
+  it('says when Search Console was synced and offers the sync, beside Crawl now', async () => {
+    serveIntegrations([integrationFactory({ last_success_at: new Date(Date.now() - 2 * 3_600_000).toISOString() })]);
+    renderWithProviders(internalLinksAs('editor', EVENTUS_LINKS));
+    expect(await screen.findByText('Synced 2h ago')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sync Search Console now' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Crawl now' })).toBeInTheDocument();
+  });
+
+  it('shows no sync control without a Search Console property', async () => {
+    serveIntegrations([]);
+    renderWithProviders(internalLinksAs('editor', EVENTUS_LINKS));
+    expect(await screen.findByRole('button', { name: 'Crawl now' })).toBeInTheDocument();
+    expect(screen.queryByText(/^Synced /)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sync Search Console now' })).toBeNull();
+  });
+
   it('names the crawl in scope, offers Crawl now and shows the summary, with no equity anywhere', async () => {
     const { container } = renderWithProviders(internalLinksAs('editor', EVENTUS_LINKS));
     expect(await screen.findByText(/^Crawled .+, 18 pages$/)).toBeInTheDocument();

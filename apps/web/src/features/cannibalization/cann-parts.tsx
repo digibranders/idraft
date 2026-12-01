@@ -4,7 +4,7 @@ import { Target, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactElement } from 'react';
 
-import { messageKey, pageToken, stripFacts, type Verdict } from './cann-model';
+import { daySlots, messageKey, pageToken, stripFacts, type Verdict } from './cann-model';
 import { Badge } from '@/components/ui/badge';
 import { Icon } from '@/components/ui/icon';
 import { Tooltip } from '@/components/ui/tooltip';
@@ -101,7 +101,7 @@ export function PageLine({
  */
 export function VerdictBadge({ verdict }: { verdict: Verdict }): ReactElement {
   const t = useTranslations('cannibalization.verdict');
-  const quiet = verdict === 'insufficient' || verdict === 'unranked';
+  const quiet = verdict === 'insufficient' || verdict === 'too_deep' || verdict === 'unranked';
   return (
     <Tooltip
       content={t('tip', { label: t(`${messageKey(verdict)}.label`), what: t(`${messageKey(verdict)}.what`) })}
@@ -118,6 +118,18 @@ export function VerdictBadge({ verdict }: { verdict: Verdict }): ReactElement {
           </Badge>
         </span>
         <span className="sr-only">{t(`${messageKey(verdict)}.label`)}</span>
+      </span>
+    </Tooltip>
+  );
+}
+
+/** A small neutral badge on a keyword too early for a verdict that nevertheless shows a sign. */
+export function EarlySignBadge(): ReactElement {
+  const t = useTranslations('cannibalization.verdict.earlySign');
+  return (
+    <Tooltip content={t('what')} purpose="label">
+      <span className="inline-flex">
+        <Badge tone="neutral">{t('short')}</Badge>
       </span>
     </Tooltip>
   );
@@ -158,24 +170,32 @@ export function KeywordCell({ row }: { row: CannKeyword }): ReactElement {
   );
 }
 
+/** The period a history strip draws: its first and last day, both counted. */
+export interface StripRange {
+  from: string;
+  to: string;
+  days: number;
+}
+
 /** The text of a history strip: the checks per page and the switches, which is all the picture says. */
-export function useStripText(row: CannKeyword): string {
+export function useStripText(row: CannKeyword, days: number): string {
   const t = useTranslations('cannibalization.strip');
   const facts = stripFacts(row);
   if (facts.checks === 0) return t('noChecks');
   return t('label', {
     checks: facts.checks,
+    days,
     switches: facts.switches,
     pages: facts.pages.map((page) => t('page', page)).join(', '),
   });
 }
 
-/** The checks on which the ranking page differs from the one on the last earlier check that named a page. */
-function switchIndexes(strip: CannKeyword['strip']): Set<number> {
+/** The slots on which the ranking page differs from the one on the last earlier check that named a page. */
+function switchIndexes(slots: readonly (CannKeyword['strip'][number] | null)[]): Set<number> {
   const found = new Set<number>();
   let before: string | null = null;
-  strip.forEach((cell, index) => {
-    if (cell.kind !== 'page' || cell.url_id === null) return;
+  slots.forEach((cell, index) => {
+    if (cell === null || cell.kind !== 'page' || cell.url_id === null) return;
     if (before !== null && before !== cell.url_id) found.add(index);
     before = cell.url_id;
   });
@@ -183,29 +203,45 @@ function switchIndexes(strip: CannKeyword['strip']): Set<number> {
 }
 
 /**
- * The page that ranked on each check of the period, one cell per check in the color of that page: a change of color
- * is a switch. A hollow cell is a check whose result address Google hid, a faint one a check with no rank. It is one
- * image with the text alternative above.
+ * The page that ranked on each day of the period, one slot per day in the color of that page: a change of color is a
+ * switch. A day with no check is a faint baseline, so a week of checks does not look like a month. A hollow slot is a
+ * check whose result address Google hid, a faint block one with no rank. It is one image with the text alternative
+ * above, which names every page the strip draws.
  */
-export function HistoryStrip({ row }: { row: CannKeyword }): ReactElement {
-  const text = useStripText(row);
+export function HistoryStrip({
+  row,
+  range,
+  className,
+}: {
+  row: CannKeyword;
+  range: StripRange;
+  /** The width of the strip; it fills its cell by default. */
+  className?: string;
+}): ReactElement {
+  const text = useStripText(row, range.days);
   const letters = new Map(row.pages.map((page) => [page.url_id, page.letter]));
-  const switches = switchIndexes(row.strip);
+  const slots = daySlots(row.strip, range.from, range.to);
+  const switches = switchIndexes(slots);
   return (
     <Tooltip content={text} purpose="label">
-      <span role="img" aria-label={text} className="flex h-4 w-full items-stretch gap-px">
-        {row.strip.map((cell, index) => (
+      <span role="img" aria-label={text} className={cn('flex h-4 items-stretch gap-px', className ?? 'w-full')}>
+        {slots.map((cell, index) => (
           <span
-            key={`${cell.date}:${String(index)}`}
+            key={cell?.date ?? `${range.from}:${String(index)}`}
             className={cn(
-              'min-w-px flex-1 rounded-xs',
-              // A switch also shows without color: a dark edge where the ranking page changes
-              switches.has(index) && 'border-l border-foreground',
-              cell.kind === 'page' && cell.url_id !== null
-                ? FILL[pageToken(letters.get(cell.url_id) ?? '+')]
-                : cell.kind === 'unreadable'
-                  ? 'border border-border-strong'
-                  : 'bg-surface-subtle',
+              'min-w-px flex-1',
+              cell === null
+                ? 'h-px self-end bg-border'
+                : cn(
+                    'rounded-xs',
+                    // A switch also shows without color: a dark edge where the ranking page changes
+                    switches.has(index) && 'border-l border-foreground',
+                    cell.kind === 'page' && cell.url_id !== null
+                      ? FILL[pageToken(letters.get(cell.url_id) ?? '+')]
+                      : cell.kind === 'unreadable'
+                        ? 'border border-border-strong'
+                        : 'bg-surface-subtle',
+                  ),
             )}
           />
         ))}

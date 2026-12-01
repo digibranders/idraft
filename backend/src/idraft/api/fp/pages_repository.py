@@ -5,7 +5,7 @@ project as well. Nothing here calls Google."""
 
 from __future__ import annotations
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
@@ -228,7 +228,8 @@ async def totals(
     url_ids: Collection[int],
     window: tuple[date, date],
 ) -> dict[int, Totals]:
-    """The stored sums of each page over `window`; a page with no row in it is absent."""
+    """The stored sums of each page over `window`, final days only; a page with no row in it is
+    absent."""
     if not url_ids:
         return {}
     rows = await db.execute(
@@ -243,6 +244,7 @@ async def totals(
             _D.workspace_id == workspace_id,
             _D.project_id == project_id,
             _D.integration_id == integration_id,
+            _D.data_state == "final",
             _D.url_id.in_(url_ids),
             _D.metric_date.between(*window),
         )
@@ -275,6 +277,7 @@ async def clicks_by_day(
             _D.workspace_id == workspace_id,
             _D.project_id == project_id,
             _D.integration_id == integration_id,
+            _D.data_state == "final",
             _D.url_id.in_(url_ids),
             _D.metric_date.between(*window),
         )
@@ -282,6 +285,18 @@ async def clicks_by_day(
     for url_id, day, clicks in rows:
         found.setdefault(url_id, {})[day] = clicks
     return found
+
+
+def _by_day(rows: Iterable[Any]) -> dict[date, Totals]:
+    return {
+        day: Totals(
+            clicks,
+            impressions,
+            position_sum or Decimal(0),
+            0 if position_sum is None else impressions,
+        )
+        for day, clicks, impressions, position_sum in rows
+    }
 
 
 async def series(
@@ -298,19 +313,35 @@ async def series(
             _D.workspace_id == workspace_id,
             _D.project_id == project_id,
             _D.integration_id == integration_id,
+            _D.data_state == "final",
             _D.url_id == url_id,
             _D.metric_date.between(*window),
         )
     )
-    return {
-        day: Totals(
-            clicks,
-            impressions,
-            position_sum or Decimal(0),
-            0 if position_sum is None else impressions,
+    return _by_day(rows)
+
+
+async def fresh_series(
+    db: AsyncSession,
+    workspace_id: UUID,
+    project_id: UUID,
+    integration_id: UUID,
+    url_id: int,
+    after: date,
+) -> dict[date, Totals]:
+    """The fresh days of one page after `after`, the last final day: rows Search Console may still
+    change (`data_state = 'all'`). They are drawn, never summed into a period."""
+    rows = await db.execute(
+        select(_D.metric_date, _D.clicks, _D.impressions, _D.position_sum).where(
+            _D.workspace_id == workspace_id,
+            _D.project_id == project_id,
+            _D.integration_id == integration_id,
+            _D.url_id == url_id,
+            _D.data_state == "all",
+            _D.metric_date > after,
         )
-        for day, clicks, impressions, position_sum in rows
-    }
+    )
+    return _by_day(rows)
 
 
 async def breakdown_rows(
@@ -444,6 +475,7 @@ async def suggestions(
             _D.workspace_id == workspace_id,
             _D.project_id == project_id,
             _D.integration_id == integration_id,
+            _D.data_state == "final",
             _D.metric_date.between(*window),
             ~exists().where(
                 _T.workspace_id == workspace_id, _T.project_id == project_id, _T.url_id == _D.url_id

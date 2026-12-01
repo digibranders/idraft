@@ -350,6 +350,7 @@ export function seriesOf(urlId: string, from: string, to: string): SeriesPoint[]
   return datesOf(from, to).map((date) => ({
     date,
     ...(page === undefined ? { clicks: 0, impressions: 0, position: null } : dayOf(page, date)),
+    provisional: false,
   }));
 }
 
@@ -475,7 +476,9 @@ export function searchOf(
     compare === null
       ? []
       : seriesOf(urlId, compare.from, compare.to).map((point) =>
-          point.date < history ? { date: point.date, clicks: 0, impressions: 0, position: null } : point,
+          point.date < history
+            ? { date: point.date, clicks: 0, impressions: 0, position: null, provisional: false }
+            : point,
         );
   const current = totalsOf(series);
   const previous = compare === null ? null : totalsOf(previousSeries);

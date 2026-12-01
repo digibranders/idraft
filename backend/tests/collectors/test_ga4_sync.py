@@ -39,7 +39,13 @@ from tests.collectors.ga4_support import (
     stored,
     yesterday,
 )
-from tests.collectors.gsc_support import GA4_PROPERTY, Property, integration_row, make_property
+from tests.collectors.gsc_support import (
+    GA4_PROPERTY,
+    Property,
+    integration_row,
+    make_property,
+    today,
+)
 from tests.conftest import PostgresServer
 from tests.providers.google.fake_google import FakeGoogle
 
@@ -91,14 +97,16 @@ async def test_a_first_run_stores_ninety_days_for_both_classifiers_and_says_it_i
     assert rows == [row for day in window for row in _expected(day)]
     (body,) = reports(fake)
     assert body["dateRanges"] == [
-        {"startDate": window[0].isoformat(), "endDate": yesterday().isoformat()}
+        {"startDate": window[0].isoformat(), "endDate": today().isoformat()}
     ]
     assert [d["name"] for d in body["dimensions"]] == list(DIMENSIONS)
     assert [m["name"] for m in body["metrics"]] == list(METRICS)
     assert (body["offset"], body["limit"], body["returnPropertyQuota"]) == ("0", "100000", True)
     row = await integration_row(migrated, prop.integration_id)
     # the first pulled day is kept, for the route to tell what part of a window was collected
-    assert _state(row) == Ga4PullState(through=yesterday(), since=window[0], complete=True)
+    assert _state(row) == Ga4PullState(
+        through=yesterday(), since=window[0], complete=True, traffic_since=window[0]
+    )
     assert row["last_success_at"] is not None
     assert (row["status"], row["last_error"]) == ("active", None)
 
@@ -153,7 +161,7 @@ async def test_a_later_run_reads_the_trailing_three_days_and_leaves_one_copy_of_
     assert second["dateRanges"] == [
         {
             "startDate": (yesterday() - timedelta(days=2)).isoformat(),
-            "endDate": yesterday().isoformat(),
+            "endDate": today().isoformat(),
         }
     ]
     rows = await stored(migrated, prop.integration_id)

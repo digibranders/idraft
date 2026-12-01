@@ -44,6 +44,8 @@ export interface CrawlHeaderProps {
   onShare?: (() => void) | null | undefined;
   /** Items of the screen (Tier rules, Import tiers from CSV) before the settings links. */
   extraItems?: readonly MenuItemDef[] | undefined;
+  /** A control drawn first among the actions (Sync now); only the screen that passes it has it. */
+  sync?: ReactNode | undefined;
   settingsHref: Route;
   tiersHref: Route;
 }
@@ -73,6 +75,7 @@ export function CrawlHeader({
   summaryPreparing = false,
   onShare = null,
   extraItems = [],
+  sync,
   settingsHref,
   tiersHref,
 }: CrawlHeaderProps): ReactElement {
@@ -146,6 +149,7 @@ export function CrawlHeader({
           </div>
         ) : null}
         <div className="flex shrink-0 basis-full items-center justify-end gap-2 md:ml-auto md:basis-auto">
+          {sync}
           <CrawlButton
             label={running ? t('crawling') : t('crawlNow')}
             icon={RefreshCw}

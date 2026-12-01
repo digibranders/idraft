@@ -381,6 +381,7 @@ def _has_clicks(crawl: CrawlRef, sources: Sources) -> ColumnElement[bool]:
         gsc_page_daily.c.workspace_id == crawl.workspace_id,
         gsc_page_daily.c.project_id == crawl.project_id,
         gsc_page_daily.c.integration_id == gsc.integration_id,
+        gsc_page_daily.c.data_state == "final",
         gsc_page_daily.c.metric_date.between(*gsc.window),
         gsc_page_daily.c.url_id == crawl_pages.c.url_id,
         gsc_page_daily.c.clicks > 0,

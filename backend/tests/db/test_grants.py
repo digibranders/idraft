@@ -455,9 +455,19 @@ MATRIX: dict[str, tuple[Access, Access]] = {
     "fp.integrations": (
         access(
             "SELECT, INSERT",
-            UPDATE=("external_account", "connection_id", "scopes", "status", "last_error"),
+            UPDATE=(
+                "external_account",
+                "connection_id",
+                "scopes",
+                "status",
+                "last_error",
+                "sync_requested_at",
+            ),
         ),
-        access("SELECT", UPDATE=("status", "last_success_at", "last_error", "backfill_state")),
+        access(
+            "SELECT",
+            UPDATE=("status", "last_success_at", "last_error", "backfill_state", "last_attempt_at"),
+        ),
     ),
     "fp.gsc_queries": (READ, access("SELECT, INSERT", UPDATE=("matched_keyword_ids",))),
     # The worker replaces a day of numbers: a DELETE and an INSERT (docs/18 section 4.4).
@@ -599,6 +609,8 @@ MATRIX: dict[str, tuple[Access, Access]] = {
     # classified AI referral numbers a window at a time.
     "fp.ai_referrer_rules": (READ, READ),
     "fp.ai_referral_daily": (READ, access("SELECT, INSERT, DELETE")),
+    # Migration 0051: GA4 traffic per channel and day, replaced a window at a time by the worker.
+    "fp.ga4_traffic_daily": (READ, access("SELECT, INSERT, DELETE")),
 }
 
 _TABLES = """

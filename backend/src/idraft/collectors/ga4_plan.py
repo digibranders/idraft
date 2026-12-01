@@ -6,7 +6,8 @@ Each GA4 property with a healthy connection has a daily schedule in `ops.schedul
 sends one `ga4_sync` message and moves on to its next window; windows missed while the worker was
 down are not caught up (the next run reads back to the last day it has). A property whose first run
 is not done, or whose last run failed, is sent again once its wait is over
-(`Ga4PullState.retry_due`), so a quota error costs minutes and not a day.
+(`Ga4PullState.retry_due`), so a quota error costs minutes and not a day. A property a person asked
+to sync (Sync now) is sent on the next tick, retry wait or not.
 
 `ops.schedules` is the clock only: the ledger planner skips workloads it has no plan for, and this
 one has no tasks, no provider and no cost to hold against a budget.
@@ -25,7 +26,7 @@ from pydantic import BaseModel
 from sqlalchemy import Join, and_, exists, func, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from idraft.collectors.gsc_plan import PLAN_LIMIT, PlanReport
+from idraft.collectors.gsc_plan import PLAN_LIMIT, PlanReport, requested_syncs
 from idraft.db.tables import connections, integrations, projects, schedules, workspaces
 from idraft.domain.ga4_pull import VERSION, Ga4PullState
 from idraft.domain.schedules import Cadence, ScheduleRule, next_occurrence
@@ -231,4 +232,11 @@ async def plan_syncs(
         made = await _ensure_schedules(db, now)
         scheduled = await _send_due_schedules(db, send, now)
         continued = await _send_unfinished(db, send, now)
-    return PlanReport(schedules_made=made, scheduled=scheduled, continued=continued)
+        requested = 0
+        for workspace_id, integration_id in await requested_syncs(db, "ga4"):
+            requested += await send(
+                Ga4SyncTask(workspace_id=workspace_id, integration_id=integration_id)
+            )
+    return PlanReport(
+        schedules_made=made, scheduled=scheduled, continued=continued, requested=requested
+    )

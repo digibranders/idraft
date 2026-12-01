@@ -18,7 +18,7 @@ from tests.api.entities.support import member
 from tests.api.internal_links.support_changes import gsc_property, insert_citation, track_keyword
 from tests.api.issues.support import EXPECTED, audit_site
 from tests.api.keywords.support import keyword_project, project_url
-from tests.conftest import PostgresServer
+from tests.conftest import PostgresServer, far_back_days
 
 GSC_CHECKS = ("clicks-page-broken", "clicks-page-orphan")
 RANK_CHECKS = ("rank-page-broken", "off-target")
@@ -67,19 +67,27 @@ class Site:
         return {row["path"]: row["extras"]["issue"] for row in response.json()["data"]}
 
     async def stored_day(
-        self, integration: uuid.UUID, path: str, clicks: int, *, days_ago: int = 3
+        self,
+        integration: uuid.UUID,
+        path: str,
+        clicks: int,
+        *,
+        days_ago: int = 3,
+        data_state: str = "final",
     ) -> None:
         """One stored day of clicks of a page of this project under `integration`."""
         await execute(
             self.pg,
             "INSERT INTO fp.gsc_page_daily (integration_id, metric_date, url_id, "
-            "workspace_id, project_id, clicks, impressions) VALUES ($1, $2, $3, $4, $5, $6, 10)",
+            "workspace_id, project_id, clicks, impressions, data_state) "
+            "VALUES ($1, $2, $3, $4, $5, $6, 10, $7)",
             integration,
             date.today() - timedelta(days=days_ago),
             self.ids[path],
             self.workspace.id,
             self.project,
             clicks,
+            data_state,
         )
 
     async def page_days(self, clicks_by_path: dict[str, int]) -> uuid.UUID:
@@ -361,7 +369,7 @@ async def test_the_ai_check_reads_own_citations_of_the_last_28_days(
     await site.citation("/old", 1)
     await site.citation("/old", 2)
     # Too old, and an answer that was superseded: neither counts.
-    await site.citation("/gone", 40)
+    await site.citation("/gone", far_back_days())
     await site.citation("/error", 1)
     await execute(
         migrated,
@@ -432,6 +440,20 @@ async def test_a_stored_day_with_no_clicks_finds_no_page(
     row = (await site.rows())["clicks-page-broken"]
 
     assert (row["state"], row["pages"], row["clicks"]) == ("ran", 0, 0)
+    assert await site.found("clicks-page-broken") == {}
+
+
+async def test_a_fresh_day_does_not_make_clicks(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
+) -> None:
+    site = await _site(api, resources, migrated)
+    integration = await site.page_days({"/lost": 7})
+    # inside the 28 days of the window, but fresh: Google may still change it
+    await site.stored_day(integration, "/gone", 500, days_ago=5, data_state="all")
+
+    row = (await site.rows())["clicks-page-broken"]
+
+    assert (row["pages"], row["clicks"]) == (0, 0)
     assert await site.found("clicks-page-broken") == {}
 
 

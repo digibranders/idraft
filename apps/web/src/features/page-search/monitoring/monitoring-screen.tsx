@@ -29,6 +29,7 @@ import { PageToolbar } from '@/components/app/page-toolbar';
 import { PAGE_CLASS } from '@/components/app/shell/page-header';
 import { EmptyState } from '@/components/app/status/empty-state';
 import { InlineError } from '@/components/app/status/inline-error';
+import { SyncStatus } from '@/components/app/status/sync-status';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import { Tooltip } from '@/components/ui/tooltip';
@@ -36,6 +37,7 @@ import { csvBlob, downloadBlob } from '@/lib/csv/csv-write';
 import { enumValuesOf } from '@/lib/filters/filter-values';
 import { formatBusinessDate } from '@/lib/format';
 import { useInspectorStepping } from '@/lib/inspector/use-inspector-stepping';
+import { useProductSync } from '@/lib/integrations/use-product-sync';
 import { pageTiersQuery } from '@/lib/internal-links/queries';
 import { useCan } from '@/lib/permissions';
 import { projectPath } from '@/lib/routes/paths';
@@ -96,6 +98,7 @@ function MonitoringContent({
   const p = useTranslations('pageSearch');
   const common = useTranslations('common');
   const scope = useMemo(() => ({ workspaceId, projectId: project.id }), [workspaceId, project.id]);
+  const gscSync = useProductSync(scope, 'gsc', project.timeZone);
   const canWrite = useCan('projects:write');
   const canAdd = canWrite;
   const [adding, setAdding] = useState(false);
@@ -340,6 +343,7 @@ function MonitoringContent({
           status={context}
           actions={
             <>
+              {state === 'not_connected' || gscSync === null ? null : <SyncStatus {...gscSync} />}
               <Button
                 variant="secondary"
                 size="sm"

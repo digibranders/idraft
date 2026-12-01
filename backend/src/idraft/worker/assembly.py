@@ -11,6 +11,7 @@ import time
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
 import httpx
 import structlog
@@ -18,6 +19,7 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from idraft.alerts.evaluate import evaluate_alerts
+from idraft.collectors import gsc_store
 from idraft.collectors.ai_prompt import AiPromptWorkload
 from idraft.collectors.ai_prompt_ingest import ingest as ingest_ai_answers
 from idraft.collectors.costs import DAILY_DAYS, HOURLY_DAYS, roll_up_costs
@@ -58,6 +60,7 @@ from idraft.collectors.seo_rank_health import refresh_health
 from idraft.collectors.seo_rank_ingest import ingest as ingest_ranks
 from idraft.collectors.submission import submit_batch
 from idraft.config.settings import Settings
+from idraft.db.engine import workspace_transaction
 from idraft.providers.dataforseo.client import ALL_CALLS, FAMILY_LIMITS, DataForSeoClient
 from idraft.providers.dataforseo.locations import fetch_locations
 from idraft.providers.dataforseo.on_page import OnPage, OnPageApi
@@ -344,12 +347,29 @@ def gsc_context(context: WorkerContext) -> SyncContext | None:
     )
 
 
+async def _note_attempt(
+    sessions: async_sessionmaker[AsyncSession], workspace_id: UUID, integration_id: UUID
+) -> None:
+    """Stamp the end of a pass. A failure here must not hide the pass's own outcome, or send the
+    job again: the request then reads as stalled after 15 minutes and the person can ask again."""
+    try:
+        async with workspace_transaction(sessions, workspace_id) as db:
+            await gsc_store.note_attempt(db, workspace_id, integration_id)
+    except Exception:
+        _log.warning("sync attempt not stamped", integration_id=str(integration_id), exc_info=True)
+
+
 def _gsc_handler(gsc: SyncContext) -> Callable[[GscSyncTask], Awaitable[None]]:
     """The `gsc_sync` job: one pass over one property."""
 
     async def run(task: GscSyncTask) -> None:
-        report = await sync_integration(gsc, task.workspace_id, task.integration_id)
-        _log.info("search console pass", integration_id=str(task.integration_id), **asdict(report))
+        try:
+            report = await sync_integration(gsc, task.workspace_id, task.integration_id)
+            _log.info(
+                "search console pass", integration_id=str(task.integration_id), **asdict(report)
+            )
+        finally:
+            await _note_attempt(gsc.sessions, task.workspace_id, task.integration_id)
 
     return run
 
@@ -364,8 +384,11 @@ def _ga4_handler(ga4: Ga4Context) -> Callable[[Ga4SyncTask], Awaitable[None]]:
     """The `ga4_sync` job: one run over one property."""
 
     async def run(task: Ga4SyncTask) -> None:
-        report = await sync_ga4_integration(ga4, task.workspace_id, task.integration_id)
-        _log.info("ga4 run", integration_id=str(task.integration_id), **asdict(report))
+        try:
+            report = await sync_ga4_integration(ga4, task.workspace_id, task.integration_id)
+            _log.info("ga4 run", integration_id=str(task.integration_id), **asdict(report))
+        finally:
+            await _note_attempt(ga4.sessions, task.workspace_id, task.integration_id)
 
     return run
 

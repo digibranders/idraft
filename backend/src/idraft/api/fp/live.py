@@ -112,18 +112,20 @@ class LiveGoogle:
                 if self._access is None or renew:
                     self._access = await self._new_access_token()
                 try:
-                    return await self.google.search_analytics(
-                        self._access,
-                        facts.site_url,
-                        start_date=start,
-                        end_date=end,
-                        dimensions=dimensions,
-                        data_state="final",
-                        aggregation="auto",
-                        filters=filters,
-                        row_limit=row_limit,
-                        timeout_seconds=QUERY_TIMEOUT_SECONDS,
-                    )
+                    return (
+                        await self.google.search_analytics(
+                            self._access,
+                            facts.site_url,
+                            start_date=start,
+                            end_date=end,
+                            dimensions=dimensions,
+                            data_state="final",
+                            aggregation="auto",
+                            filters=filters,
+                            row_limit=row_limit,
+                            timeout_seconds=QUERY_TIMEOUT_SECONDS,
+                        )
+                    ).rows
                 except GoogleUnauthorizedError:
                     if renew:
                         raise

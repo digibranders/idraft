@@ -35,11 +35,12 @@ async def _store_day(
     day: date,
     clicks: int,
     impressions: int,
+    data_state: str = "final",
 ) -> None:
     await execute(
         pg,
         "INSERT INTO fp.gsc_page_daily (integration_id, metric_date, url_id, workspace_id, "
-        "project_id, clicks, impressions) VALUES ($1, $2, $3, $4, $5, $6, $7)",
+        "project_id, clicks, impressions, data_state) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
         integration,
         day,
         url,
@@ -47,6 +48,7 @@ async def _store_day(
         project,
         clicks,
         impressions,
+        data_state,
     )
 
 
@@ -123,6 +125,26 @@ async def test_every_day_of_the_window_is_listed_and_a_missing_day_is_zero(
     assert numbers[last.isoformat()] == (6, 110)
     assert numbers[(last - timedelta(days=1)).isoformat()] == (4, 90)
     assert sum(1 for value in numbers.values() if value == (0, 0)) == len(numbers) - 2
+
+
+async def test_a_fresh_day_is_not_in_the_daily_read(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
+) -> None:
+    workspace, project, ids = await _site(migrated)
+    viewer = await member(resources, migrated, workspace, "viewer")
+    integration = await gsc_property(migrated, workspace, project)
+    last = date.today() - timedelta(days=3)
+    await _store_day(migrated, workspace, project, integration, ids["/pricing"], last, 6, 110)
+    fresh_day = last - timedelta(days=1)
+    await _store_day(
+        migrated, workspace, project, integration, ids["/pricing"], fresh_day, 900, 9000, "all"
+    )
+
+    response = await _read(api, workspace, project, ids["/pricing"], viewer.headers)
+
+    data = response.json()["data"]
+    assert (data["clicks"], data["impressions"]) == (6, 110)
+    assert {row["date"]: row["clicks"] for row in data["days"]}[fresh_day.isoformat()] == 0
 
 
 async def test_a_page_with_no_stored_row_is_zero_while_another_page_has_one(

@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  chipCount,
   countChange,
+  daySlots,
+  effectiveShow,
+  evidenceLine,
   filterKeywords,
   filterSwitches,
   filterSwitchKeywords,
+  hasVerdict,
+  hiddenPages,
   isKeywordGone,
   messageKey,
   pageToken,
@@ -14,6 +20,7 @@ import {
   shownPages,
   stripFacts,
   switchCounts,
+  tooEarly,
   targetStatus,
   truncation,
   writeCann,
@@ -206,12 +213,12 @@ describe('pages and strips', () => {
 
 describe('pagesColumnWidth', () => {
   const wide = (path: string): CannPage => ({ ...page('x', 'A'), path });
-  it('is at least 176 and grows with the paths shown, up to 260', () => {
+  it('is at least 176 and grows with the paths shown, up to 200', () => {
     expect(pagesColumnWidth([])).toBe(176);
     const some = keyword('k', 'likely', { pages: [wide('/a-longer-path-of-a-page'), page('b', 'B')] });
     expect(pagesColumnWidth([some])).toBeGreaterThan(176);
     const huge = keyword('k', 'likely', { pages: [wide('/'.padEnd(120, 'x')), wide('/'.padEnd(120, 'y'))] });
-    expect(pagesColumnWidth([huge])).toBe(260);
+    expect(pagesColumnWidth([huge])).toBe(200);
   });
 });
 
@@ -278,5 +285,193 @@ describe('messageKey', () => {
     expect(messageKey('co_ranking')).toBe('coRanking');
     expect(messageKey('left_target')).toBe('leftTarget');
     expect(messageKey('likely')).toBe('likely');
+  });
+});
+
+const META = { min_checks: 10, judge_rank: 30 };
+const PAIR = [page('a', 'A', 20, { path: '/services/soc' }), page('b', 'B', 8, { path: '/blog/guide' })];
+
+describe('the early signs', () => {
+  const early = keyword('early', 'insufficient', { early_sign: true, second_page_checks: 3 });
+  it('lists them on their chip, and the chip counts come from the API', () => {
+    const rows = [...ROWS, early];
+    expect(names(filterKeywords(rows, { ...filters, show: 'early' }))).toEqual(['early']);
+    expect(
+      chipCount('early', {
+        all: 7,
+        conflicts: 0,
+        likely: 0,
+        co_ranking: 0,
+        unstable: 0,
+        none: 0,
+        unranked: 1,
+        insufficient: 2,
+        too_deep: 0,
+        early: 1,
+      }),
+    ).toBe(1);
+    expect(
+      chipCount('all', {
+        all: 7,
+        conflicts: 0,
+        likely: 0,
+        co_ranking: 0,
+        unstable: 0,
+        none: 0,
+        unranked: 1,
+        insufficient: 2,
+        too_deep: 0,
+        early: 1,
+      }),
+    ).toBe(6);
+  });
+  it('makes their chip the active one only on the default chip with no conflict', () => {
+    expect(effectiveShow('conflicts', { conflicts: 0, early: 2 })).toBe('early');
+    expect(effectiveShow('conflicts', { conflicts: 1, early: 2 })).toBe('conflicts');
+    expect(effectiveShow('conflicts', { conflicts: 0, early: 0 })).toBe('conflicts');
+    expect(effectiveShow('likely', { conflicts: 0, early: 2 })).toBe('likely');
+    expect(effectiveShow('conflicts', undefined)).toBe('conflicts');
+  });
+  it('knows which verdicts are verdicts', () => {
+    expect(['likely', 'co_ranking', 'unstable', 'none'].every((v) => hasVerdict(v as CannKeyword['verdict']))).toBe(
+      true,
+    );
+    expect(['insufficient', 'too_deep', 'unranked'].some((v) => hasVerdict(v as CannKeyword['verdict']))).toBe(false);
+  });
+});
+
+describe('tooEarly', () => {
+  const counts = {
+    all: 3,
+    conflicts: 0,
+    likely: 0,
+    co_ranking: 0,
+    unstable: 0,
+    none: 0,
+    unranked: 0,
+    insufficient: 3,
+    too_deep: 0,
+    early: 0,
+  };
+  it('counts the days left at one check a day', () => {
+    expect(tooEarly(counts, { checks_collected: 6, min_checks: 10 })).toEqual({ collected: 6, min: 10, days: 4 });
+  });
+  it('leaves the days out once the checks are in', () => {
+    expect(tooEarly(counts, { checks_collected: 12, min_checks: 10 })).toEqual({ collected: 12, min: 10, days: null });
+  });
+  it('is not said when any keyword has a verdict, or none is waiting', () => {
+    expect(tooEarly({ ...counts, none: 1 }, { checks_collected: 6, min_checks: 10 })).toBeNull();
+    expect(tooEarly({ ...counts, insufficient: 0 }, { checks_collected: 6, min_checks: 10 })).toBeNull();
+  });
+});
+
+describe('the Pages cell order', () => {
+  it('lists the pages in letter order even when the API sends B first', () => {
+    const row = keyword('k', 'likely', { pages: [page('b', 'B', 8), page('a', 'A', 20), page('c', 'C', 5)] });
+    expect(shownPages(row).map((entry) => entry.letter)).toEqual(['A', 'B', 'C']);
+  });
+  it('keeps the letters of the pages beyond the two shown, and of a page only the strip draws', () => {
+    const row = keyword('k', 'likely', {
+      pages: [page('a', 'A', 20), page('b', 'B', 8), page('c', 'C', 5), page('d', 'D', 1), page('e', 'E', 1)],
+      strip: [{ date: '2026-11-01', kind: 'page', url_id: 'd', rank: 5, together: false }],
+    });
+    expect(hiddenPages(row).map((entry) => entry.letter)).toEqual(['C', 'D']);
+  });
+});
+
+describe('daySlots', () => {
+  it('has one slot per day of the period, empty where no check was made', () => {
+    const cell = (date: string) => ({ date, kind: 'page' as const, url_id: 'a', rank: 3, together: false });
+    const slots = daySlots([cell('2026-11-02'), cell('2026-11-04')], '2026-11-01', '2026-11-05');
+    expect(slots.map((entry) => entry?.date ?? null)).toEqual([null, '2026-11-02', null, '2026-11-04', null]);
+  });
+  it('is 14, 30 or 90 slots for the periods of the page', () => {
+    for (const days of [14, 30, 90] as const) {
+      const { from, to } = periodRange('2026-11-26', days);
+      expect(daySlots([], from, to)).toHaveLength(days);
+    }
+  });
+});
+
+describe('evidenceLine', () => {
+  const row = (verdict: CannKeyword['verdict'], extra: Partial<CannKeyword> = {}): CannKeyword =>
+    keyword('k', verdict, { pages: PAIR, ...extra });
+  it('says who takes turns and how many places lower', () => {
+    expect(evidenceLine(row('likely', { rank_gap: 6.4 }), META)).toEqual({
+      key: 'likely',
+      values: { a: 'A /services/soc', b: 'B /blog/guide', places: 6 },
+    });
+  });
+  it('says the share of checks two pages were in the top 20', () => {
+    expect(evidenceLine(row('co_ranking', { together_rate: 0.6 }), META)).toEqual({
+      key: 'coRanking',
+      values: { a: 'A /services/soc', b: 'B /blog/guide', share: '60%' },
+    });
+  });
+  it('counts the changes of an unstable page', () => {
+    const event = {
+      date: '2026-11-03',
+      from_url_id: 'a',
+      to_url_id: 'b',
+      rank_before: 3,
+      rank_after: 3,
+      held_days: 3,
+      is_flip_flop: false,
+    };
+    expect(evidenceLine(row('unstable', { switches: [event, event] }), META)).toEqual({
+      key: 'unstable',
+      values: { count: 2 },
+    });
+  });
+  it('says one page ranks alone, or ranks with another that shows now and then', () => {
+    expect(evidenceLine(row('none', { pages: [PAIR[0] as CannPage] }), META).key).toBe('noneAlone');
+    expect(evidenceLine(row('none'), META)).toEqual({
+      key: 'noneSeveral',
+      values: { a: 'A /services/soc', b: 'B /blog/guide' },
+    });
+  });
+  it('names the second page of an early sign, even one that ranked only twice', () => {
+    const pages = [page('a', 'A', 6, { path: '/services/soc' }), page('b', 'B', 2, { path: '/blog/guide' })];
+    expect(
+      evidenceLine(row('insufficient', { pages, early_sign: true, second_page_checks: 2, ranked_checks: 6 }), META),
+    ).toEqual({ key: 'earlyPage', values: { a: 'A /services/soc', b: 'B /blog/guide', n: 2, checks: 6 } });
+  });
+  it('says a switch alone, then the plain count of checks', () => {
+    const event = {
+      date: '2026-11-03',
+      from_url_id: 'a',
+      to_url_id: 'b',
+      rank_before: 3,
+      rank_after: 3,
+      held_days: 3,
+      is_flip_flop: false,
+    };
+    expect(
+      evidenceLine(
+        row('insufficient', { early_sign: true, second_page_checks: 0, switches: [event], ranked_checks: 6 }),
+        META,
+      ),
+    ).toEqual({ key: 'earlySwitch', values: { count: 1, checks: 6 } });
+    expect(evidenceLine(row('insufficient', { ranked_checks: 6 }), META)).toEqual({
+      key: 'insufficient',
+      values: { checks: 6, min: 10 },
+    });
+  });
+  it('says the depth of a keyword too deep to judge, and that none ranked', () => {
+    expect(evidenceLine(row('too_deep', { best_median: 44.4 }), META)).toEqual({
+      key: 'tooDeep',
+      values: { rank: 44, judge: 30 },
+    });
+    expect(evidenceLine(row('unranked'), META).key).toBe('unranked');
+  });
+  it('never carries a gap, a switch count or a share for a row with no verdict', () => {
+    for (const verdict of ['insufficient', 'too_deep', 'unranked'] as const) {
+      const { values } = evidenceLine(
+        row(verdict, { rank_gap: 9, together_rate: 0.5, early_sign: true, second_page_checks: 3 }),
+        META,
+      );
+      expect(Object.keys(values)).not.toContain('places');
+      expect(Object.keys(values)).not.toContain('share');
+    }
   });
 });

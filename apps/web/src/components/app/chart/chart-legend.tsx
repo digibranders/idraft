@@ -41,7 +41,7 @@ const MARKER_PATH: Readonly<Record<LineMarker, string>> = {
   pin: 'M4 8L1 3.5a3 3 0 1 1 6 0z',
 };
 
-const DASHED_ROLES: ReadonlySet<SeriesRole['kind']> = new Set(['reference', 'other']);
+const DASHED_ROLES: ReadonlySet<SeriesRole['kind']> = new Set(['reference', 'other', 'provisional']);
 
 function defaultSwatch(role: SeriesRole): LegendSwatch {
   return DASHED_ROLES.has(role.kind) ? 'line' : 'dot';
@@ -53,11 +53,17 @@ function Swatch({ role, swatch }: { role: SeriesRole; swatch: LegendSwatch }): R
     return <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: color }} />;
   }
   if (swatch === 'line') {
-    // A dashed series shows a 12 x 2 px line in its dash, not a dot (15 section 2)
+    // A dashed or dotted series shows a 12 x 2 px line in its pattern, not a dot (15 section 2)
     return (
       <span
         aria-hidden="true"
-        className={DASHED_ROLES.has(role.kind) ? 'w-3 border-t-2 border-dashed' : 'w-3 border-t-2'}
+        className={
+          role.kind === 'provisional'
+            ? 'w-3 border-t-2 border-dotted'
+            : DASHED_ROLES.has(role.kind)
+              ? 'w-3 border-t-2 border-dashed'
+              : 'w-3 border-t-2'
+        }
         style={{ borderColor: color }}
       />
     );

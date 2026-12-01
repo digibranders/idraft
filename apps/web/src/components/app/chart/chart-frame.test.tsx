@@ -87,6 +87,30 @@ describe('ChartFrame', () => {
     expect(within(table).getByText('9900')).toBeInTheDocument();
   });
 
+  it('leaves the joining day of a series empty in the table view, so a final value is not shown as fresh', async () => {
+    const { user } = renderWithProviders(
+      <ChartFrame
+        title="Search volume by month"
+        variant="panel"
+        kind="line"
+        categories={['Jul', 'Aug', 'Sep']}
+        categoryHeader="Month"
+        series={[
+          { id: 'own', name: 'Final', role: { kind: 'brand' }, values: [5, 6, null] },
+          { id: 'fresh', name: 'Fresh', role: { kind: 'provisional' }, values: [null, 6, 9], joinsAt: 1 },
+        ]}
+        formatValue={(value) => String(value)}
+        height={180}
+        summary="Searches."
+        status="ready"
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Table' }));
+    const table = screen.getByRole('table', { name: 'Search volume by month' });
+    expect(within(table).getByRole('row', { name: /Aug/ })).toHaveTextContent('Aug6No data');
+    expect(within(table).getByRole('row', { name: /Sep/ })).toHaveTextContent('SepNo data9');
+  });
+
   it('toggles a series from the legend', async () => {
     const { user } = renderWithProviders(frame());
     const legend = screen.getByRole('list', { name: 'Series in Search volume by month' });

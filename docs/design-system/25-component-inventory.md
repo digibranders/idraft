@@ -326,6 +326,7 @@ Paths are relative to `apps/web/src/`. `ui/` is `components/ui/`; `app/` is `com
 | StatusBadge | Data: states | `app/status/status-badge.tsx` | V1 | 14 §3, 17 §4.1 |
 | StatusDot | Data: states | `app/status/status-dot.tsx` | V1 | 14 §3 |
 | FreshnessIndicator | Data: states | `app/status/freshness-indicator.tsx` | V1 | 17 §7 |
+| SyncStatus | Data: states | `app/status/sync-status.tsx` | V1 | 17 §7 |
 | CollectionProgress | Data: states | `app/status/collection-progress.tsx` | V1 | 17 §4 |
 | RefetchBar | Data: states | `app/status/refetch-bar.tsx` | V1 | 17 §3.4 |
 | InlineError | Data: states | `app/status/inline-error.tsx` | V1 | 17 §5.2 |

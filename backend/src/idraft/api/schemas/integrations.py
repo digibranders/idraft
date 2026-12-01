@@ -2,8 +2,9 @@
 
 What connecting Google needs: the authorization address, connections (one Google login carries
 Search Console and GA4), the properties of each product a connection can see, and the properties
-linked to a project with the progress of the Search Console pull (`IntegrationSync`). There is
-no route to start a sync by hand.
+linked to a project with the progress of the Search Console pull (`IntegrationSync`). A sync is
+asked for with `POST .../integrations/{integration_id}/sync` (`IntegrationRefresh` says where it
+stands).
 """
 
 from __future__ import annotations
@@ -152,6 +153,40 @@ class IntegrationSync(BaseModel):
     )
 
 
+class IntegrationRefresh(BaseModel):
+    """When a property was last synced and whether a sync a person asked for is under way: what
+    the Sync now control shows. For Search Console and GA4 properties."""
+
+    state: Literal["idle", "pending", "stalled", "failed", "importing"] = Field(
+        description="`pending`: a person asked for a sync and it has not ended. `stalled`: they "
+        "asked more than 15 minutes ago and no sync ran, so they may ask again. `failed`: the "
+        "last sync ended in an error. `importing`: the first import is still running, sync "
+        "after sync, and a request is refused (`409 sync_pending`). `idle` otherwise."
+    )
+    requested_at: datetime | None = Field(description="The last time a person asked for a sync.")
+    last_attempt_at: datetime | None = Field(
+        description="When the last sync ended, whatever its outcome."
+    )
+    data_through: date | None = Field(
+        description="The last day the stored numbers reach: the latest final day for Search "
+        "Console, the last day pulled for GA4."
+    )
+    fresh_through: date | None = Field(
+        description="Search Console only: the newest fresh day stored, a day after `data_through` "
+        "that Google has not finalised and may still change. Null when there is none, and for "
+        "GA4."
+    )
+    next_sync_at: datetime | None = Field(
+        description="The next daily sync, from the property's schedule; null when it has none "
+        "or it is paused."
+    )
+    retry_after: datetime | None = Field(description="When a failed sync is tried again by itself.")
+    cooldown_until: datetime | None = Field(
+        description="A new request is refused until then (`429 sync_cooldown`); null when one "
+        "is accepted now."
+    )
+
+
 class Integration(BaseModel):
     integration_id: UUID
     project_id: UUID | None
@@ -166,6 +201,9 @@ class Integration(BaseModel):
     backfill_state: dict[str, Any]
     sync: IntegrationSync | None = Field(
         description="The pull's progress, for a Search Console property; null for other kinds."
+    )
+    refresh: IntegrationRefresh | None = Field(
+        description="Last and next sync, for a Search Console or GA4 property; null for others."
     )
     created_at: datetime
 

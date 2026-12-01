@@ -16,6 +16,7 @@ from redis.asyncio import Redis
 from idraft.collectors.crawl_ingest import IngestOutcome
 from idraft.collectors.crawl_runs import INGEST_JOB, CrawlIngestTask, queue_run
 from idraft.collectors.fetching import FETCH_JOB, FetchTask
+from idraft.collectors.gsc_plan import GscSyncTask
 from idraft.collectors.provider_accounts import (
     balance_key,
     reconciliation_key,
@@ -462,6 +463,7 @@ async def test_a_property_goes_from_the_tick_through_the_queue_to_stored_numbers
         )
         try:
             await eventually(lambda: _pulled(migrated, prop.integration_id), within=15)
+            await eventually(lambda: _attempted(migrated, prop.integration_id), within=15)
         finally:
             finish.set()
             await receiving
@@ -474,6 +476,11 @@ async def test_a_property_goes_from_the_tick_through_the_queue_to_stored_numbers
 async def _pulled(pg: PostgresServer, integration_id: object) -> bool:
     state = (await gsc_support.integration_row(pg, integration_id))["backfill_state"]  # type: ignore[arg-type]
     return bool(state.get("gsc", {}).get("complete"))
+
+
+async def _attempted(pg: PostgresServer, integration_id: object) -> bool:
+    row = await gsc_support.integration_row(pg, integration_id)  # type: ignore[arg-type]
+    return row["last_attempt_at"] is not None
 
 
 async def _ga4_pulled(pg: PostgresServer, integration_id: object) -> bool:
@@ -506,6 +513,7 @@ async def test_a_ga4_property_goes_from_the_tick_through_the_queue_to_stored_row
         )
         try:
             await eventually(lambda: _ga4_pulled(migrated, prop.integration_id), within=15)
+            await eventually(lambda: _attempted(migrated, prop.integration_id), within=15)
         finally:
             finish.set()
             await receiving
@@ -514,6 +522,29 @@ async def test_a_ga4_property_goes_from_the_tick_through_the_queue_to_stored_row
     assert {row[0] for row in rows} == set(days)
     assert len(rows) == len(days) * 4
     assert len(ga4_support.reports(fake)) == 1
+
+
+async def test_a_skipped_pass_still_stamps_the_attempt(
+    context: WorkerContext, migrated: PostgresServer
+) -> None:
+    await gsc_support.empty_integrations(migrated)
+    fake = gsc_support.FakeSearchConsole()
+    prop = await gsc_support.make_property(migrated, fake)
+    await execute(
+        migrated,
+        "UPDATE fp.integrations SET status = 'disabled' WHERE id = $1",
+        prop.integration_id,
+    )
+    async with httpx.AsyncClient(transport=fake.transport) as http:
+        configured = replace(context, settings=_google_settings(context.settings), http=http)
+        gsc = assembly.gsc_context(configured)
+        assert gsc is not None
+
+        await assembly._gsc_handler(gsc)(
+            GscSyncTask(workspace_id=prop.workspace_id, integration_id=prop.integration_id)
+        )
+
+    assert await _attempted(migrated, prop.integration_id)
 
 
 def _with_credentials(

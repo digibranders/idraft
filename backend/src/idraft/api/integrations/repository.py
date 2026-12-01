@@ -83,7 +83,9 @@ class IntegrationRecord:
     last_success_at: datetime | None
     last_error: str | None
     backfill_state: dict[str, object]
-    # The next daily sync of a Search Console property, from its schedule.
+    sync_requested_at: datetime | None
+    last_attempt_at: datetime | None
+    # The next daily sync of the property, from the schedule of its kind.
     next_sync_at: datetime | None
     created_at: datetime
 
@@ -400,6 +402,8 @@ def _integration(row: Row[tuple[object, ...]]) -> IntegrationRecord:
         last_success_at=fields["last_success_at"],
         last_error=fields["last_error"],
         backfill_state=dict(fields["backfill_state"] or {}),
+        sync_requested_at=fields["sync_requested_at"],
+        last_attempt_at=fields["last_attempt_at"],
         next_sync_at=fields["next_sync_at"],
         created_at=fields["created_at"],
     )
@@ -412,7 +416,8 @@ def _next_sync() -> ScalarSelect[datetime]:
         .where(
             schedules.c.workspace_id == integrations.c.workspace_id,
             schedules.c.project_id == integrations.c.project_id,
-            schedules.c.workload == "gsc_sync",
+            # `gsc_sync` for a Search Console property, `ga4_sync` for a GA4 one.
+            schedules.c.workload == func.concat(integrations.c.kind, "_sync"),
             schedules.c.is_active,
             schedules.c.deleted_at.is_(None),
         )
@@ -436,6 +441,8 @@ def _integrations(workspace_id: UUID) -> Select[tuple[object, ...]]:
             integrations.c.last_success_at,
             integrations.c.last_error,
             integrations.c.backfill_state,
+            integrations.c.sync_requested_at,
+            integrations.c.last_attempt_at,
             _next_sync().label("next_sync_at"),
             integrations.c.created_at,
         )
@@ -464,16 +471,52 @@ async def list_integrations(
 
 
 async def get_integration(
-    db: AsyncSession, workspace_id: UUID, project_id: UUID, integration_id: UUID
+    db: AsyncSession,
+    workspace_id: UUID,
+    project_id: UUID,
+    integration_id: UUID,
+    *,
+    lock: bool = False,
 ) -> IntegrationRecord | None:
-    row = (
-        await db.execute(
-            _integrations(workspace_id).where(
-                integrations.c.project_id == project_id, integrations.c.id == integration_id
-            )
-        )
-    ).one_or_none()
+    query = _integrations(workspace_id).where(
+        integrations.c.project_id == project_id, integrations.c.id == integration_id
+    )
+    if lock:
+        # The joined connection is not locked: only the property's row is changed.
+        query = query.with_for_update(of=integrations)
+    row = (await db.execute(query)).one_or_none()
     return None if row is None else _integration(row)
+
+
+async def database_now(db: AsyncSession) -> datetime:
+    """The database clock: the one the stored timestamps were written with."""
+    now: datetime = (await db.execute(select(func.now()))).scalar_one()
+    return now
+
+
+async def project_collecting(db: AsyncSession, workspace_id: UUID, project_id: UUID) -> bool:
+    """Whether the sync planner sends anything for the project: it and its workspace are active
+    (the condition `_collecting` of `collectors.gsc_plan`)."""
+    found = await db.execute(
+        select(projects.c.id)
+        .join(workspaces, workspaces.c.id == projects.c.workspace_id)
+        .where(
+            projects.c.workspace_id == workspace_id,
+            projects.c.id == project_id,
+            projects.c.status == "active",
+            projects.c.deleted_at.is_(None),
+            workspaces.c.status == "active",
+        )
+    )
+    return found.first() is not None
+
+
+async def request_sync(db: AsyncSession, *, workspace_id: UUID, integration_id: UUID) -> None:
+    await db.execute(
+        update(integrations)
+        .where(integrations.c.workspace_id == workspace_id, integrations.c.id == integration_id)
+        .values(sync_requested_at=func.now())
+    )
 
 
 async def linked_properties(db: AsyncSession, workspace_id: UUID, kind: str) -> dict[str, UUID]:

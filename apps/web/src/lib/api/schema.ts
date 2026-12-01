@@ -2192,6 +2192,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/fp/traffic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Visits, engaged visits, key events and revenue of every channel in Google Analytics
+         * @description Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`). `data.totals` and `data.rows` sum the final days of `meta.totals_window` (the window cut at the last final day) over all pages, never by adding landing pages; `data.series` is visits per day and channel over the whole window and flags the property's current day `partial`, which GA4 may still change. Each value has `previous`, the same numbers over `meta.compare_window` (as many days just before the totals window), null unless that period is fully collected and holds a row for the key. `group_by` is `channel` (default), `source` (source and medium) or `landing_page` (pages the project knows); `data.rows` are the `limit` largest groups by visits and `meta.groups_total` counts them all. Revenue is in the property's currency. Answers `200` with `connected: false` and no rows when the project has no live GA4 integration; a key without a row is absent, never 0.
+         */
+        get: operations["traffic_api_v1_workspaces__workspace_id__projects__project_id__fp_traffic_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/integrations": {
         parameters: {
             query?: never;
@@ -2204,7 +2224,7 @@ export interface paths {
         put?: never;
         /**
          * Link a Search Console or GA4 property to the project
-         * @description `kind` is `gsc` (a Search Console property) or `ga4` (`properties/<number>`). The connection must be active, must have been granted that product (`integration_scope_missing`, 409) and its account must be able to read the property (`property_not_accessible`, 422). A project has one live property per kind and a property belongs to one project of the workspace (`duplicate`, 409). Nothing is pulled yet for GA4.
+         * @description `kind` is `gsc` (a Search Console property) or `ga4` (`properties/<number>`). The connection must be active, must have been granted that product (`integration_scope_missing`, 409) and its account must be able to read the property (`property_not_accessible`, 422). A project has one live property per kind and a property belongs to one project of the workspace (`duplicate`, 409). A GA4 property is synced daily (sessions from AI assistants).
          */
         post: operations["choose_property_api_v1_workspaces__workspace_id__projects__project_id__integrations_post"];
         delete?: never;
@@ -2248,6 +2268,26 @@ export interface paths {
          * @description The property is switched off and the numbers already stored are kept.
          */
         delete: operations["disable_integration_api_v1_workspaces__workspace_id__projects__project_id__integrations__integration_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/integrations/{integration_id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync a Search Console or GA4 property now
+         * @description Records the request; the worker starts the sync within a minute, through the queue the daily schedule uses, and a wait left by a failed sync is ignored. Read the property's `refresh.state` for progress: `pending` until the sync ends. `409 sync_pending` while an earlier request is open and less than 15 minutes old, or while the property's first import is still running (`refresh.state` is `importing`). `409 sync_unavailable` with `reason` (`disabled`, `reauth_required`, `property_error`, `project_paused`) when the sync could not run. `429 sync_cooldown` with `retry_after_seconds` and a `Retry-After` header within five minutes of the last sync. `404 not_found` for a property of another kind.
+         */
+        post: operations["sync_now_api_v1_workspaces__workspace_id__projects__project_id__integrations__integration_id__sync_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -6029,6 +6069,11 @@ export interface components {
         };
         /** CannKeyword */
         CannKeyword: {
+            /**
+             * Best Median
+             * @description Median rank of the ranking page.
+             */
+            best_median: number | null;
             /** Checks */
             checks: number;
             /** Current Rank */
@@ -6040,6 +6085,11 @@ export interface components {
              * @enum {string}
              */
             device: "desktop" | "mobile";
+            /**
+             * Early Sign
+             * @description Too early for a verdict, but a second page or a confirmed switch was seen.
+             */
+            early_sign: boolean;
             /** Flip Flops */
             flip_flops: number;
             /** Group Ids */
@@ -6060,11 +6110,16 @@ export interface components {
             /** Pages */
             pages: components["schemas"]["CannPage"][];
             /** Previous Verdict */
-            previous_verdict: ("likely" | "co_ranking" | "unstable" | "none" | "unranked" | "insufficient") | null;
+            previous_verdict: ("likely" | "co_ranking" | "unstable" | "none" | "unranked" | "insufficient" | "too_deep") | null;
             /** Rank Gap */
             rank_gap: number;
             /** Ranked Checks */
             ranked_checks: number;
+            /**
+             * Second Page Checks
+             * @description Ranked checks with a second own page within `compete_rank`.
+             */
+            second_page_checks: number;
             /** Strip */
             strip: components["schemas"]["CannStripCell"][];
             /** Switch Rate */
@@ -6083,7 +6138,7 @@ export interface components {
              * Verdict
              * @enum {string}
              */
-            verdict: "likely" | "co_ranking" | "unstable" | "none" | "unranked" | "insufficient";
+            verdict: "likely" | "co_ranking" | "unstable" | "none" | "unranked" | "insufficient" | "too_deep";
             /** Volume */
             volume: number | null;
         };
@@ -6102,6 +6157,17 @@ export interface components {
         };
         /** CannMeta */
         CannMeta: {
+            /**
+             * Checks Collected
+             * @description The most ranked checks any keyword of the scope has in the period: below `min_checks` no keyword has a verdict yet.
+             */
+            checks_collected: number;
+            /**
+             * Compete Rank
+             * @description A page that is not the ranking page counts only within this rank.
+             * @default 50
+             */
+            compete_rank: number;
             /**
              * Date From
              * Format: date
@@ -6128,8 +6194,14 @@ export interface components {
              */
             has_previous: boolean;
             /**
+             * Judge Rank
+             * @description A keyword gets a verdict only when its ranking page's median rank is within this.
+             * @default 30
+             */
+            judge_rank: number;
+            /**
              * Method Version
-             * @default 2
+             * @default 3
              */
             method_version: number;
             /**
@@ -8852,6 +8924,8 @@ export interface components {
             last_success_at: string | null;
             /** Project Id */
             project_id: string | null;
+            /** @description Last and next sync, for a Search Console or GA4 property; null for others. */
+            refresh: components["schemas"]["IntegrationRefresh"] | null;
             /**
              * Status
              * @enum {string}
@@ -8880,6 +8954,54 @@ export interface components {
             /** Data */
             data: components["schemas"]["Integration"][];
             page: components["schemas"]["OffsetPageInfo"];
+        };
+        /**
+         * IntegrationRefresh
+         * @description When a property was last synced and whether a sync a person asked for is under way: what
+         *     the Sync now control shows. For Search Console and GA4 properties.
+         */
+        IntegrationRefresh: {
+            /**
+             * Cooldown Until
+             * @description A new request is refused until then (`429 sync_cooldown`); null when one is accepted now.
+             */
+            cooldown_until: string | null;
+            /**
+             * Data Through
+             * @description The last day the stored numbers reach: the latest final day for Search Console, the last day pulled for GA4.
+             */
+            data_through: string | null;
+            /**
+             * Fresh Through
+             * @description Search Console only: the newest fresh day stored, a day after `data_through` that Google has not finalised and may still change. Null when there is none, and for GA4.
+             */
+            fresh_through: string | null;
+            /**
+             * Last Attempt At
+             * @description When the last sync ended, whatever its outcome.
+             */
+            last_attempt_at: string | null;
+            /**
+             * Next Sync At
+             * @description The next daily sync, from the property's schedule; null when it has none or it is paused.
+             */
+            next_sync_at: string | null;
+            /**
+             * Requested At
+             * @description The last time a person asked for a sync.
+             */
+            requested_at: string | null;
+            /**
+             * Retry After
+             * @description When a failed sync is tried again by itself.
+             */
+            retry_after: string | null;
+            /**
+             * State
+             * @description `pending`: a person asked for a sync and it has not ended. `stalled`: they asked more than 15 minutes ago and no sync ran, so they may ask again. `failed`: the last sync ended in an error. `importing`: the first import is still running, sync after sync, and a request is refused (`409 sync_pending`). `idle` otherwise.
+             * @enum {string}
+             */
+            state: "idle" | "pending" | "stalled" | "failed" | "importing";
         };
         /** IntegrationResponse */
         IntegrationResponse: {
@@ -11879,6 +12001,11 @@ export interface components {
              */
             final_through: string | null;
             /**
+             * First Provisional Date
+             * @description The first fresh day of the series, which then ends with fresh points. Null when the series has none: the period ends before the last final day, or no fresh day is stored.
+             */
+            first_provisional_date: string | null;
+            /**
              * History From
              * @description The first day the page's history covers; null before it was fetched.
              */
@@ -14387,6 +14514,11 @@ export interface components {
              * @description Average position that day; null for a day without a stored row or position.
              */
             position: number | null;
+            /**
+             * Provisional
+             * @description True for a fresh day: Search Console has not finalised it and its numbers may still change. False for a final day.
+             */
+            provisional: boolean;
         };
         /** SerpCurrent */
         SerpCurrent: {
@@ -16787,6 +16919,169 @@ export interface components {
              */
             tracked_keyword_id: string;
         };
+        /**
+         * TrafficCounts
+         * @description The four numbers of one key over one period. Counts are whole numbers; key events and
+         *     revenue are decimal strings with two decimals. Revenue is in the property's currency.
+         */
+        TrafficCounts: {
+            /** Engaged Sessions */
+            engaged_sessions: number;
+            /** Key Events */
+            key_events: string;
+            /** Revenue */
+            revenue: string;
+            /** Sessions */
+            sessions: number;
+        };
+        /** TrafficData */
+        TrafficData: {
+            /**
+             * Rows
+             * @description The `limit` largest groups by visits over `meta.totals_window`, final days.
+             */
+            rows: components["schemas"]["TrafficGroup"][];
+            /**
+             * Series
+             * @description Visits per day and channel over the whole window, the partial day included.
+             */
+            series: components["schemas"]["TrafficDay"][];
+            /** @description Final days of `meta.totals_window`, all pages. Null when no final day of the window is collected. */
+            totals: components["schemas"]["TrafficValue"] | null;
+        };
+        /** TrafficDay */
+        TrafficDay: {
+            /** Channel Group */
+            channel_group: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Partial
+             * @description True for the property's current day, which GA4 may still change.
+             */
+            partial: boolean;
+            /** Sessions */
+            sessions: number;
+        };
+        /** TrafficGroup */
+        TrafficGroup: {
+            /**
+             * Channel Group
+             * @description Set with `group_by=channel`.
+             */
+            channel_group: string | null;
+            /** Engaged Sessions */
+            engaged_sessions: number;
+            /**
+             * Key
+             * @description The channel, `source / medium`, or the page's `core.urls` id as text.
+             */
+            key: string;
+            /** Key Events */
+            key_events: string;
+            /**
+             * Medium
+             * @description Set with `group_by=source`.
+             */
+            medium: string | null;
+            /** @description The same numbers over the compared period. Null when nothing is compared, when the compared period is not fully collected, or when the key has no row in it. */
+            previous: components["schemas"]["TrafficCounts"] | null;
+            /** Revenue */
+            revenue: string;
+            /** Sessions */
+            sessions: number;
+            /**
+             * Source
+             * @description Set with `group_by=source`.
+             */
+            source: string | null;
+            /**
+             * Url
+             * @description The page's canonical URL; set with `group_by=landing_page`.
+             */
+            url: string | null;
+            /**
+             * Url Id
+             * @description Set with `group_by=landing_page`.
+             */
+            url_id: number | null;
+        };
+        /** TrafficMeta */
+        TrafficMeta: {
+            /** @description As many days as `totals_window`, just before it; null when not compared. */
+            compare_window: components["schemas"]["MetricWindow"] | null;
+            /**
+             * Connected
+             * @description The project has a ga4 integration whose status is not `disabled`.
+             */
+            connected: boolean;
+            /**
+             * Data Through
+             * @description The last final day a finished run stored; null when none did.
+             */
+            data_through: string | null;
+            /**
+             * Groups Total
+             * @description Groups with a row in `totals_window`, of which `rows` holds `limit`.
+             */
+            groups_total: number;
+            /**
+             * Landing Pages Through
+             * @description The last final day whose landing page rows are stored; null when none are.
+             */
+            landing_pages_through: string | null;
+            /** Last Success At */
+            last_success_at: string | null;
+            /**
+             * Notes
+             * @description Fixed English sentences the web shows (what is not collected).
+             */
+            notes: string[];
+            /**
+             * Partial Date
+             * @description The property's current day when `series` holds it as partial; else null.
+             */
+            partial_date: string | null;
+            /**
+             * Time Zone
+             * @description The property's time zone as read from Google; null while unknown, when the dates are taken as Pacific Time.
+             */
+            time_zone: string | null;
+            /** @description `window` cut at the last final day; null when it has no final day. */
+            totals_window: components["schemas"]["MetricWindow"] | null;
+            /**
+             * Traffic Since
+             * @description The first day of stored traffic; null when no run stored traffic yet.
+             */
+            traffic_since: string | null;
+            window: components["schemas"]["MetricWindow"];
+            /**
+             * Window Collected
+             * @description `traffic_since` is at or before the first day of `totals_window`.
+             */
+            window_collected: boolean;
+        };
+        /** TrafficResponse */
+        TrafficResponse: {
+            data: components["schemas"]["TrafficData"];
+            meta: components["schemas"]["TrafficMeta"];
+        };
+        /** TrafficValue */
+        TrafficValue: {
+            /** Engaged Sessions */
+            engaged_sessions: number;
+            /** Key Events */
+            key_events: string;
+            /** @description The same numbers over the compared period. Null when nothing is compared, when the compared period is not fully collected, or when the key has no row in it. */
+            previous: components["schemas"]["TrafficCounts"] | null;
+            /** Revenue */
+            revenue: string;
+            /** Sessions */
+            sessions: number;
+        };
         /** UnitCostResponse */
         UnitCostResponse: {
             /** Data */
@@ -16903,12 +17198,19 @@ export interface components {
             co_ranking: number;
             /** Conflicts */
             conflicts: number;
+            /**
+             * Early
+             * @description Keywords too early for a verdict that show an early sign.
+             */
+            early: number;
             /** Insufficient */
             insufficient: number;
             /** Likely */
             likely: number;
             /** None */
             none: number;
+            /** Too Deep */
+            too_deep: number;
             /** Unranked */
             unranked: number;
             /** Unstable */
@@ -21462,7 +21764,7 @@ export interface operations {
                 device?: "desktop" | "mobile";
                 /** @description The period in days. */
                 days?: "14" | "30" | "90";
-                verdict?: "conflicts" | "all" | "likely" | "co_ranking" | "unstable" | "none" | "unranked" | "insufficient";
+                verdict?: "conflicts" | "all" | "likely" | "co_ranking" | "unstable" | "none" | "unranked" | "insufficient" | "too_deep" | "early";
                 /** @description A keyword group, with the groups under it. */
                 group_id?: string | null;
                 limit?: number;
@@ -22211,6 +22513,45 @@ export interface operations {
             };
         };
     };
+    traffic_api_v1_workspaces__workspace_id__projects__project_id__fp_traffic_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                /** @description `channel` (default), `source` (with its medium) or `landing_page`. */
+                group_by?: "channel" | "source" | "landing_page";
+                /** @description How many groups, the largest by visits first. */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrafficResponse"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     list_project_integrations_api_v1_workspaces__workspace_id__projects__project_id__integrations_get: {
         parameters: {
             query?: {
@@ -22329,6 +22670,39 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationResponse"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    sync_now_api_v1_workspaces__workspace_id__projects__project_id__integrations__integration_id__sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                integration_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -27144,7 +27518,7 @@ export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiSourcesPagesGet
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiSourcesPagesGetParametersQueryFilterDomain_role_inAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/sources/pages"]["get"]["parameters"]["query"]["filter[domain_role_in]"]> = ["own", "competitor", "third_party"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationGetParametersQueryDeviceValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization"]["get"]["parameters"]["query"]["device"]> = ["desktop", "mobile"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationGetParametersQueryDaysValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization"]["get"]["parameters"]["query"]["days"]> = ["14", "30", "90"];
-export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationGetParametersQueryVerdictValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization"]["get"]["parameters"]["query"]["verdict"]> = ["conflicts", "all", "likely", "co_ranking", "unstable", "none", "unranked", "insufficient"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationGetParametersQueryVerdictValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization"]["get"]["parameters"]["query"]["verdict"]> = ["conflicts", "all", "likely", "co_ranking", "unstable", "none", "unranked", "insufficient", "too_deep", "early"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationKeywordsTracked_keyword_idGetParametersQueryDeviceValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/keywords/{tracked_keyword_id}"]["get"]["parameters"]["query"]["device"]> = ["desktop", "mobile"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationKeywordsTracked_keyword_idGetParametersQueryDaysValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/keywords/{tracked_keyword_id}"]["get"]["parameters"]["query"]["days"]> = ["14", "30", "90"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationPairsGetParametersQueryDeviceValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/pairs"]["get"]["parameters"]["query"]["device"]> = ["desktop", "mobile"];
@@ -27157,6 +27531,7 @@ export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idEntitiesGetParame
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idFpAiReferralsGetParametersQueryCompareValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/fp/ai-referrals"]["get"]["parameters"]["query"]["compare"]> = ["none", "previous_period", "previous_year"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idFpAiReferralsGetParametersQueryGroup_byValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/fp/ai-referrals"]["get"]["parameters"]["query"]["group_by"]> = ["assistant", "origin", "landing_page"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idFpAiReferralsGetParametersQueryClassifierValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/fp/ai-referrals"]["get"]["parameters"]["query"]["classifier"]> = ["both", "ga4_ai_assistant_channel", "own_rules"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idFpTrafficGetParametersQueryGroup_byValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/fp/traffic"]["get"]["parameters"]["query"]["group_by"]> = ["channel", "source", "landing_page"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idInternalLinksChangesLinksGetParametersQueryChangeValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/internal-links/changes/links"]["get"]["parameters"]["query"]["change"]> = ["lost", "added"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idInternalLinksChangesLinksGetParametersQueryLink_scopeValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/internal-links/changes/links"]["get"]["parameters"]["query"]["link_scope"]> = ["editorial", "all"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idInternalLinksChangesLinksGetParametersQueryOnlyValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/internal-links/changes/links"]["get"]["parameters"]["query"]["only"]> = ["top", "all"];
@@ -27242,8 +27617,8 @@ export const budgetCreateWorkloadValues: ReadonlyArray<FlattenedDeepRequired<com
 export const budgetStatusStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BudgetStatus"]["state"]> = ["ok", "soft_exceeded", "hard_exceeded"];
 export const budgetUpdateAction_on_hardValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BudgetUpdate"]["action_on_hard"]> = ["pause", "alert_only"];
 export const cannKeywordDeviceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannKeyword"]["device"]> = ["desktop", "mobile"];
-export const cannKeywordPrevious_verdictAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannKeyword"]["previous_verdict"]> = ["likely", "co_ranking", "unstable", "none", "unranked", "insufficient"];
-export const cannKeywordVerdictValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannKeyword"]["verdict"]> = ["likely", "co_ranking", "unstable", "none", "unranked", "insufficient"];
+export const cannKeywordPrevious_verdictAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannKeyword"]["previous_verdict"]> = ["likely", "co_ranking", "unstable", "none", "unranked", "insufficient", "too_deep"];
+export const cannKeywordVerdictValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannKeyword"]["verdict"]> = ["likely", "co_ranking", "unstable", "none", "unranked", "insufficient", "too_deep"];
 export const cannMetaDaysValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannMeta"]["days"]> = [14, 30, 90];
 export const cannMetaDeviceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannMeta"]["device"]> = ["desktop", "mobile"];
 export const cannStripCellKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannStripCell"]["kind"]> = ["page", "none", "unreadable"];
@@ -27315,6 +27690,7 @@ export const integrationConnection_statusAnyOf0Values: ReadonlyArray<FlattenedDe
 export const integrationKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Integration"]["kind"]> = ["gsc", "bing_wmt", "ga4", "cloudflare", "server_logs"];
 export const integrationStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Integration"]["status"]> = ["active", "reauth_required", "disabled", "error"];
 export const integrationCreateKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["IntegrationCreate"]["kind"]> = ["gsc", "ga4"];
+export const integrationRefreshStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["IntegrationRefresh"]["state"]> = ["idle", "pending", "stalled", "failed", "importing"];
 export const integrationSyncPhaseValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["IntegrationSync"]["phase"]> = ["pending", "backfilling", "synced"];
 export const internalLinksSettingsScheduleValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["InternalLinksSettings"]["schedule"]> = ["weekly", "every_two_weeks", "monthly", "off"];
 export const internalLinksSettingsPatchScheduleValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["InternalLinksSettingsPatch"]["schedule"]> = ["weekly", "every_two_weeks", "monthly", "off"];

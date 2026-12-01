@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, timedelta
 
 from idraft.domain.countries import ISO2_OF, ISO3_OF, iso2_of
-from idraft.domain.gsc_pull import PullState, window_of
+from idraft.domain.gsc_pull import PullState, fresh_range, window_of
 
 END = date(2026, 11, 2)
 
@@ -98,3 +98,23 @@ def test_every_iso_country_has_a_three_letter_code_and_back() -> None:
     ]
     # Search Console's unknown region has no country
     assert iso2_of("zzz") is None
+
+
+def test_the_newest_fresh_day_survives_the_round_trip_and_an_old_state_has_none() -> None:
+    state = PullState(recent_done=True, window_end=END, fresh_through=date(2026, 11, 4))
+
+    written = state.write({})
+
+    assert PullState.read(written) == state
+    del written["gsc"]["fresh_through"]
+    assert PullState.read(written).fresh_through is None
+
+
+def test_the_fresh_days_are_the_days_after_the_final_one_and_never_more_than_seven() -> None:
+    today = date(2026, 12, 1)
+
+    assert fresh_range(date(2026, 11, 28), today) == (date(2026, 11, 29), today)
+    # a property whose final data stopped long ago: only the last seven days
+    assert fresh_range(date(2026, 10, 1), today) == (date(2026, 11, 25), today)
+    assert fresh_range(today, today) is None
+    assert fresh_range(date(2026, 12, 2), today) is None

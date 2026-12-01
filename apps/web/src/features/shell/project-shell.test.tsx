@@ -157,6 +157,7 @@ describe('ProjectShell', () => {
       editor: [
         'Keywords /digibranders/fynix/seo/keywords',
         'Cannibalization /digibranders/fynix/seo/cannibalization',
+        'Traffic /digibranders/fynix/seo/traffic',
         'AI visibility /digibranders/fynix/ai',
         'Prompts /digibranders/fynix/ai/prompts',
         'Citations /digibranders/fynix/ai/citations',
@@ -174,6 +175,7 @@ describe('ProjectShell', () => {
       viewer: [
         'Keywords /digibranders/fynix/seo/keywords',
         'Cannibalization /digibranders/fynix/seo/cannibalization',
+        'Traffic /digibranders/fynix/seo/traffic',
         'AI visibility /digibranders/fynix/ai',
         'Prompts /digibranders/fynix/ai/prompts',
         'Citations /digibranders/fynix/ai/citations',

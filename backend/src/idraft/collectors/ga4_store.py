@@ -1,5 +1,5 @@
 """The database side of the GA4 pull: the referrer rules it classifies with, and the window of
-AI referral rows it replaces (docs/18 sections 7.2 to 7.4).
+AI referral and traffic rows it replaces (docs/18 sections 7.2 to 7.4).
 
 The integration, its status and the pull's state are those of the Search Console pull
 (`gsc_store`): `load_integration(..., "ga4")`, `save_state`, `note_refresh`,
@@ -11,24 +11,35 @@ table is global (it has no workspace) and the worker may only read it.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 from typing import Any, Literal, cast
 
 from sqlalchemy import CursorResult, delete, func, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from idraft.collectors.ga4_landing import LandingRow
 from idraft.collectors.gsc_store import IntegrationFacts
-from idraft.db.tables import ai_referral_daily, ai_referrer_rules
+from idraft.db.tables import (
+    ai_referral_daily,
+    ai_referrer_rules,
+    domains,
+    ga4_traffic_daily,
+    projects,
+    urls,
+)
 from idraft.domain.ai_referrals import ReferralRow, Rule
+from idraft.domain.ga4_traffic import TrafficRow, data_state_of
 
 ORIGIN = "ga4"
 UNIT = "sessions"
-# "All pages": the landing page breakdown is a later report (plan WP-69, decision 1).
+# "All pages": a row of the first report; a row of the landing page report has its page's id.
 ALL_PAGES = 0
 # A row has 14 columns and a statement takes at most 32,767 parameters.
 INSERT_CHUNK = 1_000
+URL_CHUNK = 5_000
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,3 +124,146 @@ async def replace_window(
         removed=cast("CursorResult[Any]", deleted).rowcount,
         written=len(values),
     )
+
+
+async def primary_host(db: AsyncSession, facts: IntegrationFacts) -> str | None:
+    """The host of the project's primary domain, which a landing page path is joined to; None when
+    the project has no website, so no landing page report is asked for."""
+    found = await db.execute(
+        select(domains.c.host)
+        .select_from(projects.join(domains, domains.c.id == projects.c.primary_domain_id))
+        .where(projects.c.workspace_id == facts.workspace_id, projects.c.id == facts.project_id)
+    )
+    return found.scalar_one_or_none()
+
+
+async def replace_traffic(
+    db: AsyncSession,
+    facts: IntegrationFacts,
+    start: date,
+    end: date,
+    rows: Sequence[TrafficRow],
+    *,
+    today: date,
+) -> int:
+    """Make `rows` the integration's all-pages traffic rows for the days from `start` to `end`
+    (the property's current day, `today`, is stored `partial`). Page rows are not touched.
+    Returns how many were written. The caller holds the transaction and saves the state in it."""
+    if any(not start <= row.day <= end for row in rows):
+        raise ValueError("a row is of a day outside the window it replaces")
+    await db.execute(
+        delete(ga4_traffic_daily).where(
+            ga4_traffic_daily.c.workspace_id == facts.workspace_id,
+            ga4_traffic_daily.c.integration_id == facts.integration_id,
+            ga4_traffic_daily.c.landing_url_id == ALL_PAGES,
+            ga4_traffic_daily.c.metric_date.between(start, end),
+        )
+    )
+    values: list[dict[str, Any]] = [
+        _traffic_values(
+            facts,
+            row.day,
+            row.channel_group,
+            row.source,
+            row.medium,
+            ALL_PAGES,
+            row.sessions,
+            row.engaged_sessions,
+            row.key_events,
+            row.revenue,
+            today,
+        )
+        for row in rows
+    ]
+    for offset in range(0, len(values), INSERT_CHUNK):
+        await db.execute(insert(ga4_traffic_daily).values(values[offset : offset + INSERT_CHUNK]))
+    return len(values)
+
+
+async def replace_landing(
+    db: AsyncSession,
+    facts: IntegrationFacts,
+    start: date,
+    end: date,
+    rows: Sequence[LandingRow],
+    *,
+    today: date,
+) -> tuple[int, int]:
+    """Make `rows` the integration's page rows for the days from `start` to `end`: the ones
+    whose URL `core.urls` knows are stored, with `source` and `medium` empty. Returns (written,
+    unknown): the rows kept and the rows of a page `core.urls` does not know."""
+    if any(not start <= row.day <= end for row in rows):
+        raise ValueError("a row is of a day outside the window it replaces")
+    ids = await _url_ids(db, {row.url_hash for row in rows})
+    await db.execute(
+        delete(ga4_traffic_daily).where(
+            ga4_traffic_daily.c.workspace_id == facts.workspace_id,
+            ga4_traffic_daily.c.integration_id == facts.integration_id,
+            ga4_traffic_daily.c.landing_url_id > ALL_PAGES,
+            ga4_traffic_daily.c.metric_date.between(start, end),
+        )
+    )
+    values = [
+        _traffic_values(
+            facts,
+            row.day,
+            row.channel_group,
+            "",
+            "",
+            ids[row.url_hash],
+            row.sessions,
+            row.engaged_sessions,
+            row.key_events,
+            row.revenue,
+            today,
+        )
+        for row in rows
+        if row.url_hash in ids
+    ]
+    for offset in range(0, len(values), INSERT_CHUNK):
+        await db.execute(insert(ga4_traffic_daily).values(values[offset : offset + INSERT_CHUNK]))
+    return len(values), len(rows) - len(values)
+
+
+async def _url_ids(db: AsyncSession, hashes: Iterable[bytes]) -> dict[bytes, int]:
+    """The `core.urls` id of each hash the table knows."""
+    wanted = list(hashes)
+    ids: dict[bytes, int] = {}
+    for offset in range(0, len(wanted), URL_CHUNK):
+        found = await db.execute(
+            select(urls.c.url_hash, urls.c.id).where(
+                urls.c.url_hash.in_(wanted[offset : offset + URL_CHUNK])
+            )
+        )
+        ids.update({row.url_hash: row.id for row in found})
+    return ids
+
+
+def _traffic_values(
+    facts: IntegrationFacts,
+    day: date,
+    channel: str,
+    source: str,
+    medium: str,
+    page: int,
+    sessions: int,
+    engaged: int,
+    key_events: Decimal,
+    revenue: Decimal,
+    today: date,
+) -> dict[str, Any]:
+    return {
+        "workspace_id": facts.workspace_id,
+        "project_id": facts.project_id,
+        "integration_id": facts.integration_id,
+        "metric_date": day,
+        "channel_group": channel,
+        "source": source,
+        "medium": medium,
+        "landing_url_id": page,
+        "sessions": sessions,
+        "engaged_sessions": engaged,
+        "key_events": key_events,
+        "revenue": revenue,
+        "data_state": data_state_of(day, today=today),
+    }

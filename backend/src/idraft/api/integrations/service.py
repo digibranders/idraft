@@ -18,8 +18,10 @@ than doc 24 section 5.2 says (the callback only); the reason is in migration 001
 
 from __future__ import annotations
 
+import math
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
+from typing import Final
 from urllib.parse import urlencode
 from uuid import UUID
 
@@ -38,6 +40,7 @@ from idraft.api.integrations.properties import (
     parse_property,
     suggestions,
 )
+from idraft.api.integrations.refresh import COOLDOWN, refresh_of
 from idraft.api.integrations.repository import (
     ConnectionRecord,
     ConnectionTakenError,
@@ -54,6 +57,9 @@ from idraft.api.problems import (
     NotFoundError,
     PropertyNotAccessibleError,
     ServiceUnavailableError,
+    SyncCooldownError,
+    SyncPendingError,
+    SyncUnavailableError,
 )
 from idraft.api.request_info import RequestInfo
 from idraft.api.schemas.integrations import (
@@ -91,6 +97,26 @@ from idraft.vault.envelope import EnvelopeCipher, SecretUnreadableError
 PRODUCT = "google"
 _PROPERTY_TYPES = {"ordinary", "subproperty", "rollup"}
 _log = structlog.get_logger(__name__)
+_SYNC_BLOCKS: Final = {
+    "disabled": "The property is switched off for this project.",
+    "reauth_required": "Google needs a new sign-in before this property can be synced.",
+    "property_error": "The Google account cannot read this property any more.",
+    "project_paused": "The project is not collecting data.",
+}
+
+
+def _sync_block(record: repository.IntegrationRecord, *, collecting: bool) -> str | None:
+    """Why the planner would not send a sync for the property (`_healthy` and `_collecting` of
+    `collectors.gsc_plan`), or None when it would."""
+    if record.status == "disabled":
+        return "disabled"
+    if record.status == "reauth_required" or record.connection_status != "active":
+        return "reauth_required"
+    if record.status != "active":
+        return "property_error"
+    if not collecting:
+        return "project_paused"
+    return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -560,6 +586,69 @@ class IntegrationService:
                     before={"status": record.status, "external_property": record.external_property},
                     after={"status": "disabled", "external_property": record.external_property},
                 )
+            changed = await repository.get_integration(
+                db, access.workspace_id, project_id, integration_id
+            )
+        if changed is None:  # pragma: no cover - read in the same transaction
+            raise NotFoundError
+        return changed
+
+    async def request_sync(
+        self, access: WorkspaceAccess, project_id: UUID, integration_id: UUID, info: RequestInfo
+    ) -> IntegrationRecord:
+        """Record that a person asked for a sync of the property. The worker's planner sends it
+        within a minute, through the queue the daily schedule uses. `409 sync_pending` while an
+        earlier request is open, `409 sync_unavailable` when the sync could not run, `429
+        sync_cooldown` within five minutes of the last pass."""
+        async with self._transaction(access.workspace_id, access.user_id) as db:
+            record = await repository.get_integration(
+                db, access.workspace_id, project_id, integration_id, lock=True
+            )
+            if record is None:
+                raise NotFoundError
+            now = await repository.database_now(db)
+            asked = record.sync_requested_at
+            view = refresh_of(
+                kind=record.kind,
+                backfill_state=record.backfill_state,
+                last_error=record.last_error,
+                requested_at=asked,
+                last_attempt_at=record.last_attempt_at,
+                now=now,
+            )
+            if view is None:  # a kind that has no sync
+                raise NotFoundError
+            reason = _sync_block(
+                record,
+                collecting=await repository.project_collecting(db, access.workspace_id, project_id),
+            )
+            if reason is not None:
+                raise SyncUnavailableError(_SYNC_BLOCKS[reason], reason=reason)
+            if view.state == "pending":
+                raise SyncPendingError("A sync of this property is already under way.")
+            if view.state == "importing":
+                raise SyncPendingError("The first import of this property is still running.")
+            if view.cooldown_until is not None:
+                seconds = math.ceil((view.cooldown_until - now).total_seconds())
+                raise SyncCooldownError(
+                    f"This property was synced less than {COOLDOWN.seconds // 60} minutes ago.",
+                    headers={"Retry-After": str(seconds)},
+                    retry_after_seconds=seconds,
+                )
+            await repository.request_sync(
+                db, workspace_id=access.workspace_id, integration_id=integration_id
+            )
+            await audit.record(
+                db,
+                workspace_id=access.workspace_id,
+                actor_id=access.user_id,
+                action="integration.sync_requested",
+                target_type="integration",
+                target_id=integration_id,
+                info=info,
+                before={"sync_requested_at": None if asked is None else asked.isoformat()},
+                after={"sync_requested_at": now.isoformat(), "kind": record.kind},
+            )
             changed = await repository.get_integration(
                 db, access.workspace_id, project_id, integration_id
             )

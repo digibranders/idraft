@@ -45,6 +45,10 @@ const SCENARIOS: Record<string, (index: number) => Day> = {
   'managed detection': (i) => (Math.floor(i / 4) % 2 === 0 ? { page: 'a', rank: 8 } : { page: 'b', rank: 8 }),
   'soc vendors': (i) => (i < 15 ? { page: 'a', rank: 9 } : { page: 'b', rank: 7 }),
   'mdr pricing': (i) => (i < 24 ? null : { page: 'a', rank: 14 }),
+  // Too early for a verdict, but a second page ranked beside the first: an early sign
+  'siem consulting': (i) => (i < 24 ? null : { page: 'a', rank: 9 }),
+  // Far down the results pages the ranking page flips daily: too deep to judge, so its changes are not listed
+  'soc monitoring tools': (i) => (i % 2 === 0 ? { page: 'a', rank: 44 } : { page: 'b', rank: 47 }),
 };
 const VERDICT: Record<string, CannKeyword['verdict']> = {
   'best soc service provider': 'likely',
@@ -52,6 +56,8 @@ const VERDICT: Record<string, CannKeyword['verdict']> = {
   'managed detection': 'unstable',
   'soc vendors': 'none',
   'mdr pricing': 'insufficient',
+  'siem consulting': 'insufficient',
+  'soc monitoring tools': 'too_deep',
 };
 /** On a phone the story differs: another keyword is the likely case, and every rank sits a few places lower. */
 const MOBILE_VERDICT: Record<string, CannKeyword['verdict']> = {
@@ -61,6 +67,16 @@ const MOBILE_VERDICT: Record<string, CannKeyword['verdict']> = {
   'mdr pricing': 'none',
 };
 const MOBILE_RANK_OFFSET = 3;
+/** The keywords that show an early sign while too early for a verdict. */
+const EARLY_SIGNS = new Set(['siem consulting']);
+/** Mobile over 14 days is a scope no keyword has a verdict in yet: the page says how far the checks have come. */
+const noVerdicts = (scope: MockScope): boolean => scope.device === 'mobile' && scope.days === 14;
+const NO_VERDICT_DEEP = 'soc monitoring tools';
+const medianOf = (ranks: readonly number[]): number | null => {
+  const sorted = [...ranks].sort((x, y) => x - y);
+  const middle = sorted[Math.floor(sorted.length / 2)];
+  return middle ?? null;
+};
 
 export const mockPeriod = (days: number): { from: string; to: string } => ({
   from: isoOf(END - (days - 1) * DAY),
@@ -89,9 +105,15 @@ export function mockKeywordRows(scope: MockScope): CannKeyword[] {
     .map(([text, day], index) => ({ text, day, index }))
     .filter(({ index }) => scope.group === null || (index + seed) % 2 === 0)
     .map(({ text, day, index }) => {
-      const verdict = verdicts[text] ?? 'none';
-      const strip = stripOf(day, scope);
-      const switches = strip.flatMap((cell, i) => {
+      const verdict: CannKeyword['verdict'] = noVerdicts(scope)
+        ? text === NO_VERDICT_DEEP
+          ? 'too_deep'
+          : 'insufficient'
+        : (verdicts[text] ?? 'none');
+      const checks = verdict === 'insufficient' || noVerdicts(scope) ? 6 : scope.days;
+      // A keyword with few checks has a strip only for the days it was checked, so the other days show as empty slots
+      const strip = stripOf(day, scope).slice(-checks);
+      const switches = (verdict === 'too_deep' ? [] : strip).flatMap((cell, i) => {
         const before = strip[i - 1];
         if (i === 0 || before?.url_id == null || cell.url_id == null || before.url_id === cell.url_id) return [];
         return [
@@ -106,10 +128,11 @@ export function mockKeywordRows(scope: MockScope): CannKeyword[] {
           },
         ];
       });
-      const checks = verdict === 'insufficient' ? 6 : scope.days;
+      const early = verdict === 'insufficient' && EARLY_SIGNS.has(text);
+      const median = medianOf(strip.flatMap((cell) => (cell.rank === null ? [] : [cell.rank])));
       // Every other keyword has a target page (A), so the target marks and the target column have something to show
       const target = targets.has(text) ? (targets.get(text) ?? null) : index % 2 === 0 ? 'a' : null;
-      const current = strip[scope.days - 1]?.url_id ?? 'a';
+      const current = strip.at(-1)?.url_id ?? 'a';
       return cannKeyword(text, verdict, {
         // An inspector address holds no spaces, as the real ids (UUIDs) hold none
         tracked_keyword_id: text.replaceAll(' ', '-'),
@@ -117,6 +140,9 @@ export function mockKeywordRows(scope: MockScope): CannKeyword[] {
         volume: (scope.device === 'mobile' ? 1400 : 1900) - index * 300,
         checks,
         ranked_checks: checks,
+        early_sign: early,
+        best_median: median,
+        second_page_checks: early ? 3 : verdict === 'insufficient' || verdict === 'too_deep' ? 0 : 14,
         pages: [
           cannPage('a', 'A', 28, {
             path: '/services/soc',
@@ -139,7 +165,7 @@ export function mockKeywordRows(scope: MockScope): CannKeyword[] {
         current_url_id: current,
         target_url_id: target,
         on_target: target === null ? null : current === target,
-        current_rank: strip[scope.days - 1]?.rank ?? 6,
+        current_rank: strip.at(-1)?.rank ?? 6,
         strip,
       });
     });
@@ -156,9 +182,16 @@ const scopeOf = (request: Request): MockScope => {
 };
 
 /** An answer's meta for the scope asked: its period and device, the page's own. */
-const metaOf = (scope: MockScope, total: number) => {
+const metaOf = (scope: MockScope, total: number, collected?: number) => {
   const { from, to } = mockPeriod(scope.days);
-  return { days: scope.days, device: scope.device, date_from: from, date_to: to, total };
+  return {
+    days: scope.days,
+    device: scope.device,
+    date_from: from,
+    date_to: to,
+    total,
+    ...(collected === undefined ? {} : { checks_collected: collected }),
+  };
 };
 
 /** Illustrative answers for the Cannibalization routes in the mocked app (the real routes are in the API). */
@@ -172,10 +205,15 @@ export const cannibalizationHandlers: HttpHandler[] = [
         ? true
         : verdict === 'conflicts'
           ? ['likely', 'co_ranking', 'unstable'].includes(row.verdict)
-          : row.verdict === verdict,
+          : verdict === 'early'
+            ? row.early_sign
+            : row.verdict === verdict,
     );
     const body = cannConflicts(all);
-    return HttpResponse.json({ data: { ...body, items, meta: { ...body.meta, ...metaOf(scope, items.length) } } });
+    const collected = Math.max(0, ...all.map((row) => row.ranked_checks));
+    return HttpResponse.json({
+      data: { ...body, items, meta: { ...body.meta, ...metaOf(scope, items.length, collected) } },
+    });
   }),
   mock('get', `${P}/pairs`, ({ request }) => {
     const scope = scopeOf(request);

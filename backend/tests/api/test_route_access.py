@@ -291,6 +291,11 @@ EXPECTED: dict[tuple[str, str], str] = {
         "DELETE",
         "/api/v1/workspaces/{workspace_id}/projects/{project_id}/integrations/{integration_id}",
     ): "integrations:manage every-project fresh",
+    # Sync now: a person who may start runs may ask for a sync of a property.
+    (
+        "POST",
+        "/api/v1/workspaces/{workspace_id}/projects/{project_id}/integrations/{integration_id}/sync",
+    ): "runs:trigger",
     # Google sends the browser here: the single-use state, not a session rule, decides.
     ("GET", "/api/v1/oauth/google/callback"): "public",
     **{
@@ -770,6 +775,8 @@ EXPECTED: dict[tuple[str, str], str] = {
     ("GET", "/api/v1/workspaces/{workspace_id}/projects/{project_id}/fp/ai-referrals"): (
         "data:read"
     ),
+    # GA4 all traffic (Traffic page).
+    ("GET", "/api/v1/workspaces/{workspace_id}/projects/{project_id}/fp/traffic"): "data:read",
     # Page search detail and Monitoring: tracked pages.
     ("GET", "/api/v1/workspaces/{workspace_id}/projects/{project_id}/fp/tracked-pages"): (
         "data:read"

@@ -44,17 +44,17 @@ describe('evidenceSentence', () => {
       rank_gap: 6.4,
       switches: [switchEvent('2026-11-03', 'a', 'b'), switchEvent('2026-11-09', 'b', 'a')],
     });
-    expect(evidenceSentence(cannDetail(likely), 30)).toEqual({
+    expect(evidenceSentence(cannDetail(likely))).toEqual({
       key: 'likely',
       values: { a: '/blog/endpoint-guide', b: '/blog/endpoint-compared', count: 2, gap: 6 },
     });
     const together = keyword('co_ranking', { together_rate: 0.6 });
-    expect(evidenceSentence(cannDetail(together), 30)).toEqual({
+    expect(evidenceSentence(cannDetail(together))).toEqual({
       key: 'coRanking',
       values: { a: '/blog/endpoint-guide', aMedian: 4, b: '/blog/endpoint-compared', bMedian: 4, share: '60%' },
     });
     expect(
-      evidenceSentence(cannDetail(keyword('unstable', { switches: [switchEvent('2026-11-03', 'a', 'b')] })), 30),
+      evidenceSentence(cannDetail(keyword('unstable', { switches: [switchEvent('2026-11-03', 'a', 'b')] }))),
     ).toEqual({
       key: 'unstable',
       values: { count: 1 },
@@ -62,23 +62,21 @@ describe('evidenceSentence', () => {
   });
 
   it('names the steady page, or the changes that are not enough to call a conflict', () => {
-    expect(evidenceSentence(cannDetail(keyword('none')), 30)).toEqual({
+    expect(evidenceSentence(cannDetail(keyword('none')))).toEqual({
       key: 'noneSteady',
       values: { page: '/blog/endpoint-guide' },
     });
     const moved = keyword('none', { switches: [switchEvent('2026-11-03', 'a', 'b')], current_url_id: 'b' });
-    expect(evidenceSentence(cannDetail(moved), 30)).toEqual({
+    expect(evidenceSentence(cannDetail(moved))).toEqual({
       key: 'noneChanged',
       values: { page: '/blog/endpoint-compared', count: 1 },
     });
   });
 
-  it('explains the two states with nothing to judge', () => {
-    expect(evidenceSentence(cannDetail(keyword('unranked')), 14)).toEqual({ key: 'unranked', values: { days: 14 } });
-    expect(evidenceSentence(cannDetail(keyword('insufficient', { ranked_checks: 4 })), 30)).toEqual({
-      key: 'insufficient',
-      values: { count: 4, min: 10 },
-    });
+  it('leaves the states with no verdict to the row line', () => {
+    for (const verdict of ['unranked', 'insufficient', 'too_deep'] as const) {
+      expect(evidenceSentence(cannDetail(keyword(verdict)))).toBeNull();
+    }
   });
 });
 

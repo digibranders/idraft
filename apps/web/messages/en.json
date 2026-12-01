@@ -481,6 +481,7 @@
       "rankings": "Keywords",
       "keywords": "Keywords",
       "cannibalization": "Cannibalization",
+      "traffic": "Traffic",
       "pages": "Pages",
       "issues": "Issues",
       "internalLinks": "Internal links",
@@ -4000,7 +4001,12 @@
       "historyTitle": "Search Console sync history",
       "emptyTitle": "No sync yet",
       "emptyBeforeProperty": "The first sync starts after a property is chosen.",
-      "emptyAfterProperty": "The property is saved. Importing its numbers is not available yet, so nothing has been synced."
+      "emptyAfterProperty": "The first sync starts within a minute of choosing a property.",
+      "dataThrough": "Data through",
+      "coverageRange": "{from} to {to}",
+      "backfilling": "Importing history",
+      "retryAt": "Tries again {time}",
+      "ga4StripLabel": "Google Analytics sync status"
     },
     "disconnect": {
       "title": "Disconnect Google?",
@@ -8263,6 +8269,7 @@
       "likely": "Likely",
       "coRanking": "Co-ranking",
       "unstable": "Unstable",
+      "early": "Early signs",
       "all": "All keywords"
     },
     "switchShow": {
@@ -8316,19 +8323,28 @@
         "short": "Too early",
         "what": "Fewer than 10 checks in this period ranked the keyword, so nothing is said yet."
       },
+      "tooDeep": {
+        "label": "Not ranking high enough to judge",
+        "short": "Too deep",
+        "what": "The ranking page sits too deep in the results to judge. Verdicts are given within the top 30, because far down the results pages reshuffle daily."
+      },
+      "earlySign": {
+        "label": "Early sign",
+        "short": "Early sign",
+        "what": "A second page ranked beside the page to compare with, or the ranking page changed. Too early for a verdict."
+      },
       "tip": "{label}. {what}"
     },
     "measures": {
       "label": "Cannibalization measures",
       "aria": "{label}: {value}. {hint}",
       "change": "{before} in the {days} days before. Counts are not tested for detectability.",
-      "ofRanked": "of {ranked} ranked",
       "places": "{count, plural, one {# place} other {# places}}",
       "conflicts": {
         "label": "Keywords with a conflict",
-        "what": "How many ranked keywords have two or more of your pages in conflict.",
-        "how": "Likely cannibalization, co-ranking and unstable page together. A keyword with fewer than 10 ranked checks in the period is not judged.",
-        "whatLive": "{ofRanked} keywords have a conflict."
+        "what": "How many keywords that have a verdict have two or more of your pages in conflict.",
+        "how": "Likely cannibalization, co-ranking and unstable page together. A keyword has a verdict from 10 ranked checks in the period, and only while its ranking page sits within the top 30.",
+        "whatLive": "{count} of {ranked} keywords with a verdict have a conflict."
       },
       "likely": {
         "label": "Likely cannibalization",
@@ -8355,7 +8371,8 @@
         "label": "Typical rank gap",
         "what": "How many places lower a keyword ranks, in the middle of the likely cases, when another page is the ranking page.",
         "how": "The median over the keywords with likely cannibalization in the period.",
-        "howLive": "The median over {count, plural, one {# keyword} other {# keywords}} with likely cannibalization, in the last {days} days."
+        "howLive": "The median over {count, plural, one {# keyword} other {# keywords}} with likely cannibalization, in the last {days} days.",
+        "none": "None yet"
       },
       "switches": {
         "label": "Confirmed switches",
@@ -8365,9 +8382,9 @@
       },
       "switchedKeywords": {
         "label": "Keywords that switched",
-        "what": "Ranked keywords whose ranking page changed at least once in the period.",
-        "how": "Ranked keywords have at least 10 ranked checks in the period.",
-        "whatLive": "{ofRanked} keywords changed their ranking page at least once in the period."
+        "what": "Keywords with a verdict whose ranking page changed at least once in the period.",
+        "how": "A keyword has a verdict from 10 ranked checks in the period, and only while its ranking page sits within the top 30.",
+        "whatLive": "{count} of {ranked} keywords with a verdict changed their ranking page at least once in the period."
       },
       "flipFlops": {
         "label": "Flip-flop keywords",
@@ -8418,17 +8435,18 @@
       "flipFlops": "Flip-flops",
       "pageCount": "Pages",
       "heldNow": "Held now",
-      "longest": "Longest hold"
+      "longest": "Longest hold",
+      "evidence": "What the checks show"
     },
     "tips": {
-      "status": "The class of the detector: likely cannibalization, co-ranking, unstable page, or none.",
+      "status": "The class of the detector: likely cannibalization, co-ranking, unstable page, or none. A keyword that is too early or too deep has no verdict.",
       "pages": "Your pages that rank for the keyword, the page to compare with first. Colors match the history strip.",
       "rank": "Best rank of your pages on the last check.",
       "gap": "Places lower the keyword ranks when another page, not the page to compare with, is the ranking page.",
       "switches": "Times the ranking page changed and stayed changed in the period.",
       "together": "Share of checks with two of your pages in the top 20.",
       "volume": "Monthly searches, provider value.",
-      "history": "Which page ranked on each check of the period, one cell per check. A color change is a switch.",
+      "history": "Which page ranked on each day of the period, one slot per day. A faint slot is a day with no check. A color change is a switch.",
       "pairKeywords": "Keywords with a conflict where both pages rank in the top 100.",
       "pairVolume": "Monthly searches of those keywords.",
       "pairLikely": "How many of the keywords are likely cannibalization.",
@@ -8443,7 +8461,8 @@
       "now": "The page that ranks on the last check.",
       "pagesCount": "Your pages that ranked for the keyword in the period.",
       "heldNow": "Days the ranking page has held the best rank up to the last check.",
-      "longest": "The longest stretch of days one page held the best rank."
+      "longest": "The longest stretch of days one page held the best rank.",
+      "evidence": "One sentence of what the checks show. A keyword with no verdict has no rank gap, switch count or share of checks together; the figures are in the keyword details and in the export."
     },
     "cells": {
       "gapValue": "+{count}",
@@ -8468,7 +8487,7 @@
       "notInvolved": "Not involved"
     },
     "strip": {
-      "label": "Ranking page on each of the last {checks} checks: {pages}. {switches, plural, one {# switch} other {# switches}}",
+      "label": "{checks, plural, one {# check} other {# checks}} in the last {days} days: {pages}. {switches, plural, one {# switch} other {# switches}}",
       "page": "{letter} {path} {checks}",
       "noChecks": "No checks in this period"
     },
@@ -8487,7 +8506,6 @@
       "caption": "Keywords where more than one of your pages competes",
       "rowLabel": "Open {keyword}",
       "footer": "{count, plural, one {# keyword} other {# keywords}}",
-      "early": "{count, plural, one {# keyword} other {# keywords}} too early to judge (fewer than 10 ranked checks)",
       "updated": "Updated {date} · daily checks",
       "emptyTitle": "No conflicts in this scope",
       "emptyReason": "No keyword in the last {days} days has two of your pages competing. Choose a longer period, or look at all keywords.",
@@ -8497,7 +8515,11 @@
       "noMatchPair": "No keyword has both pages of this pair in the top 100.",
       "clearSearch": "Clear search",
       "clearPair": "Clear the page filter",
-      "truncated": "Showing the first {read} of {total} keywords"
+      "truncated": "Showing the first {read} of {total} keywords",
+      "tooEarly": "{count} too early to judge",
+      "tooDeep": "{count} not ranking high enough to judge",
+      "tooEarlyLine": "{collected} of {min} checks collected. Verdicts start when a keyword has {min} ranked checks, in about {days, plural, one {# day} other {# days}}.",
+      "tooEarlyDone": "{collected} of {min} checks collected. Verdicts start when a keyword has {min} ranked checks."
     },
     "pairTable": {
       "caption": "Pairs of your pages that compete",
@@ -8572,8 +8594,6 @@
         "pages": "Pages"
       },
       "sentence": {
-        "unranked": "None of your pages was in the top 100 in the last {days} days.",
-        "insufficient": "Only {count, plural, one {# check} other {# checks}} in this period ranked the keyword, and {min} are needed before the detector says anything.",
         "likely": "{a} and {b} took turns as the ranking page {count, plural, one {# time} other {# times}}. When {b} ranked, the keyword sat {gap, plural, one {# place} other {# places}} lower.",
         "coRanking": "{a} (median {aMedian}) and {b} (median {bMedian}) were both in the top 20 on {share} of checks.",
         "unstable": "The ranking page changed {count, plural, one {# time} other {# times}} and the rank held, so the keyword did not get worse for it.",
@@ -8592,7 +8612,8 @@
           "switches": "Confirmed switches in the last {days} days.",
           "switchesHeld": "Confirmed switches in the last {days} days. {count, plural, one {# one-check change was} other {# one-check changes were}} not counted.",
           "together": "Share of checks with two of your pages in the top 20."
-        }
+        },
+        "noFigures": "No verdict yet, so there is no rank gap, switch count or share of checks together to show."
       },
       "rank": {
         "title": "Rank by page",
@@ -8684,7 +8705,9 @@
         "switches": "Switches",
         "together": "Together (percent of checks)",
         "volume": "Volume",
-        "rankingPage": "Ranking page"
+        "rankingPage": "Ranking page",
+        "earlySign": "Early sign",
+        "evidence": "What the checks show"
       },
       "pairColumns": {
         "pageA": "Page A",
@@ -8715,7 +8738,9 @@
         "pages": "Pages",
         "heldNow": "Held now (days)",
         "longest": "Longest hold (days)"
-      }
+      },
+      "yes": "Yes",
+      "no": "No"
     },
     "widths": {
       "reset": "Reset column widths",
@@ -8729,6 +8754,18 @@
       "overlap": "Not known",
       "gap": "Not known",
       "target": "No target set"
+    },
+    "line": {
+      "likely": "{a} and {b} take turns. {places, plural, one {# place} other {# places}} lower when {b} ranks.",
+      "coRanking": "{a} and {b} both rank in the top 20 on {share} of checks.",
+      "unstable": "The ranking page changed {count, plural, one {# time} other {# times}}, with little change in rank.",
+      "noneAlone": "{a} ranks alone.",
+      "noneSeveral": "{a} ranks. {b} shows now and then.",
+      "earlyPage": "{b} also ranked on {n} of {checks} checks, beside {a}. Too early for a verdict.",
+      "earlySwitch": "The ranking page changed {count, plural, one {once} other {# times}} in {checks, plural, one {# check} other {# checks}}. Too early for a verdict.",
+      "insufficient": "{checks} of {min} checks so far.",
+      "tooDeep": "Around rank {rank}. Verdicts are given within the top {judge}.",
+      "unranked": "None of your pages ranked in the top 100."
     }
   },
   "fanout": {
@@ -9470,6 +9507,77 @@
     "deleteFailed": "The tier could not be deleted. Try again.",
     "loadFailed": "The tiers could not be loaded",
     "loadFailedReason": "Try again in a moment."
+  },
+  "traffic": {
+    "title": "Traffic",
+    "noAccessTitle": "You cannot see traffic",
+    "noAccessReason": "Traffic needs permission to read project data. Ask an admin of the workspace.",
+    "notConnectedTitle": "Google Analytics is not connected",
+    "notConnectedReason": "Connect a Google Analytics property to see the visits to your site from every channel.",
+    "askAdmin": "Ask an admin of the workspace to connect Google Analytics.",
+    "openIntegrations": "Open Integrations",
+    "notCollectedTitle": "Traffic is not collected yet",
+    "notCollectedReason": "Google Analytics is connected, and its first collection has not finished. There are no visits to show yet.",
+    "errorTitle": "Traffic did not load",
+    "errorReason": "The visits could not be read. Nothing else changed.",
+    "period": {
+      "label": "Period",
+      "days7": "7 days",
+      "days28": "28 days",
+      "days90": "90 days"
+    },
+    "tiles": {
+      "label": "Traffic of the period",
+      "visits": "Visits",
+      "engaged": "Engaged visits",
+      "rate": "Engagement rate",
+      "keyEvents": "Key events",
+      "revenue": "Revenue",
+      "previousTip": "Previous period {value}",
+      "revenueTip": "In the currency of your Google Analytics property",
+      "rateTip": "Engaged visits divided by visits",
+      "ofVisits": "of {visits} visits"
+    },
+    "chart": {
+      "title": "Visits by day and channel",
+      "day": "Day",
+      "other": "Other channels",
+      "soFar": "{date} (so far)",
+      "partialNotice": "Today so far, may still change",
+      "summary": "Visits for each of {days} days, in columns split by the {channels, plural, one {# channel} other {# channels}} with the most visits and the others together. The last day may be unfinished.",
+      "emptyTitle": "No visits in this period",
+      "emptyReason": "Google Analytics has no visits stored for these days.",
+      "fileName": "visits-by-day-and-channel"
+    },
+    "table": {
+      "showBy": "Show by",
+      "channels": "Channels",
+      "sources": "Sources",
+      "landingPages": "Landing pages",
+      "titleChannel": "Visits by channel",
+      "titleSource": "Visits by source and medium",
+      "titleLandingPage": "Visits by landing page",
+      "caption": "{title}, for the period",
+      "channel": "Channel",
+      "source": "Source",
+      "medium": "Medium",
+      "landingPage": "Landing page",
+      "visits": "Visits",
+      "change": "Change",
+      "engaged": "Engaged visits",
+      "rate": "Engagement rate",
+      "keyEvents": "Key events",
+      "revenue": "Revenue",
+      "top": "Top {shown} of {total}",
+      "empty": "No visits in this period",
+      "landingNotCollectedTitle": "Landing pages are not collected yet",
+      "landingNotCollectedReason": "They are collected for the pages of your site that Pages knows, once your project has a website and Google Analytics has been synced."
+    },
+    "notes": {
+      "sinceCollected": "Visits are collected from {date}. The numbers of this period count only the days from then.",
+      "noChange": "No change is shown: the previous period is not collected in full.",
+      "noFinishedDay": "The numbers of the period need one finished day, and there is none yet."
+    }
   },
   "internalLinksSettings": {
     "title": "Internal links",
@@ -11004,15 +11112,97 @@
       "helpGroupTitle": "Group",
       "helpGroup": "A tier or a folder. Click its name to zoom in. The most linked pages stand on the inner ring.",
       "helpSpokesTitle": "Dashed line",
-      "helpSpokes": "Belongs to the group. It is not a link. The Group lines button turns these on and off.",
+      "helpSpokes": "Belongs to the group. It is not a link. Group lines in Settings turns these on and off.",
       "helpRibbonTitle": "Glowing band",
       "helpRibbon": "Links between two groups, as wide as their number. Point at one for the count each way.",
       "helpChipsTitle": "Number chips",
       "helpChips": "Pages with a problem. Click one to light and list them.",
       "helpNightTitle": "Night canvas",
-      "helpNight": "The map is drawn dark. The sun and moon button makes it follow the theme of the page.",
+      "helpNight": "The map is drawn dark. Turn Night canvas off in Settings and it follows the theme of the page.",
       "empty": "This crawl found no live page, so there is nothing to map yet.",
       "emptyTitle": "Nothing to map",
+      "view": "View",
+      "viewDiagram": "Diagram",
+      "view3d": "3D diagram",
+      "viewTree": "Tree",
+      "viewHubs": "Hubs",
+      "treeLabel": "What the lines follow",
+      "treeAddress": "By address",
+      "treeLinks": "By link path",
+      "settings": "Settings",
+      "settingsReset": "Reset",
+      "colourBy": "Colour by",
+      "sizeBy": "Size by",
+      "byLevel": "Level",
+      "sizeIn": "Links in",
+      "sizeOut": "Links out",
+      "names": "Names",
+      "namesAuto": "The main ones",
+      "namesAll": "All",
+      "namesNone": "When pointed at",
+      "levels": "Levels shown",
+      "levelsAll": "All",
+      "pageSize": "Page size",
+      "lineLength": "Line length",
+      "lineOpacity": "Line opacity",
+      "lineWidth": "Line width",
+      "direction": "Direction",
+      "orientLr": "Left to right",
+      "orientTb": "Top to bottom",
+      "orientRl": "Right to left",
+      "orientBt": "Bottom to top",
+      "canvasTone": "Canvas",
+      "canvasAuto": "Night in 3D",
+      "canvasTheme": "Follow the theme",
+      "canvasNight": "Night",
+      "keepDropped": "Keep a page where I drop it",
+      "match": "Ring the addresses that match a pattern",
+      "matchBroken": "This pattern cannot be read.",
+      "graphUnreached": "Not reached from the home page",
+      "graphOutside": "{count, plural, one {# more linked page is} other {# more linked pages are}} folded or outside this branch",
+      "graphCount": "{shown} of {total} pages",
+      "factsUnreached": "{count, plural, one {# page} other {# pages}} no link leads to",
+      "factsSection": "A section, not a page, {count, plural, one {# address} other {# addresses}} under it",
+      "factsLinks": "{linksIn, number} in and {linksOut, number} out",
+      "factsLevel": "Level {level, number}",
+      "factsClicks": "{count, plural, one {# click} other {# clicks}} from the home page",
+      "addressCopied": "Address copied",
+      "showWhole": "Show the whole site",
+      "unfoldAll": "Unfold everything",
+      "branchAlone": "Show this branch alone",
+      "fold": "Fold this branch",
+      "unfold": "Unfold this branch",
+      "showLinksIn": "Show links in",
+      "showLinksOut": "Show links out",
+      "showBranchIn": "Show links into this branch",
+      "showBranchOut": "Show links out of this branch",
+      "copyAddress": "Copy the address",
+      "branchLabel": "Branch in view",
+      "branchBack": "Back",
+      "branchForward": "Forward",
+      "litIn": "Links into {where}: {count, plural, one {# page} other {# pages}}",
+      "litOut": "Links out of {where}: {count, plural, one {# page} other {# pages}}",
+      "litBranchIn": "Links into the branch of {where}: {count, plural, one {# page} other {# pages}}",
+      "litBranchOut": "Links out of the branch of {where}: {count, plural, one {# page} other {# pages}}",
+      "zoomNow": "Zoom {percent}%",
+      "saveImage": "Save as an image",
+      "legend": "What the colours stand for",
+      "legendLevel": "Paler: further from the home page",
+      "legendSection": "Section, not a page",
+      "legendFolded": "Folded",
+      "helpTreeDot": "A page, in the colour of its tier. A hollow dot is a section that is no page itself.",
+      "helpAddressTitle": "By address",
+      "helpAddress": "A page hangs under the part of the address before it, so the pages of one section stand together.",
+      "helpLinkPathTitle": "By link path",
+      "helpLinkPath": "A page hangs under the page that links to it on the shortest way from the home page, over the links chosen in Settings. Menu and footer links are not followed, so a page only they reach shows as not reached.",
+      "helpPointTitle": "Point at a page",
+      "helpPoint": "Lights its links (in: dotted green, out: solid blue), names the pages it links with and marks its way back to the home page.",
+      "helpMenuTitle": "Right-click",
+      "helpMenu": "Shows one branch alone, folds it, or lights the links of the whole branch.",
+      "helpFoldTitle": "Double-click",
+      "helpFold": "Folds or unfolds the pages under a page. A folded page has an amber ring.",
+      "helpTreeScroll": "Scroll zooms. Drag the background to move the map, or to turn it in 3D (with Shift it moves). Drag a dot to pull its branch along.",
+      "helpTreeKeys": "Tab to the map. Arrow keys move to the nearest page, Enter selects, the menu key opens its menu, plus and minus zoom, Escape lets go.",
       "export": {
         "page": "Page",
         "title": "Title",
@@ -11495,12 +11685,15 @@
     },
     "coverage": "The queries shown cover {percent} of this page's clicks. Google does not report the rest.",
     "note": "Search Console, web search. Days are Pacific Time. Final data to {date}.",
+    "noteFresh": "Search Console, web search. Days are Pacific Time. Final data to {date}. Fresh days to {fresh} may still change.",
+    "fresh": "Fresh, may still change",
     "notLive": "Only a page that answers 200 has search data.",
     "summaryLabel": "Search numbers for the period",
     "beforeValue": "Before {value}",
     "openIntegrations": "Open Integrations",
     "categoryHeader": "Day",
     "chartSummary": "{metric} per day for {period}. For the whole period: {total}.",
+    "chartSummaryFresh": "Fresh days to {fresh} may still change.",
     "overTimeEmpty": "There is nothing to draw for this period.",
     "positionImproved": "improved {places}",
     "positionSlipped": "slipped {places}",
@@ -12242,6 +12435,37 @@
       "name": "First answers",
       "waiting": "First answers arrive after the next Monday or Thursday run",
       "blocked": "Needs platforms and prompts"
+    }
+  },
+  "sync": {
+    "product": {
+      "gsc": "Search Console",
+      "ga4": "Google Analytics"
+    },
+    "synced": "Synced {relative}",
+    "never": "Not synced yet",
+    "syncing": "Syncing",
+    "syncNow": "Sync now",
+    "syncNowFor": "Sync {product} now",
+    "tooltip": "{product} synced {relative}. Data through {through}.",
+    "tooltipNoData": "{product} synced {relative}.",
+    "tooltipFresh": "{product} synced {relative}. Final data through {through}. Fresh data through {fresh}, it may still change.",
+    "failed": "The last sync failed",
+    "stalled": "The sync did not start. Try again.",
+    "wait": {
+      "pending": "A sync is under way.",
+      "importing": "The first import is still running.",
+      "cooldown": "Try again in a few minutes.",
+      "needsAttention": "This property needs attention on the Integrations page."
+    },
+    "refused": {
+      "pending": "A sync is already under way.",
+      "cooldown": "Try again in a few minutes.",
+      "disabled": "The property is switched off for this project.",
+      "reauthRequired": "Google needs a new sign-in. Open Integrations to reconnect.",
+      "propertyError": "The Google account cannot read this property any more.",
+      "projectPaused": "The project is not collecting data.",
+      "unknown": "The sync could not be started. Try again."
     }
   },
   "info": {

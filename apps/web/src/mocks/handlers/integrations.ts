@@ -86,6 +86,18 @@ function connectionView(world: IntegrationWorld, row: StoredConnection): Connect
   };
 }
 
+/** A property with no sync under way: the mock world holds no sync state. */
+const IDLE_REFRESH = {
+  state: 'idle',
+  requested_at: null,
+  last_attempt_at: null,
+  data_through: null,
+  fresh_through: null,
+  next_sync_at: null,
+  retry_after: null,
+  cooldown_until: null,
+} as const satisfies NonNullable<Integration['refresh']>;
+
 function integrationView(world: IntegrationWorld, row: StoredIntegration): Integration {
   const connection = world.connections.find((candidate) => candidate.id === row.connectionId);
   // Connecting again without this product's box stops its property, as the backend does
@@ -103,6 +115,7 @@ function integrationView(world: IntegrationWorld, row: StoredIntegration): Integ
     last_error: unticked ? 'scope_missing' : null,
     backfill_state: {},
     sync: null,
+    refresh: IDLE_REFRESH,
     created_at: row.createdAt,
   };
 }
@@ -315,6 +328,22 @@ export const integrationHandlers: HttpHandler[] = [
     const changed = next.integrations.find((candidate) => candidate.id === row.id);
     if (changed === undefined) throw new Error('The switched off link is missing');
     return HttpResponse.json({ data: integrationView(next, changed) }, { headers: { 'set-cookie': cookie } });
+  }),
+
+  // The mock world holds no sync state: the answer is not stored, so the next read of the list is idle again
+  mock('post', `${P}/integrations/{integration_id}/sync`, ({ request, cookies, params }) => {
+    const caller = projectCaller(request, cookies, params.workspace_id, params.project_id, {
+      permission: 'runs:trigger',
+    });
+    if (caller instanceof Response) return caller;
+    const world = integrationWorld(cookies);
+    const row = world.integrations.find(
+      (candidate) => candidate.id === params.integration_id && candidate.projectId === caller.project.project_id,
+    );
+    if (row === undefined) return problem(request, 'not_found');
+    const view = integrationView(world, row);
+    const refresh = { ...IDLE_REFRESH, state: 'pending' as const, requested_at: new Date().toISOString() };
+    return HttpResponse.json({ data: { ...view, refresh } }, { status: 202 });
   }),
 
   mock('get', `${W}/connections`, ({ request, cookies, params }) => {

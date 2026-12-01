@@ -384,6 +384,7 @@ async def gsc_window(db: AsyncSession, scope: PageScope) -> GscScope:
                     gsc_page_daily.c.workspace_id == scope.workspace_id,
                     gsc_page_daily.c.project_id == scope.project_id,
                     gsc_page_daily.c.integration_id == state.integration_id,
+                    gsc_page_daily.c.data_state == "final",
                     gsc_page_daily.c.metric_date.between(*state.window),
                 )
             )
@@ -443,6 +444,7 @@ async def page_search_daily(db: AsyncSession, scope: PageScope, url_id: int) -> 
                 gsc_page_daily.c.workspace_id == scope.workspace_id,
                 gsc_page_daily.c.project_id == scope.project_id,
                 gsc_page_daily.c.integration_id == state.integration_id,
+                gsc_page_daily.c.data_state == "final",
                 gsc_page_daily.c.url_id == url_id,
                 gsc_page_daily.c.metric_date.between(start, end),
             )

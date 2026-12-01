@@ -1,5 +1,6 @@
 import {
   Activity,
+  ChartColumn,
   Compass,
   FileChartColumn,
   FileText,
@@ -26,7 +27,7 @@ import type { Permission } from '@/lib/permissions/permissions';
 import { projectPath, withQuery } from '@/lib/routes/paths';
 
 /**
- * The destinations of a project (11-navigation.md section 1.1, 17 items in 3 sections), the one list the
+ * The destinations of a project (11-navigation.md section 1.1, 20 items in 3 sections), the one list the
  * sidebar, the breadcrumb and later the command palette read. Runs and Costs are in it too: Runs is the
  * project's own, and Costs shows the whole workspace's spend but is opened from the project, so the sidebar
  * stays on screen. A destination whose screen is not built yet is `planned`: it is absent from navigation
@@ -39,6 +40,7 @@ export type NavKey =
   | 'rankings'
   | 'keywords'
   | 'cannibalization'
+  | 'traffic'
   | 'pages'
   | 'issues'
   | 'internalLinks'
@@ -118,6 +120,15 @@ export const NAVIGATION: readonly NavDestination[] = [
     key: 'cannibalization',
     path: '/seo/cannibalization',
     icon: GitCompareArrows,
+    section: 1,
+    group: 'seo',
+    permission: 'data:read',
+    status: 'live',
+  },
+  {
+    key: 'traffic',
+    path: '/seo/traffic',
+    icon: ChartColumn,
     section: 1,
     group: 'seo',
     permission: 'data:read',

@@ -39,6 +39,9 @@ RANGE_MARGIN_DAYS: Final = 2
 FINAL_LAG_DAYS: Final = 3
 # A pass that failed is tried again by the planner after this long, doubling to the cap.
 RETRY_MINUTES: Final = (15, 30, 60)
+# Days after the latest final day that a pass pulls with `dataState = all`, today included. A
+# property whose final data stopped long ago is limited to the last seven days (docs/18 4.4).
+FRESH_DAYS: Final = 7
 
 
 def history_start(today: date) -> date:
@@ -53,6 +56,13 @@ def history_start(today: date) -> date:
 def window_of(end: date) -> tuple[date, date]:
     """The 28 days that end on `end`."""
     return end - timedelta(days=WINDOW_DAYS - 1), end
+
+
+def fresh_range(latest: date, today: date) -> tuple[date, date] | None:
+    """The days a pass asks for with `dataState = all`: the days after `latest`, the latest final
+    day, through `today`, at most `FRESH_DAYS` of them. None when there is none."""
+    start = max(latest + timedelta(days=1), today - timedelta(days=FRESH_DAYS - 1))
+    return (start, today) if start <= today else None
 
 
 def _date(value: object) -> date | None:
@@ -95,6 +105,9 @@ class PullState:
     # Passes that ended in an error since the last one that did not.
     failures: int = 0
     retry_after: datetime | None = None
+    # The newest day stored as fresh (`data_state = 'all'`), or None. Absent from a state written
+    # before fresh days existed, which reads as None: the version does not change.
+    fresh_through: date | None = None
 
     @classmethod
     def read(cls, backfill_state: Mapping[str, Any] | None) -> PullState:
@@ -114,6 +127,7 @@ class PullState:
             oldest_day=_date(found.get("oldest_day")),
             failures=_count(found.get("failures")),
             retry_after=_time(found.get("retry_after")),
+            fresh_through=_date(found.get("fresh_through")),
         )
 
     def write(self, backfill_state: Mapping[str, Any] | None) -> dict[str, Any]:
@@ -136,6 +150,9 @@ class PullState:
                 "oldest_day": None if self.oldest_day is None else self.oldest_day.isoformat(),
                 "failures": self.failures,
                 "retry_after": None if self.retry_after is None else self.retry_after.isoformat(),
+                "fresh_through": (
+                    None if self.fresh_through is None else self.fresh_through.isoformat()
+                ),
             },
         }
 

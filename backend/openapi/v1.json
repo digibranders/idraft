@@ -4000,6 +4000,18 @@
       },
       "CannKeyword": {
         "properties": {
+          "best_median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Median rank of the ranking page.",
+            "title": "Best Median"
+          },
           "checks": {
             "title": "Checks",
             "type": "integer"
@@ -4033,6 +4045,11 @@
             ],
             "title": "Device",
             "type": "string"
+          },
+          "early_sign": {
+            "description": "Too early for a verdict, but a second page or a confirmed switch was seen.",
+            "title": "Early Sign",
+            "type": "boolean"
           },
           "flip_flops": {
             "title": "Flip Flops",
@@ -4089,7 +4106,8 @@
                   "unstable",
                   "none",
                   "unranked",
-                  "insufficient"
+                  "insufficient",
+                  "too_deep"
                 ],
                 "type": "string"
               },
@@ -4105,6 +4123,11 @@
           },
           "ranked_checks": {
             "title": "Ranked Checks",
+            "type": "integer"
+          },
+          "second_page_checks": {
+            "description": "Ranked checks with a second own page within `compete_rank`.",
+            "title": "Second Page Checks",
             "type": "integer"
           },
           "strip": {
@@ -4155,7 +4178,8 @@
               "unstable",
               "none",
               "unranked",
-              "insufficient"
+              "insufficient",
+              "too_deep"
             ],
             "title": "Verdict",
             "type": "string"
@@ -4195,6 +4219,9 @@
           "current_url_id",
           "current_rank",
           "target_url_id",
+          "early_sign",
+          "best_median",
+          "second_page_checks",
           "on_target",
           "strip"
         ],
@@ -4247,6 +4274,17 @@
       },
       "CannMeta": {
         "properties": {
+          "checks_collected": {
+            "description": "The most ranked checks any keyword of the scope has in the period: below `min_checks` no keyword has a verdict yet.",
+            "title": "Checks Collected",
+            "type": "integer"
+          },
+          "compete_rank": {
+            "default": 50,
+            "description": "A page that is not the ranking page counts only within this rank.",
+            "title": "Compete Rank",
+            "type": "integer"
+          },
           "date_from": {
             "format": "date",
             "title": "Date From",
@@ -4279,8 +4317,14 @@
             "title": "Has Previous",
             "type": "boolean"
           },
+          "judge_rank": {
+            "default": 30,
+            "description": "A keyword gets a verdict only when its ranking page's median rank is within this.",
+            "title": "Judge Rank",
+            "type": "integer"
+          },
           "method_version": {
-            "default": 2,
+            "default": 3,
             "title": "Method Version",
             "type": "integer"
           },
@@ -4298,6 +4342,7 @@
         "required": [
           "days",
           "device",
+          "checks_collected",
           "date_from",
           "date_to",
           "has_previous",
@@ -11380,6 +11425,17 @@
             ],
             "title": "Project Id"
           },
+          "refresh": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IntegrationRefresh"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Last and next sync, for a Search Console or GA4 property; null for others."
+          },
           "status": {
             "enum": [
               "active",
@@ -11415,6 +11471,7 @@
           "last_error",
           "backfill_state",
           "sync",
+          "refresh",
           "created_at"
         ],
         "title": "Integration",
@@ -11469,6 +11526,126 @@
           "page"
         ],
         "title": "IntegrationPage",
+        "type": "object"
+      },
+      "IntegrationRefresh": {
+        "description": "When a property was last synced and whether a sync a person asked for is under way: what\nthe Sync now control shows. For Search Console and GA4 properties.",
+        "properties": {
+          "cooldown_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A new request is refused until then (`429 sync_cooldown`); null when one is accepted now.",
+            "title": "Cooldown Until"
+          },
+          "data_through": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last day the stored numbers reach: the latest final day for Search Console, the last day pulled for GA4.",
+            "title": "Data Through"
+          },
+          "fresh_through": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Search Console only: the newest fresh day stored, a day after `data_through` that Google has not finalised and may still change. Null when there is none, and for GA4.",
+            "title": "Fresh Through"
+          },
+          "last_attempt_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the last sync ended, whatever its outcome.",
+            "title": "Last Attempt At"
+          },
+          "next_sync_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The next daily sync, from the property's schedule; null when it has none or it is paused.",
+            "title": "Next Sync At"
+          },
+          "requested_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last time a person asked for a sync.",
+            "title": "Requested At"
+          },
+          "retry_after": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When a failed sync is tried again by itself.",
+            "title": "Retry After"
+          },
+          "state": {
+            "description": "`pending`: a person asked for a sync and it has not ended. `stalled`: they asked more than 15 minutes ago and no sync ran, so they may ask again. `failed`: the last sync ended in an error. `importing`: the first import is still running, sync after sync, and a request is refused (`409 sync_pending`). `idle` otherwise.",
+            "enum": [
+              "idle",
+              "pending",
+              "stalled",
+              "failed",
+              "importing"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "requested_at",
+          "last_attempt_at",
+          "data_through",
+          "fresh_through",
+          "next_sync_at",
+          "retry_after",
+          "cooldown_until"
+        ],
+        "title": "IntegrationRefresh",
         "type": "object"
       },
       "IntegrationResponse": {
@@ -19619,6 +19796,19 @@
             "description": "The last final day stored. Null with `not_connected` and `pending`.",
             "title": "Final Through"
           },
+          "first_provisional_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The first fresh day of the series, which then ends with fresh points. Null when the series has none: the period ends before the last final day, or no fresh day is stored.",
+            "title": "First Provisional Date"
+          },
           "history_from": {
             "anyOf": [
               {
@@ -19687,7 +19877,8 @@
           "window",
           "compare_window",
           "history_from",
-          "retry_after"
+          "retry_after",
+          "first_provisional_date"
         ],
         "title": "PageSearchMeta",
         "type": "object"
@@ -26068,13 +26259,19 @@
             ],
             "description": "Average position that day; null for a day without a stored row or position.",
             "title": "Position"
+          },
+          "provisional": {
+            "description": "True for a fresh day: Search Console has not finalised it and its numbers may still change. False for a final day.",
+            "title": "Provisional",
+            "type": "boolean"
           }
         },
         "required": [
           "date",
           "clicks",
           "impressions",
-          "position"
+          "position",
+          "provisional"
         ],
         "title": "SeriesPoint",
         "type": "object"
@@ -32818,6 +33015,416 @@
         "title": "TrackedVariant",
         "type": "object"
       },
+      "TrafficCounts": {
+        "description": "The four numbers of one key over one period. Counts are whole numbers; key events and\nrevenue are decimal strings with two decimals. Revenue is in the property's currency.",
+        "properties": {
+          "engaged_sessions": {
+            "title": "Engaged Sessions",
+            "type": "integer"
+          },
+          "key_events": {
+            "title": "Key Events",
+            "type": "string"
+          },
+          "revenue": {
+            "title": "Revenue",
+            "type": "string"
+          },
+          "sessions": {
+            "title": "Sessions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sessions",
+          "engaged_sessions",
+          "key_events",
+          "revenue"
+        ],
+        "title": "TrafficCounts",
+        "type": "object"
+      },
+      "TrafficData": {
+        "properties": {
+          "rows": {
+            "description": "The `limit` largest groups by visits over `meta.totals_window`, final days.",
+            "items": {
+              "$ref": "#/components/schemas/TrafficGroup"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "series": {
+            "description": "Visits per day and channel over the whole window, the partial day included.",
+            "items": {
+              "$ref": "#/components/schemas/TrafficDay"
+            },
+            "title": "Series",
+            "type": "array"
+          },
+          "totals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrafficValue"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Final days of `meta.totals_window`, all pages. Null when no final day of the window is collected."
+          }
+        },
+        "required": [
+          "totals",
+          "series",
+          "rows"
+        ],
+        "title": "TrafficData",
+        "type": "object"
+      },
+      "TrafficDay": {
+        "properties": {
+          "channel_group": {
+            "title": "Channel Group",
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "partial": {
+            "description": "True for the property's current day, which GA4 may still change.",
+            "title": "Partial",
+            "type": "boolean"
+          },
+          "sessions": {
+            "title": "Sessions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "channel_group",
+          "sessions",
+          "partial"
+        ],
+        "title": "TrafficDay",
+        "type": "object"
+      },
+      "TrafficGroup": {
+        "properties": {
+          "channel_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set with `group_by=channel`.",
+            "title": "Channel Group"
+          },
+          "engaged_sessions": {
+            "title": "Engaged Sessions",
+            "type": "integer"
+          },
+          "key": {
+            "description": "The channel, `source / medium`, or the page's `core.urls` id as text.",
+            "title": "Key",
+            "type": "string"
+          },
+          "key_events": {
+            "title": "Key Events",
+            "type": "string"
+          },
+          "medium": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set with `group_by=source`.",
+            "title": "Medium"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrafficCounts"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same numbers over the compared period. Null when nothing is compared, when the compared period is not fully collected, or when the key has no row in it."
+          },
+          "revenue": {
+            "title": "Revenue",
+            "type": "string"
+          },
+          "sessions": {
+            "title": "Sessions",
+            "type": "integer"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set with `group_by=source`.",
+            "title": "Source"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The page's canonical URL; set with `group_by=landing_page`.",
+            "title": "Url"
+          },
+          "url_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set with `group_by=landing_page`.",
+            "title": "Url Id"
+          }
+        },
+        "required": [
+          "sessions",
+          "engaged_sessions",
+          "key_events",
+          "revenue",
+          "previous",
+          "key",
+          "channel_group",
+          "source",
+          "medium",
+          "url_id",
+          "url"
+        ],
+        "title": "TrafficGroup",
+        "type": "object"
+      },
+      "TrafficMeta": {
+        "properties": {
+          "compare_window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MetricWindow"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "As many days as `totals_window`, just before it; null when not compared."
+          },
+          "connected": {
+            "description": "The project has a ga4 integration whose status is not `disabled`.",
+            "title": "Connected",
+            "type": "boolean"
+          },
+          "data_through": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last final day a finished run stored; null when none did.",
+            "title": "Data Through"
+          },
+          "groups_total": {
+            "description": "Groups with a row in `totals_window`, of which `rows` holds `limit`.",
+            "title": "Groups Total",
+            "type": "integer"
+          },
+          "landing_pages_through": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last final day whose landing page rows are stored; null when none are.",
+            "title": "Landing Pages Through"
+          },
+          "last_success_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Success At"
+          },
+          "notes": {
+            "description": "Fixed English sentences the web shows (what is not collected).",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Notes",
+            "type": "array"
+          },
+          "partial_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The property's current day when `series` holds it as partial; else null.",
+            "title": "Partial Date"
+          },
+          "time_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The property's time zone as read from Google; null while unknown, when the dates are taken as Pacific Time.",
+            "title": "Time Zone"
+          },
+          "totals_window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MetricWindow"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`window` cut at the last final day; null when it has no final day."
+          },
+          "traffic_since": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The first day of stored traffic; null when no run stored traffic yet.",
+            "title": "Traffic Since"
+          },
+          "window": {
+            "$ref": "#/components/schemas/MetricWindow"
+          },
+          "window_collected": {
+            "description": "`traffic_since` is at or before the first day of `totals_window`.",
+            "title": "Window Collected",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "connected",
+          "last_success_at",
+          "data_through",
+          "traffic_since",
+          "landing_pages_through",
+          "partial_date",
+          "window",
+          "totals_window",
+          "compare_window",
+          "window_collected",
+          "groups_total",
+          "time_zone",
+          "notes"
+        ],
+        "title": "TrafficMeta",
+        "type": "object"
+      },
+      "TrafficResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TrafficData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/TrafficMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "TrafficResponse",
+        "type": "object"
+      },
+      "TrafficValue": {
+        "properties": {
+          "engaged_sessions": {
+            "title": "Engaged Sessions",
+            "type": "integer"
+          },
+          "key_events": {
+            "title": "Key Events",
+            "type": "string"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrafficCounts"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same numbers over the compared period. Null when nothing is compared, when the compared period is not fully collected, or when the key has no row in it."
+          },
+          "revenue": {
+            "title": "Revenue",
+            "type": "string"
+          },
+          "sessions": {
+            "title": "Sessions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sessions",
+          "engaged_sessions",
+          "key_events",
+          "revenue",
+          "previous"
+        ],
+        "title": "TrafficValue",
+        "type": "object"
+      },
       "UnitCostResponse": {
         "properties": {
           "data": {
@@ -33113,6 +33720,11 @@
             "title": "Conflicts",
             "type": "integer"
           },
+          "early": {
+            "description": "Keywords too early for a verdict that show an early sign.",
+            "title": "Early",
+            "type": "integer"
+          },
           "insufficient": {
             "title": "Insufficient",
             "type": "integer"
@@ -33123,6 +33735,10 @@
           },
           "none": {
             "title": "None",
+            "type": "integer"
+          },
+          "too_deep": {
+            "title": "Too Deep",
             "type": "integer"
           },
           "unranked": {
@@ -33142,7 +33758,9 @@
           "unstable",
           "none",
           "unranked",
-          "insufficient"
+          "insufficient",
+          "too_deep",
+          "early"
         ],
         "title": "VerdictCounts",
         "type": "object"
@@ -44534,7 +45152,9 @@
                 "unstable",
                 "none",
                 "unranked",
-                "insufficient"
+                "insufficient",
+                "too_deep",
+                "early"
               ],
               "title": "Verdict",
               "type": "string"
@@ -46240,6 +46860,125 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/fp/traffic": {
+      "get": {
+        "description": "Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`). `data.totals` and `data.rows` sum the final days of `meta.totals_window` (the window cut at the last final day) over all pages, never by adding landing pages; `data.series` is visits per day and channel over the whole window and flags the property's current day `partial`, which GA4 may still change. Each value has `previous`, the same numbers over `meta.compare_window` (as many days just before the totals window), null unless that period is fully collected and holds a row for the key. `group_by` is `channel` (default), `source` (source and medium) or `landing_page` (pages the project knows); `data.rows` are the `limit` largest groups by visits and `meta.groups_total` counts them all. Revenue is in the property's currency. Answers `200` with `connected: false` and no rows when the project has no live GA4 integration; a key without a row is absent, never 0.",
+        "operationId": "traffic_api_v1_workspaces__workspace_id__projects__project_id__fp_traffic_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "description": "`channel` (default), `source` (with its medium) or `landing_page`.",
+            "in": "query",
+            "name": "group_by",
+            "required": false,
+            "schema": {
+              "default": "channel",
+              "description": "`channel` (default), `source` (with its medium) or `landing_page`.",
+              "enum": [
+                "channel",
+                "source",
+                "landing_page"
+              ],
+              "title": "Group By",
+              "type": "string"
+            }
+          },
+          {
+            "description": "How many groups, the largest by visits first.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "description": "How many groups, the largest by visits first.",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrafficResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "Visits, engaged visits, key events and revenue of every channel in Google Analytics",
+        "tags": [
+          "first-party"
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/integrations": {
       "get": {
         "operationId": "list_project_integrations_api_v1_workspaces__workspace_id__projects__project_id__integrations_get",
@@ -46317,7 +47056,7 @@
         ]
       },
       "post": {
-        "description": "`kind` is `gsc` (a Search Console property) or `ga4` (`properties/<number>`). The connection must be active, must have been granted that product (`integration_scope_missing`, 409) and its account must be able to read the property (`property_not_accessible`, 422). A project has one live property per kind and a property belongs to one project of the workspace (`duplicate`, 409). Nothing is pulled yet for GA4.",
+        "description": "`kind` is `gsc` (a Search Console property) or `ga4` (`properties/<number>`). The connection must be active, must have been granted that product (`integration_scope_missing`, 409) and its account must be able to read the property (`property_not_accessible`, 422). A project has one live property per kind and a property belongs to one project of the workspace (`duplicate`, 409). A GA4 property is synced daily (sessions from AI assistants).",
         "operationId": "choose_property_api_v1_workspaces__workspace_id__projects__project_id__integrations_post",
         "parameters": [
           {
@@ -46492,6 +47231,70 @@
           }
         },
         "summary": "Stop using a property for the project",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/integrations/{integration_id}/sync": {
+      "post": {
+        "description": "Records the request; the worker starts the sync within a minute, through the queue the daily schedule uses, and a wait left by a failed sync is ignored. Read the property's `refresh.state` for progress: `pending` until the sync ends. `409 sync_pending` while an earlier request is open and less than 15 minutes old, or while the property's first import is still running (`refresh.state` is `importing`). `409 sync_unavailable` with `reason` (`disabled`, `reauth_required`, `property_error`, `project_paused`) when the sync could not run. `429 sync_cooldown` with `retry_after_seconds` and a `Retry-After` header within five minutes of the last sync. `404 not_found` for a property of another kind.",
+        "operationId": "sync_now_api_v1_workspaces__workspace_id__projects__project_id__integrations__integration_id__sync_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "integration_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Integration Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "Sync a Search Console or GA4 property now",
         "tags": [
           "integrations"
         ]

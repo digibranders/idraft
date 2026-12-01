@@ -341,6 +341,7 @@ export const pageSearchHandlers: HttpHandler[] = [
       },
       meta: {
         ...periodMeta(connection, final, asked.windows),
+        first_provisional_date: null,
         history_from: stored ? historyFrom(final) : null,
         retry_after: busy ? BUSY_SECONDS : null,
       },

@@ -63,6 +63,7 @@ describe('page search reads', () => {
       window: { from: '2026-10-01', to: '2026-10-31', days: 31 },
       compare_window: null,
       history_from: '2025-07-25',
+      first_provisional_date: null,
       retry_after: null,
     };
     expect(options.staleTime({ state: { data: undefined } })).toBe(0);

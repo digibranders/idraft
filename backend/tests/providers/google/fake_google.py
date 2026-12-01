@@ -21,6 +21,7 @@ import httpx
 
 from idraft.providers.google.client import (
     ACCOUNT_SUMMARIES_URL,
+    ANALYTICS_ADMIN_URL,
     ANALYTICS_DATA_URL,
     ANALYTICS_SCOPE,
     REVOKE_URL,
@@ -86,6 +87,15 @@ class FakeGoogle:
         # The rows `runReport` has per property (`properties/123`): (dimension values, metric
         # values) as the strings GA4 writes, and the hourly tokens it says are left.
         self.ga4_rows: dict[str, list[tuple[tuple[str, ...], tuple[str, ...]]]] = {}
+        # Rows of a report by date, landing page and channel, per property, in the same shape;
+        # `runReport` answers them when the request asks for `landingPage`.
+        self.ga4_landing_rows: dict[str, list[tuple[tuple[str, ...], tuple[str, ...]]]] = {}
+        # The `timeZone` the Admin API's `properties.get` answers per property; absent: none.
+        self.ga4_time_zone: dict[str, str] = {}
+        # Answer `properties.get` with this status instead.
+        self.ga4_property_status: int | None = None
+        # Answer a `runReport` that asks for `landingPage` with this status instead of rows.
+        self.ga4_landing_status: int | None = None
         self.ga4_tokens_remaining = 39_995
         # Answer every `runReport` of a known token with this status, instead of rows.
         self.ga4_status: int | None = None
@@ -152,6 +162,8 @@ class FakeGoogle:
         authorization = request.headers.get("authorization")
         if url.startswith(ANALYTICS_DATA_URL) and url.endswith(":runReport"):
             return self._run_report(url, authorization, request.content)
+        if url.startswith(f"{ANALYTICS_ADMIN_URL}/properties/"):
+            return self._property(url, authorization)
         if url == URL_INSPECTION_URL:
             return self._inspect(url, authorization, request.content)
         form = {k: v[0] for k, v in parse_qs(request.content.decode()).items()}
@@ -245,6 +257,19 @@ class FakeGoogle:
             status["lastCrawlTime"] = crawled
         return httpx.Response(200, json={"inspectionResult": {"indexStatusResult": status}})
 
+    def _property(self, url: str, authorization: str | None) -> httpx.Response:
+        """The shape of Admin API `properties.get`: `name` and, when it has one, `timeZone`."""
+        self.calls.append(Call("GET", url, {}, authorization))
+        if self._bearer(authorization) is None:
+            return httpx.Response(401, json={"error": {"code": 401, "status": "UNAUTHENTICATED"}})
+        if self.ga4_property_status is not None:
+            return httpx.Response(self.ga4_property_status, json={"error": {"message": "refused"}})
+        name = url.removeprefix(f"{ANALYTICS_ADMIN_URL}/")
+        body: dict[str, object] = {"name": name}
+        if name in self.ga4_time_zone:
+            body["timeZone"] = self.ga4_time_zone[name]
+        return httpx.Response(200, json=body)
+
     def _run_report(self, url: str, authorization: str | None, content: bytes) -> httpx.Response:
         """The shape of GA4 `properties.runReport`: dimensionValues[] and metricValues[] per row,
         `rowCount` of the whole report, the page cut by the string `offset` and `limit`, and the
@@ -256,10 +281,13 @@ class FakeGoogle:
         if self.ga4_status is not None:
             return httpx.Response(self.ga4_status, json={"error": {"message": "refused"}})
         property_name = url.removeprefix(f"{ANALYTICS_DATA_URL}/").removesuffix(":runReport")
-        rows = self.ga4_rows.get(property_name, [])
         names = [
             dimension["name"] for dimension in cast("list[dict[str, str]]", body["dimensions"])
         ]
+        if "landingPage" in names and self.ga4_landing_status is not None:
+            return httpx.Response(self.ga4_landing_status, json={"error": {"message": "refused"}})
+        source = self.ga4_landing_rows if "landingPage" in names else self.ga4_rows
+        rows = source.get(property_name, [])
         if "date" in names:
             # A report holds only the days it was asked for, when it is split by day.
             asked = cast("list[dict[str, str]]", body["dateRanges"])[0]

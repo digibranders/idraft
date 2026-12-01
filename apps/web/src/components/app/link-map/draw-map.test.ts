@@ -260,6 +260,29 @@ describe('drawMap at rest', () => {
     expect(calls.some((call) => call.op === 'fillText' && call.args[0] === '+5 less linked: open the list')).toBe(true);
     expect(chip.box).not.toBeNull();
   });
+
+  it('draws the chip as a bordered pill that is big enough to press, not as faint text', () => {
+    const { ctx, calls } = fakeContext();
+    const chip: MapChip = {
+      side: 'right',
+      count: 8,
+      x: 0,
+      y: 0,
+      world: [0, 80],
+      label: '+8 less linked: open the list',
+      box: null,
+    };
+    drawMap(ctx, stateOf({ selected: 'a', fan: true, chips: [chip] }));
+    const pill = calls.findIndex((call) => call.op === 'roundRect' && Number(call.args[3]) >= 24);
+    const text = calls.findIndex((call) => call.op === 'fillText' && call.args[0] === chip.label);
+    // The pill is drawn first and the words stand on it
+    expect(pill).toBeGreaterThanOrEqual(0);
+    expect(text).toBeGreaterThan(pill);
+    expect(calls.slice(pill, text).some((call) => call.op === 'stroke')).toBe(true);
+    const [left, top, right, bottom] = chip.box ?? [0, 0, 0, 0];
+    expect(bottom - top).toBeGreaterThanOrEqual(24);
+    expect(right - left).toBeGreaterThan(100);
+  });
 });
 
 describe('drawMap', () => {

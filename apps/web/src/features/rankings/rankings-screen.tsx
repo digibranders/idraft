@@ -69,6 +69,7 @@ import { TopBarPortal } from '@/components/app/shell/top-bar-slot';
 import { Banner } from '@/components/app/status/banner';
 import { EmptyState } from '@/components/app/status/empty-state';
 import { InlineError } from '@/components/app/status/inline-error';
+import { SyncStatus } from '@/components/app/status/sync-status';
 import { DiscardChangesDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
@@ -83,6 +84,7 @@ import { buildCsv, buildWorkbook, fileName, type ExportFormat } from '@/lib/expo
 import { useErrorId } from '@/lib/api/use-error-id';
 import type { EntityRef, TrackedKeywordRow } from '@/lib/api/types';
 import { useDebouncedValue } from '@/lib/dom/use-debounced-value';
+import { useProductSync } from '@/lib/integrations/use-product-sync';
 import { projectEntitiesQuery } from '@/lib/entities/project-entities';
 import { formatInteger, formatList, formatRelative } from '@/lib/format';
 import { useLeaveGuard } from '@/lib/navigation/use-leave-guard';
@@ -201,6 +203,7 @@ export function RankingsScreen({
   // Where focus goes after a group's rename or delete: the table's current cell
   const tableArea = useRef<HTMLDivElement>(null);
   const scope = useMemo((): ProjectScope => ({ workspaceId, projectId }), [workspaceId, projectId]);
+  const gscSync = useProductSync(scope, 'gsc', timeZone);
 
   const fields = useKeywordFilterFields(scope, depth);
   // A filter of a shared link that does not read is left out, and the person is told (13 section 5)
@@ -701,6 +704,7 @@ export function RankingsScreen({
     ) : null;
   const headerActions = (
     <>
+      {gscSync === null ? null : <SyncStatus {...gscSync} />}
       <Menu
         align="end"
         trigger={<IconButton ref={moreButton} icon={MoreHorizontal} variant="secondary" label={t('moreActions')} />}

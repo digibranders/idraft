@@ -23,12 +23,28 @@ const LINES = [
   ['helpKeysTitle', 'helpKeys'],
 ] as const;
 
+/** The key of a tree view (Diagram, 3D, Tree). */
+const TREE_LINES = [
+  ['helpDotTitle', 'helpTreeDot'],
+  ['helpAddressTitle', 'helpAddress'],
+  ['helpLinkPathTitle', 'helpLinkPath'],
+  ['helpPointTitle', 'helpPoint'],
+  ['helpClickTitle', 'helpClick'],
+  ['helpMenuTitle', 'helpMenu'],
+  ['helpFoldTitle', 'helpFold'],
+  ['helpScrollTitle', 'helpTreeScroll'],
+  ['helpFindTitle', 'helpFind'],
+  ['helpNotDrawnTitle', 'helpNotDrawn'],
+  ['helpKeysTitle', 'helpTreeKeys'],
+] as const;
+
 /**
  * How to read the map. It sits inside the canvas, above the foot of the canvas: a popover from a button at the foot of the
  * page falls off the screen.
  */
-export function MapHelp({ id }: { id: string }): ReactElement {
+export function MapHelp({ id, tree = false }: { id: string; tree?: boolean }): ReactElement {
   const t = useTranslations('internalLinks.map');
+  const lines = tree ? TREE_LINES : LINES;
   return (
     <div
       id={id}
@@ -45,7 +61,7 @@ export function MapHelp({ id }: { id: string }): ReactElement {
           className="grid gap-x-6 gap-y-1.5 pr-3"
           style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(12.5rem, 1fr))' }}
         >
-          {LINES.map(([title, text]) => (
+          {lines.map(([title, text]) => (
             <div key={title} className="flex flex-col gap-0.5">
               <dt className="type-body-strong text-foreground">{t(title)}</dt>
               <dd className="type-meta text-foreground-secondary">{t(text)}</dd>

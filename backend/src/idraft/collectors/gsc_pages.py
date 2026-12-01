@@ -23,7 +23,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert as upsert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from idraft.collectors.gsc_store import IntegrationFacts
+from idraft.collectors.gsc_store import DataState, IntegrationFacts
 from idraft.db.tables import gsc_page_daily, gsc_page_forms, tracked_pages, urls
 from idraft.domain.gsc_pull import WINDOW_DAYS
 from idraft.extraction.urls import UrlRejectedError, canonicalize
@@ -83,10 +83,17 @@ def page_day_rows(rows: Sequence[AnalyticsRow], day: date) -> tuple[list[PageDay
 
 
 async def replace_page_day(
-    db: AsyncSession, facts: IntegrationFacts, day: date, rows: Sequence[PageDayRow]
+    db: AsyncSession,
+    facts: IntegrationFacts,
+    day: date,
+    rows: Sequence[PageDayRow],
+    *,
+    data_state: DataState = "final",
 ) -> tuple[int, int]:
-    """Make `rows` the day's rows. Returns (written, unknown): the rows kept, and the pages whose
-    URL `core.urls` does not know. Running it again with the same rows changes nothing."""
+    """Make `rows` the day's rows, stored as `data_state`. Returns (written, unknown): the rows
+    kept, and the pages whose URL `core.urls` does not know. A final write replaces every row of
+    the day; a fresh write (`all`) replaces only fresh rows, so a final row is never overwritten
+    (the insert then fails on the key). Running it again with the same rows changes nothing."""
     ids: dict[bytes, int] = {}
     for start in range(0, len(rows), _CHUNK):
         chunk = [row.url_hash for row in rows[start : start + _CHUNK]]
@@ -94,13 +101,14 @@ async def replace_page_day(
             select(urls.c.url_hash, urls.c.id).where(urls.c.url_hash.in_(chunk))
         )
         ids.update({row.url_hash: row.id for row in found})
-    await db.execute(
-        delete(gsc_page_daily).where(
-            gsc_page_daily.c.workspace_id == facts.workspace_id,
-            gsc_page_daily.c.integration_id == facts.integration_id,
-            gsc_page_daily.c.metric_date == day,
-        )
+    gone = delete(gsc_page_daily).where(
+        gsc_page_daily.c.workspace_id == facts.workspace_id,
+        gsc_page_daily.c.integration_id == facts.integration_id,
+        gsc_page_daily.c.metric_date == day,
     )
+    if data_state == "all":
+        gone = gone.where(gsc_page_daily.c.data_state != "final")
+    await db.execute(gone)
     kept = [
         {
             "integration_id": facts.integration_id,
@@ -111,6 +119,7 @@ async def replace_page_day(
             "clicks": row.clicks,
             "impressions": row.impressions,
             "position_sum": row.position_sum.quantize(_CENTS),
+            "data_state": data_state,
         }
         for row in rows
         if row.url_hash in ids
@@ -147,16 +156,47 @@ async def replace_page_day(
 async def stored_page_days(
     db: AsyncSession, facts: IntegrationFacts, start: date, end: date
 ) -> set[date]:
+    """The days between `start` and `end` that have final page rows. A fresh day does not count,
+    so the pull fetches it again once it is final (spec D13)."""
     rows = await db.execute(
         select(gsc_page_daily.c.metric_date)
         .where(
             gsc_page_daily.c.workspace_id == facts.workspace_id,
             gsc_page_daily.c.integration_id == facts.integration_id,
+            gsc_page_daily.c.data_state == "final",
             gsc_page_daily.c.metric_date.between(start, end),
         )
         .distinct()
     )
     return {row.metric_date for row in rows}
+
+
+async def fresh_page_days(db: AsyncSession, facts: IntegrationFacts) -> set[date]:
+    """The days that have fresh page rows."""
+    rows = await db.execute(
+        select(gsc_page_daily.c.metric_date)
+        .where(
+            gsc_page_daily.c.workspace_id == facts.workspace_id,
+            gsc_page_daily.c.integration_id == facts.integration_id,
+            gsc_page_daily.c.data_state != "final",
+        )
+        .distinct()
+    )
+    return {row.metric_date for row in rows}
+
+
+async def drop_fresh_pages_except(
+    db: AsyncSession, facts: IntegrationFacts, keep: Collection[date]
+) -> None:
+    """Delete the fresh page rows of every day not in `keep`. Final rows are never touched."""
+    await db.execute(
+        delete(gsc_page_daily).where(
+            gsc_page_daily.c.workspace_id == facts.workspace_id,
+            gsc_page_daily.c.integration_id == facts.integration_id,
+            gsc_page_daily.c.data_state != "final",
+            gsc_page_daily.c.metric_date.not_in(list(keep)),
+        )
+    )
 
 
 async def prune_pages(db: AsyncSession, facts: IntegrationFacts, before: date) -> None:
@@ -183,9 +223,9 @@ async def page_clicks(
     window: tuple[date, date],
     url_ids: Collection[int] | None,
 ) -> dict[int, PageClicks]:
-    """Clicks and impressions per page over `window` (inclusive), for `url_ids` or, when None,
-    for every page that has a row. A page with no row in the window is absent, not zero: the
-    caller says 0 only when the property is connected and its pull is `ok`."""
+    """Final days only: clicks and impressions per page over `window` (inclusive), for `url_ids`
+    or, when None, for every page that has a row. A page with no row in the window is absent, not
+    zero: the caller says 0 only when the property is connected and its pull is `ok`."""
     statement = (
         select(
             gsc_page_daily.c.url_id,
@@ -196,6 +236,7 @@ async def page_clicks(
             gsc_page_daily.c.workspace_id == workspace_id,
             gsc_page_daily.c.project_id == project_id,
             gsc_page_daily.c.integration_id == integration_id,
+            gsc_page_daily.c.data_state == "final",
             gsc_page_daily.c.metric_date.between(*window),
         )
         .group_by(gsc_page_daily.c.url_id)

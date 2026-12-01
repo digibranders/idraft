@@ -519,17 +519,21 @@ export function drawMap(ctx: CanvasRenderingContext2D, state: DrawState): void {
       ctx.globalAlpha = 1;
       const label = chip.label;
       const wide = ctx.measureText(label).width;
-      chip.box = [sx - wide / 2 - 6, sy - 10, sx + wide / 2 + 6, sy + 10];
+      // A button, not a caption: it is the only way to the pages the column does not show
+      const padX = 12;
+      const high = 26;
+      chip.box = [sx - wide / 2 - padX, sy - high / 2, sx + wide / 2 + padX, sy + high / 2];
       const hot = state.hover?.chip === chip;
-      drawText(ctx, state, label, sx, sy, colour(hot ? 'foreground' : 'foreground-secondary'), 'center');
-      if (hot) {
-        ctx.strokeStyle = colour('foreground-secondary');
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(sx - wide / 2, sy + 8);
-        ctx.lineTo(sx + wide / 2, sy + 8);
-        ctx.stroke();
-      }
+      ctx.fillStyle = colour(hot ? 'primary-subtle' : 'surface-elevated');
+      ctx.strokeStyle = colour(hot ? 'primary' : 'border-strong');
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(chip.box[0], chip.box[1], wide + 2 * padX, high, high / 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = colour('foreground');
+      ctx.fillText(label, sx, sy + 0.5);
     }
   }
   if (active !== null && active.alpha > 0.5) {

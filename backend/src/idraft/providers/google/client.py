@@ -29,7 +29,15 @@ from typing import Any, Literal
 from urllib.parse import quote, urlencode
 
 import httpx
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
+from pydantic import (
+    AliasChoices,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+)
 
 from idraft.providers.google.errors import (
     GoogleClientRejectedError,
@@ -50,6 +58,7 @@ ACCOUNT_SUMMARIES_URL = "https://analyticsadmin.googleapis.com/v1beta/accountSum
 # Largest page of accountSummaries.list; the pages are followed up to ACCOUNT_SUMMARY_PAGES.
 ACCOUNT_SUMMARY_PAGE_SIZE = 200
 ACCOUNT_SUMMARY_PAGES = 25
+ANALYTICS_ADMIN_URL = "https://analyticsadmin.googleapis.com/v1beta"
 ANALYTICS_DATA_URL = "https://analyticsdata.googleapis.com/v1beta"
 URL_INSPECTION_URL = "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect"
 # Largest GA4 `runReport` page (docs/18 section 7.2).
@@ -189,11 +198,40 @@ class _AnalyticsRow(BaseModel):
     position: float = Field(ge=0)
 
 
+class _AnalyticsMetadata(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    # Doc 18 section 4.4 writes the key in snake case. UNVERIFIED against a live call: the camel
+    # case spelling is accepted as well, and a missing key is None.
+    first_incomplete_date: date | None = Field(
+        default=None,
+        validation_alias=AliasChoices("first_incomplete_date", "firstIncompleteDate"),
+    )
+
+    @field_validator("first_incomplete_date", mode="before")
+    @classmethod
+    def _only_an_iso_date(cls, value: object) -> date | None:
+        """The value is only logged, so one that is not an ISO date string is None, not an error."""
+        if not isinstance(value, str):
+            return None
+        try:
+            return date.fromisoformat(value)
+        except ValueError:
+            return None
+
+
 class _AnalyticsBody(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     # Left out of the answer when nothing matched; a `startRow` past the end is HTTP 200 with none.
     rows: list[_AnalyticsRow] = Field(default_factory=list)
+    metadata: _AnalyticsMetadata = Field(default_factory=_AnalyticsMetadata)
+
+    @field_validator("metadata", mode="before")
+    @classmethod
+    def _object_or_empty(cls, value: object) -> object:
+        """Metadata that is not an object (null, a list, a string) is left out, not refused."""
+        return value if isinstance(value, dict) else {}
 
 
 class _Ga4Value(BaseModel):
@@ -228,6 +266,13 @@ class _Ga4Body(BaseModel):
     rows: list[_Ga4Row] = Field(default_factory=list)
     rowCount: int | None = Field(default=None, ge=0)  # noqa: N815
     propertyQuota: _Ga4PropertyQuota = Field(default_factory=_Ga4PropertyQuota)  # noqa: N815
+
+
+class _PropertyBody(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    # The IANA name of the property's reporting time zone; left out when Google does not say.
+    timeZone: str = Field(default="", max_length=64)  # noqa: N815
 
 
 class _IndexStatus(BaseModel):
@@ -289,6 +334,16 @@ class AnalyticsRow:
     clicks: int
     impressions: int
     position: float
+
+
+@dataclass(frozen=True, slots=True)
+class AnalyticsPage:
+    """One page of `searchAnalytics.query`. `first_incomplete_date` is the first day whose numbers
+    may still change; Google sends it only for a request for `dataState = all` grouped by date
+    (docs/18 section 4.4), and it is None otherwise."""
+
+    rows: list[AnalyticsRow]
+    first_incomplete_date: date | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -432,11 +487,12 @@ class GoogleClient:
         start_row: int = 0,
         row_limit: int = SEARCH_ANALYTICS_ROW_LIMIT,
         timeout_seconds: float | None = None,
-    ) -> list[AnalyticsRow]:
+    ) -> AnalyticsPage:
         """One page of `searchAnalytics.query` (docs/18 section 4.2). Dates are Pacific Time
-        calendar days. An empty list is the end of the results; the caller pages with
-        `start_row`. `filters` are all required together. `timeout_seconds` replaces the HTTP
-        client's own timeout for this call: a read of 25,000 rows is a few megabytes."""
+        calendar days. It returns the rows and `first_incomplete_date`. No rows is the end of the
+        results; the caller pages with `start_row`. `filters` are all required together.
+        `timeout_seconds` replaces the HTTP client's own timeout for this call: a read of
+        25,000 rows is a few megabytes."""
         body: dict[str, Any] = {
             "startDate": start_date.isoformat(),
             "endDate": end_date.isoformat(),
@@ -469,18 +525,22 @@ class GoogleClient:
             **({} if timeout_seconds is None else {"timeout": timeout_seconds}),
         )
         _raise_for_api(response)
-        rows = _parse(_AnalyticsBody, response).rows
+        parsed = _parse(_AnalyticsBody, response)
+        rows = parsed.rows
         if any(len(row.keys) != len(dimensions) for row in rows):
             raise GoogleResponseError("a row does not carry the requested dimensions")
-        return [
-            AnalyticsRow(
-                keys=tuple(row.keys),
-                clicks=round(row.clicks),
-                impressions=round(row.impressions),
-                position=row.position,
-            )
-            for row in rows
-        ]
+        return AnalyticsPage(
+            rows=[
+                AnalyticsRow(
+                    keys=tuple(row.keys),
+                    clicks=round(row.clicks),
+                    impressions=round(row.impressions),
+                    position=row.position,
+                )
+                for row in rows
+            ],
+            first_incomplete_date=parsed.metadata.first_incomplete_date,
+        )
 
     async def inspect_url(
         self, access_token: str, *, site_url: str, page_url: str
@@ -502,6 +562,18 @@ class GoogleClient:
             coverage_state=status.coverageState,
         )
 
+    async def property_time_zone(self, access_token: str, property: str) -> str | None:
+        """The reporting time zone of a GA4 property (Analytics Admin API `properties.get`, field
+        `timeZone`), or None when the answer has none. The dates of a report are in this zone.
+        UNVERIFIED against a real account until the first live run."""
+        if _GA4_PROPERTY.fullmatch(property) is None:
+            raise ValueError("a GA4 property is written `properties/` and its number")
+        response = await self._send(
+            "GET", f"{ANALYTICS_ADMIN_URL}/{property}", headers=_bearer(access_token)
+        )
+        _raise_for_api(response)
+        return _parse(_PropertyBody, response).timeZone or None
+
     async def run_report(
         self,
         access_token: str,
@@ -513,27 +585,31 @@ class GoogleClient:
         metrics: Sequence[str],
         offset: int = 0,
         limit: int = GA4_REPORT_ROW_LIMIT,
+        order_by_metric: str | None = None,
     ) -> Ga4Report:
         """One page of GA4 `properties.runReport` (docs/18 section 7.2). Dates are in the
         property's time zone. An empty page is the end of the report; the caller pages with
-        `offset` until it has `row_count` rows. Asks for the property quota (section 7.5)."""
+        `offset` until it has `row_count` rows. Asks for the property quota (section 7.5).
+        `order_by_metric` sorts the report by that metric, largest first, so a `limit` keeps the
+        biggest rows (UNVERIFIED shape until the first live run)."""
         if _GA4_PROPERTY.fullmatch(property) is None:
             raise ValueError("a GA4 property is written `properties/` and its number")
+        payload: dict[str, Any] = {
+            "dateRanges": [{"startDate": start_date.isoformat(), "endDate": end_date.isoformat()}],
+            "dimensions": [{"name": name} for name in dimensions],
+            "metrics": [{"name": name} for name in metrics],
+            # GA4 takes the paging members as strings (int64 in its JSON mapping).
+            "offset": str(offset),
+            "limit": str(limit),
+            "returnPropertyQuota": True,
+        }
+        if order_by_metric is not None:
+            payload["orderBys"] = [{"metric": {"metricName": order_by_metric}, "desc": True}]
         response = await self._send(
             "POST",
             f"{ANALYTICS_DATA_URL}/{property}:runReport",
             headers=_bearer(access_token),
-            json={
-                "dateRanges": [
-                    {"startDate": start_date.isoformat(), "endDate": end_date.isoformat()}
-                ],
-                "dimensions": [{"name": name} for name in dimensions],
-                "metrics": [{"name": name} for name in metrics],
-                # GA4 takes the paging members as strings (int64 in its JSON mapping).
-                "offset": str(offset),
-                "limit": str(limit),
-                "returnPropertyQuota": True,
-            },
+            json=payload,
         )
         _raise_for_api(response)
         body = _parse(_Ga4Body, response)

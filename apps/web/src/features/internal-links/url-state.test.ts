@@ -89,6 +89,8 @@ describe('the address of Internal links (URL state table)', () => {
       more: new Map(),
       treeOpen: new Set(),
       map: {
+        view: 'diagram',
+        tree: 'address',
         query: '',
         includeAuto: false,
         colour: 'tier',
@@ -199,6 +201,9 @@ describe('the Link map keys (plan 11, W12)', () => {
 
     expect(state.tab).toBe('map');
     expect(state.map).toEqual({
+      // The changes are drawn in the Hubs view only, so an address that carries them and names no view opens it
+      view: 'hubs',
+      tree: 'address',
       query: 'case-study',
       includeAuto: true,
       colour: 'section',
@@ -215,10 +220,23 @@ describe('the Link map keys (plan 11, W12)', () => {
     const { map } = parseLinksSearch({ tab: 'map', mfrom: '3', mto: '8' });
     expect(map.pathFrom).toBe('3');
     expect(map.pathTo).toBe('8');
+    // A path is drawn in the Hubs view only
+    expect(map.view).toBe('hubs');
+  });
+
+  it('reads the view and what the lines of a tree view follow', () => {
+    expect(parseLinksSearch({ mv: 'tree', mt: 'links' }).map).toMatchObject({ view: 'tree', tree: 'links' });
+    expect(parseLinksSearch({ mv: '3d' }).map).toMatchObject({ view: '3d', tree: 'address' });
+    expect(parseLinksSearch({ mv: 'hubs' }).map.view).toBe('hubs');
+    // A view the address names wins over what a path or the changes would open
+    expect(parseLinksSearch({ mv: 'diagram', mch: '1' }).map.view).toBe('diagram');
+    expect(parseLinksSearch({ mv: 'chart', mt: 'x' }).map).toMatchObject({ view: 'diagram', tree: 'address' });
   });
 
   it('falls back on a highlight, a colour or a page it does not know', () => {
     expect(parseLinksSearch({ mhl: 'other', mcol: 'x', mauto: 'yes', mpage: '0' }).map).toEqual({
+      view: 'diagram',
+      tree: 'address',
       query: '',
       includeAuto: false,
       colour: 'tier',

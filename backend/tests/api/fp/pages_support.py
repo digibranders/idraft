@@ -168,9 +168,12 @@ async def days(
     clicks: Sequence[int],
     impressions: Sequence[int],
     position: str | None,
+    *,
+    data_state: str = "final",
 ) -> None:
     """One row a day from `first`; `position` is the day's average, stored as position times
-    impressions, or None for rows stored before positions were kept."""
+    impressions, or None for rows stored before positions were kept. `data_state` is `final` or
+    `all` (a fresh day)."""
     dates = [first + timedelta(days=offset) for offset in range(len(clicks))]
     sums = [
         None if position is None else Decimal(position) * impression for impression in impressions
@@ -178,7 +181,8 @@ async def days(
     await execute(
         pg,
         "INSERT INTO fp.gsc_page_daily (integration_id, metric_date, url_id, workspace_id, "
-        "project_id, clicks, impressions, position_sum) SELECT $1, d, $2, $3, $4, c, i, p "
+        "project_id, clicks, impressions, position_sum, data_state) "
+        "SELECT $1, d, $2, $3, $4, c, i, p, $9 "
         "FROM unnest($5::date[], $6::int[], $7::int[], $8::numeric[]) AS t(d, c, i, p)",
         integration_id,
         page,
@@ -188,6 +192,7 @@ async def days(
         list(clicks),
         list(impressions),
         sums,
+        data_state,
     )
 
 

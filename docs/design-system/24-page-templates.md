@@ -1117,7 +1117,7 @@ Route `/integrations/google` (`/integrations` and `/integrations/gsc` redirect t
 | Property  sc-domain:northwind.com  [Domain]  Change                                                     |
 +---------------------------------------------------------------------------------------------------------+
 | GA4 property                                                                                            |
-| Importing GA4 numbers is not available yet. Choosing a property saves it for when it is.                |
+| GA4 sessions from AI assistants are synced daily; choosing a property starts the first import.         |
 | Choose a GA4 property                                                          [Reload list]            |
 | Property                                  Account                                                       |
 | Northwind website  properties/398844007   Northwind Ltd                                       [Choose]  |
@@ -1133,10 +1133,10 @@ Route `/integrations/google` (`/integrations` and `/integrations/gsc` redirect t
 | Connection | `ConnectionStatus` | Status, account, who connected it, since when. No property here: each product has its own section |
 | Access | `ScopeList` | Plain-language scopes, raw strings in tooltips. A product permission the person unticked on Google's consent page stays listed with a "Not granted" badge |
 | Search Console property | `section` with the chosen property and "Change", or the picker | The picker keeps its behaviours: Domain suggested first with the primary button, unverified entries disabled, an overlap warning, a property linked to another project disabled |
-| GA4 property | `section` with the same states | The picker lists properties with their Analytics account and type, suggests nothing (no domain matching) and disables a property another project uses. The section says importing GA4 numbers is not available yet |
+| GA4 property | `section` with the same states | The picker lists properties with their Analytics account and type, suggests nothing (no domain matching) and disables a property another project uses. The section says GA4 numbers are synced daily |
 | Not granted | the section's body | "Search Console access was not granted" or "Google Analytics access was not granted", with "Reconnect" for those who manage connections. A property kept from before is named, and not read |
-| Sync status | `MetricStrip` `md` | Search Console only; coverage never implies completeness beyond the window |
-| History and errors | `EventTimeline` and `DataTable` | Search Console only; error messages escaped |
+| Sync status | `MetricStrip` `md`, one per product with a property, with `SyncStatus` (last synced, Sync now) beside it | Search Console: last sync, coverage, rows, next sync. GA4: last sync, data through, next sync. Coverage never implies completeness beyond the window |
+| History and errors | `EventTimeline` and `DataTable` | Search Console only; shown for a property that has never synced; error messages escaped |
 
 Each product section has its own state (not chosen, picker, chosen with Change, access not granted, nothing to choose from while re-auth is required or for a reader), so a connection can have Search Console and not GA4. Nothing on this page combines first-party data with synthetic observations; data views live under their own routes ([20-frontend-specification.md](../20-frontend-specification.md) section 5.15).
 

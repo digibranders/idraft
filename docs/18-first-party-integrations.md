@@ -93,7 +93,7 @@ All calls: `POST https://www.googleapis.com/webmasters/v3/sites/{siteUrl}/search
 | P (probe) | Which days have data per type | `[date]`, full 16-month range, one call per type | `byProperty` (`auto` for `discover` and `googleNews`, where `byProperty` is not supported) | none (at most about 490 rows) | none; plans the backfill |
 | A (property totals) | Accurate totals including anonymized queries | `[date, country, device]` | `byProperty` (`auto` for `discover`, `googleNews`) | `startRow` until empty | `fp.gsc_property_daily` (new) |
 | B (detail) | Query analysis: the numbers of a keyword (changed 2026-11-05, was `[date, query, page, country, device]`) | `[date, query, country, device]` | `auto` (resolves to by-property) | `startRow` 0, 25000, 50000, ... until a response returns 0 rows | `fp.gsc_search_analytics`, `fp.gsc_queries` |
-| C (page totals) | Honest page totals including anonymized-query traffic | `[date, page]` | `byPage` | `startRow` until empty | `fp.gsc_page_daily` |
+| C (page totals) | Honest page totals including anonymized-query traffic | `[date, page]` | `byPage` | `startRow` until empty | `fp.gsc_page_daily` (with `data_state`) |
 
 **Tracked pages.** Shape C now also stores `position_sum` (position times impressions) and the address forms Google reported, and is kept 16 months. The page search detail and Monitoring add two filtered reads, both with a page filter and no page dimension: the page history (`[date]`, once per page, 16 months) and the page breakdown (`[query]`, `[country]` and `[device]` for one page and one period, kept briefly). See section 5 of [the page search and Monitoring design](superpowers/specs/2026-11-26-page-search-and-monitoring-design.md). The earlier shape D of [32-page-performance.md](32-page-performance.md) is not built.
 
@@ -126,23 +126,25 @@ GSC keeps 16 months (verified 2026-09-29). Our copy is the only long history (do
 5. **Estimate.** A typical site has 2 to 3 active types. Calls per property are about `active_types x 486 days x (1 + 1 + 2)` plus probes, so 3,900 to 5,900 calls. At the queue's V1 concurrency and 1 to 3 seconds per detail call, one property takes roughly 30 to 90 minutes (INFERRED; measured in spike FP-S4). Load quota, not QPM, is the likely limit: one-day windows are the cheap pattern Google recommends (verified 2026-09-29).
 6. Backfill data is fetched with `dataState = final` except for days after the most recent final day, which follow the tiering in 4.4.
 
-### 4.4 Freshness tiers, provisional marking and replacement
+### 4.4 Freshness tiers, fresh-day marking and replacement
 
 `dataState` values: `final` (default, finalized only), `all` (includes fresh data), `hourly_all` (with the `hour` dimension; hourly may be partial). With `all` and grouping by `date`, `metadata.first_incomplete_date` marks where values may still change (all verified 2026-09-29). Final data typically lands after 2 to 3 days (verified 2026-09-29).
 
 | Tier | Days | `dataState` | Stored as | Behavior |
 |---|---|---|---|---|
 | Final | Every day reported by the final probe | `final` | `data_state = 'final'` | Written once. Rewritten only by a manual re-sync |
-| Provisional | From the day after the last final day through yesterday (PT) | `all` | `data_state = 'all'` | Re-pulled every sync; replaced by the final pull once Google finalizes |
+| Fresh | From the day after the last final day through today (PT), at most 7 days | `all` | `data_state = 'all'` | Re-pulled whole every sync; replaced by the final pull once Google finalizes; deleted when Google no longer names the day |
 | Hourly (optional) | Last 10 days, property totals only | `hourly_all`, `dimensions = [date, hour]` | `fp.gsc_property_hourly` (new) | For "today versus same weekday last week" alerts. API depth is up to 10 days hourly (verified 2026-09-29). Retained 14 days |
 
 Daily sync sequence per integration and active type:
 
 1. Final probe: shape P with `dataState = final` over the last 10 days. Every returned date whose stored `data_state` is not `final` gets a replacement task with `final`.
-2. Provisional pull: shapes A, C, B with `dataState = all` for each day after the last final date. The response's `first_incomplete_date` is stored on the task (`ops.collection_tasks` result metadata) and shown in the UI.
+2. Fresh pull: one probe `[date]` with `dataState = all` over the days after the last final date names the days that have data. Shapes B and C (A is not built) are pulled for each named day, in the budget of the pass and after every final day and the history sweep. The probe's `metadata.first_incomplete_date` (key spelling UNVERIFIED against a live call) is read and logged; the final probe alone decides what is final. Each day is replaced as a whole (`PullState.fresh_through` names the newest); a fresh day never counts in `days_stored` or `rows_stored`, and a day that becomes final counts then.
 3. Replacement transaction per (integration, type, date): `DELETE` then `INSERT` in `fp.gsc_property_daily`, `fp.gsc_page_daily` and `fp.gsc_search_analytics` (one monthly partition), then bump the project's `data_version`. Workers need `DELETE` on these three tables only; this is the documented exception to append-only (doc 04 section 10).
 
-The UI draws provisional days with a hatched fill and the tooltip "Provisional: Google may still revise this day".
+The UI draws fresh days as a dotted line named "Fresh, may still change" (design system doc 15) and leaves them out of every sum, comparison, verdict and alert (section 4.9). Each reader names final days in its own query. `fp.gsc_page_daily.data_state` (migration 0050) marks page rows as `fp.gsc_search_analytics.data_state` marks the rest.
+
+UNVERIFIED against a live call (the first run on the Eventus property settles them; the pass costs nothing worse than an empty fresh step if one is wrong): that `dataState = all` with `byProperty` and `[date]` is accepted and returns the current partial day; the JSON key of `first_incomplete_date`; that the `[date, page]` call with `dataState = all` returns the fresh days' pages as completely as the final call does for old days; when Google finalises a day.
 
 ### 4.5 Rate limiting
 
@@ -247,7 +249,7 @@ sequenceDiagram
 
 The Rankings table has a **Clicks** column and an **Impressions** column right after it, in the flat view and in the grouped view, where a group's value is the sum of its keywords'. Both come from the same pull and follow the same rules below; where the text says clicks, impressions are read the same way. Impressions say how often the keyword showed a page of the site in results, so clicks next to impressions show whether a shown page is chosen. It shows real Search Console clicks and never an estimate from search volume and rank: an estimate would credit a keyword with visits Google does not report, and accuracy is the point of the column (decision of 2026-11-04). The design preview (`design-preview/kw-grouped*.js`) draws made-up numbers where the app reads these.
 
-**What the number is.** Clicks in the last 28 days of final data (the window ends on the last final day, section 4.4; provisional days are left out), for the keyword's text, in the keyword's country, on the device the table shows (desktop or mobile, never added together).
+**What the number is.** Clicks in the last 28 days of final data (the window ends on the last final day, section 4.4; fresh days are left out), for the keyword's text, in the keyword's country, on the device the table shows (desktop or mobile, never added together).
 
 **Where it comes from.** Shape B of section 4.2 (`[date, query, country, device]`, table `fp.gsc_search_analytics`), summed over the dates. Search Console counts the numbers over all pages of the property, so a keyword's clicks are the clicks of every page that answered it and its impressions count a search once. Rows are stored with `url_id = 0` (all pages). The first build pulled `[date, query, page, country, device]` and summed the pages, which counted a search once for every page of the site that it showed: on 2026-11-05 one Eventus query read 330 impressions that way and 92 from Google without the page dimension (clicks were equal). A state of version 1 therefore reads as a pull not begun, every day is fetched again in the new shape, and the readers use only rows with `url_id = 0`. The join to a tracked keyword:
 
@@ -423,13 +425,27 @@ Core quotas for a standard property (verified 2026-09-29): 200,000 tokens per pr
 
 Built on 2026-11-26 by [the WP-69 plan](superpowers/plans/2026-11-26-ai-wp-69-ga4-referrals.md), for the Overview card "AI referral visits" (route contract: [ai-visibility/contracts/fp-ai-referrals.md](ai-visibility/contracts/fp-ai-referrals.md)):
 
-- One `runReport` per run, not R1 and R2: dimensions `date`, `sessionSource`, `sessionMedium`, `sessionManualSource`, `sessionDefaultChannelGroup`, metrics `sessions`, `engagedSessions`, `keyEvents`, `totalRevenue`, no filter, paged with `offset`. The classification (both classifiers of 7.3) runs in our code, and only the rows that are AI under a classifier are stored.
+- One `runReport` per run, not R1 and R2 (superseded for the second report, the date basis and the stored rows by 7.7): dimensions `date`, `sessionSource`, `sessionMedium`, `sessionManualSource`, `sessionDefaultChannelGroup`, metrics `sessions`, `engagedSessions`, `keyEvents`, `totalRevenue`, no filter, paged with `offset`. The classification (both classifiers of 7.3) runs in our code, and only the rows that are AI under a classifier are stored.
 - The first run pulls the last 90 days; every later run re-pulls the last 3 days. The window is replaced in one transaction together with the pull state in `fp.integrations.backfill_state["ga4"]` (`through`, `since`), so a run that stops leaves the numbers of the run before.
 - Only `fp.ai_referral_daily` is written (migration 0041, with the seeded `fp.ai_referrer_rules`). There is no `fp.metric_observations`, and `landing_url_id` is always 0 (all pages).
-- The schedule is the `ops.schedules` row "Daily GA4 sync" (job type `ga4_sync`), made by a planner tick for each live GA4 property: daily at 06:00 America/Los_Angeles, as Search Console. The date basis is Pacific, because the property's own time zone is not stored yet.
+- The schedule is the `ops.schedules` row "Daily GA4 sync" (job type `ga4_sync`), made by a planner tick for each live GA4 property: daily at 06:00 America/Los_Angeles, as Search Console. The date basis was Pacific until GA4 all traffic (7.7).
 - Quota: a run stops before it asks for another page when the property has fewer than 12,000 of its 40,000 hourly tokens left (30%), and tries again after a wait that grows.
 - Not built: the landing page report (R2) and `group_by=landing_page`, the ambiguous referrer rules (stored in `fp.ai_referrer_rules` with their confidence, never matched), the Redis quota record shared across workers (`ga4:prop:{id}`), the per project hourly cap, the concurrency limit and circuit breaker of 7.5, `GET /api/v1/fp/referrer-rules`, and the Cloudflare and server log origins of `own_rules`.
 - The response shape of `runReport` is from the public API reference and is UNVERIFIED against a live account until the first real run.
+
+### 7.7 As built (GA4 all traffic, slice 3 of freshness)
+
+Built on 2026-12-01 by [the plan](superpowers/plans/2026-12-01-ga4-traffic.md) of the spec [2026-12-01-gsc-ga4-freshness-design.md](superpowers/specs/2026-12-01-gsc-ga4-freshness-design.md) (section 6, decisions D17 to D22), in `collectors/ga4_sync.py`, `ga4_store.py`, `ga4_landing.py`, `domain/ga4_pull.py` and `domain/ga4_traffic.py`:
+
+- **Report 1 is stored in full.** The request is unchanged (`DIMENSIONS`, paged with `offset`). Its rows are also summed to day, channel, source and medium (the manual source is added together, `traffic_totals`) and stored in `fp.ga4_traffic_daily` (migration 0051, DDL in 12.1) with `landing_url_id = 0`. The AI classification and `fp.ai_referral_daily` are unchanged: they take final days only, so today's rows never reach them.
+- **The run ends today in the property's own time zone.** The zone is read once from the Analytics Admin API (`properties.get`, field `timeZone`; UNVERIFIED against a live account) and kept in `backfill_state["ga4"]["time_zone"]`, only when `ZoneInfo` accepts the name. While it is unknown, or when the call fails (permission, quota, availability, a bad answer), the date is Pacific Time as before, nothing about the failure is stored, and the next run tries again. The call is not made when the 5 minute budget is spent. Today's rows are stored `data_state = 'partial'` and a later run replaces them; every earlier day is `final`. `Ga4PullState.through` is still the last FINAL day, so `Integration.refresh.data_through` and the AI card keep their meaning.
+- **Report 2, the landing pages of pages the project knows.** Dimensions `date`, `landingPage`, `sessionDefaultChannelGroup` with the same four metrics, one request, `limit` 25,000, ordered by sessions descending, never paged (the `orderBys` shape is UNVERIFIED). A path is joined to the project's primary domain as `https://{host}{path}`, canonicalised and looked up by hash in `core.urls`; values that are not a path (`(not set)`), addresses the canonicalizer refuses and pages `core.urls` does not know are dropped and counted in the log line; spellings of one URL are added together. Rows are stored with `source` and `medium` empty and `landing_url_id` set. Report 2 is skipped, with a log line and without failing the run, when the project has no primary domain, when fewer than 30 percent of the hourly tokens are left after report 1, when the time budget is spent, or when Google answers it with a quota, availability or response error. A skipped report leaves the stored page rows as they were and does not move `landing_through`. Totals never depend on it and are never made by adding pages.
+- **One atomic run.** The AI window, the traffic rows, the landing rows and the state are written in one transaction; a run that stops at any point stores nothing, and a repeated run leaves the same numbers.
+- **State version 2.** New fields: `traffic_since` (the first day of stored traffic, never moved later), `landing_through` (the last final day of the page rows) and `time_zone`. A version 1 state is still read, with no traffic: its next run pulls the 90 days once more, which the planner sends soon after the deploy because it compares the stored version with the code's. Its `through`, `since` and `complete` keep the AI referral figures as they were.
+- **Window.** The first run pulls 90 final days and today; later runs the last 3 final days and today, or start one day before `through` after a gap.
+- **Read.** `GET {P}/fp/traffic` (doc 19 section 3.10) sums final days only, flags the current day `partial` in the daily series, and compares with the previous period of equal length only when that period is fully collected (`traffic_since`).
+- **Not built:** revenue has no currency (the Admin API answer carries `currencyCode`, which is not read); paging of the landing page report; the Redis quota record of 7.5; AI landing pages (`GET {P}/fp/ai-referrals` with `group_by=landing_page` still answers `422 not_available`).
+- **UNVERIFIED until the first live run on a real property:** that `properties.get` answers `timeZone` under the `analytics.readonly` scope, that `runReport` accepts the `orderBys` request, what `landingPage` holds (a path without query string, and `(not set)`), that a report asking for the current day returns it with numbers that grow, and what report 2 costs in hourly tokens (7.5 is updated with the measure).
 
 ## 8. Cloudflare AI Crawl Control
 
@@ -764,6 +780,32 @@ CREATE TABLE fp.ai_referral_daily (
 );
 CREATE INDEX ON fp.ai_referral_daily (project_id, metric_date) WHERE is_current;
 
+-- Every GA4 channel per day, and the pages the project knows (7.7).
+CREATE TABLE fp.ga4_traffic_daily (
+    integration_id   uuid NOT NULL,
+    metric_date      date NOT NULL,  -- the GA4 property's date
+    channel_group    text NOT NULL,
+    source           text NOT NULL,  -- empty on a page row
+    medium           text NOT NULL,  -- empty on a page row
+    landing_url_id   bigint NOT NULL DEFAULT 0,  -- 0 means all pages
+    workspace_id     uuid NOT NULL,
+    project_id       uuid NOT NULL,
+    sessions         integer NOT NULL CHECK (sessions >= 0),
+    engaged_sessions integer NOT NULL CHECK (engaged_sessions >= 0),
+    key_events       numeric(14,2) NOT NULL,
+    revenue          numeric(14,2) NOT NULL,  -- in the property's currency; a refund is negative
+    data_state       text NOT NULL DEFAULT 'final' CHECK (data_state IN ('final','partial')),
+    ingested_at      timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (integration_id, metric_date, channel_group, source, medium, landing_url_id),
+    CHECK (landing_url_id >= 0),
+    FOREIGN KEY (project_id, workspace_id) REFERENCES core.projects(id, workspace_id)
+        ON DELETE CASCADE,
+    FOREIGN KEY (integration_id, workspace_id) REFERENCES fp.integrations(id, workspace_id)
+        ON DELETE CASCADE
+);
+
+CREATE INDEX ga4_traffic_daily_project_date ON fp.ga4_traffic_daily (project_id, metric_date);
+
 -- Bot registry and published IP ranges. Global.
 CREATE TABLE fp.ai_bot_registry (
     bot_code          text PRIMARY KEY,       -- 'gptbot','oai_searchbot','chatgpt_user','claudebot',...
@@ -826,12 +868,14 @@ One `ops.schedules` row per project and workload, created when the first integra
 
 | Workload | Cadence | Timezone | Window | Work per integration |
 |---|---|---|---|---|
-| `gsc_sync` | daily | America/Los_Angeles | 09:00, 4 h | Final probe over last 10 days, final replacements, provisional pulls (4.4). Optional hourly pull: `cron` `0 */4 * * *` when hourly alerts are enabled |
+| `gsc_sync` | daily | America/Los_Angeles | 09:00, 4 h | Final probe over last 10 days, final replacements, fresh pulls (4.4). Optional hourly pull: `cron` `0 */4 * * *` when hourly alerts are enabled |
 | `bing_sync` | daily | UTC | 07:00, 4 h | `GetRankAndTrafficStats` daily; on `weekday = 1` also `GetQueryStats`, `GetPageStats`, top-page `GetPageQueryStats`; weekly `GetUserSites` |
 | `ga4_sync` | daily | GA4 property timezone | 06:00, 6 h | R1 and R2 for the last 3 days; classifier refresh |
 | `cloudflare_sync` | `cron` `15 */6 * * *` | UTC | 1 h | Q1 to Q3 for complete hours since cursor; weekly `settings` refresh |
 
 Platform tasks outside `ops.schedules` (Taskiq scheduler maintenance cron jobs): `bot_ip_refresh` daily 04:00 UTC; `logs_sync` every 15 minutes for Logpush integrations; `gsc_property_hourly` prune daily; `match_gsc_queries` nightly after `gsc_sync`. Backfills are runs with `trigger = 'backfill'` and no schedule.
+
+**Sync now.** A person can ask for a sync of a Search Console or GA4 property (`POST {P}/integrations/{integration_id}/sync`, `runs:trigger`). The request is `fp.integrations.sync_requested_at`. The planner ticks that run every minute send a requested property through the same queue and dedupe key as the daily schedule, and ignore the retry wait of a failed pass. The worker stamps `last_attempt_at` when a pass ends, whatever the outcome, which closes the request. A press is refused while a request is open, within five minutes of the last pass, and while the property cannot sync.
 
 ## 14. Privacy and retention
 

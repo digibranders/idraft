@@ -5,11 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MonitoringScreen } from './monitoring-screen';
 import type { PageNumbers, PageQueries, TrackedPageRow } from '../types';
-import type { Schemas } from '@/lib/api/types';
+import type { Integration, Schemas } from '@/lib/api/types';
 import { downloadBlob } from '@/lib/csv/csv-write';
 import { MINUS } from '@/lib/format';
 import { PermissionProvider } from '@/lib/permissions';
 import { membershipFactory } from '@/mocks/factories/identity';
+import { integrationFactory } from '@/mocks/factories/integrations';
 import { axe } from '@/test/axe';
 import { server } from '@/test/msw';
 import { restoreWideScreen, stubWideScreen } from '@/test/rankings-harness';
@@ -259,9 +260,18 @@ const pickField = async (name: string): Promise<HTMLElement> => {
   return last;
 };
 
+/** The project's Search Console and Google Analytics properties, as the integrations list answers them. */
+const serveIntegrations = (rows: Integration[]): void =>
+  server.use(
+    http.get('*/api/v1/workspaces/:w/projects/:p/integrations', () =>
+      HttpResponse.json({ data: rows, page: { offset: 0, limit: 100, total: rows.length } }),
+    ),
+  );
+
 beforeEach(() => {
   stubWideScreen();
   vi.mocked(downloadBlob).mockReset();
+  serveIntegrations([]);
 });
 afterEach(() => {
   restoreWideScreen();
@@ -510,6 +520,34 @@ describe('MonitoringScreen', () => {
     expect(header).not.toContain('Cannibalization');
     expect(lines).toHaveLength(ROWS.length);
     expect(lines[0]).toMatch(/^\/lost,/);
+  });
+
+  describe('sync now', () => {
+    it('says when Search Console was synced and offers the sync, before Export', async () => {
+      serve();
+      serveIntegrations([integrationFactory({ last_success_at: new Date(Date.now() - 2 * 3_600_000).toISOString() })]);
+      renderScreen();
+      await grid();
+      expect(await screen.findByText('Synced 2h ago')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Sync Search Console now' })).toBeInTheDocument();
+    });
+
+    it('shows no sync control without a Search Console property', async () => {
+      serve();
+      serveIntegrations([]);
+      renderScreen();
+      await grid();
+      expect(screen.queryByText(/^Synced /)).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Sync Search Console now' })).toBeNull();
+    });
+
+    it('shows none when the screen says Search Console is not connected', async () => {
+      serve({ rows: [], meta: { state: 'not_connected', final_through: null, window: null, property: null } });
+      serveIntegrations([integrationFactory({ last_success_at: new Date(Date.now() - 2 * 3_600_000).toISOString() })]);
+      renderScreen();
+      expect(await screen.findByText('Connect Search Console to see how your pages perform.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Sync Search Console now' })).toBeNull();
+    });
   });
 
   describe('states', () => {

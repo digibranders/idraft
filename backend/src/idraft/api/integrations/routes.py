@@ -8,6 +8,7 @@ from Google is a 302 to the project's integrations page, whatever happens.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -15,6 +16,7 @@ from fastapi import APIRouter, Depends, Query, Response
 from fastapi.responses import RedirectResponse
 
 from idraft.api.auth.dependencies import LenientSession
+from idraft.api.integrations.refresh import refresh_of
 from idraft.api.integrations.repository import ConnectionRecord, IntegrationRecord
 from idraft.api.integrations.service import IntegrationService
 from idraft.api.pagination import Offset, OffsetPageInfo
@@ -33,6 +35,7 @@ from idraft.api.schemas.integrations import (
     Integration,
     IntegrationCreate,
     IntegrationPage,
+    IntegrationRefresh,
     IntegrationResponse,
     IntegrationSync,
     SitePropertyList,
@@ -61,6 +64,7 @@ ManageFresh = Annotated[
     Depends(require_permission(Permission.INTEGRATIONS_MANAGE, every_project=True, fresh=True)),
 ]
 ReadProject = Annotated[WorkspaceAccess, Depends(require_permission(Permission.DATA_READ))]
+TriggerRuns = Annotated[WorkspaceAccess, Depends(require_permission(Permission.RUNS_TRIGGER))]
 
 
 def get_integration_service(
@@ -122,6 +126,29 @@ def _sync(record: IntegrationRecord) -> IntegrationSync | None:
     )
 
 
+def _refresh(record: IntegrationRecord) -> IntegrationRefresh | None:
+    found = refresh_of(
+        kind=record.kind,
+        backfill_state=record.backfill_state,
+        last_error=record.last_error,
+        requested_at=record.sync_requested_at,
+        last_attempt_at=record.last_attempt_at,
+        now=datetime.now(UTC),
+    )
+    if found is None:
+        return None
+    return IntegrationRefresh(
+        state=found.state,
+        requested_at=found.requested_at,
+        last_attempt_at=found.last_attempt_at,
+        data_through=found.data_through,
+        fresh_through=found.fresh_through,
+        next_sync_at=record.next_sync_at,
+        retry_after=found.retry_after,
+        cooldown_until=found.cooldown_until,
+    )
+
+
 def _integration(record: IntegrationRecord) -> Integration:
     return Integration.model_validate(
         {
@@ -137,6 +164,7 @@ def _integration(record: IntegrationRecord) -> Integration:
             "last_error": record.last_error,
             "backfill_state": record.backfill_state,
             "sync": _sync(record),
+            "refresh": _refresh(record),
             "created_at": record.created_at,
         }
     )
@@ -182,8 +210,8 @@ async def list_project_integrations(
         "connection must be active, must have been granted that product "
         "(`integration_scope_missing`, 409) and its account must be able to read the property "
         "(`property_not_accessible`, 422). A project has one live property per kind and a "
-        "property belongs to one project of the workspace (`duplicate`, 409). Nothing is pulled "
-        "yet for GA4."
+        "property belongs to one project of the workspace (`duplicate`, 409). A GA4 property is "
+        "synced daily (sessions from AI assistants)."
     ),
 )
 async def choose_property(
@@ -217,6 +245,33 @@ async def disable_integration(
     info: Info,
 ) -> IntegrationResponse:
     record = await integrations.disable(access, project_id, integration_id, info)
+    return IntegrationResponse(data=_integration(record))
+
+
+@project_router.post(
+    "/{integration_id}/sync",
+    status_code=202,
+    summary="Sync a Search Console or GA4 property now",
+    description=(
+        "Records the request; the worker starts the sync within a minute, through the queue the "
+        "daily schedule uses, and a wait left by a failed sync is ignored. Read the property's "
+        "`refresh.state` for progress: `pending` until the sync ends. `409 sync_pending` while an "
+        "earlier request is open and less than 15 minutes old, or while the property's first "
+        "import is still running (`refresh.state` is `importing`). `409 sync_unavailable` with "
+        "`reason` (`disabled`, `reauth_required`, `property_error`, `project_paused`) when the "
+        "sync could not run. `429 sync_cooldown` with `retry_after_seconds` and a `Retry-After` "
+        "header within five minutes of the last sync. `404 not_found` for a property of another "
+        "kind."
+    ),
+)
+async def sync_now(
+    project_id: UUID,
+    integration_id: UUID,
+    access: TriggerRuns,
+    integrations: Integrations,
+    info: Info,
+) -> IntegrationResponse:
+    record = await integrations.request_sync(access, project_id, integration_id, info)
     return IntegrationResponse(data=_integration(record))
 
 

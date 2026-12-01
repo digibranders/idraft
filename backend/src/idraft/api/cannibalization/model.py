@@ -29,10 +29,19 @@ from idraft.api.schemas.cannibalization import (
     SwitchRow,
     VerdictCounts,
 )
-from idraft.ranks.cannibalization import MIN_CHECKS, Analysis, analyse
+from idraft.ranks.cannibalization import Analysis, analyse
 
 CONFLICTS = ("likely", "co_ranking", "unstable")
-_ORDER = {"likely": 0, "co_ranking": 1, "unstable": 2, "none": 3, "insufficient": 4, "unranked": 5}
+_ORDER = {
+    "likely": 0,
+    "co_ranking": 1,
+    "unstable": 2,
+    "none": 3,
+    "insufficient": 4,
+    "too_deep": 5,
+    "unranked": 6,
+}
+_NO_VERDICT = ("insufficient", "unranked", "too_deep")
 _LETTERS = "ABCDEF"
 _STOP = frozenset({"the", "and", "for", "with", "your", "you", "are", "how", "what", "from"})
 
@@ -70,7 +79,7 @@ def analyse_all(series: Sequence[KeywordSeries], window: Window) -> list[Result]
         now = _slice(item, window.start, window.today)
         before = _slice(item, window.before_start, window.start)
         # A previous period with too few checks says nothing, so it is not compared
-        has_before = before.verdict not in ("insufficient", "unranked")
+        has_before = before.verdict not in _NO_VERDICT
         results.append(Result(item, now, before if has_before else None))
     return results
 
@@ -84,6 +93,8 @@ def matches(result: Result, verdict: str) -> bool:
         return True
     if verdict == "conflicts":
         return is_conflict(result)
+    if verdict == "early":
+        return result.now.early_sign
     return result.now.verdict == verdict
 
 
@@ -98,13 +109,20 @@ def verdict_counts(results: Sequence[Result]) -> VerdictCounts:
         none=count["none"],
         unranked=count["unranked"],
         insufficient=count["insufficient"],
+        too_deep=count["too_deep"],
+        early=sum(1 for r in results if r.now.early_sign),
     )
 
 
 def sort_results(results: Sequence[Result]) -> list[Result]:
     return sorted(
         results,
-        key=lambda r: (_ORDER[r.now.verdict], -(r.series.volume or 0), r.series.keyword),
+        key=lambda r: (
+            _ORDER[r.now.verdict],
+            not r.now.early_sign,
+            -(r.series.volume or 0),
+            r.series.keyword,
+        ),
     )
 
 
@@ -188,6 +206,9 @@ def keyword_row(result: Result, urls: Mapping[int, UrlInfo], device: DeviceName)
         current_url_id=str(now.current) if now.current is not None else None,
         current_rank=now.current_rank,
         target_url_id=str(target) if target is not None else None,
+        early_sign=now.early_sign,
+        best_median=now.best_median,
+        second_page_checks=now.second_page_checks,
         on_target=None if target is None or now.current is None else now.current == target,
         strip=[
             CannStripCell(
@@ -230,7 +251,7 @@ def conflict_headline(results: Sequence[Result]) -> ConflictHeadline:
     likely = [r for r in results if r.now.verdict == "likely"]
     gaps = [r.now.rank_gap for r in likely]
     return ConflictHeadline(
-        ranked_keywords=sum(1 for r in results if r.now.ranked_checks >= MIN_CHECKS),
+        ranked_keywords=sum(1 for r in results if r.now.verdict not in _NO_VERDICT),
         conflicts=_count(results, before, None),
         likely=_count(results, before, "likely"),
         together=_count(results, before, "co_ranking"),
@@ -308,6 +329,8 @@ def pair_rows(results: Sequence[Result], urls: Mapping[int, UrlInfo]) -> list[Ca
 def switch_rows(results: Sequence[Result], urls: Mapping[int, UrlInfo]) -> list[SwitchRow]:
     rows: list[SwitchRow] = []
     for r in results:
+        if r.now.verdict == "too_deep":
+            continue  # page changes far down the results are noise, not switches to act on
         target = r.series.target_url_id
         for e in r.now.events:
             frm, to = _url(urls, e.from_page), _url(urls, e.to_page)
@@ -342,7 +365,7 @@ def switch_headline(results: Sequence[Result], rows: Sequence[SwitchRow]) -> Swi
     before_events = sum(len(r.before.events) for r in results if r.before is not None)
     has_before = any(r.before is not None for r in results)
     return SwitchHeadline(
-        ranked_keywords=sum(1 for r in results if r.now.ranked_checks >= MIN_CHECKS),
+        ranked_keywords=sum(1 for r in results if r.now.verdict not in _NO_VERDICT),
         switches=CannCount(value=len(rows), before=before_events if has_before else None),
         keywords=len({s.tracked_keyword_id for s in rows}),
         flip_flop_keywords=len({s.tracked_keyword_id for s in rows if s.event.is_flip_flop}),

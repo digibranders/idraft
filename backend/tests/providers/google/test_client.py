@@ -16,6 +16,8 @@ from idraft.providers.google.client import (
     SEARCH_CONSOLE_SCOPE,
     SITES_URL,
     URL_INSPECTION_URL,
+    AnalyticsPage,
+    AnalyticsRow,
     DimensionFilter,
     Ga4Report,
     Ga4Row,
@@ -823,3 +825,148 @@ async def test_an_inspection_server_error_is_retried_and_then_unavailable() -> N
             "ya29.x", site_url=INSPECT_SITE, page_url=INSPECT_PAGE
         )
     assert attempts == 3
+
+
+_OMIT = object()
+
+
+def _analytics_answer(metadata: object) -> httpx.MockTransport:
+    def answer(request: httpx.Request) -> httpx.Response:
+        body: dict[str, object] = {
+            "rows": [
+                {
+                    "keys": ["2026-11-20"],
+                    "clicks": 3.0,
+                    "impressions": 30,
+                    "ctr": 0.1,
+                    "position": 4.0,
+                }
+            ]
+        }
+        if metadata is not _OMIT:
+            body["metadata"] = metadata
+        return httpx.Response(200, json=body)
+
+    return httpx.MockTransport(answer)
+
+
+async def _page(metadata: object) -> AnalyticsPage:
+    return await _client(_analytics_answer(metadata)).search_analytics(
+        "ya29.x",
+        "sc-domain:a.example",
+        start_date=date(2026, 11, 20),
+        end_date=date(2026, 11, 22),
+        dimensions=("date",),
+        data_state="all",
+    )
+
+
+async def test_search_analytics_gives_the_rows_and_the_first_incomplete_date() -> None:
+    page = await _page({"first_incomplete_date": "2026-11-21"})
+
+    assert page.rows == [AnalyticsRow(keys=("2026-11-20",), clicks=3, impressions=30, position=4.0)]
+    assert page.first_incomplete_date == date(2026, 11, 21)
+
+
+async def test_the_camel_case_spelling_of_the_key_is_read_too() -> None:
+    assert (await _page({"firstIncompleteDate": "2026-11-21"})).first_incomplete_date == date(
+        2026, 11, 21
+    )
+
+
+async def test_an_answer_without_metadata_has_no_first_incomplete_date() -> None:
+    assert (await _page(_OMIT)).first_incomplete_date is None
+    assert (await _page({})).first_incomplete_date is None
+
+
+@pytest.mark.parametrize(
+    "metadata",
+    [
+        None,
+        [],
+        "metadata",
+        {"first_incomplete_date": ""},
+        {"first_incomplete_date": 20261201},
+        {"first_incomplete_date": "yesterday"},
+        {"firstIncompleteDate": None},
+    ],
+)
+async def test_metadata_that_is_not_usable_is_tolerated_and_the_rows_still_come(
+    metadata: object,
+) -> None:
+    page = await _page(metadata)
+
+    assert page.first_incomplete_date is None
+    assert len(page.rows) == 1
+
+
+async def test_search_analytics_sends_the_data_state_it_is_given() -> None:
+    (final,) = await _search_bodies()
+    (fresh,) = await _search_bodies(data_state="all")
+    assert (final["dataState"], fresh["dataState"]) == ("final", "all")
+
+
+async def test_the_property_time_zone_is_read_from_the_admin_api() -> None:
+    fake, token = await _ga4_fake()
+    fake.ga4_time_zone[PROPERTY] = "Europe/Berlin"
+
+    zone = await _client(fake.transport).property_time_zone(token, PROPERTY)
+
+    assert zone == "Europe/Berlin"
+    (call,) = [c for c in fake.calls if c.url.endswith(f"/v1beta/{PROPERTY}")]
+    assert call.method == "GET"
+    assert call.authorization == f"Bearer {token}"
+
+
+async def test_a_property_without_a_time_zone_answers_none() -> None:
+    fake, token = await _ga4_fake()
+    assert await _client(fake.transport).property_time_zone(token, PROPERTY) is None
+
+
+@pytest.mark.parametrize(
+    ("status", "error"), [(403, GooglePermissionError), (429, GoogleQuotaError)]
+)
+async def test_a_refused_property_read_is_a_typed_error(
+    status: int, error: type[Exception]
+) -> None:
+    def answer(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(status, json={"error": {"message": "refused"}})
+
+    with pytest.raises(error):
+        await _client(httpx.MockTransport(answer)).property_time_zone("ya29.x", PROPERTY)
+
+
+@pytest.mark.parametrize("name", ["properties/1/../x", "properties/abc", "x"])
+async def test_a_malformed_property_is_refused_before_any_request_for_its_zone(name: str) -> None:
+    seen = 0
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        nonlocal seen
+        seen += 1
+        return httpx.Response(200, json={})
+
+    with pytest.raises(ValueError, match="properties/"):
+        await _client(httpx.MockTransport(answer)).property_time_zone("ya29.x", name)
+    assert seen == 0
+
+
+async def test_a_report_can_be_ordered_by_a_metric_largest_first() -> None:
+    seen: list[dict[str, object]] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        return httpx.Response(200, json={"rowCount": 0})
+
+    await _client(httpx.MockTransport(answer)).run_report(
+        "ya29.x",
+        PROPERTY,
+        start_date=date(2026, 11, 20),
+        end_date=date(2026, 11, 22),
+        dimensions=GA4_DIMENSIONS,
+        metrics=GA4_METRICS,
+        order_by_metric="sessions",
+    )
+    await _ga4_report(httpx.MockTransport(answer))
+
+    assert seen[0]["orderBys"] == [{"metric": {"metricName": "sessions"}, "desc": True}]
+    assert "orderBys" not in seen[1]

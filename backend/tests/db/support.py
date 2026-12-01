@@ -98,6 +98,7 @@ TENANT_TABLES: dict[str, str] = {
     "ops.alert_cursors": "workspace_id",
     "fp.gsc_page_daily": "workspace_id",
     "fp.ai_referral_daily": "workspace_id",
+    "fp.ga4_traffic_daily": "workspace_id",
     "fp.gsc_page_forms": "workspace_id",
     "fp.gsc_page_fetches": "workspace_id",
     "fp.gsc_page_breakdown": "workspace_id",
@@ -539,6 +540,14 @@ async def seed_search_console(
         project_id,
         integration_id,
         workspace_id,
+    )
+    await db.execute(
+        "INSERT INTO fp.ga4_traffic_daily (integration_id, metric_date, channel_group, source, "
+        "medium, workspace_id, project_id, sessions, engaged_sessions, key_events, revenue) "
+        "VALUES ($1, current_date, 'Organic Search', 'google', 'organic', $2, $3, 5, 4, 1, 0)",
+        integration_id,
+        workspace_id,
+        project_id,
     )
     await db.execute(
         "INSERT INTO fp.gsc_page_forms (integration_id, url_id, page, workspace_id, last_seen) "

@@ -16,8 +16,7 @@ export interface Words<K extends string> {
   values: Record<string, string | number>;
 }
 
-export type SentenceKey =
-  'unranked' | 'insufficient' | 'likely' | 'coRanking' | 'unstable' | 'noneChanged' | 'noneSteady';
+export type SentenceKey = 'likely' | 'coRanking' | 'unstable' | 'noneChanged' | 'noneSteady';
 export type CauseKey =
   'titleOverlap' | 'sameSection' | 'differentSections' | 'offTarget' | 'coRanking' | 'internalLinks';
 
@@ -121,18 +120,21 @@ export function groupNames(ids: readonly string[], groups: readonly { id: string
 // -------------------------------------------------------------------------------------------------
 // The sentence
 
-/** What the checks show, in one plain sentence: it says what was seen and never why. */
-export function evidenceSentence(detail: CannKeywordDetail, days: number): Words<SentenceKey> {
-  const { keyword, meta } = detail;
+/**
+ * What the checks show, in one plain sentence: it says what was seen and never why. `null` for a keyword with no
+ * verdict, whose sentence is `evidenceLine` (the same line as its table row, with no figure in it).
+ */
+export function evidenceSentence(detail: CannKeywordDetail): Words<SentenceKey> | null {
+  const { keyword } = detail;
   const refs = pageRefs(detail);
   const pair = pairOf(refs);
   const count = keyword.switches.length;
   const current = refs.find((ref) => ref.id === keyword.current_url_id) ?? pair?.a;
   switch (keyword.verdict) {
     case 'unranked':
-      return { key: 'unranked', values: { days } };
     case 'insufficient':
-      return { key: 'insufficient', values: { count: keyword.ranked_checks, min: meta.min_checks } };
+    case 'too_deep':
+      return null;
     case 'likely':
       if (pair?.b !== undefined) {
         return {

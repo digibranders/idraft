@@ -19,15 +19,7 @@ function foot(overrides: Partial<MapFootProps> = {}): MapFootProps {
     groupName: (group) => (group.key === '' ? 'Untiered' : 'T1 Money pages'),
     onToggle: vi.fn(),
     panelOpen: false,
-    spokes: false,
-    onSpokes: vi.fn(),
-    allLinks: false,
-    onAllLinks: vi.fn(),
-    night: true,
-    onNight: vi.fn(),
-    changes: false,
     changesNote: '',
-    onChanges: vi.fn(),
     onZoomOut: vi.fn(),
     onZoomIn: vi.fn(),
     onFit: vi.fn(),
@@ -53,45 +45,34 @@ describe('MapFoot', () => {
     expect(props.onToggle).toHaveBeenCalledWith('t1');
   });
 
-  it('calls the view handlers and toggles the group lines', async () => {
+  it('calls the view handlers and opens the key', async () => {
     const props = foot();
     renderWithProviders(<MapFoot {...props} />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
     await userEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
     await userEvent.click(screen.getByRole('button', { name: 'Fit everything' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Group lines' }));
     await userEvent.click(screen.getByRole('button', { name: 'Reading the map' }));
 
     expect(props.onZoomOut).toHaveBeenCalledTimes(1);
     expect(props.onZoomIn).toHaveBeenCalledTimes(1);
     expect(props.onFit).toHaveBeenCalledTimes(1);
-    expect(props.onSpokes).toHaveBeenCalledTimes(1);
     expect(props.onToggleHelp).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: 'Group lines' })).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('switches the changes overlay and says what it is doing', async () => {
-    const props = foot({ changes: true, changesNote: 'Reading the changes...' });
-    renderWithProviders(<MapFoot {...props} />);
+  it('says what the changes overlay is doing and leaves its switch to Settings', () => {
+    renderWithProviders(<MapFoot {...foot({ changesNote: 'Reading the changes...' })} />);
 
-    const toggle = screen.getByRole('button', { name: 'Changes' });
-    expect(toggle).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('Reading the changes...')).toBeVisible();
-    await userEvent.click(toggle);
-    expect(props.onChanges).toHaveBeenCalledTimes(1);
+    for (const name of ['Changes', 'Group lines', 'Night canvas', 'All page links']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
   });
 
-  it('switches the night canvas and the page links, and keeps its legend away while a panel is open', async () => {
+  it('keeps its legend away while a panel is open', () => {
     const props = foot();
     const { rerender } = renderWithProviders(<MapFoot {...props} />);
 
-    expect(screen.getByRole('button', { name: 'Night canvas' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'All page links' })).toHaveAttribute('aria-pressed', 'false');
-    await userEvent.click(screen.getByRole('button', { name: 'Night canvas' }));
-    await userEvent.click(screen.getByRole('button', { name: 'All page links' }));
-    expect(props.onNight).toHaveBeenCalledTimes(1);
-    expect(props.onAllLinks).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('group', { name: 'Tiers shown' })).toBeVisible();
 
     rerender(<MapFoot {...props} panelOpen />);

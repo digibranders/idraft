@@ -1,13 +1,12 @@
 'use client';
 
-import { CircleHelp, History, Maximize2, Network, SunMoon, Waypoints, ZoomIn, ZoomOut } from 'lucide-react';
+import { CircleHelp, Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactElement } from 'react';
 
 import { MapSwatch } from './map-swatch';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
-import { Tooltip } from '@/components/ui/tooltip';
 import { formatInteger } from '@/lib/format';
 import type { MapColourGroup, MapColourMode } from '@/lib/internal-links/map-graph';
 import { cn } from '@/lib/utils';
@@ -23,19 +22,8 @@ export interface MapFootProps {
   onToggle: (key: string) => void;
   /** A page panel (or the list of a problem) is open on the right: the foot stands left of it, without its legend. */
   panelOpen: boolean;
-  /** Dashed lines from the middle of a group to its pages. */
-  spokes: boolean;
-  onSpokes: () => void;
-  /** Every page link, faint, instead of the ribbons alone. */
-  allLinks: boolean;
-  onAllLinks: () => void;
-  /** The canvas is a night canvas; off, it follows the theme of the page. */
-  night: boolean;
-  onNight: () => void;
-  /** The changes overlay (plan 13, P6): on or off, and the line that says what it is doing. */
-  changes: boolean;
+  /** The changes overlay (plan 13, P6): the line that says what it is doing; empty while it is off. */
   changesNote: string;
-  onChanges: () => void;
   onZoomOut: () => void;
   onZoomIn: () => void;
   onFit: () => void;
@@ -46,8 +34,9 @@ export interface MapFootProps {
 }
 
 /**
- * The foot of the canvas (plan 14, R7): one row with the view controls and the legend, which is also the switch of
- * each group. It stands on the canvas, so the map has the whole height of the panel.
+ * The foot of the Hubs canvas (plan 14, R7): one row with the zoom, the key and the legend, which is also the
+ * switch of each group. It stands on the canvas, so the map has the whole height of the panel. What changes the
+ * drawing (group lines, page links, the night canvas, the changes) is in Settings.
  */
 export function MapFoot(props: MapFootProps): ReactElement {
   const t = useTranslations('internalLinks.map');
@@ -66,12 +55,6 @@ export function MapFoot(props: MapFootProps): ReactElement {
         <IconButton icon={ZoomIn} label={controls('zoomIn')} onClick={props.onZoomIn} />
         <IconButton icon={Maximize2} label={controls('fit')} onClick={props.onFit} />
         <span aria-hidden="true" className="h-4 w-px bg-border" />
-        <IconButton icon={Network} label={t('groupLines')} aria-pressed={props.spokes} onClick={props.onSpokes} />
-        <IconButton icon={Waypoints} label={t('allLinks')} aria-pressed={props.allLinks} onClick={props.onAllLinks} />
-        <IconButton icon={SunMoon} label={t('nightCanvas')} aria-pressed={props.night} onClick={props.onNight} />
-        <Tooltip content={t('changesHint')} purpose="label">
-          <IconButton icon={History} label={t('changesLabel')} aria-pressed={props.changes} onClick={props.onChanges} />
-        </Tooltip>
         <IconButton
           icon={CircleHelp}
           label={t('help')}

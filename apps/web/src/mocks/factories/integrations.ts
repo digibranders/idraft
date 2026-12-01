@@ -46,6 +46,16 @@ export function integrationFactory(overrides: Partial<Integration> = {}): Integr
     last_error: null,
     backfill_state: {},
     sync: null,
+    refresh: {
+      state: 'idle',
+      requested_at: null,
+      last_attempt_at: null,
+      data_through: null,
+      fresh_through: null,
+      next_sync_at: null,
+      retry_after: null,
+      cooldown_until: null,
+    },
     created_at: MOCK_CREATED_AT,
     ...overrides,
   };
