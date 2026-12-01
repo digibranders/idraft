@@ -7,7 +7,7 @@ import { groupNames, pageRefs, switchList, timelineLanes } from './cann-evidence
 import type { CannTab } from './cann-model';
 import { useKeywordDetail, type CannScope } from './cann-reads';
 import { useCannState } from './cann-state';
-import { VerdictBadge } from './cann-parts';
+import { EarlySignBadge, VerdictBadge } from './cann-parts';
 import { InspectorEvidence } from './inspector-evidence';
 import { InspectorOptions } from './inspector-options';
 import { InspectorPages } from './inspector-pages';
@@ -175,6 +175,7 @@ function KeywordDrawer({
           keyword === undefined ? undefined : (
             <span className="flex flex-wrap items-center gap-1.5">
               <VerdictBadge verdict={keyword.verdict} />
+              {keyword.early_sign ? <EarlySignBadge /> : null}
               <Badge>{toolbar(keyword.device)}</Badge>
               <Badge>{t('period', { days: state.days })}</Badge>
             </span>

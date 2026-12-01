@@ -115,13 +115,11 @@ describe('the Cannibalization screen', () => {
     expect(within(table).queryByRole('button', { name: 'Open gamma' })).toBeNull();
     expect(
       within(table).getByRole('img', {
-        name: 'Ranking page on each of the last 3 checks: A /a 2, B /b 1. 0 switches',
+        name: '3 checks in the last 30 days: A /a 2, B /b 1. 0 switches',
       }),
     ).toBeVisible();
     expect(within(table).getByText('Not the target page')).toBeInTheDocument();
-    expect(
-      screen.getByText('1 keyword too early to judge (fewer than 10 ranked checks)', { exact: false }),
-    ).toBeVisible();
+    expect(screen.getByText('1 too early to judge', { exact: false })).toBeVisible();
     // the scope is sent as the address holds it: 30 days, desktop, every keyword
     const query = asked[0]?.searchParams;
     expect(query?.get('days')).toBe('30');
@@ -167,6 +165,45 @@ describe('the Cannibalization screen', () => {
     render();
     expect((await screen.findAllByText('Could not load cannibalization'))[0]).toBeVisible();
     await waitFor(() => expect(screen.getAllByRole('button', { name: 'Try again' })[0]).toBeVisible());
+  });
+});
+
+describe('the Cannibalization screen: before the first verdicts', () => {
+  const EARLY = [
+    cannKeyword('early one', 'insufficient', {
+      early_sign: true,
+      second_page_checks: 3,
+      ranked_checks: 6,
+      pages: [cannPage('a', 'A', 6), cannPage('b', 'B', 3)],
+    }),
+    cannKeyword('deep one', 'too_deep', { best_median: 44, rank_gap: 9, switches: [], together_rate: 0.5 }),
+    cannKeyword('plain one', 'insufficient', { ranked_checks: 6 }),
+  ];
+
+  it('says how far the checks have come, lists the early signs on their chip and leaves out the three figures', async () => {
+    const list = cannConflicts(EARLY);
+    server.use(
+      http.get(BASE, () =>
+        HttpResponse.json({ data: { ...list, meta: { ...list.meta, checks_collected: 6, min_checks: 10 } } }),
+      ),
+      http.get(`${BASE}/switches`, () => HttpResponse.json({ data: cannSwitches([]) })),
+    );
+    render();
+    const table = await screen.findByRole('table', { name: /Keywords where more than one/ });
+    expect(
+      screen.getByText(
+        '6 of 10 checks collected. Verdicts start when a keyword has 10 ranked checks, in about 4 days.',
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: /^Early signs/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      within(table).getByText('B /b ranked beside A /a on 3 of 6 checks. Too early for a verdict.', {
+        exact: false,
+      }),
+    ).toBeVisible();
+    expect(within(table).queryByRole('button', { name: 'Open plain one' })).toBeNull();
+    expect(within(table).queryByRole('columnheader', { name: /Rank gap|Switches|Together/ })).toBeNull();
+    expect(screen.getByText('2 too early to judge', { exact: false })).toBeVisible();
   });
 });
 
@@ -233,7 +270,7 @@ describe('the Cannibalization screen: export, widths, period notes and the live 
     serve();
     render();
     expect(
-      await screen.findByLabelText(/^Keywords with a conflict: 2, .*2 of 3 ranked keywords have a conflict\./),
+      await screen.findByLabelText(/^Keywords with a conflict: 2, .*2 of 3 keywords with a verdict have a conflict\./),
     ).toBeVisible();
   });
 

@@ -26,8 +26,9 @@ type MeasureKey =
 
 interface Figure {
   id: MeasureKey;
-  /** `null`: the figure is not a number (no keyword to take a median of). */
+  /** `null`: the figure is not a number (no keyword to take a median of); `empty` says so in words. */
   value: string | null;
+  empty?: string;
   count?: CannCount;
   /** The tooltip's sentences with this period's numbers in them, in place of the general ones. */
   live?: { what?: string; how?: string };
@@ -39,10 +40,10 @@ interface StripContext {
   hasPrevious: boolean;
 }
 
-function itemOf({ id, value, count, live }: Figure, { t, days, hasPrevious }: StripContext): MetricStripItem {
+function itemOf({ id, value, empty, count, live }: Figure, { t, days, hasPrevious }: StripContext): MetricStripItem {
   const label = t(`${id}.label`);
   const hint = `${live?.what ?? t(`${id}.what`)} ${live?.how ?? t(`${id}.how`)}`;
-  const shown = value ?? t('notKnown');
+  const shown = value ?? empty ?? t('notKnown');
   const change = count === undefined ? null : countChange(count, hasPrevious);
   return {
     id,
@@ -103,13 +104,17 @@ export function ConflictStrip({ list, status, days }: ConflictStripProps): React
   const places = t('places', { count: Math.round(head?.typical_rank_gap ?? 0) });
   const figures = useMemo((): Figure[] | null => {
     if (head === undefined) return null;
-    const ofRanked = `${formatInteger(head.conflicts.value)} ${t('ofRanked', { ranked: formatInteger(head.ranked_keywords) })}`;
     return [
       {
         id: 'conflicts',
         value: formatInteger(head.conflicts.value),
         count: head.conflicts,
-        live: { what: t('conflicts.whatLive', { ofRanked }) },
+        live: {
+          what: t('conflicts.whatLive', {
+            count: formatInteger(head.conflicts.value),
+            ranked: formatInteger(head.ranked_keywords),
+          }),
+        },
       },
       { id: 'likely', value: formatInteger(head.likely.value), count: head.likely },
       { id: 'together', value: formatInteger(head.together.value), count: head.together },
@@ -122,6 +127,7 @@ export function ConflictStrip({ list, status, days }: ConflictStripProps): React
       {
         id: 'gap',
         value: head.typical_rank_gap === null ? null : places,
+        empty: t('gap.none'),
         live: { how: t('gap.howLive', { count: head.volume_keywords, days }) },
       },
     ];
@@ -161,7 +167,8 @@ export function SwitchStrip({ list, status, days }: SwitchStripProps): ReactElem
         value: formatInteger(head.keywords),
         live: {
           what: t('switchedKeywords.whatLive', {
-            ofRanked: `${formatInteger(head.keywords)} ${t('ofRanked', { ranked: formatInteger(head.ranked_keywords) })}`,
+            count: formatInteger(head.keywords),
+            ranked: formatInteger(head.ranked_keywords),
           }),
         },
       },

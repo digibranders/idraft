@@ -46,7 +46,7 @@ Rules: sentence case; capitals only for product names and for SEO and AI. A bann
 |---|---|
 | Ranking page, Target page, Rank gap | Landing page, Preferred URL, Penalty |
 | Switch (the page that ranks changed), Flip-flop (it switched back within 14 days), One-check change | Flip, Swap, Ping-pong |
-| Likely cannibalization, Co-ranking, Unstable page, Not enough checks | Duplicate, No data, N/A, Insufficient data |
+| Likely cannibalization, Co-ranking, Unstable page, Not enough checks, Early sign / Early signs, Not ranking high enough to judge (short: Too deep) | Duplicate, No data, N/A, Insufficient data, Potential conflict, Too low |
 | Sub-result (your page nested under another of your results) | Sitelink, Child |
 
 ## How keywords and prompts are organised

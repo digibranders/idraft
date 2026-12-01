@@ -9,32 +9,37 @@ import { exportFileName, headerWords, keywordTable, KEYWORD_COLUMNS, type Export
 import { useExportSpec } from './cann-export-button';
 import { CannPanel } from './cann-panel';
 import {
-  messageKey,
+  chipCount,
+  effectiveShow,
+  evidenceLine,
   filterKeywords,
-  GAP_WARNING,
+  hiddenPages,
   KEYWORD_SHOWS,
+  messageKey,
+  namedPages,
   pagesColumnWidth,
   SEVERITY,
-  shownPages,
   sortRows,
+  tooEarly,
   truncation,
   type CannState,
   type KeywordShow,
 } from './cann-model';
-import { HistoryStrip, KeywordCell, NoValue, PageChip, VerdictBadge } from './cann-parts';
+import { EarlySignBadge, HistoryStrip, KeywordCell, NoValue, PageChip, VerdictBadge } from './cann-parts';
 import type { CannRead } from './cann-reads';
 import { PairChip, ReadError, useCannWidths, ViewSwitch } from './cann-view-parts';
 import { PagesPopover } from './pages-popover';
 import { PressedGroup } from '@/components/app/filters/pressed-group';
+import { Banner } from '@/components/app/status/banner';
 import { EmptyState } from '@/components/app/status/empty-state';
 import { BoardTable, BoardTableSkeleton, type BoardColumn, type BoardSort } from '@/components/app/table/board-table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { LinkButton } from '@/components/ui/link-button';
 import { Tooltip } from '@/components/ui/tooltip';
+import { Truncate } from '@/components/ui/truncate';
 import type { CannConflictList, CannKeyword } from '@/lib/api/types';
-import { formatBusinessDate, formatInteger, formatPercent } from '@/lib/format';
-import { cn } from '@/lib/utils';
+import { formatBusinessDate, formatInteger } from '@/lib/format';
 
 export interface KeywordViewProps {
   read: CannRead<CannConflictList>;
@@ -53,7 +58,10 @@ export interface KeywordViewProps {
   keywordsHref: Route;
 }
 
-const FLEX_MIN = 132;
+const FLEX_MIN = 200;
+/** The history strip's column: its fixed strip and the cell's padding. */
+const HISTORY_WIDTH = 220;
+const NO_RANGE = { from: '', to: '', days: 0 };
 /** The inspector's tab that lists the keyword's pages. */
 const PAGES_TAB = 'pages';
 const DEFAULT_SORT: BoardSort = { key: 'status', dir: 'desc' };
@@ -63,9 +71,6 @@ const SORT_VALUE: Readonly<Record<string, (row: CannKeyword) => string | number>
   keyword: (row) => row.keyword,
   status: (row) => SEVERITY[row.verdict] * 1e7 + (row.volume ?? 0),
   rank: (row) => row.current_rank ?? 1000,
-  gap: (row) => row.rank_gap,
-  switches: (row) => row.switches.length,
-  together: (row) => row.together_rate,
   volume: (row) => row.volume ?? 0,
 };
 
@@ -79,16 +84,24 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
   const [sort, setSort] = useState<BoardSort>(DEFAULT_SORT);
   const list = read.data;
   const rows = list?.items ?? NO_ROWS;
+  const counts = list?.counts;
+  // With no conflict, the table lists the early signs and their chip is the active one
+  const show = effectiveShow(state.show, counts);
   const visible = useMemo(() => {
-    const filtered = filterKeywords(rows, state);
+    const filtered = filterKeywords(rows, { ...state, show });
     const value = SORT_VALUE[sort.key] ?? SORT_VALUE.status;
     return value === undefined ? filtered : sortRows(filtered, sort.dir, value, byVolume);
-  }, [rows, state, sort]);
+  }, [rows, state, show, sort]);
   useEffect(() => {
     onOrderChange(visible.map((row) => row.tracked_keyword_id));
   }, [visible, onOrderChange]);
 
   const pagesWidth = useMemo(() => pagesColumnWidth(rows), [rows]);
+  const meta = list?.meta;
+  const range = useMemo(
+    () => (meta === undefined ? NO_RANGE : { from: meta.date_from, to: meta.date_to, days: meta.days }),
+    [meta],
+  );
   const columns = useMemo(
     (): BoardColumn<CannKeyword>[] => [
       {
@@ -102,9 +115,14 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
         id: 'status',
         header: t('columns.status'),
         tip: t('tips.status'),
-        width: 100,
+        width: 176,
         sortKey: 'status',
-        cell: (row) => <VerdictBadge verdict={row.verdict} />,
+        cell: (row) => (
+          <span className="flex items-center gap-1.5">
+            <VerdictBadge verdict={row.verdict} />
+            {row.early_sign ? <EarlySignBadge /> : null}
+          </span>
+        ),
       },
       {
         id: 'pages',
@@ -114,6 +132,18 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
         cell: (row) => <PagesCell row={row} days={state.days} onOpen={onOpen} />,
       },
       {
+        id: 'evidence',
+        header: t('columns.evidence'),
+        tip: t('tips.evidence'),
+        width: null,
+        cell: (row) => {
+          const line = meta === undefined ? null : evidenceLine(row, meta);
+          return line === null ? null : (
+            <Truncate text={t(`line.${line.key}`, line.values)} className="text-foreground-secondary" />
+          );
+        },
+      },
+      {
         id: 'rank',
         header: t('columns.rank'),
         tip: t('tips.rank'),
@@ -121,38 +151,6 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
         sortKey: 'rank',
         cellClassName: 'num text-foreground',
         cell: (row) => (row.current_rank === null ? <NoValue kind="rank" /> : formatInteger(row.current_rank)),
-      },
-      {
-        id: 'gap',
-        header: t('columns.gap'),
-        tip: t('tips.gap'),
-        width: 84,
-        sortKey: 'gap',
-        cellClassName: 'num',
-        cell: (row) => <GapCell gap={row.rank_gap} />,
-      },
-      {
-        id: 'switches',
-        header: t('columns.switches'),
-        tip: t('tips.switches'),
-        width: 92,
-        sortKey: 'switches',
-        cellClassName: 'num text-foreground',
-        cell: (row) => formatInteger(row.switches.length),
-      },
-      {
-        id: 'together',
-        header: t('columns.together'),
-        tip: t('tips.together'),
-        width: 104,
-        sortKey: 'together',
-        cellClassName: 'num',
-        cell: (row) =>
-          row.together_rate > 0 ? (
-            <span className="text-foreground">{formatPercent(row.together_rate, { decimals: 0 })}</span>
-          ) : (
-            <span className="text-foreground-tertiary">{formatPercent(0, { decimals: 0 })}</span>
-          ),
       },
       {
         id: 'volume',
@@ -167,46 +165,48 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
         id: 'history',
         header: t('columns.history'),
         tip: t('tips.history'),
-        width: null,
-        cell: (row) => <HistoryStrip row={row} />,
+        width: HISTORY_WIDTH,
+        cell: (row) => <HistoryStrip row={row} range={range} className="w-49" />,
       },
     ],
-    [t, pagesWidth, state.days, onOpen],
+    [t, pagesWidth, state.days, onOpen, meta, range],
   );
 
   const { resize, onResetWidths } = useCannWidths('keywords', columns);
   const total = list?.meta.total;
   const cut = useMemo(() => truncation(rows.length, total), [rows.length, total]);
   const exportSpec = useMemo((): ExportSpec | null => {
-    if (read.status !== 'ready' || visible.length === 0) return null;
+    if (read.status !== 'ready' || visible.length === 0 || meta === undefined) return null;
     return {
       table: 'keywords',
-      fileName: exportFileName('keywords', state, list?.meta.date_to),
+      fileName: exportFileName('keywords', state, meta.date_to),
       rows: visible.length,
       truncated: cut,
       build: () =>
         keywordTable(visible, {
           header: headerWords(KEYWORD_COLUMNS, (key) => t(`export.keywordColumns.${key}`)),
           status: (verdict) => t(`verdict.${messageKey(verdict)}.label`),
+          earlySign: (early) => t(early ? 'export.yes' : 'export.no'),
+          evidence: (row) => {
+            const line = evidenceLine(row, meta);
+            return t(`line.${line.key}`, line.values);
+          },
         }),
     };
-  }, [read.status, visible, state, list?.meta.date_to, cut, t]);
+  }, [read.status, visible, state, meta, cut, t]);
   useExportSpec(exportSpec, onExportChange);
 
-  const counts = list?.counts;
-  const chipCount = (show: KeywordShow): string | undefined =>
-    counts === undefined ? undefined : formatInteger(show === 'all' ? counts.all - counts.unranked : counts[show]);
   const controls = (
     <>
       <ViewSwitch tab="cannibalization" view={state.view} onChange={(view) => set({ view, pair: '' })} />
       <PressedGroup<KeywordShow>
         label={t('show.label')}
-        value={state.show}
-        onValueChange={(show) => set({ show })}
+        value={show}
+        onValueChange={(next) => set({ show: next })}
         items={KEYWORD_SHOWS.map((value) => ({
           value,
           label: t(`show.${messageKey(value)}`),
-          count: chipCount(value),
+          count: counts === undefined ? undefined : formatInteger(chipCount(value, counts)),
         }))}
       />
     </>
@@ -237,7 +237,7 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
       />
     );
   } else if (visible.length === 0) {
-    const plain = !searching && state.pair === '' && state.show !== 'all';
+    const plain = !searching && state.pair === '' && show !== 'all';
     body = plain ? (
       <EmptyState
         variant="table"
@@ -289,13 +289,30 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
   }
 
   const early = counts?.insufficient ?? 0;
+  const deep = counts?.too_deep ?? 0;
   const footer =
     list === undefined
       ? null
       : [
           t('keywordTable.footer', { count: visible.length }),
-          ...(early > 0 ? [t('keywordTable.early', { count: early })] : []),
+          ...(early > 0 ? [t('keywordTable.tooEarly', { count: early })] : []),
+          ...(deep > 0 ? [t('keywordTable.tooDeep', { count: deep })] : []),
         ].join(' · ');
+  const wait = list === undefined || counts === undefined ? null : tooEarly(counts, list.meta);
+  const above =
+    wait === null ? undefined : (
+      <div className="shrink-0 px-3 pt-3">
+        <Banner
+          tone="neutral"
+          placement="region"
+          message={t(wait.days === null ? 'keywordTable.tooEarlyDone' : 'keywordTable.tooEarlyLine', {
+            collected: wait.collected,
+            min: wait.min,
+            days: wait.days ?? 0,
+          })}
+        />
+      </div>
+    );
   return (
     <CannPanel
       tabs={props.tabs}
@@ -303,6 +320,7 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
       onSearchChange={props.onSearchChange}
       searchPlaceholder={t('search.keywords')}
       controls={controls}
+      above={above}
       summary={
         <PairChip
           pair={state.pair}
@@ -329,19 +347,6 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
   );
 }
 
-function GapCell({ gap }: { gap: number }): ReactElement {
-  const t = useTranslations('cannibalization.cells');
-  if (gap <= 0) return <span className="text-foreground-tertiary">{formatInteger(0)}</span>;
-  const places = Math.round(gap);
-  return (
-    <Tooltip content={t('gapTip', { count: places })} purpose="label">
-      <span className={cn(gap >= GAP_WARNING ? 'text-warning-text' : 'text-foreground-tertiary')}>
-        {t('gapValue', { count: formatInteger(places) })}
-      </span>
-    </Tooltip>
-  );
-}
-
 function PagesCell({
   row,
   days,
@@ -353,8 +358,8 @@ function PagesCell({
 }): ReactElement {
   const t = useTranslations('cannibalization.cells');
   // A keyword whose pages all have fewer ranked checks than the table counts still lists them
-  const counted = shownPages(row);
-  const shown = counted.length > 0 ? counted : row.pages;
+  const shown = namedPages(row);
+  const hidden = hiddenPages(row);
   const [first, second] = shown;
   if (first === undefined) return <NoValue kind="page" />;
   return (
@@ -363,14 +368,25 @@ function PagesCell({
       days={days}
       triggerLabel={t('pagesLabel', {
         keyword: row.keyword,
-        pages: shown.map((page) => t('pageLabel', { letter: page.letter, path: page.path })).join('; '),
+        pages: [...shown, ...hidden.filter((page) => !shown.includes(page))]
+          .map((page) => t('pageLabel', { letter: page.letter, path: page.path }))
+          .join('; '),
       })}
       onDetails={() => onOpen(row, null, PAGES_TAB)}
       summary={
         <span className="flex min-w-0 items-center gap-3">
           <PageChip page={first} strong />
           {second === undefined ? null : <PageChip page={second} />}
-          {shown.length > 2 ? <Badge>{t('more', { count: shown.length - 2 })}</Badge> : null}
+          {hidden.length > 0 ? (
+            <Tooltip
+              content={hidden.map((page) => t('pageLabel', { letter: page.letter, path: page.path })).join('; ')}
+              purpose="label"
+            >
+              <span className="inline-flex">
+                <Badge>{t('more', { count: hidden.length })}</Badge>
+              </span>
+            </Tooltip>
+          ) : null}
         </span>
       }
     />
