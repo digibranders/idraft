@@ -25,7 +25,6 @@ from idraft.crawl.schedule import NIGHT_START, slot_offset
 from idraft.domain.retries import ProviderErrorKind
 from idraft.providers.contract import ProviderCallError, ProviderError
 from idraft.providers.dataforseo.on_page import (
-    CRAWL_USER_AGENT,
     GENTLE_DELAY_MS,
     GENTLE_LARGE_DELAY_MS,
     CrawlOrder,
@@ -971,7 +970,7 @@ async def test_the_tick_sends_the_enrich_job_for_ready_crawls_that_still_have_ex
     assert report.enrich_sent == 1
 
 
-def test_a_gentle_order_slows_the_crawl_and_names_the_crawler_like_a_browser() -> None:
+def test_a_gentle_order_slows_the_crawl_and_never_changes_the_agent() -> None:
     order = CrawlOrder(
         host="example.com",
         max_crawl_pages=10,
@@ -983,9 +982,7 @@ def test_a_gentle_order_slows_the_crawl_and_names_the_crawler_like_a_browser() -
 
     body = order.body()
     assert body["crawl_delay"] == GENTLE_DELAY_MS
-    assert body["custom_user_agent"] == CRAWL_USER_AGENT
-    assert "iDraftBot" in CRAWL_USER_AGENT
-    assert "custom_user_agent" not in CrawlOrder("example.com", 10, False, (), "t").body()
+    assert "custom_user_agent" not in body
     large = CrawlOrder("example.com", 2000, False, (), "t", gentle=True)
     assert large.body()["crawl_delay"] == GENTLE_LARGE_DELAY_MS
 
