@@ -481,6 +481,7 @@
       "rankings": "Keywords",
       "keywords": "Keywords",
       "cannibalization": "Cannibalization",
+      "traffic": "Traffic",
       "pages": "Pages",
       "issues": "Issues",
       "internalLinks": "Internal links",
@@ -9506,6 +9507,37 @@
     "deleteFailed": "The tier could not be deleted. Try again.",
     "loadFailed": "The tiers could not be loaded",
     "loadFailedReason": "Try again in a moment."
+  },
+  "traffic": {
+    "title": "Traffic",
+    "noAccessTitle": "You cannot see traffic",
+    "noAccessReason": "Traffic needs permission to read project data. Ask an admin of the workspace.",
+    "notConnectedTitle": "Google Analytics is not connected",
+    "notConnectedReason": "Connect a Google Analytics property to see the visits to your site from every channel.",
+    "askAdmin": "Ask an admin of the workspace to connect Google Analytics.",
+    "openIntegrations": "Open Integrations",
+    "notCollectedTitle": "Traffic is not collected yet",
+    "notCollectedReason": "Google Analytics is connected, and its first collection has not finished. There are no visits to show yet.",
+    "errorTitle": "Traffic did not load",
+    "errorReason": "The visits could not be read. Nothing else changed.",
+    "period": {
+      "label": "Period",
+      "days7": "7 days",
+      "days28": "28 days",
+      "days90": "90 days"
+    },
+    "tiles": {
+      "label": "Traffic of the period",
+      "visits": "Visits",
+      "engaged": "Engaged visits",
+      "rate": "Engagement rate",
+      "keyEvents": "Key events",
+      "revenue": "Revenue",
+      "previousTip": "Previous period {value}",
+      "revenueTip": "In the currency of your Google Analytics property",
+      "rateTip": "Engaged visits divided by visits",
+      "ofVisits": "of {visits} visits"
+    }
   },
   "internalLinksSettings": {
     "title": "Internal links",

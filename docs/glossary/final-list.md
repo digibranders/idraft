@@ -18,6 +18,7 @@ Rules: sentence case; capitals only for product names and for SEO and AI. A bann
 | Keywords, Pages, Prompts, Citations, Competitors, Reports, Integrations, Runs, Costs, Settings | Rankings, Topics, Engines, Sources (as a page name) |
 | Citation opportunities (working name for the planned WP-61 page; confirm when it ships) | Sources |
 | Cannibalization (SEO page; tabs Cannibalization and Switching) | Overlap, Duplicate pages |
+| Traffic (SEO page: the visits to your site from every channel, Google Analytics) | Analytics, Sessions, Web traffic, Site traffic |
 | Link map (a tab of Internal links: every live page and its body links as one graph) | Site map, Network, Graph (as the tab name) |
 | Outline (a tab of the page drawer: what one page says to a search engine) | Structure, On-page, SEO audit, Content outline (as the tab name) |
 | Notes (a tab of the page drawer: what the team wrote about one page) | Comments, Annotations, Remarks, Log (as the tab name) |
@@ -107,6 +108,8 @@ Rules: sentence case; capitals only for product names and for SEO and AI. A bann
 | Sentiment: Positive, Neutral, Negative, Mixed (four shares) | Sentiment score |
 | Search volume ("Volume" in a column), Keyword difficulty, CPC, Impressions, Clicks | SV, Demand, Competition |
 | AI referral visits | Referral traffic, Sessions in plain text |
+| Visits, Engaged visits, Engagement rate, Key events, Revenue (Traffic page, Google Analytics's numbers) | Sessions (plain text), Engaged sessions, Conversions, Sales |
+| Landing page (Traffic table only, Google Analytics's own word), Channel, Source, Medium (Traffic) | Landing page anywhere else (Cannibalization says Ranking page), Entry page |
 | They lead, You lead, Equal | Winning, Losing |
 | Health (of a tracked page): Lost traffic, Sharp drop, Declining, Stable, Growing, New | Status, Score |
 
@@ -127,6 +130,7 @@ Rules: sentence case; capitals only for product names and for SEO and AI. A bann
 |---|---|
 | Detectable change; Within normal variation; Provisional | Significant, Clear change, Interim test, Noise |
 | Fresh (a day Google has not finalised; "Fresh, may still change") | Provisional in this sense (it stays for a statistical test), Preliminary, Partial |
+| Today so far, may still change (the property's current day in Google Analytics) | Partial, Incomplete, Live, Provisional in this sense |
 | Not enough data (answers exist, too few) | Insufficient data, Low sample |
 | Not collected yet (no run has collected it) | No data, Pending |
 | n/a (table cells only, with a tooltip that gives the reason) | N/A, Not applicable as the cell text, a blank cell |

@@ -1,0 +1,179 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse, type JsonBodyType } from 'msw';
+import type { ReactElement } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { TrafficScreen } from './traffic-screen';
+import type { Integration } from '@/lib/api/types';
+import { PermissionProvider } from '@/lib/permissions';
+import { membershipFactory } from '@/mocks/factories/identity';
+import { integrationFactory } from '@/mocks/factories/integrations';
+import { trafficAnswer } from '@/mocks/ga4-traffic';
+import { axe } from '@/test/axe';
+import { server } from '@/test/msw';
+import { restoreWideScreen, stubWideScreen } from '@/test/rankings-harness';
+import { renderWithProviders } from '@/test/render';
+
+// jsdom has no canvas: the chart frame draws a stand-in
+vi.mock('@/components/app/chart/echart', () => ({ EChart: () => <div data-testid="echart-canvas" /> }));
+
+type Role = Parameters<typeof membershipFactory>[0];
+
+const TRAFFIC = '*/api/v1/workspaces/:w/projects/:p/fp/traffic';
+const INTEGRATIONS = '*/api/v1/workspaces/:w/projects/:p/integrations';
+const PROJECT = { id: 'p1', slug: 'eventus', name: 'Eventus', timeZone: 'Europe/Berlin', host: 'eventussecurity.com' };
+/** Thursday 12 November 2026, noon UTC: Berlin's day is the 12th. */
+const NOW = new Date('2026-11-12T12:00:00Z');
+const GA4 = integrationFactory({ kind: 'ga4', external_property: 'properties/398844007' });
+
+/** The page has its tiles and range once the route has answered: the range of the totals is on the page only then. */
+const ready = (): Promise<HTMLElement> => screen.findByText('Oct 16 to Nov 11, 2026');
+/** The tiles are one group of the page; table headers and the chart use some of the same words. */
+const tiles = (): HTMLElement => screen.getByRole('group', { name: 'Traffic of the period' });
+
+const serveIntegrations = (rows: Integration[]): void =>
+  server.use(
+    http.get(INTEGRATIONS, () =>
+      HttpResponse.json({ data: rows, page: { offset: 0, limit: 100, total: rows.length } }),
+    ),
+  );
+
+/** The route answers as the mock does for a connected project; the asked urls are kept. */
+function serveTraffic(patch: (answer: ReturnType<typeof trafficAnswer>) => JsonBodyType = (answer) => answer): URL[] {
+  const seen: URL[] = [];
+  server.use(
+    http.get(TRAFFIC, ({ request }) => {
+      const url = new URL(request.url);
+      seen.push(url);
+      const answer = trafficAnswer({
+        from: url.searchParams.get('from') ?? '',
+        to: url.searchParams.get('to') ?? '',
+        groupBy: 'channel',
+        limit: Number(url.searchParams.get('limit') ?? '25'),
+        timezone: 'Europe/Berlin',
+        connected: true,
+        today: '2026-11-12',
+        now: NOW.getTime(),
+      });
+      return HttpResponse.json(patch(answer));
+    }),
+  );
+  return seen;
+}
+
+function renderScreen({ role = 'owner', searchParams }: { role?: Role; searchParams?: string } = {}): ReturnType<
+  typeof renderWithProviders
+> {
+  const ui: ReactElement = (
+    <PermissionProvider membership={membershipFactory(role)}>
+      <TrafficScreen workspaceId="w1" workspaceSlug="acme" project={PROJECT} />
+    </PermissionProvider>
+  );
+  return renderWithProviders(ui, searchParams === undefined ? {} : { searchParams });
+}
+
+beforeEach(() => {
+  stubWideScreen();
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NOW);
+  serveIntegrations([GA4]);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  restoreWideScreen();
+});
+
+describe('TrafficScreen', () => {
+  it('says Google Analytics is not connected, with the way to connect it, when no property is linked', async () => {
+    serveIntegrations([]);
+    renderScreen();
+    expect(await screen.findByText('Google Analytics is not connected')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open Integrations' })).toHaveAttribute(
+      'href',
+      '/acme/eventus/integrations/google',
+    );
+  });
+
+  it('ignores a switched off property: it is history, not state', async () => {
+    serveIntegrations([{ ...GA4, status: 'disabled' }]);
+    renderScreen();
+    expect(await screen.findByText('Google Analytics is not connected')).toBeInTheDocument();
+  });
+
+  it('says the traffic is not collected yet when a property is linked and no day is stored', async () => {
+    serveTraffic((answer) => ({
+      data: { totals: null, series: [], rows: [] },
+      meta: { ...answer.meta, traffic_since: null, data_through: null },
+    }));
+    renderScreen();
+    expect(await screen.findByText('Traffic is not collected yet')).toBeInTheDocument();
+  });
+
+  it('shows the five tiles and the range of the totals once the route answers', async () => {
+    serveTraffic();
+    renderScreen();
+    // 28 days ending 12 November, summed to the last final day, the 11th
+    await ready();
+    for (const label of ['Visits', 'Engaged visits', 'Engagement rate', 'Key events', 'Revenue']) {
+      expect(within(tiles()).getByText(label)).toBeInTheDocument();
+    }
+  });
+
+  it('asks the route for the 28 days that end on the project day, and for 90 when that is chosen', async () => {
+    const seen = serveTraffic();
+    const { user } = renderScreen();
+    await ready();
+    expect(seen[0]?.searchParams.get('from')).toBe('2026-10-16');
+    expect(seen[0]?.searchParams.get('to')).toBe('2026-11-12');
+    await user.click(screen.getByRole('radio', { name: '90 days' }));
+    await waitFor(() => expect(seen.some((url) => url.searchParams.get('from') === '2026-08-15')).toBe(true));
+  });
+
+  it('offers the 7, 28 and 90 day periods, 28 chosen', async () => {
+    serveTraffic();
+    renderScreen();
+    await ready();
+    expect(screen.getByRole('radio', { name: '7 days' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: '28 days' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: '90 days' })).not.toBeChecked();
+  });
+
+  it('reads the period from the address', async () => {
+    const seen = serveTraffic();
+    renderScreen({ searchParams: 'days=7' });
+    await screen.findByText('Nov 6 to Nov 11, 2026');
+    expect(seen[0]?.searchParams.get('from')).toBe('2026-11-06');
+    expect(screen.getByRole('radio', { name: '7 days' })).toBeChecked();
+  });
+
+  it('shows the sync control of GA4 to a member who can run syncs', async () => {
+    serveTraffic();
+    renderScreen();
+    expect(await screen.findByRole('button', { name: /^Sync (Google Analytics )?now$/ })).toBeInTheDocument();
+  });
+
+  it('says it could not load, with Try again, when the route fails', async () => {
+    server.use(http.get(TRAFFIC, () => HttpResponse.json({ code: 'internal_error' }, { status: 500 })));
+    renderScreen();
+    expect(await screen.findByText('Traffic did not load')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('shows no content to a member without data:read', async () => {
+    const membership = membershipFactory('owner');
+    renderWithProviders(
+      <PermissionProvider membership={{ ...membership, permissions: [] }}>
+        <TrafficScreen workspaceId="w1" workspaceSlug="acme" project={PROJECT} />
+      </PermissionProvider>,
+    );
+    expect(await screen.findByText('You cannot see traffic')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Traffic of the period' })).toBeNull();
+  });
+
+  it('has no accessibility violations', async () => {
+    serveTraffic();
+    const { container } = renderScreen();
+    await ready();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});

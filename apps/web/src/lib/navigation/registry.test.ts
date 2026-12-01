@@ -19,12 +19,13 @@ const keysOf = (sections: ReturnType<typeof visibleNavigation>): string[] =>
 
 describe('the navigation registry', () => {
   it('has the 15 destinations of 11 section 1.1 (without Sources, WP-77 D-8) and Internal links, in 3 sections', () => {
-    expect(NAVIGATION).toHaveLength(19);
+    expect(NAVIGATION).toHaveLength(20);
     expect(new Set(NAVIGATION.map((item) => item.section))).toEqual(new Set([1, 2, 3]));
     expect(NAVIGATION.filter((item) => item.group === 'seo').map((item) => item.key)).toEqual([
       'rankings',
       'keywords',
       'cannibalization',
+      'traffic',
     ]);
     expect(NAVIGATION.filter((item) => item.group === 'ai')).toHaveLength(4);
     expect(NAVIGATION.filter((item) => item.group === 'audit').map((item) => item.key)).toEqual([
@@ -44,6 +45,7 @@ describe('the navigation registry', () => {
     expect(keysOf(visibleNavigation(NAVIGATION, permissionsFor('owner')))).toEqual([
       'keywords',
       'cannibalization',
+      'traffic',
       'aiOverview',
       'prompts',
       'citations',
@@ -75,6 +77,7 @@ describe('the navigation registry', () => {
     expect(shownTo('viewer')).toEqual([
       'keywords',
       'cannibalization',
+      'traffic',
       'aiOverview',
       'prompts',
       'citations',
@@ -91,6 +94,7 @@ describe('the navigation registry', () => {
     expect(shownTo('analyst')).toEqual([
       'keywords',
       'cannibalization',
+      'traffic',
       'aiOverview',
       'prompts',
       'citations',
