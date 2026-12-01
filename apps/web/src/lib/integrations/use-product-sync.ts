@@ -24,14 +24,15 @@ const TICK_MS = 60_000;
 /**
  * Everything `SyncStatus` shows for one product of one project: the properties are read, read again every few
  * seconds while a sync a person asked for is under way, and when it ends every query of the project reads again.
- * Null when the project has no live property of the product, so the caller draws nothing.
+ * Null when the project has no live property of the product, so the caller draws nothing. A first import
+ * (`importing`) is not followed on purpose (spec D10): it is long, and the properties are read again on their own.
  */
 export function useProductSync(scope: IntegrationScope, product: SyncProduct, timeZone: string): SyncStatusView | null {
   const t = useTranslations('sync');
   const queryClient = useQueryClient();
   const maySync = useCan('runs:trigger');
-  const [now, setNow] = useState(() => new Date());
-  const [refusal, setRefusal] = useState<SyncRefusal | null>(null);
+  const [tick, setTick] = useState(() => new Date());
+  const [refused, setRefused] = useState<{ reason: SyncRefusal; stateKey: string } | null>(null);
 
   const integrations = useQuery({
     ...integrationsQuery(scope),
@@ -40,11 +41,16 @@ export function useProductSync(scope: IntegrationScope, product: SyncProduct, ti
       return liveIntegration(rows, product)?.refresh?.state === 'pending' ? SYNC_POLL_MS : false;
     },
   });
+  // New data brings a newer clock: a sync that just ended reads "just now" and an ended cooldown unblocks the button
+  const now = new Date(Math.max(tick.getTime(), integrations.dataUpdatedAt));
   const view = productSyncView(liveIntegration(integrations.data?.data ?? [], product), now);
+  // A refusal belongs to the state it was given in: once the server state moves on, the real state speaks
+  const stateKey = `${view?.state ?? ''}|${view?.lastSuccessAt ?? ''}`;
+  const refusal = refused?.stateKey === stateKey ? refused.reason : null;
   const pending = view?.state === 'pending';
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), TICK_MS);
+    const timer = setInterval(() => setTick(new Date()), TICK_MS);
     return () => clearInterval(timer);
   }, []);
 
@@ -59,15 +65,20 @@ export function useProductSync(scope: IntegrationScope, product: SyncProduct, ti
 
   const ask = useMutation({
     ...SYNC_NOW,
-    onMutate: () => setRefusal(null),
-    onSuccess: () =>
+    onMutate: () => setRefused(null),
+    onError: (error) => setRefused({ reason: syncRefusal(error), stateKey }),
+    // A refusal says the cache is out of date (a sync is pending, a cooldown or a reauth is in force): read it again
+    onSettled: () =>
       queryClient.invalidateQueries({ queryKey: [...projectKey(scope.workspaceId, scope.projectId), 'integrations'] }),
-    onError: (error) => setRefusal(syncRefusal(error)),
   });
 
   if (view === null) return null;
   const name = t(`product.${product}`);
-  const relative = view.lastSuccessAt === null ? null : formatRelative(view.lastSuccessAt, timeZone, now);
+  // A server clock a little ahead of the browser's must not turn "just now" into a date
+  const relative =
+    view.lastSuccessAt === null
+      ? null
+      : formatRelative(new Date(Math.min(Date.parse(view.lastSuccessAt), now.getTime())), timeZone, now);
   const busy = pending || ask.isPending;
   let note: string | null = null;
   if (refusal !== null) note = t(`refused.${refusal}`);
