@@ -28,7 +28,7 @@ import {
   type SwitchShow,
   type TargetStatus,
 } from './cann-model';
-import { HistoryStrip, KeywordCell, NoValue, PageChip } from './cann-parts';
+import { HistoryStrip, KeywordCell, NoValue, PageChip, type StripRange } from './cann-parts';
 import type { CannRead } from './cann-reads';
 import { ReadError, useCannWidths, ViewSwitch } from './cann-view-parts';
 import { SwitchChart } from './switch-chart';
@@ -216,7 +216,7 @@ function TargetCell({ status }: { status: TargetStatus }): ReactElement {
   }
 }
 
-function switchKeywordColumns(t: Translate): BoardColumn<CannKeyword>[] {
+function switchKeywordColumns(t: Translate, range: StripRange): BoardColumn<CannKeyword>[] {
   return [
     {
       id: 'keyword',
@@ -288,7 +288,7 @@ function switchKeywordColumns(t: Translate): BoardColumn<CannKeyword>[] {
       header: t('columns.history'),
       tip: t('tips.history'),
       width: null,
-      cell: (row) => <HistoryStrip row={row} />,
+      cell: (row) => <HistoryStrip row={row} range={range} />,
     },
   ];
 }
@@ -315,7 +315,12 @@ export function SwitchingView(props: SwitchingViewProps): ReactElement {
         );
   }, [switchRows, state, changeSort]);
   const keywordRows = keywords.data?.items ?? NO_ROWS;
-  const ranked = useMemo(() => keywordRows.filter((row) => row.verdict !== 'unranked'), [keywordRows]);
+  const ranked = useMemo(
+    () =>
+      // A keyword too deep to judge has no switches to act on (docs/33 section 6.5)
+      keywordRows.filter((row) => row.verdict !== 'unranked' && row.verdict !== 'too_deep'),
+    [keywordRows],
+  );
   const byKeywordRows = useMemo(() => {
     const filtered = filterSwitchKeywords(keywordRows, state);
     const value = KEYWORD_SORT_VALUE[keywordSort.key];
@@ -343,7 +348,15 @@ export function SwitchingView(props: SwitchingViewProps): ReactElement {
     [keywordRows],
   );
   const changeCols = useMemo(() => changeColumns(t, keywordsById), [t, keywordsById]);
-  const keywordCols = useMemo(() => switchKeywordColumns(t), [t]);
+  const keywordMeta = keywords.data?.meta;
+  const range = useMemo(
+    (): StripRange =>
+      keywordMeta === undefined
+        ? { from: '', to: '', days: 0 }
+        : { from: keywordMeta.date_from, to: keywordMeta.date_to, days: keywordMeta.days },
+    [keywordMeta],
+  );
+  const keywordCols = useMemo(() => switchKeywordColumns(t, range), [t, range]);
   const changeWidths = useCannWidths('changes', changeCols);
   const keywordWidths = useCannWidths('switch-keywords', keywordCols);
   const widths = byKeyword ? keywordWidths : changeWidths;

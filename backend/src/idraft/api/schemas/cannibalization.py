@@ -7,16 +7,27 @@ from typing import Final, Literal
 
 from pydantic import BaseModel, Field
 
-from idraft.ranks.cannibalization import MIN_CHECKS
+from idraft.ranks.cannibalization import COMPETE_RANK, JUDGE_RANK, MIN_CHECKS
 
-METHOD_VERSION: Final = 2
+METHOD_VERSION: Final = 3
 
 DeviceName = Literal["desktop", "mobile"]
 PeriodDays = Literal[14, 30, 90]
-VerdictName = Literal["likely", "co_ranking", "unstable", "none", "unranked", "insufficient"]
+VerdictName = Literal[
+    "likely", "co_ranking", "unstable", "none", "unranked", "insufficient", "too_deep"
+]
 # `conflicts` is likely, co-ranking and unstable together; `all` is every tracked keyword.
 VerdictFilter = Literal[
-    "conflicts", "all", "likely", "co_ranking", "unstable", "none", "unranked", "insufficient"
+    "conflicts",
+    "all",
+    "likely",
+    "co_ranking",
+    "unstable",
+    "none",
+    "unranked",
+    "insufficient",
+    "too_deep",
+    "early",
 ]
 SwitchKind = Literal["all", "flip_flop", "improved", "dropped", "left_target"]
 StripKindName = Literal["page", "none", "unreadable"]
@@ -27,6 +38,19 @@ class CannMeta(BaseModel):
     device: DeviceName
     method_version: int = METHOD_VERSION
     min_checks: int = MIN_CHECKS
+    judge_rank: int = Field(
+        default=JUDGE_RANK,
+        description="A keyword gets a verdict only when its ranking page's median rank is "
+        "within this.",
+    )
+    compete_rank: int = Field(
+        default=COMPETE_RANK,
+        description="A page that is not the ranking page counts only within this rank.",
+    )
+    checks_collected: int = Field(
+        description="The most ranked checks any keyword of the scope has in the period: below "
+        "`min_checks` no keyword has a verdict yet."
+    )
     date_from: date
     date_to: date
     has_previous: bool = Field(
@@ -94,6 +118,13 @@ class CannKeyword(BaseModel):
     current_url_id: str | None
     current_rank: int | None
     target_url_id: str | None
+    early_sign: bool = Field(
+        description="Too early for a verdict, but a second page or a confirmed switch was seen."
+    )
+    best_median: float | None = Field(description="Median rank of the ranking page.")
+    second_page_checks: int = Field(
+        description="Ranked checks with a second own page within `compete_rank`."
+    )
     on_target: bool | None = Field(
         description="Null when no target page is set or no page ranks now."
     )
@@ -125,6 +156,8 @@ class VerdictCounts(BaseModel):
     none: int
     unranked: int
     insufficient: int
+    too_deep: int
+    early: int = Field(description="Keywords too early for a verdict that show an early sign.")
 
 
 class ConflictList(BaseModel):

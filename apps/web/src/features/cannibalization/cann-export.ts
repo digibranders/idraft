@@ -1,4 +1,4 @@
-import { shownPages, type CannState, type CannView, type TargetStatus, type Verdict } from './cann-model';
+import { hasVerdict, shownPages, type CannState, type CannView, type TargetStatus, type Verdict } from './cann-model';
 import { safeText, type CsvCell, type CsvTable } from '@/lib/csv/csv-write';
 import type { CannKeyword, CannPair, CannPage, CannSwitchRow } from '@/lib/api/types';
 
@@ -19,6 +19,8 @@ export const KEYWORD_COLUMNS = [
   'together',
   'volume',
   'rankingPage',
+  'earlySign',
+  'evidence',
 ] as const;
 export const PAIR_COLUMNS = ['pageA', 'pageB', 'keywords', 'volume', 'likely', 'aLeads', 'bLeads', 'overlap'] as const;
 export const CHANGE_COLUMNS = [
@@ -54,24 +56,34 @@ const percent = (share: number): number => Math.round(share * 100);
 export interface KeywordWords {
   header: Header<(typeof KEYWORD_COLUMNS)[number]>;
   status: (verdict: Verdict) => string;
+  /** Yes or No. */
+  earlySign: (early: boolean) => string;
+  /** The sentence of what the checks show, as the table says it. */
+  evidence: (row: CannKeyword) => string;
 }
 
-/** By keyword (Cannibalization tab): one line per keyword, its pages as "A /path; B /path". */
+/**
+ * By keyword (Cannibalization tab): one line per keyword, its pages as "A /path; B /path". A keyword with no verdict
+ * has no rank gap, switches or together figure, so those cells are left empty.
+ */
 export function keywordTable(rows: readonly CannKeyword[], words: KeywordWords): CsvTable {
   return {
     header: headerOf(KEYWORD_COLUMNS, words.header),
     rows: rows.map((row): CsvCell[] => {
       const current = row.pages.find((page) => page.url_id === row.current_url_id);
+      const judged = hasVerdict(row.verdict);
       return [
         safeText(row.keyword),
         words.status(row.verdict),
         safeText(shownPages(row).map(pageLine).join('; ')),
         row.current_rank,
-        row.rank_gap > 0 ? Math.round(row.rank_gap) : 0,
-        row.switches.length,
-        percent(row.together_rate),
+        judged ? (row.rank_gap > 0 ? Math.round(row.rank_gap) : 0) : null,
+        judged ? row.switches.length : null,
+        judged ? percent(row.together_rate) : null,
         row.volume,
         current === undefined ? null : safeText(current.path),
+        words.earlySign(row.early_sign),
+        safeText(words.evidence(row)),
       ];
     }),
   };

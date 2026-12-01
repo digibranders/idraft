@@ -46,6 +46,9 @@ export const cannKeyword = (
   checks: 30,
   unreadable_checks: 0,
   ranked_checks: 30,
+  early_sign: false,
+  best_median: 4,
+  second_page_checks: 0,
   pages: [cannPage('a', 'A'), cannPage('b', 'B', 2)],
   rank_gap: 0,
   switch_rate: 0,
@@ -66,8 +69,11 @@ export const cannKeyword = (
 export const cannMeta = (days: 14 | 30 | 90 = 30, extra: Partial<CannMeta> = {}): CannMeta => ({
   days,
   device: 'desktop',
-  method_version: 2,
+  method_version: 3,
   min_checks: 10,
+  judge_rank: 30,
+  compete_rank: 50,
+  checks_collected: 30,
   date_from: '2026-10-28',
   date_to: '2026-11-26',
   has_previous: true,
@@ -81,7 +87,7 @@ export const cannConflicts = (items: readonly CannKeyword[]): CannConflictList =
   return {
     meta: cannMeta(30, { total: items.length }),
     headline: {
-      ranked_keywords: items.filter((row) => row.verdict !== 'unranked' && row.verdict !== 'insufficient').length,
+      ranked_keywords: items.filter((row) => ['likely', 'co_ranking', 'unstable', 'none'].includes(row.verdict)).length,
       conflicts: { value: conflicts, before: conflicts + 2 },
       likely: { value: count('likely'), before: count('likely') },
       together: { value: count('co_ranking'), before: null },
@@ -99,6 +105,8 @@ export const cannConflicts = (items: readonly CannKeyword[]): CannConflictList =
       none: count('none'),
       unranked: count('unranked'),
       insufficient: count('insufficient'),
+      too_deep: count('too_deep'),
+      early: items.filter((row) => row.early_sign).length,
     },
     items: [...items],
   };

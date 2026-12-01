@@ -132,6 +132,18 @@ A page pair is two own pages that both rank on at least 3 checks of the same key
 
 Thresholds (0.2, 3 places, 0.5, top 20, 14-day flip window, 10 checks) are parameters stored with `method_version`. The mock's `canni-data.js` implements this version and `canni-data.check.mjs` asserts it; the backend port starts from that file and a pytest of the same cases.
 
+### 6.5 Amendments of 2026-12-01 (`cannibalization_v3`)
+
+The owner reviewed the page on real data (Eventus, 8 checks) and found it misleading: precise figures on rows that had no verdict, pages at rank 99 listed as competing, a rank gap of +36 on a keyword with no switch. Changes:
+
+1. **Judging depth.** A keyword gets a verdict only when the median rank of its ranking page is within 30 (`JUDGE_RANK`). Deeper keywords are `too_deep` ("Not ranking high enough to judge"): far down the results pages reshuffle daily and a page change is noise. `too_deep` is said before `insufficient`, and its page changes are not listed as switches.
+2. **Competing depth.** Beside the ranking page, a page counts only within rank 50 (`COMPETE_RANK`). A page at rank 99 is not a page of the keyword.
+3. **Rank gap on confirmed holds.** The gap compares the ranks while each page holds the keyword (the debounced holder of section 2), so a one-check change adds to neither side and the gap can no longer disagree with the switch count. The page to compare with needs 3 checks of holding.
+4. **Early signs.** A keyword that is too early for a verdict is an early sign when a second page ranked within 50 on 2 or more checks, or a switch was confirmed. Early signs are listed as such, never as verdicts.
+5. **What the page shows.** While no keyword has a verdict, one line says how many checks are collected and when verdicts start. Rows without a verdict show no rank gap, switches or together figures. The By keyword table replaces those three columns with one sentence of what the checks show (the figures stay in the inspector and the export). The history strip has one slot per day of the period, so 8 checks no longer look like a month. With no conflict the table shows the early signs, not every keyword.
+
+Both depths are parameters returned in `meta` (`judge_rank`, `compete_rank`) with `checks_collected`.
+
 ## 7. What the page shows
 
 ### 7.1 Placement and shell

@@ -8,7 +8,16 @@ from typing import Any
 import httpx
 import pytest
 
-from idraft.api.cannibalization.model import Result, Window, analyse_all, conflicts_by_page
+from idraft.api.cannibalization.model import (
+    Result,
+    Window,
+    analyse_all,
+    conflicts_by_page,
+    matches,
+    sort_results,
+    switch_rows,
+    verdict_counts,
+)
 from idraft.api.cannibalization.repository import KeywordSeries
 from idraft.api.resources import Resources
 from idraft.ranks.cannibalization import Check
@@ -175,3 +184,55 @@ def test_conflicts_by_page_counts_each_page_of_a_conflict() -> None:
         1: (1, 1, 0),
         2: (1, 1, 0),
     }
+
+
+async def test_too_deep_and_early_signs(
+    api: httpx.AsyncClient,
+    resources: Resources,
+    migrated: PostgresServer,
+    worker_db: Ledger,
+) -> None:
+    """`crm deep`: one page at rank 45, below the judging depth. `crm new`: five checks with a
+    second page beside the first."""
+    workspace, project, owner, w = await _world(resources, migrated)
+    deep = await tracked_id(api, workspace, project, owner, "crm deep")
+    new = await tracked_id(api, workspace, project, owner, "crm new")
+    wide = [f"https://elsewhere-{i}.example/page" for i in range(1, 51)]
+    wide[44] = PRICING
+    for age in range(4, -1, -1):
+        await _check(worker_db, migrated, w, deep, wide, days_ago=age, depth=100)
+        await _check(worker_db, migrated, w, new, _serp((PRICING, 4), (GUIDE, 15)), days_ago=age)
+
+    data = (await _get(api, workspace, project, owner, days="14", verdict="all")).json()["data"]
+
+    by_text = {row["keyword"]: row for row in data["items"]}
+    assert by_text["crm deep"]["verdict"] == "too_deep"
+    assert by_text["crm deep"]["best_median"] == 45
+    assert by_text["crm new"]["verdict"] == "insufficient"
+    assert by_text["crm new"]["early_sign"] is True
+    assert (data["counts"]["too_deep"], data["counts"]["early"]) == (1, 1)
+    assert data["meta"]["checks_collected"] == 5
+    assert data["meta"]["method_version"] == 3
+    early = (await _get(api, workspace, project, owner, days="14", verdict="early")).json()["data"]
+    assert [row["keyword"] for row in early["items"]] == ["crm new"]
+
+
+def test_counts_sort_and_filter_know_too_deep_and_early_signs() -> None:
+    def keyword(name: str, ranks: tuple[tuple[int, int], ...], days: int) -> KeywordSeries:
+        checks = tuple(Check(day=100 + d, readable=True, ranks=ranks) for d in range(days))
+        return KeywordSeries(uuid.uuid4(), name, 100, None, (), checks)
+
+    results = analyse_all(
+        [
+            keyword("deep", ((1, 45),), 12),
+            keyword("quiet", ((1, 4),), 5),
+            keyword("sign", ((1, 4), (2, 15)), 5),
+        ],
+        Window(today=111, days=30),
+    )
+
+    counts = verdict_counts(results)
+    assert (counts.too_deep, counts.insufficient, counts.early) == (1, 2, 1)
+    assert [r.series.keyword for r in sort_results(results)] == ["sign", "quiet", "deep"]
+    assert [r.series.keyword for r in results if matches(r, "early")] == ["sign"]
+    assert switch_rows(results, {}) == []

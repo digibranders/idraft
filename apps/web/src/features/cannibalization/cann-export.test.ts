@@ -45,7 +45,13 @@ describe('keywordTable', () => {
     current_url_id: 'a',
     current_rank: 4,
   });
-  const table = keywordTable([row], { header: names(KEYWORD_COLUMNS), status: (verdict) => `S ${verdict}` });
+  const words = {
+    header: names(KEYWORD_COLUMNS),
+    status: (verdict: string) => `S ${verdict}`,
+    earlySign: (early: boolean) => (early ? 'Yes' : 'No'),
+    evidence: (kw: { keyword: string }) => `E ${kw.keyword}`,
+  };
+  const table = keywordTable([row], words);
 
   it('writes the header words and one line per keyword', () => {
     expect(table.header).toEqual(KEYWORD_COLUMNS.map((key) => `H ${key}`));
@@ -53,7 +59,14 @@ describe('keywordTable', () => {
   });
 
   it('keeps numbers as numbers, leaves what is not known empty and lists the pages that count', () => {
-    expect(table.rows[0]).toEqual(["'=cmd", 'S likely', 'A /a', 4, 6, 0, 46, null, '/a']);
+    expect(table.rows[0]).toEqual(["'=cmd", 'S likely', 'A /a', 4, 6, 0, 46, null, '/a', 'No', 'E =cmd']);
+  });
+
+  it('leaves the gap, switches and together empty for a keyword with no verdict, and says the early sign', () => {
+    const early = cannKeyword('early', 'insufficient', { early_sign: true, rank_gap: 9, together_rate: 0.5 });
+    const [line] = keywordTable([early], words).rows;
+    expect(line?.slice(3, 7)).toEqual([3, null, null, null]);
+    expect(line?.slice(9)).toEqual(['Yes', 'E early']);
   });
 
   it('is written as CSV text that a spreadsheet reads as text for a formula', () => {

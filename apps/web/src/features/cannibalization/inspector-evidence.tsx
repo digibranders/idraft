@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useMemo, type ReactElement, type ReactNode } from 'react';
 
 import { causesOf, evidenceSentence, pageRefs, rankLines, roleOfLetter, type PageRef } from './cann-evidence';
-import { messageKey } from './cann-model';
+import { evidenceLine, hasVerdict, messageKey } from './cann-model';
 import { ChartFrame } from '@/components/app/chart/chart-frame';
 import { InspectorSection } from '@/components/app/inspector/inspector-section';
 import { Icon } from '@/components/ui/icon';
@@ -27,7 +27,10 @@ export function InspectorEvidence({ detail, days, options }: InspectorEvidencePr
   const t = useTranslations('cannibalization.inspector');
   const verdicts = useTranslations('cannibalization.verdict');
   const { keyword } = detail;
-  const sentence = evidenceSentence(detail, days);
+  const sentence = evidenceSentence(detail);
+  // A keyword with no verdict says the same line as its table row and shows no figure
+  const line = hasVerdict(keyword.verdict) ? null : evidenceLine(keyword, detail.meta);
+  const lines = useTranslations('cannibalization.line');
   const gap = Math.round(keyword.rank_gap);
   return (
     <>
@@ -38,28 +41,38 @@ export function InspectorEvidence({ detail, days, options }: InspectorEvidencePr
         status="ready"
       >
         <div className="flex flex-col gap-3">
-          <p className="type-body text-foreground">{t(`sentence.${sentence.key}`, sentence.values)}</p>
-          <dl className="grid grid-cols-3 gap-3">
-            <Figure
-              label={t('evidence.gap')}
-              value={gap > 0 ? `+${formatInteger(gap)}` : formatInteger(0)}
-              tip={t('evidence.tips.gap')}
-            />
-            <Figure
-              label={t('evidence.switches')}
-              value={formatInteger(keyword.switches.length)}
-              tip={
-                keyword.one_check_changes > 0
-                  ? t('evidence.tips.switchesHeld', { days, count: keyword.one_check_changes })
-                  : t('evidence.tips.switches', { days })
-              }
-            />
-            <Figure
-              label={t('evidence.together')}
-              value={formatPercent(keyword.together_rate, { decimals: 0 })}
-              tip={t('evidence.tips.together')}
-            />
-          </dl>
+          <p className="type-body text-foreground">
+            {line !== null
+              ? lines(line.key, line.values)
+              : sentence === null
+                ? null
+                : t(`sentence.${sentence.key}`, sentence.values)}
+          </p>
+          {line === null ? (
+            <dl className="grid grid-cols-3 gap-3">
+              <Figure
+                label={t('evidence.gap')}
+                value={gap > 0 ? `+${formatInteger(gap)}` : formatInteger(0)}
+                tip={t('evidence.tips.gap')}
+              />
+              <Figure
+                label={t('evidence.switches')}
+                value={formatInteger(keyword.switches.length)}
+                tip={
+                  keyword.one_check_changes > 0
+                    ? t('evidence.tips.switchesHeld', { days, count: keyword.one_check_changes })
+                    : t('evidence.tips.switches', { days })
+                }
+              />
+              <Figure
+                label={t('evidence.together')}
+                value={formatPercent(keyword.together_rate, { decimals: 0 })}
+                tip={t('evidence.tips.together')}
+              />
+            </dl>
+          ) : (
+            <p className="type-meta">{t('evidence.noFigures')}</p>
+          )}
           <p className="type-meta">{t('evidence.note', { what: verdicts(`${messageKey(keyword.verdict)}.what`) })}</p>
         </div>
       </InspectorSection>

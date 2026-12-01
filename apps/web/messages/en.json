@@ -8268,6 +8268,7 @@
       "likely": "Likely",
       "coRanking": "Co-ranking",
       "unstable": "Unstable",
+      "early": "Early signs",
       "all": "All keywords"
     },
     "switchShow": {
@@ -8321,19 +8322,28 @@
         "short": "Too early",
         "what": "Fewer than 10 checks in this period ranked the keyword, so nothing is said yet."
       },
+      "tooDeep": {
+        "label": "Not ranking high enough to judge",
+        "short": "Too deep",
+        "what": "The ranking page sits too deep in the results to judge. Verdicts are given within the top 30, because far down the results pages reshuffle daily."
+      },
+      "earlySign": {
+        "label": "Early sign",
+        "short": "Early sign",
+        "what": "A second page ranked beside the page to compare with, or the ranking page changed. Too early for a verdict."
+      },
       "tip": "{label}. {what}"
     },
     "measures": {
       "label": "Cannibalization measures",
       "aria": "{label}: {value}. {hint}",
       "change": "{before} in the {days} days before. Counts are not tested for detectability.",
-      "ofRanked": "of {ranked} ranked",
       "places": "{count, plural, one {# place} other {# places}}",
       "conflicts": {
         "label": "Keywords with a conflict",
-        "what": "How many ranked keywords have two or more of your pages in conflict.",
-        "how": "Likely cannibalization, co-ranking and unstable page together. A keyword with fewer than 10 ranked checks in the period is not judged.",
-        "whatLive": "{ofRanked} keywords have a conflict."
+        "what": "How many keywords that have a verdict have two or more of your pages in conflict.",
+        "how": "Likely cannibalization, co-ranking and unstable page together. A keyword has a verdict from 10 ranked checks in the period, and only while its ranking page sits within the top 30.",
+        "whatLive": "{count} of {ranked} keywords with a verdict have a conflict."
       },
       "likely": {
         "label": "Likely cannibalization",
@@ -8360,7 +8370,8 @@
         "label": "Typical rank gap",
         "what": "How many places lower a keyword ranks, in the middle of the likely cases, when another page is the ranking page.",
         "how": "The median over the keywords with likely cannibalization in the period.",
-        "howLive": "The median over {count, plural, one {# keyword} other {# keywords}} with likely cannibalization, in the last {days} days."
+        "howLive": "The median over {count, plural, one {# keyword} other {# keywords}} with likely cannibalization, in the last {days} days.",
+        "none": "None yet"
       },
       "switches": {
         "label": "Confirmed switches",
@@ -8370,9 +8381,9 @@
       },
       "switchedKeywords": {
         "label": "Keywords that switched",
-        "what": "Ranked keywords whose ranking page changed at least once in the period.",
-        "how": "Ranked keywords have at least 10 ranked checks in the period.",
-        "whatLive": "{ofRanked} keywords changed their ranking page at least once in the period."
+        "what": "Keywords with a verdict whose ranking page changed at least once in the period.",
+        "how": "A keyword has a verdict from 10 ranked checks in the period, and only while its ranking page sits within the top 30.",
+        "whatLive": "{count} of {ranked} keywords with a verdict changed their ranking page at least once in the period."
       },
       "flipFlops": {
         "label": "Flip-flop keywords",
@@ -8423,17 +8434,18 @@
       "flipFlops": "Flip-flops",
       "pageCount": "Pages",
       "heldNow": "Held now",
-      "longest": "Longest hold"
+      "longest": "Longest hold",
+      "evidence": "What the checks show"
     },
     "tips": {
-      "status": "The class of the detector: likely cannibalization, co-ranking, unstable page, or none.",
+      "status": "The class of the detector: likely cannibalization, co-ranking, unstable page, or none. A keyword that is too early or too deep has no verdict.",
       "pages": "Your pages that rank for the keyword, the page to compare with first. Colors match the history strip.",
       "rank": "Best rank of your pages on the last check.",
       "gap": "Places lower the keyword ranks when another page, not the page to compare with, is the ranking page.",
       "switches": "Times the ranking page changed and stayed changed in the period.",
       "together": "Share of checks with two of your pages in the top 20.",
       "volume": "Monthly searches, provider value.",
-      "history": "Which page ranked on each check of the period, one cell per check. A color change is a switch.",
+      "history": "Which page ranked on each day of the period, one slot per day. A faint slot is a day with no check. A color change is a switch.",
       "pairKeywords": "Keywords with a conflict where both pages rank in the top 100.",
       "pairVolume": "Monthly searches of those keywords.",
       "pairLikely": "How many of the keywords are likely cannibalization.",
@@ -8448,7 +8460,8 @@
       "now": "The page that ranks on the last check.",
       "pagesCount": "Your pages that ranked for the keyword in the period.",
       "heldNow": "Days the ranking page has held the best rank up to the last check.",
-      "longest": "The longest stretch of days one page held the best rank."
+      "longest": "The longest stretch of days one page held the best rank.",
+      "evidence": "One sentence of what the checks show. A keyword with no verdict has no rank gap, switch count or share of checks together; the figures are in the keyword details and in the export."
     },
     "cells": {
       "gapValue": "+{count}",
@@ -8473,7 +8486,7 @@
       "notInvolved": "Not involved"
     },
     "strip": {
-      "label": "Ranking page on each of the last {checks} checks: {pages}. {switches, plural, one {# switch} other {# switches}}",
+      "label": "{checks, plural, one {# check} other {# checks}} in the last {days} days: {pages}. {switches, plural, one {# switch} other {# switches}}",
       "page": "{letter} {path} {checks}",
       "noChecks": "No checks in this period"
     },
@@ -8492,7 +8505,6 @@
       "caption": "Keywords where more than one of your pages competes",
       "rowLabel": "Open {keyword}",
       "footer": "{count, plural, one {# keyword} other {# keywords}}",
-      "early": "{count, plural, one {# keyword} other {# keywords}} too early to judge (fewer than 10 ranked checks)",
       "updated": "Updated {date} · daily checks",
       "emptyTitle": "No conflicts in this scope",
       "emptyReason": "No keyword in the last {days} days has two of your pages competing. Choose a longer period, or look at all keywords.",
@@ -8502,7 +8514,11 @@
       "noMatchPair": "No keyword has both pages of this pair in the top 100.",
       "clearSearch": "Clear search",
       "clearPair": "Clear the page filter",
-      "truncated": "Showing the first {read} of {total} keywords"
+      "truncated": "Showing the first {read} of {total} keywords",
+      "tooEarly": "{count} too early to judge",
+      "tooDeep": "{count} not ranking high enough to judge",
+      "tooEarlyLine": "{collected} of {min} checks collected. Verdicts start when a keyword has {min} ranked checks, in about {days, plural, one {# day} other {# days}}.",
+      "tooEarlyDone": "{collected} of {min} checks collected. Verdicts start when a keyword has {min} ranked checks."
     },
     "pairTable": {
       "caption": "Pairs of your pages that compete",
@@ -8577,8 +8593,6 @@
         "pages": "Pages"
       },
       "sentence": {
-        "unranked": "None of your pages was in the top 100 in the last {days} days.",
-        "insufficient": "Only {count, plural, one {# check} other {# checks}} in this period ranked the keyword, and {min} are needed before the detector says anything.",
         "likely": "{a} and {b} took turns as the ranking page {count, plural, one {# time} other {# times}}. When {b} ranked, the keyword sat {gap, plural, one {# place} other {# places}} lower.",
         "coRanking": "{a} (median {aMedian}) and {b} (median {bMedian}) were both in the top 20 on {share} of checks.",
         "unstable": "The ranking page changed {count, plural, one {# time} other {# times}} and the rank held, so the keyword did not get worse for it.",
@@ -8597,7 +8611,8 @@
           "switches": "Confirmed switches in the last {days} days.",
           "switchesHeld": "Confirmed switches in the last {days} days. {count, plural, one {# one-check change was} other {# one-check changes were}} not counted.",
           "together": "Share of checks with two of your pages in the top 20."
-        }
+        },
+        "noFigures": "No verdict yet, so there is no rank gap, switch count or share of checks together to show."
       },
       "rank": {
         "title": "Rank by page",
@@ -8689,7 +8704,9 @@
         "switches": "Switches",
         "together": "Together (percent of checks)",
         "volume": "Volume",
-        "rankingPage": "Ranking page"
+        "rankingPage": "Ranking page",
+        "earlySign": "Early sign",
+        "evidence": "What the checks show"
       },
       "pairColumns": {
         "pageA": "Page A",
@@ -8720,7 +8737,9 @@
         "pages": "Pages",
         "heldNow": "Held now (days)",
         "longest": "Longest hold (days)"
-      }
+      },
+      "yes": "Yes",
+      "no": "No"
     },
     "widths": {
       "reset": "Reset column widths",
@@ -8734,6 +8753,18 @@
       "overlap": "Not known",
       "gap": "Not known",
       "target": "No target set"
+    },
+    "line": {
+      "likely": "{a} and {b} take turns. {places, plural, one {# place} other {# places}} lower when {b} ranks.",
+      "coRanking": "{a} and {b} both rank in the top 20 on {share} of checks.",
+      "unstable": "The ranking page changed {count, plural, one {# time} other {# times}}, with little change in rank.",
+      "noneAlone": "{a} ranks alone.",
+      "noneSeveral": "{a} ranks. {b} shows now and then.",
+      "earlyPage": "{b} also ranked on {n} of {checks} checks, beside {a}. Too early for a verdict.",
+      "earlySwitch": "The ranking page changed {count, plural, one {once} other {# times}} in {checks, plural, one {# check} other {# checks}}. Too early for a verdict.",
+      "insufficient": "{checks} of {min} checks so far.",
+      "tooDeep": "Around rank {rank}. Verdicts are given within the top {judge}.",
+      "unranked": "None of your pages ranked in the top 100."
     }
   },
   "fanout": {

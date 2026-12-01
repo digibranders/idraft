@@ -1,5 +1,14 @@
-import type { CannCount, CannKeyword, CannPage, CannPair, CannSwitchRow } from '@/lib/api/types';
-import { formatSignedInteger } from '@/lib/format';
+import type {
+  CannConflictList,
+  CannCount,
+  CannKeyword,
+  CannMeta,
+  CannPage,
+  CannPair,
+  CannStripCell,
+  CannSwitchRow,
+} from '@/lib/api/types';
+import { formatPercent, formatSignedInteger } from '@/lib/format';
 
 /**
  * The pure parts of the Cannibalization page (docs/33 section 7): the address vocabulary, the filters of the tables,
@@ -21,7 +30,7 @@ export const DEVICES: readonly Device[] = ['desktop', 'mobile'];
 export const PERIODS: readonly Period[] = [14, 30, 90];
 export const DEFAULT_PERIOD: Period = 30;
 /** The tab's first view: By keyword; on Switching, Changes. */
-export const KEYWORD_SHOWS = ['conflicts', 'likely', 'co_ranking', 'unstable', 'all'] as const;
+export const KEYWORD_SHOWS = ['conflicts', 'likely', 'co_ranking', 'unstable', 'early', 'all'] as const;
 export type KeywordShow = (typeof KEYWORD_SHOWS)[number];
 export const SWITCH_SHOWS = ['all', 'flip_flop', 'improved', 'dropped', 'left_target'] as const;
 export type SwitchShow = (typeof SWITCH_SHOWS)[number];
@@ -109,8 +118,38 @@ export function pageToken(letter: string): string {
   return index < 0 || letter.length !== 1 ? 'chart-other' : `chart-${String(index + 1)}`;
 }
 
-/** The pages a keyword's Pages cell names: those ranked on enough checks, in the API's order (A first). */
-export const shownPages = (row: CannKeyword): CannPage[] => row.pages.filter((page) => page.ranked >= MIN_PAGE_CHECKS);
+/** Letters in order, A first; a page past the lettered ones (`+`) goes last. */
+const letterOrder = (page: Pick<CannPage, 'letter'>): string => (page.letter === '+' ? '~' : page.letter);
+const byLetter = (a: Pick<CannPage, 'letter'>, b: Pick<CannPage, 'letter'>): number =>
+  letterOrder(a).localeCompare(letterOrder(b));
+
+/** The pages a keyword's Pages cell names: those ranked on enough checks, in letter order (A always first). */
+export const shownPages = (row: CannKeyword): CannPage[] =>
+  row.pages.filter((page) => page.ranked >= MIN_PAGE_CHECKS).sort(byLetter);
+
+/** The pages the Pages cell names: those that count, or (when none does) every page the keyword lists, in letter order. */
+export function namedPages(row: CannKeyword): CannPage[] {
+  const counted = shownPages(row);
+  return counted.length > 0 ? counted : [...row.pages].sort(byLetter);
+}
+
+/**
+ * The pages the Pages cell does not show by name (beyond its first two) that a reader could still meet: the shown ones
+ * past the second, and any page the history strip draws. Their letters go in the cell's tooltip.
+ */
+export function hiddenPages(row: CannKeyword): CannPage[] {
+  const counted = shownPages(row);
+  const named = namedPages(row).slice(0, 2);
+  const inStrip = new Set(row.strip.flatMap((cell) => (cell.url_id === null ? [] : [cell.url_id])));
+  const shown = new Set(counted.map((page) => page.url_id));
+  return [...row.pages]
+    .sort(byLetter)
+    .filter((page) => !named.includes(page) && (shown.has(page.url_id) || inStrip.has(page.url_id)));
+}
+
+/** A keyword has a verdict (a conflict or none) only from enough ranked checks within the judging depth. */
+export const hasVerdict = (verdict: Verdict): boolean =>
+  verdict === 'likely' || verdict === 'co_ranking' || verdict === 'unstable' || verdict === 'none';
 
 export const isConflict = (verdict: Verdict): boolean =>
   verdict === 'likely' || verdict === 'co_ranking' || verdict === 'unstable';
@@ -133,9 +172,44 @@ export function filterKeywords(
     )
       return false;
     if (show === 'all') return row.verdict !== 'unranked';
+    if (show === 'early') return row.early_sign;
     if (show === 'conflicts') return isConflict(row.verdict);
     return row.verdict === show;
   });
+}
+
+/**
+ * The chip a By keyword table shows as active. On the default chip with no conflict, the early signs are what the table
+ * lists, so their chip is the active one (the address is not written).
+ */
+export function effectiveShow(
+  show: KeywordShow,
+  counts: Pick<CannConflictList['counts'], 'conflicts' | 'early'> | undefined,
+): KeywordShow {
+  return show === 'conflicts' && counts !== undefined && counts.conflicts === 0 && counts.early > 0 ? 'early' : show;
+}
+
+/** The count a chip shows. */
+export function chipCount(show: KeywordShow, counts: CannConflictList['counts']): number {
+  return show === 'all' ? counts.all - counts.unranked : counts[show];
+}
+
+/** The line above the table while no keyword of the scope has a verdict: how far the checks have come. */
+export interface TooEarly {
+  collected: number;
+  min: number;
+  /** Days until verdicts start at one check a day; `null` once the checks are in (nothing to wait for). */
+  days: number | null;
+}
+
+export function tooEarly(
+  counts: CannConflictList['counts'],
+  meta: Pick<CannMeta, 'checks_collected' | 'min_checks'>,
+): TooEarly | null {
+  const judged = counts.likely + counts.co_ranking + counts.unstable + counts.none;
+  if (judged > 0 || counts.insufficient === 0) return null;
+  const left = meta.min_checks - meta.checks_collected;
+  return { collected: meta.checks_collected, min: meta.min_checks, days: left > 0 ? left : null };
 }
 
 /** Switching, By keyword: the keywords that switched (or all ranked ones), searched. */
@@ -225,6 +299,96 @@ export function stripFacts(row: CannKeyword): StripFacts {
   };
 }
 
+/** The slots of a history strip: one per day from `from` to `to`, a day with no check is `null`. */
+export function daySlots(strip: readonly CannStripCell[], from: string, to: string): (CannStripCell | null)[] {
+  const byDate = new Map(strip.map((cell) => [cell.date, cell]));
+  const slots: (CannStripCell | null)[] = [];
+  const end = Date.parse(`${to}T00:00:00Z`);
+  for (let time = Date.parse(`${from}T00:00:00Z`); time <= end; time += 86_400_000) {
+    slots.push(byDate.get(new Date(time).toISOString().slice(0, 10)) ?? null);
+  }
+  return slots;
+}
+
+// -------------------------------------------------------------------------------------------------
+// What the checks show (one sentence per row)
+
+export type LineKey =
+  | 'likely'
+  | 'coRanking'
+  | 'unstable'
+  | 'noneAlone'
+  | 'noneSeveral'
+  | 'earlyPage'
+  | 'earlySwitch'
+  | 'insufficient'
+  | 'tooDeep'
+  | 'unranked';
+
+export interface Line {
+  key: LineKey;
+  values: Record<string, string | number>;
+}
+
+/**
+ * The one sentence a row says of its checks (docs/33 section 6.5, 7.2). A row with no verdict never says a rank gap, a
+ * switch count or a share of checks together. Pages are named by letter and short path; A is the page to compare with.
+ */
+export function evidenceLine(
+  row: CannKeyword,
+  meta: Pick<CannMeta, 'min_checks' | 'judge_rank'>,
+  // In the table the Pages cell beside the sentence names the pages, so the sentence says the letters only
+  names: 'full' | 'letter' = 'full',
+): Line {
+  const pageName = (page: Pick<CannPage, 'letter' | 'path'>): string =>
+    names === 'letter' ? page.letter : `${page.letter} ${page.path}`;
+  const a = row.pages.find((page) => page.is_primary) ?? [...row.pages].sort(byLetter)[0];
+  // The other page the sentence names: the one that ranked most, whatever the Pages cell has room for
+  const b = row.pages
+    .filter((page) => page.url_id !== a?.url_id)
+    .sort((x, y) => y.ranked - x.ranked || byLetter(x, y))[0];
+  const first = a === undefined ? '' : pageName(a);
+  switch (row.verdict) {
+    case 'unranked':
+      return { key: 'unranked', values: {} };
+    case 'too_deep':
+      return {
+        key: 'tooDeep',
+        values: { rank: Math.round(row.best_median ?? row.current_rank ?? meta.judge_rank), judge: meta.judge_rank },
+      };
+    case 'insufficient': {
+      if (row.early_sign && row.switches.length > 0) {
+        return { key: 'earlySwitch', values: { count: row.switches.length, checks: row.ranked_checks } };
+      }
+      if (row.early_sign && b !== undefined) {
+        // The page's own count of checks, so the sentence never says more than the checks show
+        return { key: 'earlyPage', values: { a: first, b: pageName(b), n: b.ranked, checks: row.ranked_checks } };
+      }
+      return { key: 'insufficient', values: { checks: row.ranked_checks, min: meta.min_checks } };
+    }
+    case 'likely':
+      if (b !== undefined) {
+        return { key: 'likely', values: { a: first, b: pageName(b), places: Math.round(row.rank_gap) } };
+      }
+      break;
+    case 'co_ranking':
+      if (b !== undefined) {
+        return {
+          key: 'coRanking',
+          values: { a: first, b: pageName(b), share: formatPercent(row.together_rate, { decimals: 0 }) },
+        };
+      }
+      break;
+    case 'unstable':
+      return { key: 'unstable', values: { count: row.switches.length } };
+    case 'none':
+      break;
+  }
+  return b === undefined
+    ? { key: 'noneAlone', values: { a: first } }
+    : { key: 'noneSeveral', values: { a: first, b: pageName(b) } };
+}
+
 /** Sorts a copy of rows by a numeric or text value; ties fall to the keyword's text so the order is stable. */
 export function sortRows<T>(
   rows: readonly T[],
@@ -246,6 +410,7 @@ export const SEVERITY: Readonly<Record<Verdict, number>> = {
   unstable: 2,
   none: 1,
   insufficient: 0,
+  too_deep: 0,
   unranked: 0,
 };
 
@@ -262,7 +427,7 @@ export function pagesColumnWidth(rows: readonly CannKeyword[]): number {
     );
   });
   // 24 px of cell padding, 4 for the button, 26 for the chevron
-  return Math.min(260, Math.max(176, Math.ceil(Math.max(0, ...need) + 54)));
+  return Math.min(200, Math.max(176, Math.ceil(Math.max(0, ...need) + 54)));
 }
 
 // -------------------------------------------------------------------------------------------------
