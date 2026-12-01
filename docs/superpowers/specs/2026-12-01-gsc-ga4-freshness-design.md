@@ -159,7 +159,7 @@ Google behaviour that was never checked against a live call is UNVERIFIED and li
 
 ### 5.3 Web
 
-Fresh points are drawn as the design system's provisional series (doc 15), with the legend "Fresh, may still change". `Integration.refresh.data_through` and the shared control name the fresh day.
+Fresh points are drawn as the design system's provisional series (doc 15), with the legend "Fresh, may still change". The line starts from the last final day so it is not broken, but that joining day is a final day: it has no marker, tooltip row, table cell or CSV value in the fresh column. `Integration.refresh.data_through` stays the latest final day; the Sync control tooltip names the fresh day through `refresh.fresh_through`.
 
 ## 6. Slice 3: GA4 all traffic and the Traffic page
 

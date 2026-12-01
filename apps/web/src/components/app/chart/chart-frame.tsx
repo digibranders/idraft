@@ -25,7 +25,13 @@ import { Icon } from '@/components/ui/icon';
 import { IconButton } from '@/components/ui/icon-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
-import { categoryChartOption, lineSymbolOf, seriesColor, type CategorySeries } from '@/lib/charts/category-chart';
+import {
+  categoryChartOption,
+  lineSymbolOf,
+  seriesColor,
+  valueAt,
+  type CategorySeries,
+} from '@/lib/charts/category-chart';
 import { chartCsv } from '@/lib/charts/chart-csv';
 import { readLightChartColors, type LightChartColors } from '@/lib/charts/light-tokens';
 import type { PngFrameText } from '@/lib/charts/png-layout';
@@ -737,7 +743,7 @@ function ChartTable({
                 {category}
               </th>
               {series.map((entry) => {
-                const value = entry.values[index];
+                const value = valueAt(entry, index);
                 return (
                   <td key={entry.id} className="h-row-compact px-4 text-left num">
                     {value === 'failed' ? (

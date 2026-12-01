@@ -7,6 +7,8 @@ export interface ChartSeries {
   current: (number | null)[];
   /** The fresh days, joined to the last final day so the line is not broken; null without a fresh day. */
   fresh: (number | null)[] | null;
+  /** The index of the final day the fresh line starts from, which is drawn on both lines but is not a fresh day; null when there is none. */
+  freshJoinsAt: number | null;
   /** The compared period by day number, lined up with the final days; `null` when it is not compared. */
   previous: (number | null)[] | null;
 }
@@ -37,6 +39,7 @@ export function chartOf(
     categories: series.map((point) => point.date),
     current: values.map((value, index) => (index < finalCount ? value : null)),
     fresh: finalCount === series.length ? null : values.map((value, index) => (index >= finalCount - 1 ? value : null)),
+    freshJoinsAt: finalCount === series.length || finalCount === 0 ? null : finalCount - 1,
     previous:
       // The API sends an empty list, not null, when the period is not compared or has nothing to compare with
       previous === null || previous.length === 0

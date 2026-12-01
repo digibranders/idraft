@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import type { CategorySeries, SeriesRole } from '@/lib/charts/category-chart';
 import {
   formatChartDate,
+  formatBusinessDate,
   formatCompact,
   formatDateRange,
   formatDecimal,
@@ -107,9 +108,20 @@ export function MetricCharts({
       </div>
       {metrics.map((metric) => {
         const lines = chartOf(series, previous, metric);
+        const lastDay = lines.categories.at(-1) ?? '';
         const frameSeries: CategorySeries[] = [
           { id: CURRENT_ID, name: period, role: { kind: 'brand' }, values: lines.current },
-          ...(lines.fresh === null ? [] : [{ id: FRESH_ID, name: t('fresh'), role: PROVISIONAL, values: lines.fresh }]),
+          ...(lines.fresh === null
+            ? []
+            : [
+                {
+                  id: FRESH_ID,
+                  name: t('fresh'),
+                  role: PROVISIONAL,
+                  values: lines.fresh,
+                  joinsAt: lines.freshJoinsAt ?? undefined,
+                },
+              ]),
           ...(lines.previous === null
             ? []
             : [{ id: PREVIOUS_ID, name: before, role: REFERENCE, values: lines.previous }]),
@@ -126,11 +138,10 @@ export function MetricCharts({
             categories={lines.categories.map((date) => formatChartDate(date))}
             series={frameSeries}
             formatValue={(value) => axisFormat(metric, value)}
-            summary={t('chartSummary', {
-              metric: t(`metrics.${metric}`),
-              period,
-              total: totalOf(metric, current),
-            })}
+            summary={
+              t('chartSummary', { metric: t(`metrics.${metric}`), period, total: totalOf(metric, current) }) +
+              (lines.fresh === null ? '' : ` ${t('chartSummaryFresh', { fresh: formatBusinessDate(lastDay) })}`)
+            }
             {...(metric === 'position' ? { extendOption: invertedAxis } : {})}
           />
         );

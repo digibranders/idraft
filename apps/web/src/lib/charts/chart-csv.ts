@@ -1,4 +1,4 @@
-import type { CategorySeries } from './category-chart';
+import { valueAt, type CategorySeries } from './category-chart';
 import { safeText, type CsvCell, type CsvTable } from '@/lib/csv/csv-write';
 
 export interface ChartCsvInput {
@@ -14,7 +14,7 @@ export interface ChartCsvInput {
 /** A row per category, a column per series (hidden ones included); a gap is an empty cell, never 0 (R6). */
 export function chartCsv({ categoryHeader, categories, series, cellText, failedText }: ChartCsvInput): CsvTable {
   const cell = (entry: CategorySeries, index: number): CsvCell => {
-    const value = entry.values[index];
+    const value = valueAt(entry, index);
     if (value === 'failed') return failedText;
     if (value === null || value === undefined) return null;
     const words = cellText?.(entry.id, index) ?? null;

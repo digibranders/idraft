@@ -50,7 +50,13 @@ describe('chartOf', () => {
   });
 
   it('is empty for an empty period', () => {
-    expect(chartOf([], null, 'clicks')).toEqual({ categories: [], current: [], fresh: null, previous: null });
+    expect(chartOf([], null, 'clicks')).toEqual({
+      categories: [],
+      current: [],
+      fresh: null,
+      freshJoinsAt: null,
+      previous: null,
+    });
   });
 });
 
@@ -67,6 +73,31 @@ describe('chartOf with fresh days', () => {
     expect(lines.categories).toEqual(['2026-11-20', '2026-11-21', '2026-11-22']);
     expect(lines.current).toEqual([5, 6, null]);
     expect(lines.fresh).toEqual([null, 6, 9]);
+  });
+
+  it('says where the fresh line joins the final one, so the joining day is not counted as fresh', () => {
+    expect(chartOf(series, null, 'clicks').freshJoinsAt).toBe(1);
+    expect(chartOf(now, null, 'clicks').freshJoinsAt).toBeNull();
+  });
+
+  it('has only the fresh line, with no join, when every day is fresh', () => {
+    const lines = chartOf([fresh('2026-11-21', 6, 100, 4), fresh('2026-11-22', 9, 100, 4)], null, 'clicks');
+    expect(lines.current).toEqual([null, null]);
+    expect(lines.fresh).toEqual([6, 9]);
+    expect(lines.freshJoinsAt).toBeNull();
+  });
+
+  it('joins at a final day without a value, so the fresh line starts as a gap', () => {
+    const lines = chartOf([point('2026-11-21', 0, 0, null), fresh('2026-11-22', 9, 100, 4)], null, 'position');
+    expect(lines.current).toEqual([null, null]);
+    expect(lines.fresh).toEqual([null, 4]);
+    expect(lines.freshJoinsAt).toBe(0);
+  });
+
+  it('joins at a final day of zero clicks with the zero, not a gap', () => {
+    const lines = chartOf([point('2026-11-21', 0, 50, 4), fresh('2026-11-22', 9, 100, 4)], null, 'clicks');
+    expect(lines.current).toEqual([0, null]);
+    expect(lines.fresh).toEqual([0, 9]);
   });
 
   it('has no fresh line without a fresh day', () => {

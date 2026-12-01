@@ -56,4 +56,19 @@ describe('chartCsv', () => {
   it('keeps the series a person hid in the legend', () => {
     expect(chartCsv(base).header).toHaveLength(3);
   });
+
+  it('leaves the joining day of a series empty, so a final value is not exported as fresh', () => {
+    const table = chartCsv({
+      ...base,
+      series: [
+        { id: 'own', name: 'Final', role: { kind: 'brand' }, values: [5, 6, null] },
+        { id: 'fresh', name: 'Fresh', role: { kind: 'provisional' }, values: [null, 6, 9], joinsAt: 1 },
+      ],
+    });
+    expect(table.rows).toEqual([
+      ['Jul', 5, null],
+      ['Aug', 6, null],
+      ['Sep', null, 9],
+    ]);
+  });
 });

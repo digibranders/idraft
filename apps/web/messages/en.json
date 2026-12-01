@@ -11539,6 +11539,7 @@
     "openIntegrations": "Open Integrations",
     "categoryHeader": "Day",
     "chartSummary": "{metric} per day for {period}. For the whole period: {total}.",
+    "chartSummaryFresh": "Fresh days to {fresh} may still change.",
     "overTimeEmpty": "There is nothing to draw for this period.",
     "positionImproved": "improved {places}",
     "positionSlipped": "slipped {places}",
