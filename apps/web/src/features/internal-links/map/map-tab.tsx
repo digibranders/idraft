@@ -7,14 +7,17 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } 
 import { SkeletonRows } from '../crawl-states';
 import { LinksDropped } from '../links-dropped';
 import type { LinksTabContext } from '../tabs';
+import { GraphStage } from './graph-stage';
 import { MapFoot } from './map-foot';
 import { MapHelp } from './map-help';
 import { MapHint } from './map-hint';
 import { MapLensPanel, MapPagePanel, type MapCardFacts, type PageRow } from './map-panel';
 import { MapPathCard } from './map-path-card';
 import { MapProblems } from './map-problems';
+import { MapSettings } from './map-settings';
 import { MapToolbar } from './map-toolbar';
 import { useMapChanges } from './use-map-changes';
+import { forgetGraphPlaces, type LinkGraphCanvasHandle } from '@/components/app/link-map/link-graph-canvas';
 import { LinkMapCanvas, type LinkMapCanvasHandle } from '@/components/app/link-map/link-map-canvas';
 import { MAP_PANEL } from '@/components/app/link-map/map-room';
 import type { PointStyle } from '@/components/app/link-map/draw-map';
@@ -23,6 +26,17 @@ import { EmptyState } from '@/components/app/status/empty-state';
 import { InlineError } from '@/components/app/status/inline-error';
 import { prefersReducedMotion } from '@/lib/charts/rich-style';
 import { csvBlob, downloadBlob, safeText } from '@/lib/csv/csv-write';
+import { linkTree, sectionTree } from '@/lib/internal-links/graph-tree';
+import {
+  GRAPH_DEFAULTS,
+  isNightGraph,
+  keepGraphSettings,
+  linkIndex,
+  readGraphSettings,
+  type GraphSettings,
+  type MapTreeId,
+  type MapViewId,
+} from '@/lib/internal-links/graph-view';
 import type { ClusterNode } from '@/lib/internal-links/map-cluster';
 import { focusOf, lensWeights, problemCounts, type MapLens } from '@/lib/internal-links/map-focus';
 import { shortestPath } from '@/lib/internal-links/map-path';
@@ -75,17 +89,12 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
   const untiered = useTranslations('internalLinks.filters')('untiered');
   const common = useTranslations('common');
   const { scope, state, setSearch, tiers, crawl, registerExport, host } = context;
-  const {
-    query,
-    includeAuto,
-    colour: colourMode,
-    lens,
-    selected,
-    spokes,
-    pathFrom,
-    pathTo,
-    changes: changesOn,
-  } = state.map;
+  const { view, tree: treeId, query, includeAuto, colour: colourMode, lens, selected, spokes } = state.map;
+  // The three tree views share one stage; the path between two pages and the changes exist in the Hubs view only
+  const layout = view === 'hubs' ? null : view;
+  const pathFrom = layout === null ? state.map.pathFrom : null;
+  const pathTo = layout === null ? state.map.pathTo : null;
+  const changesOn = layout === null && state.map.changes;
 
   // The map in view stays while the other links are read, so the toolbar (and the focus in it) is not replaced by a skeleton
   const read = useQuery({
@@ -103,8 +112,20 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
     mode: colourMode,
     keys: NO_HIDDEN,
   });
-  // Switches belong to the colouring they were made in: another colouring starts with every group on
-  const hidden = hiddenState.mode === colourMode ? hiddenState.keys : NO_HIDDEN;
+  // Switches belong to the colouring they were made in: another colouring starts with every group on. A tree view
+  // has no switches: its legend only says what the colours stand for
+  const hidden = layout === null && hiddenState.mode === colourMode ? hiddenState.keys : NO_HIDDEN;
+  // The settings of the tree views last while the page is open; Reset also forgets what was folded and dropped
+  const [settings, setSettings] = useState<GraphSettings>(readGraphSettings);
+  const [resets, setResets] = useState(0);
+  const changeSettings = useCallback((patch: Partial<GraphSettings>) => {
+    setSettings((was) => {
+      const next = { ...was, ...patch };
+      keepGraphSettings(next);
+      return next;
+    });
+  }, []);
+  const graphCanvas = useRef<LinkGraphCanvasHandle>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   // The canvas is a night canvas unless the reader asks it to follow the theme; page links stay out of sight at rest
   const [night, setNight] = useState(true);
@@ -125,6 +146,36 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
   );
   const summary = useMemo(() => (graph === null ? null : summarise(graph)), [graph]);
   const node = selected === null ? undefined : graph?.byId.get(selected);
+
+  // A tree by link path follows every link the crawl kept, auto-generated ones too, whatever the map draws
+  const wide = useQuery({
+    ...linkGraphQuery(scope, true, crawl.run),
+    enabled: crawl.linksAvailable && layout !== null && treeId === 'links' && !includeAuto,
+  });
+  const wideEdges = wide.data?.data.edges;
+  const trees = useMemo(() => {
+    if (graph === null || layout === null) return null;
+    if (treeId === 'address') return { ...sectionTree({ pages: graph.nodes, home: graph.homeId }), id: treeId };
+    const links = includeAuto
+      ? graph.edges
+      : (wideEdges?.map((edge) => ({ from: edge.source, to: edge.target })) ?? graph.edges);
+    return {
+      ...linkTree({ pages: graph.nodes, links, home: graph.homeId }),
+      folders: new Map<string, string>(),
+      id: treeId,
+    };
+  }, [graph, layout, treeId, includeAuto, wideEdges]);
+  const deepest = useMemo(() => (trees === null ? 1 : Math.max(1, ...trees.depth.values())), [trees]);
+  const index = useMemo(
+    () =>
+      graph === null
+        ? null
+        : linkIndex(
+            graph.nodes.map((page) => page.id),
+            graph.edges,
+          ),
+    [graph],
+  );
 
   // A size for each dot while a highlight is on: the pages it picks out are drawn bigger
   const weights = useMemo(
@@ -308,9 +359,9 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
       return node !== undefined && !hidden.has(colour.keyOf(node));
     });
     if (onMap.length === 0) return;
-    canvas.current?.frame(onMap);
+    (layout === null ? canvas.current : graphCanvas.current)?.frame(onMap);
     if (onMap.length === 1) select(onMap[0] ?? null);
-  }, [focus, graph, colour, hidden, select]);
+  }, [focus, graph, colour, hidden, select, layout]);
 
   const toggleFull = useCallback(() => {
     // The browser's own full screen comes on top where it is allowed; the map fills the window either way
@@ -404,7 +455,9 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
   if (graph.nodes.length === 0) {
     return <EmptyState title={t('emptyTitle')} reason={t('empty')} headingLevel={3} />;
   }
-  if (summary === null || colour === null || focus === null || picture === null) return <SkeletonRows />;
+  if (summary === null || colour === null || focus === null || picture === null || index === null) {
+    return <SkeletonRows />;
+  }
 
   const kind = t(drawnAuto ? 'kindAuto' : 'kindEditorial');
   const changesNote = !changesOn
@@ -437,6 +490,24 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
   };
   // A highlight starts from the whole map: the page selected before is let go
   const onLens = (next: MapLens): void => setSearch({ mhl: next === 'none' ? null : next, mpage: null });
+  // The Diagram by address is what an address without a view opens. A path and the changes stay behind with Hubs
+  const onView = (next: MapViewId): void =>
+    setSearch({
+      mv: next === 'diagram' ? null : next,
+      ...(next === 'hubs' ? {} : { mfrom: null, mto: null, mch: null }),
+    });
+  const onTree = (next: MapTreeId): void => setSearch({ mt: next === 'links' ? 'links' : null });
+  // A path is drawn over the links of the Hubs view, so finding one from a tree view opens it
+  const findPath = (from: string): void => setSearch({ mfrom: from, mto: null, mpage: null, mv: 'hubs' });
+  const resetSettings = (): void => {
+    keepGraphSettings(GRAPH_DEFAULTS);
+    setSettings(GRAPH_DEFAULTS);
+    forgetGraphPlaces();
+    setResets((count) => count + 1);
+  };
+  const stageNight = layout === null ? night : isNightGraph(settings.canvas, layout);
+  const canvasLabel = t('canvas', { summary: sentence });
+  const blocked = (): boolean => helpOpen || context.inspect.urlId !== null;
   const countLine = t('count', { pages: summary.pages, links: summary.links, kind, unlinked: summary.unlinked });
   // Out of a search the toolbar stays on one row: the count and what a dot means wait in the tooltip of the search box
   const tip = `${countLine}. ${t('sizeNote')}`;
@@ -459,17 +530,38 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
         host={host}
         tip={tip}
         found={focus.searching ? t('found', { count: focus.lit?.size ?? 0, total: graph.nodes.length }) : ''}
-        includeAuto={includeAuto}
-        colour={colourMode}
+        view={view}
+        tree={treeId}
         lens={lens}
         maximised={maximised}
         onQuery={onQuery}
         onPick={pickFromSearch}
         onEnter={zoomToLit}
-        onIncludeAuto={onIncludeAuto}
-        onColour={onColour}
+        onView={onView}
+        onTree={onTree}
         onLens={onLens}
         onToggleFull={toggleFull}
+        settings={
+          <MapSettings
+            view={view}
+            includeAuto={includeAuto}
+            onIncludeAuto={onIncludeAuto}
+            colour={colourMode}
+            onColour={onColour}
+            spokes={spokes}
+            onSpokes={(on) => setSearch({ mgl: on ? null : '0' })}
+            allLinks={allLinks}
+            onAllLinks={setAllLinks}
+            night={night}
+            onNight={setNight}
+            changes={changesOn}
+            onChanges={(on) => setSearch({ mch: on ? '1' : null })}
+            graph={settings}
+            deepest={deepest}
+            onGraph={changeSettings}
+            onReset={resetSettings}
+          />
+        }
       />
       {graph.truncated ? (
         <Banner
@@ -481,44 +573,81 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
       <div
         // The stage carries `dark` on a night canvas, so every token inside it, the panel and the foot included, is read dark
         // eslint-disable-next-line better-tailwindcss/no-unknown-classes
-        className={cn('relative isolate min-h-0 bg-surface-subtle', night && 'dark', maximised && 'flex-1')}
+        className={cn('relative isolate min-h-0 bg-surface-subtle', stageNight && 'dark', maximised && 'flex-1')}
         // The map is as tall as the room under the page's header, and never shorter than 32 rem
         style={maximised ? undefined : { height: 'max(32rem, calc(100dvh - 15rem))' }}
       >
-        <LinkMapCanvas
-          ref={canvas}
-          nodes={picture.nodes}
-          edges={picture.edges}
-          styleOf={picture.styleOf}
-          clusterOf={picture.clusterOf}
-          nameOf={picture.nameOf}
-          focus={focus}
-          weights={weights}
-          rings={rings}
-          route={path?.route ?? null}
-          added={overlay?.added}
-          lost={overlay?.lost}
-          describe={describe}
-          spokes={spokes}
-          night={night}
-          allLinks={allLinks}
-          panelRoom={panelOpen ? MAP_PANEL : 0}
-          words={words}
-          onMore={openList}
-          onPress={() => setPressed(true)}
-          reducedMotion={prefersReducedMotion()}
-          label={t('canvas', { summary: sentence })}
-          viewKey={`${String(crawl.run)}|${colourMode}`}
-          onSelect={select}
-          blocked={() => helpOpen || context.inspect.urlId !== null}
-        />
-        <div
-          className="absolute top-3 left-3 z-(--z-pinned-cell) flex flex-col items-start gap-2"
-          style={{ maxWidth: panelOpen ? `calc(100% - ${String(MAP_PANEL)}px - 1.5rem)` : 'calc(100% - 1.5rem)' }}
-        >
-          <MapProblems counts={counts} lens={lens} onToggle={(key) => onLens(lens === key ? 'none' : key)} />
-        </div>
-        <MapHint dismissed={pressed || helpOpen} panelOpen={panelOpen} />
+        {layout !== null && trees !== null ? (
+          <GraphStage
+            // Another crawl, or a reset, starts with nothing folded, no branch alone and no links lit
+            key={`${String(crawl.run)}|${String(resets)}`}
+            canvasRef={graphCanvas}
+            dataKey={String(crawl.run)}
+            graph={graph}
+            treeId={trees.id}
+            tree={trees}
+            folders={trees.folders}
+            layout={layout}
+            settings={settings}
+            index={index}
+            styleOf={picture.styleOf}
+            nameOf={picture.nameOf}
+            focus={focus}
+            select={select}
+            panelOpen={panelOpen}
+            night={stageNight}
+            host={host}
+            label={canvasLabel}
+            describe={describe}
+            blocked={blocked}
+            onMore={openList}
+            onDetails={context.inspect.open}
+            onJourney={context.openJourney}
+            legend={colour.list.map((group) => ({ key: group.key, label: groupName(group), colour: group.colour }))}
+            top={<MapProblems counts={counts} lens={lens} onToggle={(key) => onLens(lens === key ? 'none' : key)} />}
+            helpOpen={helpOpen}
+            helpId={HELP_ID}
+            onToggleHelp={() => setHelpOpen((on) => !on)}
+          />
+        ) : null}
+        {layout === null ? (
+          <>
+            <LinkMapCanvas
+              ref={canvas}
+              nodes={picture.nodes}
+              edges={picture.edges}
+              styleOf={picture.styleOf}
+              clusterOf={picture.clusterOf}
+              nameOf={picture.nameOf}
+              focus={focus}
+              weights={weights}
+              rings={rings}
+              route={path?.route ?? null}
+              added={overlay?.added}
+              lost={overlay?.lost}
+              describe={describe}
+              spokes={spokes}
+              night={night}
+              allLinks={allLinks}
+              panelRoom={panelOpen ? MAP_PANEL : 0}
+              words={words}
+              onMore={openList}
+              onPress={() => setPressed(true)}
+              reducedMotion={prefersReducedMotion()}
+              label={canvasLabel}
+              viewKey={`${String(crawl.run)}|${colourMode}`}
+              onSelect={select}
+              blocked={blocked}
+            />
+            <div
+              className="absolute top-3 left-3 z-(--z-pinned-cell) flex flex-col items-start gap-2"
+              style={{ maxWidth: panelOpen ? `calc(100% - ${String(MAP_PANEL)}px - 1.5rem)` : 'calc(100% - 1.5rem)' }}
+            >
+              <MapProblems counts={counts} lens={lens} onToggle={(key) => onLens(lens === key ? 'none' : key)} />
+            </div>
+            <MapHint dismissed={pressed || helpOpen} panelOpen={panelOpen} />
+          </>
+        ) : null}
         {path !== null ? (
           <MapPathCard
             from={graph.byId.get(path.from)?.path ?? ''}
@@ -542,7 +671,7 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
             onClose={() => select(null)}
             onDetails={() => context.inspect.open(node.id)}
             onJourney={() => context.openJourney(node.id)}
-            onFindPath={() => setSearch({ mfrom: node.id, mto: null, mpage: null })}
+            onFindPath={() => findPath(node.id)}
             onPick={select}
           />
         ) : lensOpen ? (
@@ -555,30 +684,24 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
             onPick={select}
           />
         ) : null}
-        {helpOpen ? <MapHelp id={HELP_ID} /> : null}
-        <MapFoot
-          mode={colourMode}
-          groups={colour.list}
-          hidden={hidden}
-          groupName={groupName}
-          onToggle={toggleGroup}
-          panelOpen={panelOpen}
-          spokes={spokes}
-          onSpokes={() => setSearch({ mgl: spokes ? '0' : null })}
-          allLinks={allLinks}
-          onAllLinks={() => setAllLinks((on) => !on)}
-          night={night}
-          onNight={() => setNight((on) => !on)}
-          changes={changesOn}
-          changesNote={changesNote}
-          onChanges={() => setSearch({ mch: changesOn ? null : '1' })}
-          onZoomOut={() => canvas.current?.zoomBy(1 / 1.4)}
-          onZoomIn={() => canvas.current?.zoomBy(1.4)}
-          onFit={() => canvas.current?.fit()}
-          helpOpen={helpOpen}
-          helpId={HELP_ID}
-          onToggleHelp={() => setHelpOpen((on) => !on)}
-        />
+        {helpOpen ? <MapHelp id={HELP_ID} tree={layout !== null} /> : null}
+        {layout === null ? (
+          <MapFoot
+            mode={colourMode}
+            groups={colour.list}
+            hidden={hidden}
+            groupName={groupName}
+            onToggle={toggleGroup}
+            panelOpen={panelOpen}
+            changesNote={changesNote}
+            onZoomOut={() => canvas.current?.zoomBy(1 / 1.4)}
+            onZoomIn={() => canvas.current?.zoomBy(1.4)}
+            onFit={() => canvas.current?.fit()}
+            helpOpen={helpOpen}
+            helpId={HELP_ID}
+            onToggleHelp={() => setHelpOpen((on) => !on)}
+          />
+        ) : null}
       </div>
     </section>
   );

@@ -34,6 +34,10 @@ test.describe('Link map', () => {
     await page.getByRole('tab', { name: 'Link map' }).click();
 
     const map = page.getByRole('region', { name: 'Link map' });
+    // The tab opens as a diagram of the addresses; this flow is the Hubs view's
+    await map.getByRole('button', { name: 'View, Diagram' }).click();
+    await page.getByRole('menuitemradio', { name: 'Hubs' }).click();
+    await expect(page).toHaveURL(/mv=hubs/);
     await expect(
       page.getByRole('group', { name: /^Map of internal links\. 15 pages and 13 editorial links\./ }),
     ).toBeVisible();
@@ -73,8 +77,10 @@ test.describe('Link map', () => {
         const pixel = canvas.getContext('2d')?.getImageData(1, 1, 1, 1).data;
         return pixel === undefined ? '' : pixel.join(',');
       });
-    await map.getByRole('button', { name: 'Night canvas' }).click();
-    await expect(map.getByRole('button', { name: 'Night canvas' })).toHaveAttribute('aria-pressed', 'false');
+    await map.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('switch', { name: 'Night canvas' }).click();
+    await expect(page.getByRole('switch', { name: 'Night canvas' })).not.toBeChecked();
+    await page.keyboard.press('Escape');
     const light = await background();
     await page.evaluate(() => document.documentElement.classList.toggle('dark'));
     await expect.poll(background).not.toBe(light);
@@ -83,7 +89,7 @@ test.describe('Link map', () => {
 
   test('lights a problem from its chip and lists its pages, goes to one from a row', async ({ page }) => {
     await signIn(page, EDITOR);
-    await openLinks(page, 'tab=map');
+    await openLinks(page, 'tab=map&mv=hubs');
     const map = page.getByRole('region', { name: 'Link map' });
     const chip = map
       .getByRole('group', { name: 'Find pages with a problem' })
@@ -108,7 +114,7 @@ test.describe('Link map', () => {
 
   test('takes a pasted URL, shows it as one page and opens its panel on Enter', async ({ page }) => {
     await signIn(page, EDITOR);
-    await openLinks(page, 'tab=map');
+    await openLinks(page, 'tab=map&mv=hubs');
     const search = page.getByRole('combobox', { name: 'Find a page on the map' });
     await search.fill('https://www.eventussecurity.com/cybersecurity/soc/siem/?utm_source=x#top');
     await expect(page.getByRole('option')).toHaveCount(1);
@@ -130,7 +136,7 @@ test.describe('Link map', () => {
 
   test('opens the key from its button', async ({ page }) => {
     await signIn(page, EDITOR);
-    await openLinks(page, 'tab=map');
+    await openLinks(page, 'tab=map&mv=hubs');
     await page.getByRole('button', { name: 'Reading the map' }).click();
     const key = page.getByRole('region', { name: 'Reading the map' });
     await expect(key).toBeVisible();
@@ -141,7 +147,7 @@ test.describe('Link map', () => {
   test('shows every line of the key at once on a laptop', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await signIn(page, EDITOR);
-    await openLinks(page, 'tab=map');
+    await openLinks(page, 'tab=map&mv=hubs');
     await page.getByRole('button', { name: 'Reading the map' }).click();
     const key = page.getByRole('region', { name: 'Reading the map' });
     await expect(key).toBeVisible();
@@ -166,7 +172,7 @@ test.describe('Link map', () => {
 
   test('moves between pages with the keys, says the page aloud and lets go on Escape', async ({ page }) => {
     await signIn(page, EDITOR);
-    await openLinks(page, 'tab=map');
+    await openLinks(page, 'tab=map&mv=hubs');
     const canvas = page.getByRole('group', { name: /^Map of internal links\./ });
     const spoken = page.locator('section[aria-label="Link map"] p[aria-live="polite"]');
     await canvas.focus();
@@ -188,7 +194,7 @@ test.describe('Link map', () => {
 
   test('finds the shortest path between two pages, and ends it on Escape', async ({ page }) => {
     await signIn(page, EDITOR);
-    await openLinks(page, 'tab=map&mpage=8');
+    await openLinks(page, 'tab=map&mv=hubs&mpage=8');
     const card = page.getByRole('complementary', { name: 'Selected page' });
     await card.getByRole('button', { name: 'Find a path to...' }).click();
     await expect(page).toHaveURL(/mfrom=8/);
@@ -208,22 +214,50 @@ test.describe('Link map', () => {
 
   test('sets the Most links in highlight and the Changes overlay in the address', async ({ page }) => {
     await signIn(page, EDITOR);
-    await openLinks(page, 'tab=map');
+    await openLinks(page, 'tab=map&mv=hubs');
     const map = page.getByRole('region', { name: 'Link map' });
 
     await map.getByRole('button', { name: 'Highlight, Nothing' }).click();
     await page.getByRole('menuitemradio', { name: 'Most links in' }).click();
     await expect(page).toHaveURL(/mhl=topIn/);
 
-    const changes = map.getByRole('button', { name: 'Changes' });
+    await map.getByRole('button', { name: 'Settings' }).click();
+    const changes = page.getByRole('switch', { name: 'Changes' });
     await changes.click();
-    await expect(changes).toHaveAttribute('aria-pressed', 'true');
+    await expect(changes).toBeChecked();
     await expect(page).toHaveURL(/mch=1/);
+  });
+
+  test('opens as a diagram of the addresses, switches to the tree and folds a branch from its menu', async ({
+    page,
+  }) => {
+    await signIn(page, EDITOR);
+    await openLinks(page, 'tab=map');
+    const map = page.getByRole('region', { name: 'Link map' });
+    const graph = page.getByRole('group', { name: /^Map of internal links\. 15 pages and 13 editorial links\./ });
+    await expect(graph).toBeVisible();
+    await expect(map.getByRole('button', { name: 'View, Diagram' })).toBeVisible();
+    await expect(map.getByText('15 of 15 pages')).toBeVisible();
+
+    await map.getByRole('button', { name: 'View, Diagram' }).click();
+    await page.getByRole('menuitemradio', { name: 'Tree' }).click();
+    await expect(page).toHaveURL(/mv=tree/);
+    await map.getByRole('radio', { name: 'By link path' }).click();
+    await expect(page).toHaveURL(/mt=links/);
+    await map.getByRole('radio', { name: 'By address' }).click();
+
+    // The keys stand on the home page first; its menu has no fold (it is the root), the next page down has one
+    await graph.focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ContextMenu');
+    await expect(page.getByRole('menuitem', { name: 'Show links in' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expectMapAccessible(page);
   });
 
   test('says so on the card of a page with no link in or out', async ({ page }) => {
     await signIn(page, EDITOR);
-    await openLinks(page, 'tab=map&mpage=12');
+    await openLinks(page, 'tab=map&mv=hubs&mpage=12');
     await expect(page.getByRole('complementary', { name: 'Selected page' })).toContainText(
       'No page links to this one, and it links to no page.',
     );
@@ -238,7 +272,7 @@ test.describe('Link map', () => {
         [THEME_STORAGE_KEY, theme] as const,
       );
       await signIn(page, EDITOR);
-      await openLinks(page, 'tab=map&mpage=8');
+      await openLinks(page, 'tab=map&mv=hubs&mpage=8');
       await expect(page.getByRole('complementary', { name: 'Selected page' })).toBeVisible();
       await page.getByRole('button', { name: 'Reading the map' }).click();
       await expect(page.getByRole('region', { name: 'Reading the map' })).toBeVisible();

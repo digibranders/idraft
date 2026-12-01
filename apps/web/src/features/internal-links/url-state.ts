@@ -13,6 +13,7 @@ import {
 } from '@/lib/internal-links/journey-codec';
 import type { Direction } from '@/lib/internal-links/journey-layout';
 import { parseLens, type MapLens } from '@/lib/internal-links/map-focus';
+import { parseMapView, type MapTreeId, type MapViewId } from '@/lib/internal-links/graph-view';
 import type { MapColourMode } from '@/lib/internal-links/map-graph';
 import { checkUrlId, UrlIdError } from '@/lib/internal-links/queries';
 import { searchText } from '@/lib/internal-links/search-text';
@@ -63,6 +64,9 @@ export type LinksKey =
   | 'mfrom'
   | 'mto'
   | 'mch'
+  // The view of the Link map and, in a tree view, what its lines follow
+  | 'mv'
+  | 'mt'
   // The inspector's own keys: a write that leaves the page's list (Open in journey) closes the inspector with it
   | 'inspect'
   | 'itab';
@@ -121,6 +125,9 @@ export interface LinksState {
   treeOpen: Set<string>;
   /** The Link map (plan 11, W12): the search, auto-generated links drawn, colour, highlight and the selected page. */
   map: {
+    view: MapViewId;
+    /** In a tree view: the pages hang by their address, or by the links that lead to them from the home page. */
+    tree: MapTreeId;
     query: string;
     includeAuto: boolean;
     colour: MapColourMode;
@@ -199,6 +206,10 @@ export function parseLinksSearch(search: LinksSearch): LinksState {
     more: parseMore(search.more),
     treeOpen: parseKeySet(search.topen),
     map: {
+      // The Diagram by address unless the address says otherwise. A path and the changes exist in the Hubs view
+      // only, so an address that carries one of them and names no view opens Hubs
+      view: parseMapView(search.mv) ?? (readUrlId(search.mfrom).id !== null || search.mch === '1' ? 'hubs' : 'diagram'),
+      tree: search.mt === 'links' ? 'links' : 'address',
       query: text(search.mq) ?? '',
       includeAuto: search.mauto === '1',
       colour: search.mcol === 'section' ? 'section' : 'tier',
@@ -245,6 +256,8 @@ const PARSERS = {
   mfrom: parseAsString,
   mto: parseAsString,
   mch: parseAsString,
+  mv: parseAsString,
+  mt: parseAsString,
   inspect: parseAsString,
   itab: parseAsString,
 } satisfies Record<LinksKey, typeof parseAsString>;
