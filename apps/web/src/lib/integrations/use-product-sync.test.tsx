@@ -65,6 +65,11 @@ const probeAs = (role: Role, product: SyncProduct = 'gsc'): ReactElement => (
   </PermissionProvider>
 );
 
+function DetailProbe(): ReactElement {
+  const sync = useProductSync(SCOPE, 'gsc', 'UTC');
+  return <p>{sync === null ? 'no property' : sync.detail}</p>;
+}
+
 const twoHoursAgo = (): string => new Date(Date.now() - 2 * 3_600_000).toISOString();
 const PROJECT_KEY = projectKey(SCOPE.workspaceId, SCOPE.projectId);
 const isProjectWide = ([call]: unknown[]): boolean =>
@@ -73,6 +78,24 @@ const isProjectWide = ([call]: unknown[]): boolean =>
 describe('useProductSync', () => {
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('names the fresh day in the tooltip when the property has one', async () => {
+    serve([
+      integrationFactory({
+        last_success_at: twoHoursAgo(),
+        refresh: { ...idle, data_through: '2026-11-28', fresh_through: '2026-11-30' },
+      }),
+    ]);
+    renderWithProviders(
+      <PermissionProvider membership={membershipFactory('owner')}>
+        <DetailProbe />
+      </PermissionProvider>,
+    );
+
+    expect(
+      await screen.findByText(/Final data through .*\. Fresh data through .*, it may still change\./),
+    ).toBeInTheDocument();
   });
 
   it('is null when the project has no live property of the product', async () => {

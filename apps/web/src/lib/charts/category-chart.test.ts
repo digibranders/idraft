@@ -133,6 +133,28 @@ describe('categoryChartOption', () => {
   });
 });
 
+describe('a provisional series', () => {
+  it('is drawn dotted in the brand colour, with no tint and no end label', () => {
+    const built = categoryChartOption({
+      kind: 'line',
+      categories: ['Jul', 'Aug', 'Sep'],
+      series: [
+        { id: 'own', name: 'You', role: { kind: 'brand' }, values: [10, 20, null] },
+        { id: 'fresh', name: 'Fresh, may still change', role: { kind: 'provisional' }, values: [null, 20, 30] },
+      ],
+      hidden: new Set(),
+      patterns: false,
+      tokens: TOKENS,
+      formatValue: (value) => String(value),
+    });
+    const [, fresh] = built['series'] as Record<string, unknown>[];
+    expect(fresh).toMatchObject({ id: 'fresh', lineStyle: { width: 2, type: [1, 3] }, endLabel: { show: false } });
+    expect(fresh).not.toHaveProperty('areaStyle');
+    expect(seriesColor({ kind: 'provisional' }, TOKENS)).toBe('chart-1');
+    expect(seriesColorVar({ kind: 'provisional' })).toBe('var(--chart-1)');
+  });
+});
+
 describe('series colours', () => {
   it('give the brand chart-1 and a competitor its stored index', () => {
     expect(seriesColor({ kind: 'palette', index: 3 }, TOKENS)).toBe('chart-3');

@@ -207,7 +207,12 @@ function LivePanel({
       />
       {meta.final_through === null ? null : (
         <p className="type-meta text-foreground-tertiary">
-          {t('note', { date: formatBusinessDate(meta.final_through) })}
+          {meta.first_provisional_date === null
+            ? t('note', { date: formatBusinessDate(meta.final_through) })
+            : t('noteFresh', {
+                date: formatBusinessDate(meta.final_through),
+                fresh: formatBusinessDate(detail.series.at(-1)?.date ?? meta.first_provisional_date),
+              })}
         </p>
       )}
     </div>

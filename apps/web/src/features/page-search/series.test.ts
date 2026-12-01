@@ -50,6 +50,31 @@ describe('chartOf', () => {
   });
 
   it('is empty for an empty period', () => {
-    expect(chartOf([], null, 'clicks')).toEqual({ categories: [], current: [], previous: null });
+    expect(chartOf([], null, 'clicks')).toEqual({ categories: [], current: [], fresh: null, previous: null });
+  });
+});
+
+const fresh = (date: string, clicks: number, impressions: number, position: number | null): SeriesPoint => ({
+  ...point(date, clicks, impressions, position),
+  provisional: true,
+});
+
+describe('chartOf with fresh days', () => {
+  const series = [point('2026-11-20', 5, 100, 4), point('2026-11-21', 6, 100, 4), fresh('2026-11-22', 9, 100, 4)];
+
+  it('keeps fresh days out of the current line and gives them their own, joined to the last final day', () => {
+    const lines = chartOf(series, null, 'clicks');
+    expect(lines.categories).toEqual(['2026-11-20', '2026-11-21', '2026-11-22']);
+    expect(lines.current).toEqual([5, 6, null]);
+    expect(lines.fresh).toEqual([null, 6, 9]);
+  });
+
+  it('has no fresh line without a fresh day', () => {
+    expect(chartOf(now, before, 'clicks').fresh).toBeNull();
+  });
+
+  it('lines the compared period up with the final days only', () => {
+    const compared = [point('2026-11-13', 1, 10, 4), point('2026-11-14', 2, 10, 4), point('2026-11-15', 3, 10, 4)];
+    expect(chartOf(series, compared, 'clicks').previous).toEqual([1, 2, null]);
   });
 });

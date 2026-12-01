@@ -18,6 +18,14 @@ describe('liveIntegration', () => {
 });
 
 describe('productSyncView', () => {
+  it('carries the newest fresh day', () => {
+    const view = productSyncView(
+      integrationFactory({ refresh: { ...refresh, data_through: '2026-11-28', fresh_through: '2026-11-30' } }),
+      NOW,
+    );
+    expect(view).toMatchObject({ dataThrough: '2026-11-28', freshThrough: '2026-11-30' });
+  });
+
   it('is null without a property', () => {
     expect(productSyncView(null, NOW)).toBeNull();
   });

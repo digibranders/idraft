@@ -10,7 +10,12 @@ import type { ChartTokens } from '@/lib/design/read-tokens';
 
 /** `brand` is `chart-1`; `palette` takes `chart-2` onward by its stored index; `reference` and `other` are dashed. */
 export type SeriesRole =
-  { kind: 'brand' } | { kind: 'palette'; index: 2 | 3 | 4 | 5 | 6 } | { kind: 'reference' } | { kind: 'other' };
+  | { kind: 'brand' }
+  | { kind: 'palette'; index: 2 | 3 | 4 | 5 | 6 }
+  | { kind: 'reference' }
+  | { kind: 'other' }
+  /** Days that may still change: the brand colour, dotted (15-data-visualization.md, the Estimates row). */
+  | { kind: 'provisional' };
 
 export type CategoryValue = number | null | 'failed';
 
@@ -44,25 +49,27 @@ const SYMBOLS = ['circle', 'rect', 'triangle', 'diamond', 'roundRect', 'pin'] as
 
 /** The marker of a line by its role and its place in the chart's series: the brand's is always the circle. */
 export function lineSymbolOf(role: SeriesRole, position: number): (typeof SYMBOLS)[number] {
-  return role.kind === 'brand' ? 'circle' : (SYMBOLS[position % SYMBOLS.length] ?? 'circle');
+  return role.kind === 'brand' || role.kind === 'provisional'
+    ? 'circle'
+    : (SYMBOLS[position % SYMBOLS.length] ?? 'circle');
 }
 
 /** The colour token of a role. */
 export function seriesColor(role: SeriesRole, tokens: ChartTokens): string {
-  if (role.kind === 'brand') return tokens.palette[0] ?? tokens.foreground;
+  if (role.kind === 'brand' || role.kind === 'provisional') return tokens.palette[0] ?? tokens.foreground;
   if (role.kind === 'palette') return tokens.palette[role.index - 1] ?? tokens.other;
   return role.kind === 'reference' ? tokens.reference : tokens.other;
 }
 
 /** The custom property of a role, for the React legend's swatches. */
 export function seriesColorVar(role: SeriesRole): string {
-  if (role.kind === 'brand') return 'var(--chart-1)';
+  if (role.kind === 'brand' || role.kind === 'provisional') return 'var(--chart-1)';
   if (role.kind === 'palette') return `var(--chart-${String(role.index)})`;
   return role.kind === 'reference' ? 'var(--chart-reference)' : 'var(--chart-other)';
 }
 
 const dashOf = (role: SeriesRole): number[] | 'solid' =>
-  role.kind === 'reference' ? [4, 4] : role.kind === 'other' ? [8, 4] : 'solid';
+  role.kind === 'reference' ? [4, 4] : role.kind === 'other' ? [8, 4] : role.kind === 'provisional' ? [1, 3] : 'solid';
 
 /** A plain-text tooltip line per series: no collected string reaches the tooltip as HTML. */
 export function escapeHtml(text: string): string {
@@ -156,9 +163,10 @@ export function categoryChartOption(input: CategoryChartInput): Record<string, u
           itemStyle: { borderRadius: stacked === true && !top ? [0, 0, 0, 0] : [2, 2, 0, 0] },
         };
       }
-      // A reference or aggregate line stays a quiet dashed 2 px line; the series of the data are smooth 3 px lines with a fade
+      // A provisional line is dotted the same way. A reference or aggregate line stays a quiet dashed 2 px line; the series of the data are smooth 3 px lines with a fade
       // under them and no glow, and the latest value written at their end
-      const dashed = entry.role.kind === 'reference' || entry.role.kind === 'other';
+      const dashed =
+        entry.role.kind === 'reference' || entry.role.kind === 'other' || entry.role.kind === 'provisional';
       return {
         ...base,
         type: 'line',

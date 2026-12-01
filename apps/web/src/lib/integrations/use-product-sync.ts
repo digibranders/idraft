@@ -87,10 +87,16 @@ export function useProductSync(scope: IntegrationScope, product: SyncProduct, ti
   else if (view.state === 'failed') note = t('failed');
   let detail = t('never');
   if (relative !== null) {
-    detail =
-      view.dataThrough === null
-        ? t('tooltipNoData', { product: name, relative })
-        : t('tooltip', { product: name, relative, through: formatBusinessDate(view.dataThrough) });
+    if (view.dataThrough === null) detail = t('tooltipNoData', { product: name, relative });
+    else if (view.freshThrough === null)
+      detail = t('tooltip', { product: name, relative, through: formatBusinessDate(view.dataThrough) });
+    else
+      detail = t('tooltipFresh', {
+        product: name,
+        relative,
+        through: formatBusinessDate(view.dataThrough),
+        fresh: formatBusinessDate(view.freshThrough),
+      });
   }
   return {
     text: relative === null ? t('never') : t('synced', { relative }),

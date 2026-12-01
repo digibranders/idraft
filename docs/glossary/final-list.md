@@ -126,6 +126,7 @@ Rules: sentence case; capitals only for product names and for SEO and AI. A bann
 | Use | Never |
 |---|---|
 | Detectable change; Within normal variation; Provisional | Significant, Clear change, Interim test, Noise |
+| Fresh (a day Google has not finalised; "Fresh, may still change") | Provisional in this sense (it stays for a statistical test), Preliminary, Partial |
 | Not enough data (answers exist, too few) | Insufficient data, Low sample |
 | Not collected yet (no run has collected it) | No data, Pending |
 | n/a (table cells only, with a tooltip that gives the reason) | N/A, Not applicable as the cell text, a blank cell |

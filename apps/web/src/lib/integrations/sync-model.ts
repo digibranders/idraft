@@ -43,6 +43,8 @@ export interface ProductSyncView {
   lastSuccessAt: string | null;
   /** The last day the stored numbers reach. */
   dataThrough: string | null;
+  /** The newest day Google may still change, after `dataThrough`; null when there is none. */
+  freshThrough: string | null;
   nextSyncAt: string | null;
   cooldownUntil: string | null;
   /** Why a press must wait, or null when it can go ahead. */
@@ -69,6 +71,7 @@ export function productSyncView(integration: Integration | null, now: Date): Pro
     state: refresh.state,
     lastSuccessAt: integration.last_success_at,
     dataThrough: refresh.data_through,
+    freshThrough: refresh.fresh_through,
     nextSyncAt: refresh.next_sync_at,
     cooldownUntil: cooling ? refresh.cooldown_until : null,
     blocked,

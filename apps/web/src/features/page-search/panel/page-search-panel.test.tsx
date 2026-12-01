@@ -133,6 +133,34 @@ beforeEach(() => {
 });
 
 describe('PageSearchPanel', () => {
+  it('draws fresh days as their own line and says that they may still change', async () => {
+    serve(() =>
+      answer(
+        {
+          series: [
+            ...series(10),
+            { date: '2026-10-04', clicks: 40, impressions: 1500, position: 6, provisional: true },
+          ],
+        },
+        { first_provisional_date: '2026-10-04' },
+      ),
+    );
+    renderPanel();
+
+    await strip();
+    expect(screen.getByText(/Fresh days to .* may still change\./)).toBeInTheDocument();
+    expect(screen.getAllByText('Fresh, may still change').length).toBeGreaterThan(0);
+  });
+
+  it('says nothing about fresh days when the series has none', async () => {
+    serve();
+    renderPanel();
+
+    await strip();
+    expect(screen.queryByText('Fresh, may still change')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Fresh days to/)).not.toBeInTheDocument();
+  });
+
   it('shows the four numbers of the period with their change', async () => {
     serve();
     renderPanel();

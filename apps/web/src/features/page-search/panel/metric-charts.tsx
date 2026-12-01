@@ -21,7 +21,9 @@ import {
 const HEIGHT = 140;
 const CURRENT_ID = 'current';
 const PREVIOUS_ID = 'previous';
+const FRESH_ID = 'fresh';
 const REFERENCE: SeriesRole = { kind: 'reference' };
+const PROVISIONAL: SeriesRole = { kind: 'provisional' };
 
 /**
  * A lower position is better, so its axis runs downwards and a better position is higher on the chart. The rank
@@ -107,6 +109,7 @@ export function MetricCharts({
         const lines = chartOf(series, previous, metric);
         const frameSeries: CategorySeries[] = [
           { id: CURRENT_ID, name: period, role: { kind: 'brand' }, values: lines.current },
+          ...(lines.fresh === null ? [] : [{ id: FRESH_ID, name: t('fresh'), role: PROVISIONAL, values: lines.fresh }]),
           ...(lines.previous === null
             ? []
             : [{ id: PREVIOUS_ID, name: before, role: REFERENCE, values: lines.previous }]),

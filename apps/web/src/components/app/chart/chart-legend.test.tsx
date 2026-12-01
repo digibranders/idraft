@@ -92,6 +92,15 @@ describe('ChartLegend', () => {
     expect(swatchOf('Other engines')).toHaveClass('w-3', 'border-t-2', 'border-dashed');
   });
 
+  it('draws a provisional series as a dotted line', () => {
+    const items: LegendItem[] = [
+      ITEMS[0] as LegendItem,
+      { id: 'f', name: 'Fresh, may still change', role: { kind: 'provisional' }, pressed: true },
+    ];
+    renderWithProviders(<ChartLegend title="Clicks" items={items} />);
+    expect(swatchOf('Fresh, may still change')).toHaveClass('w-3', 'border-t-2', 'border-dotted');
+  });
+
   it('colours the swatch by role', () => {
     renderWithProviders(<ChartLegend title="Mention rate" items={ITEMS} />);
     expect(swatchOf('ChatGPT')).toHaveStyle({ backgroundColor: 'var(--chart-1)' });
