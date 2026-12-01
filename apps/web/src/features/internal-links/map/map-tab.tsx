@@ -147,24 +147,17 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
   const summary = useMemo(() => (graph === null ? null : summarise(graph)), [graph]);
   const node = selected === null ? undefined : graph?.byId.get(selected);
 
-  // A tree by link path follows every link the crawl kept, auto-generated ones too, whatever the map draws
-  const wide = useQuery({
-    ...linkGraphQuery(scope, true, crawl.run),
-    enabled: crawl.linksAvailable && layout !== null && treeId === 'links' && !includeAuto,
-  });
-  const wideEdges = wide.data?.data.edges;
+  // A tree by link path follows the links the map draws (Settings, Links), so the tree, the links a page lights
+  // and the counts on its plate all speak of the same links
   const trees = useMemo(() => {
     if (graph === null || layout === null) return null;
     if (treeId === 'address') return { ...sectionTree({ pages: graph.nodes, home: graph.homeId }), id: treeId };
-    const links = includeAuto
-      ? graph.edges
-      : (wideEdges?.map((edge) => ({ from: edge.source, to: edge.target })) ?? graph.edges);
     return {
-      ...linkTree({ pages: graph.nodes, links, home: graph.homeId }),
+      ...linkTree({ pages: graph.nodes, links: graph.edges, home: graph.homeId }),
       folders: new Map<string, string>(),
       id: treeId,
     };
-  }, [graph, layout, treeId, includeAuto, wideEdges]);
+  }, [graph, layout, treeId]);
   const deepest = useMemo(() => (trees === null ? 1 : Math.max(1, ...trees.depth.values())), [trees]);
   const index = useMemo(
     () =>

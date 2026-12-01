@@ -11122,7 +11122,7 @@
       "helpAddressTitle": "By address",
       "helpAddress": "A page hangs under the part of the address before it, so the pages of one section stand together.",
       "helpLinkPathTitle": "By link path",
-      "helpLinkPath": "A page hangs under the page that links to it on the shortest way from the home page. Menu and footer links are not followed, so a page only they reach shows as not reached.",
+      "helpLinkPath": "A page hangs under the page that links to it on the shortest way from the home page, over the links chosen in Settings. Menu and footer links are not followed, so a page only they reach shows as not reached.",
       "helpPointTitle": "Point at a page",
       "helpPoint": "Lights its links (in: dotted green, out: solid blue), names the pages it links with and marks its way back to the home page.",
       "helpMenuTitle": "Right-click",

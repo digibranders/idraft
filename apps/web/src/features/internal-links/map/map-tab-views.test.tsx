@@ -190,6 +190,35 @@ describe('the views of the Link map', () => {
     expect(urls.at(-1)).toContain('mv=hubs');
   });
 
+  it('keeps the picture when a page in view is selected, and lets a fold win over a page brought into view', async () => {
+    open();
+    await drawn();
+    const picture = current().shown;
+
+    act(() => current().onSelect('5'));
+    await screen.findByRole('complementary', { name: 'Selected page' });
+    // A selection is no new picture: the canvas keeps its dots, its view and what the pointer holds
+    expect(current().shown).toBe(picture);
+
+    act(() => current().onFold('4'));
+    expect(current().shown.ids).not.toContain('5');
+    act(() => current().onFold('4'));
+    expect(current().shown.ids).toContain('5');
+  });
+
+  it('shows a branch alone while a page outside it is selected, and lets that page go', async () => {
+    const { user } = open();
+    await drawn();
+    act(() => current().onSelect('2'));
+    await screen.findByRole('complementary', { name: 'Selected page' });
+
+    act(() => current().onMenu({ id: '4', x: 40, y: 40 }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Show this branch alone' }));
+
+    await waitFor(() => expect(current().shown.roots).toEqual(['4']));
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Selected page' })).not.toBeInTheDocument());
+  });
+
   it('keeps the drawing settings in one popover, and Reset brings them back', async () => {
     const { user } = open();
     await drawn();

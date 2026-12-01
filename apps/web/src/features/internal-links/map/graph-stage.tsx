@@ -138,26 +138,34 @@ export function GraphStage(props: GraphStageProps): ReactElement {
   const big = useMemo(() => bigBranches(tree), [tree]);
   const folded = folds[foldKey] ?? (layout === 'tree' ? big : NO_FOLDS);
 
+  // A page chosen where it is out of sight (the search box, a list) is brought into view once: `reveal` opens the
+  // way to it until the reader folds or shows a branch again. A selection alone is no new picture.
+  const [reveal, setReveal] = useState<string | null>(null);
+  const [seen, setSeen] = useState<string | null>(null);
   const scope = useMemo(
-    () =>
-      scopeFor(
-        tree,
-        { root: asked, collapsed: folded, level: settings.level },
-        overlay === null ? focus.selected : null,
-      ),
-    [tree, asked, folded, settings.level, overlay, focus.selected],
+    () => scopeFor(tree, { root: asked, collapsed: folded, level: settings.level }, reveal),
+    [tree, asked, folded, settings.level, reveal],
   );
   const { root } = scope;
   const shown = useMemo(() => visible(tree, scope), [tree, scope]);
   const shownIds = useMemo(() => new Set(shown.ids), [shown]);
+  if (focus.selected !== seen) {
+    setSeen(focus.selected);
+    if (focus.selected !== null && !shownIds.has(focus.selected) && tree.parent.has(focus.selected)) {
+      setReveal(focus.selected);
+    }
+  }
   const light = useMemo(
     () => (overlay === null || !shownIds.has(overlay.id) ? null : overlayLight(tree, shownIds, index, overlay)),
     [overlay, shownIds, tree, index],
   );
+  // Links are lit only while the node they were lit for is in view
+  const lit = light !== null;
 
   const go = useCallback(
     (to: Nav) => {
       setOverlay(null);
+      setReveal(null);
       setNavs((was) => ({ ...was, [treeId]: to }));
     },
     [treeId],
@@ -166,11 +174,17 @@ export function GraphStage(props: GraphStageProps): ReactElement {
     (id: string | null) => {
       const stack = [...nav.stack.slice(0, nav.at + 1), id];
       go({ stack, at: stack.length - 1 });
+      // A branch shown alone is the whole picture: a page selected outside it would have nowhere to stand
+      if (id !== null && focus.selected !== null) select(null);
     },
-    [go, nav],
+    [go, nav, focus.selected, select],
   );
   const setFolded = useCallback(
-    (next: ReadonlySet<string>) => setFolds((was) => ({ ...was, [foldKey]: next })),
+    (next: ReadonlySet<string>) => {
+      // The reader's fold wins over a page brought into view before it
+      setReveal(null);
+      setFolds((was) => ({ ...was, [foldKey]: next }));
+    },
     [foldKey],
   );
   const toggleFold = useCallback(
@@ -184,13 +198,13 @@ export function GraphStage(props: GraphStageProps): ReactElement {
   // A click on a page lets the lit links go; a click on the background lets them go first, then the page
   const pick = useCallback(
     (id: string | null) => {
-      if (overlay !== null) {
+      if (lit) {
         setOverlay(null);
         if (id === null) return;
       }
       select(id);
     },
-    [overlay, select],
+    [lit, select],
   );
   const lightUp = (id: string, dir: 'in' | 'out', branch: boolean): void => {
     setOverlay({ id, dir, branch });
@@ -208,7 +222,7 @@ export function GraphStage(props: GraphStageProps): ReactElement {
         return;
       // Escape in a field (the search box, the filter of a list) belongs to that field
       if (target instanceof HTMLElement && target.matches('input, textarea, select')) return;
-      if (overlay !== null) setOverlay(null);
+      if (lit) setOverlay(null);
       else if (focus.selected !== null) select(null);
       else if (root !== null) goTo(null);
       else return;
@@ -216,7 +230,7 @@ export function GraphStage(props: GraphStageProps): ReactElement {
     };
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
-  }, [blocked, overlay, focus.selected, root, select, goTo]);
+  }, [blocked, lit, focus.selected, root, select, goTo]);
 
   const pathOf = useCallback((id: string): string => graph.byId.get(id)?.path ?? '', [graph]);
   const kidsOf = (id: string): number => (tree.children.get(id) ?? []).length;
@@ -299,7 +313,7 @@ export function GraphStage(props: GraphStageProps): ReactElement {
       add('fit', controls('fit'), fit);
       if (root !== null) add('whole', t('showWhole'), () => goTo(null));
       if (folded.size > 0) add('unfold', t('unfoldAll'), () => setFolded(NO_FOLDS));
-      if (overlay !== null) add('letGo', t('lensPanelClose'), () => setOverlay(null));
+      if (lit) add('letGo', t('lensPanelClose'), () => setOverlay(null));
       return items;
     }
     const under = kidsOf(id);

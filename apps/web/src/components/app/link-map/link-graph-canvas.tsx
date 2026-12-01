@@ -21,7 +21,7 @@ import type { MapFocus } from '@/lib/internal-links/map-focus';
 import { nearestInDirection, type Arrow } from '@/lib/internal-links/map-keys';
 
 import type { PointStyle } from './draw-map';
-import { MAP_FOOT, MAP_PANEL } from './map-room';
+import { MAP_FOOT } from './map-room';
 
 /**
  * The Link map as a tree of the whole crawl on one canvas (mock `il-graph.js`): a diagram, the same in three
@@ -222,6 +222,7 @@ const clamp = (value: number, low: number, high: number): number => Math.min(hig
 // What survives a new picture: the places a layout worked out, the pages the reader dropped somewhere else, where
 // the reader looked, and where every dot stood last (so the next picture of the same crawl flows out of this one)
 const KEPT_PICTURES = 6;
+const KEPT_VIEWS = 40;
 const keptPlaces = new Map<string, Map<string, Place3>>();
 const dropped = new Map<string, Map<string, Place3>>();
 const keptViews = new Map<string, View>();
@@ -292,7 +293,12 @@ function createEngine(
   const font = getComputedStyle(host).fontFamily;
   const root = shown.roots[0] ?? '';
   const viewKey = `${first.dataKey}|${first.treeKey}|${layout}|${root}`;
-  const placesKey = `${viewKey}|${String(first.options.length)}|${first.options.size}|${String(first.options.dot)}|${shown.ids.join(',')}`;
+  // Everything the places depend on: which nodes, what each hangs under, and what sizes them
+  const sizedBy = first.options.size === 'depth' ? null : first.options.size === 'in' ? linksIn : linksOut;
+  const shape = shown.ids
+    .map((id) => `${id}>${tree.parent.get(id) ?? ''}${sizedBy === null ? '' : `:${String(sizedBy.get(id)?.size ?? 0)}`}`)
+    .join(',');
+  const placesKey = `${viewKey}|${String(first.options.length)}|${first.options.size}|${String(first.options.dot)}|${shape}`;
   const upright = first.options.orient === 'tb' || first.options.orient === 'bt';
   const sign = first.options.orient === 'rl' || first.options.orient === 'bt' ? -1 : 1;
 
@@ -380,7 +386,6 @@ function createEngine(
     textWidth: 0,
   }));
   const byId = new Map(points.map((point) => [point.id, point]));
-  const pagePoints = points.filter((point) => point.kind === 'page');
 
   const sizeOf = (point: GraphPoint, by: GraphOptions['size']): number => {
     if (by === 'depth') return [11, 7.5, 5.2, 4.2, 3.6][point.rel] ?? 3.2;
@@ -607,7 +612,7 @@ function createEngine(
       const all = new Set([...(linksIn.get(selected.id) ?? NO_IDS), ...(linksOut.get(selected.id) ?? NO_IDS)]);
       fanOutside = all.size - new Set([...sources, ...targets]).size;
       // Built in pixels around the middle of the room the docked panel leaves, then moved into the graph
-      const wide = width - MAP_PANEL;
+      const wide = width - dock();
       const tall = height - top() - MAP_FOOT;
       const gap = Math.max(90, Math.min(250, (wide - 2 * NAME_ROOM) / 2));
       const limit = Math.max(4, Math.min(FAN_LIMIT, Math.floor((tall - 60) / FAN_ROW)));
@@ -906,7 +911,7 @@ function createEngine(
       }
       if (fanOutside > 0) {
         ctx.globalAlpha = 1;
-        words(props.words.outside(fanOutside), (width - MAP_PANEL) / 2, height - MAP_FOOT - 22, fills.text, 'center');
+        words(props.words.outside(fanOutside), (width - dock()) / 2, height - MAP_FOOT - 22, fills.text, 'center');
       }
     }
     if (active !== null && active.alpha > 0.5) plate(active, focused !== null);
@@ -1013,7 +1018,12 @@ function createEngine(
   /** Where the reader looks, for the next time this picture is drawn. */
   function keep(): void {
     if (fitted) keptViews.delete(viewKey);
-    else keptViews.set(viewKey, { ...view });
+    else {
+      keptViews.delete(viewKey);
+      keptViews.set(viewKey, { ...view });
+      // The oldest views are forgotten
+      for (const key of [...keptViews.keys()].slice(0, -KEPT_VIEWS)) keptViews.delete(key);
+    }
   }
 
   const zoomBy = (factor: number): void => {
@@ -1157,7 +1167,8 @@ function createEngine(
     const arrow = ARROWS[event.key];
     if (arrow !== undefined) {
       event.preventDefault();
-      const shownNow = pagePoints.filter((point) => point.alpha >= 0.5);
+      // A section is a stop too: its menu folds it and shows its branch alone
+      const shownNow = points.filter((point) => point.alpha >= 0.5 && (!fan || point.kind === 'page'));
       const at = (props.focus.selected === null ? cursor : byId.get(props.focus.selected)) ?? null;
       // The first press lands on the root, or the first page under it
       const place = (point: GraphPoint): { id: string; x: number; y: number } => ({
@@ -1171,12 +1182,12 @@ function createEngine(
       if (fan) props.onSelect(next.id);
       else {
         cursor = next;
-        say(props.describe(next.id));
+        say(next.kind === 'page' ? props.describe(next.id) : `${next.name}. ${props.words.facts(next.id)}`);
         wake();
       }
       return;
     }
-    if (event.key === 'Enter' && cursor !== null) {
+    if (event.key === 'Enter' && cursor?.kind === 'page') {
       event.preventDefault();
       props.onSelect(cursor.id);
     } else if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
@@ -1249,7 +1260,8 @@ function createEngine(
   size();
   // A later picture of the same crawl eases to its view from where the reader looked at the last one
   if (saved === undefined && stood !== null && stood.view !== null) {
-    view = { ...view, k: stood.view.k, x: stood.view.x, y: stood.view.y };
+    // In 3D the way the reader turned the graph is kept too
+    view = { ...stood.view };
     moveView(homeView(), true);
   }
   const resizer = new ResizeObserver(size);
