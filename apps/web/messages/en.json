@@ -12244,6 +12244,36 @@
       "blocked": "Needs platforms and prompts"
     }
   },
+  "sync": {
+    "product": {
+      "gsc": "Search Console",
+      "ga4": "Google Analytics"
+    },
+    "synced": "Synced {relative}",
+    "never": "Not synced yet",
+    "syncing": "Syncing",
+    "syncNow": "Sync now",
+    "syncNowFor": "Sync {product} now",
+    "tooltip": "{product} synced {relative}. Data through {through}.",
+    "tooltipNoData": "{product} synced {relative}.",
+    "failed": "The last sync failed",
+    "stalled": "The sync did not start. Try again.",
+    "wait": {
+      "pending": "A sync is under way.",
+      "importing": "The first import is still running.",
+      "cooldown": "Synced a moment ago. Try again in a few minutes.",
+      "needs_attention": "This property needs attention on the Integrations page."
+    },
+    "refused": {
+      "pending": "A sync is already under way.",
+      "cooldown": "This was synced a moment ago. Try again in a few minutes.",
+      "disabled": "The property is switched off for this project.",
+      "reauth_required": "Google needs a new sign-in. Open Integrations to reconnect.",
+      "property_error": "The Google account cannot read this property any more.",
+      "project_paused": "The project is not collecting data.",
+      "unknown": "The sync could not be started. Try again."
+    }
+  },
   "info": {
     "cards": {
       "aiVisibilitySplit": {

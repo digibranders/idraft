@@ -49,6 +49,18 @@ describe('productSyncView', () => {
     expect(view?.blocked).toBe('needs_attention');
   });
 
+  it('needs attention when the property itself is not active, whatever the connection says', () => {
+    const view = productSyncView(integrationFactory({ status: 'error', connection_status: 'active' }), NOW);
+    expect(view?.blocked).toBe('needs_attention');
+  });
+
+  it('keeps a stalled property that is still inside its cool-down blocked', () => {
+    const stalled = integrationFactory({
+      refresh: { ...refresh, state: 'stalled', cooldown_until: '2026-12-01T12:03:00Z' },
+    });
+    expect(productSyncView(stalled, NOW)).toMatchObject({ state: 'stalled', blocked: 'cooldown' });
+  });
+
   it('lets a stalled or failed property be asked again', () => {
     for (const state of ['stalled', 'failed'] as const) {
       expect(productSyncView(integrationFactory({ refresh: { ...refresh, state } }), NOW)?.blocked).toBeNull();
