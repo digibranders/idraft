@@ -8,11 +8,11 @@ connection (migration 0015).
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any, Protocol, cast
+from typing import Any, Literal, Protocol, cast
 from uuid import UUID
 
 from sqlalchemy import CursorResult, delete, func, select, update
@@ -26,6 +26,7 @@ SEARCH_TYPE = "web"
 DEVICES = frozenset({"DESKTOP", "MOBILE", "TABLET"})
 # Rows of a day are written in chunks; the day is still one transaction.
 INSERT_CHUNK = 2_000
+DataState = Literal["final", "all"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,10 +68,13 @@ class DayRow:
 
 @dataclass(frozen=True, slots=True)
 class Replaced:
+    # Final rows the day had before. A fresh day's rows are not final rows replaced, so they are
+    # counted in `removed_fresh` and the pull's counters never see them.
     removed: int
     written: int
     # Rows that repeated a key (query, country, device) and were summed.
     collapsed: int
+    removed_fresh: int = 0
 
 
 async def load_integration(
@@ -140,11 +144,51 @@ async def stored_days(
     return {row.metric_date for row in rows}
 
 
+async def fresh_days(db: AsyncSession, facts: IntegrationFacts) -> set[date]:
+    """The days stored as fresh (`data_state` other than final) over all pages."""
+    rows = await db.execute(
+        select(gsc_search_analytics.c.metric_date)
+        .where(
+            gsc_search_analytics.c.workspace_id == facts.workspace_id,
+            gsc_search_analytics.c.integration_id == facts.integration_id,
+            gsc_search_analytics.c.search_type == SEARCH_TYPE,
+            gsc_search_analytics.c.url_id == ALL_PAGES,
+            gsc_search_analytics.c.data_state != "final",
+        )
+        .distinct()
+    )
+    return {row.metric_date for row in rows}
+
+
+async def drop_fresh_except(
+    db: AsyncSession, facts: IntegrationFacts, keep: Collection[date]
+) -> int:
+    """Delete the fresh rows of every day not in `keep`: a day Google no longer has numbers for.
+    Final rows are never touched. Returns the rows deleted."""
+    deleted = await db.execute(
+        delete(gsc_search_analytics).where(
+            gsc_search_analytics.c.workspace_id == facts.workspace_id,
+            gsc_search_analytics.c.integration_id == facts.integration_id,
+            gsc_search_analytics.c.search_type == SEARCH_TYPE,
+            gsc_search_analytics.c.data_state != "final",
+            gsc_search_analytics.c.metric_date.not_in(list(keep)),
+        )
+    )
+    return cast("CursorResult[Any]", deleted).rowcount
+
+
 async def replace_day(
-    db: AsyncSession, facts: IntegrationFacts, day: date, rows: Sequence[DayRow]
+    db: AsyncSession,
+    facts: IntegrationFacts,
+    day: date,
+    rows: Sequence[DayRow],
+    *,
+    data_state: DataState = "final",
 ) -> Replaced:
-    """Make `rows` the day's final rows: delete what the day had, insert the new ones. Running it
-    again with the same rows changes nothing (docs/18 section 4.4, the documented exception to
+    """Make `rows` the day's rows, stored as `data_state`: delete what the day had, insert the new
+    ones. A final write replaces everything the day had; a fresh write (`all`) replaces only fresh
+    rows, so final rows are never overwritten (the insert then fails on the key). Running it again
+    with the same rows changes nothing (docs/18 section 4.4, the documented exception to
     append-only). The caller holds the transaction and saves the progress in it."""
     merged: dict[tuple[bytes, str, str], tuple[int, int, Decimal]] = {}
     for row in rows:
@@ -166,8 +210,16 @@ async def replace_day(
     await db.execute(
         delete(gsc_search_analytics).where(*day_rows_of, gsc_search_analytics.c.url_id != ALL_PAGES)
     )
-    deleted = await db.execute(delete(gsc_search_analytics).where(*day_rows_of))
-    removed = cast("CursorResult[Any]", deleted).rowcount
+    fresh = await db.execute(
+        delete(gsc_search_analytics).where(
+            *day_rows_of, gsc_search_analytics.c.data_state != "final"
+        )
+    )
+    removed_fresh = cast("CursorResult[Any]", fresh).rowcount
+    removed = 0
+    if data_state == "final":
+        deleted = await db.execute(delete(gsc_search_analytics).where(*day_rows_of))
+        removed = cast("CursorResult[Any]", deleted).rowcount
     queries = {
         row.query_hash: {
             "workspace_id": facts.workspace_id,
@@ -203,7 +255,7 @@ async def replace_day(
                 "clicks": clicks,
                 "impressions": impressions,
                 "position_sum": position.quantize(Decimal("0.01")),
-                "data_state": "final",
+                "data_state": data_state,
             }
             for (query_hash, country, device), (
                 clicks,
@@ -212,7 +264,12 @@ async def replace_day(
             ) in merged.items()
         ],
     )
-    return Replaced(removed=removed, written=len(merged), collapsed=len(rows) - len(merged))
+    return Replaced(
+        removed=removed,
+        written=len(merged),
+        collapsed=len(rows) - len(merged),
+        removed_fresh=removed_fresh,
+    )
 
 
 async def _insert_chunks(db: AsyncSession, statement: Any, values: list[dict[str, Any]]) -> None:

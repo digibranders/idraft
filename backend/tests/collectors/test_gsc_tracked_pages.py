@@ -236,8 +236,8 @@ async def test_a_quota_error_in_the_step_fails_the_pass_and_keeps_what_was_store
     prop = await make_property(migrated, fake)
     await track(migrated, prop, "pricing")
     give_defaults(fake)
-    # The probe and the history are answered; the first breakdown call is refused.
-    fake.quota_after = 2
+    # The probe, the fresh probe and the history are answered; the first breakdown call is refused.
+    fake.quota_after = 3
 
     report = await run_pass(worker_db, fake, prop)
 

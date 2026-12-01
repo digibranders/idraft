@@ -33,12 +33,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from idraft.collectors import gsc_page_detail, gsc_pages, gsc_store
 from idraft.collectors.gsc_limits import GscLimiter
-from idraft.collectors.gsc_store import DayRow, IntegrationFacts
+from idraft.collectors.gsc_store import DataState, DayRow, IntegrationFacts
 from idraft.db.engine import workspace_transaction
 from idraft.domain.gsc_pull import (
     FINAL_LAG_DAYS,
     TRAILING_DAYS,
     PullState,
+    fresh_range,
     history_start,
     window_of,
 )
@@ -46,6 +47,7 @@ from idraft.domain.page_search import compare_window, last_full_month
 from idraft.keywords.text import normalize
 from idraft.providers.google.client import (
     SEARCH_ANALYTICS_ROW_LIMIT,
+    AnalyticsPage,
     AnalyticsRow,
     Dimension,
     DimensionFilter,
@@ -97,6 +99,8 @@ class SyncReport:
     # The pass stopped on its budget with days still to fetch.
     more: bool = False
     error: str | None = None
+    # Fresh days stored by the pass; they are not in `days_written`.
+    fresh_days: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,6 +165,7 @@ class _Pass:
         self.calls = 0
         self.days_written = 0
         self.rows_written = 0
+        self.fresh_days = 0
 
     async def _access_token(self, *, renew: bool) -> str:
         if self._access is None or renew:
@@ -178,7 +183,8 @@ class _Pass:
         start_row: int = 0,
         filters: Sequence[DimensionFilter] = (),
         row_limit: int | None = None,
-    ) -> list[AnalyticsRow]:
+        data_state: DataState = "final",
+    ) -> AnalyticsPage:
         """One call, within the budgets. A 401 gets one new access token and one more try."""
         facts = self._facts
         for renew in (False, True):
@@ -186,24 +192,21 @@ class _Pass:
             await self._ctx.limiter.acquire(user=facts.account, site=facts.site_url)
             self.calls += 1
             try:
-                return (
-                    await self._ctx.google.search_analytics(
-                        token,
-                        facts.site_url,
-                        start_date=start,
-                        end_date=end,
-                        dimensions=dimensions,
-                        # Google refuses property aggregation for a call that filters by page.
-                        aggregation=(
-                            "byProperty"
-                            if tuple(dimensions) == ("date",) and not filters
-                            else "auto"
-                        ),
-                        start_row=start_row,
-                        row_limit=row_limit or self._ctx.page_size,
-                        filters=filters,
-                    )
-                ).rows
+                return await self._ctx.google.search_analytics(
+                    token,
+                    facts.site_url,
+                    start_date=start,
+                    end_date=end,
+                    dimensions=dimensions,
+                    data_state=data_state,
+                    # Google refuses property aggregation for a call that filters by page.
+                    aggregation=(
+                        "byProperty" if tuple(dimensions) == ("date",) and not filters else "auto"
+                    ),
+                    start_row=start_row,
+                    row_limit=row_limit or self._ctx.page_size,
+                    filters=filters,
+                )
             except GoogleUnauthorizedError:
                 if renew:
                     raise
@@ -214,28 +217,40 @@ class _Pass:
 
     async def _final_days(self, start: date, end: date) -> list[date]:
         """Shape P: the days that have final numbers, oldest first."""
-        rows = await self._query(start=start, end=end, dimensions=("date",))
+        rows = (await self._query(start=start, end=end, dimensions=("date",))).rows
         try:
             return sorted({date.fromisoformat(row.keys[0]) for row in rows})
         except ValueError:
             raise GoogleResponseError("a day of the probe is not a date") from None
 
-    async def _day(self, day: date) -> list[AnalyticsRow]:
+    async def _day(self, day: date, data_state: DataState = "final") -> list[AnalyticsRow]:
         rows: list[AnalyticsRow] = []
         while True:
-            page = await self._query(
-                start=day, end=day, dimensions=DETAIL_DIMENSIONS, start_row=len(rows)
-            )
+            page = (
+                await self._query(
+                    start=day,
+                    end=day,
+                    dimensions=DETAIL_DIMENSIONS,
+                    start_row=len(rows),
+                    data_state=data_state,
+                )
+            ).rows
             if not page:
                 return rows
             rows.extend(page)
 
-    async def _page_day(self, day: date) -> list[AnalyticsRow]:
+    async def _page_day(self, day: date, data_state: DataState = "final") -> list[AnalyticsRow]:
         rows: list[AnalyticsRow] = []
         while True:
-            page = await self._query(
-                start=day, end=day, dimensions=("date", "page"), start_row=len(rows)
-            )
+            page = (
+                await self._query(
+                    start=day,
+                    end=day,
+                    dimensions=("date", "page"),
+                    start_row=len(rows),
+                    data_state=data_state,
+                )
+            ).rows
             if not page:
                 return rows
             rows.extend(page)
@@ -278,9 +293,11 @@ class _Pass:
         filters: Sequence[DimensionFilter],
         row_limit: int,
     ) -> list[AnalyticsRow]:
-        return await self._query(
-            start=start, end=end, dimensions=dimensions, filters=filters, row_limit=row_limit
-        )
+        return (
+            await self._query(
+                start=start, end=end, dimensions=dimensions, filters=filters, row_limit=row_limit
+            )
+        ).rows
 
     async def _tracked_pages(self, latest: date) -> bool:
         """The history and the two default months of every tracked page that lacks them, then
@@ -345,6 +362,67 @@ class _Pass:
                 collapsed=replaced.collapsed,
             )
 
+    async def _store_fresh(self, day: date) -> None:
+        """One fresh day: shape B and, with page totals, the page rows, each replaced as a whole and
+        marked `all`. No counter of the state moves."""
+        rows, skipped = day_rows(await self._day(day, "all"), day)
+        async with workspace_transaction(self._ctx.sessions, self._facts.workspace_id) as db:
+            await gsc_store.replace_day(db, self._facts, day, rows, data_state="all")
+        if self._ctx.page_totals:
+            page_rows, unreadable = gsc_pages.page_day_rows(await self._page_day(day, "all"), day)
+            async with workspace_transaction(self._ctx.sessions, self._facts.workspace_id) as db:
+                await gsc_pages.replace_page_day(db, self._facts, day, page_rows, data_state="all")
+            skipped += unreadable
+        self.fresh_days += 1
+        if skipped:
+            _log.info(
+                "gsc fresh rows set aside",
+                integration_id=str(self._facts.integration_id),
+                day=day.isoformat(),
+                skipped=skipped,
+            )
+
+    async def _fresh(self, latest: date, today: date) -> bool:
+        """The days after the latest final day through today, as Search Console has them now
+        (`dataState = all`). One probe by date names the days that have data; each is pulled and
+        stored as a whole, and the fresh rows of any other day are dropped. True when it stopped on
+        the budget. Final days are never read or written here."""
+        span = fresh_range(latest, today)
+        named: list[date] = []
+        if span is not None:
+            probe = await self._query(
+                start=span[0], end=span[1], dimensions=("date",), data_state="all"
+            )
+            try:
+                named = sorted(
+                    {
+                        day
+                        for day in (date.fromisoformat(row.keys[0]) for row in probe.rows)
+                        if span[0] <= day <= span[1]
+                    }
+                )
+            except ValueError:
+                raise GoogleResponseError("a day of the fresh probe is not a date") from None
+            incomplete = probe.first_incomplete_date
+            _log.info(
+                "gsc fresh probe",
+                integration_id=str(self._facts.integration_id),
+                days=len(named),
+                first_incomplete=None if incomplete is None else incomplete.isoformat(),
+            )
+        for day in named:
+            if self._out_of_time():
+                return True
+            await self._store_fresh(day)
+        async with workspace_transaction(self._ctx.sessions, self._facts.workspace_id) as db:
+            await gsc_store.drop_fresh_except(db, self._facts, named)
+            if self._ctx.page_totals:
+                await gsc_pages.drop_fresh_pages_except(db, self._facts, named)
+            state = replace(self.state, fresh_through=named[-1] if named else None)
+            await gsc_store.save_state(db, self._facts, state, last_error=None)
+        self.state = state
+        return False
+
     def _out_of_time(self) -> bool:
         return self._ctx.monotonic() >= self._deadline
 
@@ -364,19 +442,25 @@ class _Pass:
         window_start, _ = window_of(latest)
 
         # The days that end the window first, so the Rankings columns fill; on later runs only the
-        # trailing days, the ones that may have become final since.
+        # trailing days, the ones that may have become final since. A day stored fresh is replaced
+        # by its final numbers whatever its age (spec D13): `stored_days` counts final days only.
         first_run = not self.state.recent_done
         recent_from = window_start if first_run else latest - timedelta(days=TRAILING_DAYS - 1)
-        recent = [day for day in probe if recent_from <= day <= latest]
-        have = await self._stored(recent_from, latest)
+        async with workspace_transaction(self._ctx.sessions, self._facts.workspace_id) as db:
+            fresh_stored = await gsc_store.fresh_days(db, self._facts)
+        recent = [day for day in probe if recent_from <= day <= latest or day in fresh_stored]
+        have = await self._stored(min([recent_from, *fresh_stored]), latest)
         for day in recent:
             if day in have:
                 continue
             if self._out_of_time():
                 return True
             await self._store(day)
-        if self._ctx.page_totals and await self._pages_window(probe, window_start, latest):
-            return True
+        if self._ctx.page_totals:
+            async with workspace_transaction(self._ctx.sessions, self._facts.workspace_id) as db:
+                fresh_pages = await gsc_pages.fresh_page_days(db, self._facts)
+            if await self._pages_window(probe, min([window_start, *fresh_pages]), latest):
+                return True
 
         # The sweep's ends are set once, to the first day the recent pass covers; a state that lost
         # them (it is read tolerantly) gets them again, so the pass cannot end with the history
@@ -390,8 +474,6 @@ class _Pass:
             )
         await self._checkpoint(replace(state, recent_done=True, window_end=latest).succeeded())
 
-        # The tracked pages come after the sweep, so a page Google cannot answer for never holds
-        # the property's own pull back. All three ways out of the sweep reach them.
         first, until = self.state.history_next, self.state.history_until
         if not self.state.complete and first is not None and until is not None:
             for day in [day for day in probe if first <= day < until]:
@@ -399,6 +481,10 @@ class _Pass:
                     return True
                 await self._store(day, history_next=day + timedelta(days=1))
             await self._checkpoint(replace(self.state, complete=True))
+        # The fresh days come after every final day, so a short budget never delays a final day, and
+        # before the tracked pages, so a page Google cannot answer for never holds them back.
+        if await self._fresh(latest, today):
+            return True
         return self._ctx.page_totals and await self._tracked_pages(latest)
 
     async def _stored(self, start: date, end: date) -> set[date]:
@@ -468,6 +554,7 @@ async def sync_integration(
         days=pull.days_written,
         rows=pull.rows_written,
         calls=pull.calls,
+        fresh_days=pull.fresh_days,
         more=more,
         **context,
     )
@@ -484,6 +571,7 @@ def _report(
         calls=pull.calls,
         more=more,
         error=error,
+        fresh_days=pull.fresh_days,
     )
 
 
