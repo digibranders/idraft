@@ -95,6 +95,8 @@ import { crossChannelHandlers } from './cross-channel';
 import { llmDiagnosticHandlers } from './llm-diagnostics';
 // WP-69 first-party
 import { firstPartyHandlers } from './first-party';
+// GA4 all traffic
+import { trafficHandlers } from './traffic';
 // WP-70 geo-readiness
 import { geoReadinessHandlers } from './geo-readiness';
 // WP-28 prompt-import
@@ -202,6 +204,8 @@ export const handlers: readonly HttpHandler[] = [
   ...llmDiagnosticHandlers,
   // WP-69 first-party
   ...firstPartyHandlers,
+  // GA4 all traffic
+  ...trafficHandlers,
   // WP-70 geo-readiness
   ...geoReadinessHandlers,
   // WP-28 prompt-import
