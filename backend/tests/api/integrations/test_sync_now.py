@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
 from typing import Any
 from uuid import UUID
 
 import pytest
 
+from idraft.domain.ga4_pull import Ga4PullState
 from tests.api.auth.support import execute, fetchrow
-from tests.api.integrations.support import Harness, World, project_url
+from tests.api.integrations.support import Harness, World, connected, make_world, project_url
+from tests.api.integrations.test_choose import SITES
+from tests.api.integrations.test_google_products import ANALYTICS
+from tests.api.integrations.test_google_products import _choose as _choose_product
 from tests.api.integrations.test_sync_state import _imported
 from tests.api.integrations.test_sync_state import _property as _new_property
 
@@ -164,3 +170,36 @@ async def test_the_press_is_in_the_audit_log(google: Harness) -> None:
         integration,
     )
     assert row["n"] == 1
+
+
+async def test_two_presses_at_once_give_one_accepted_and_one_pending(google: Harness) -> None:
+    world, integration = await _property(google)
+
+    first, second = await asyncio.gather(
+        _press(google, world, integration), _press(google, world, integration)
+    )
+
+    assert sorted(r.status_code for r in (first, second)) == [202, 409]
+    refused = first if first.status_code == 409 else second
+    assert refused.json()["code"] == "sync_pending"
+
+
+async def test_a_ga4_property_whose_first_import_is_done_can_be_synced(google: Harness) -> None:
+    world = await make_world(google)
+    connection = await connected(
+        google, world, google.fake.account("a@example.com", SITES, ANALYTICS)
+    )
+    chosen = await _choose_product(google, world, connection, "ga4", "properties/11")
+    assert chosen.status_code == 201, chosen.text
+    integration = chosen.json()["data"]["integration_id"]
+    await execute(
+        google.pg,
+        "UPDATE fp.integrations SET backfill_state = $2::jsonb WHERE id = $1",
+        UUID(integration),
+        json.dumps(Ga4PullState(complete=True).write({})),
+    )
+
+    response = await _press(google, world, integration)
+
+    assert response.status_code == 202, response.text
+    assert response.json()["data"]["refresh"]["state"] == "pending"
