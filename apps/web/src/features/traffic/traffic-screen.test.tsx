@@ -152,6 +152,14 @@ describe('TrafficScreen', () => {
     expect(await screen.findByRole('button', { name: /^Sync (Google Analytics )?now$/ })).toBeInTheDocument();
   });
 
+  it('draws the daily chart by channel under the tiles, with today marked', async () => {
+    serveTraffic();
+    renderScreen();
+    expect(await screen.findByText('Nov 12, 2026 is not finished and may still change')).toBeInTheDocument();
+    expect(screen.getByText('Visits by day and channel')).toBeInTheDocument();
+    expect(await screen.findByTestId('echart-canvas')).toBeInTheDocument();
+  });
+
   it('says it could not load, with Try again, when the route fails', async () => {
     server.use(http.get(TRAFFIC, () => HttpResponse.json({ code: 'internal_error' }, { status: 500 })));
     renderScreen();

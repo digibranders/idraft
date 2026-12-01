@@ -6,6 +6,7 @@ import { useMemo, type ReactElement } from 'react';
 
 import { LoadFailed, NoAccess, NotCollected, NotConnected } from './traffic-states';
 import { periodRange, useTrafficState } from './traffic-period';
+import { TrafficChart } from './traffic-chart';
 import { TrafficTiles } from './traffic-tiles';
 import { useTraffic } from './traffic-read';
 import { PERIOD_DAYS, ROW_LIMIT, type TrafficProject } from './types';
@@ -63,25 +64,34 @@ function TrafficContent({ workspaceId, workspaceSlug, project }: TrafficScreenPr
     label: t(`period.days${String(days)}` as 'period.days7'),
   }));
 
+  const loading = (
+    <>
+      <TrafficTiles totals={null} status="loading" />
+      <TrafficChart points={[]} from={range.from} to={range.to} partialDate={null} status="loading" />
+    </>
+  );
   let body: ReactElement;
   if (integrations.isPending) {
-    body = <TrafficTiles totals={null} status="loading" />;
+    body = loading;
   } else if (integrations.isError) {
     body = <LoadFailed onRetry={() => void integrations.refetch()} retrying={integrations.isFetching} />;
   } else if (!linked) {
     body = <NotConnected workspaceSlug={workspaceSlug} projectSlug={project.slug} />;
   } else if (answer === undefined) {
-    body = read.isError ? (
-      <LoadFailed onRetry={() => void read.refetch()} retrying={read.isFetching} />
-    ) : (
-      <TrafficTiles totals={null} status="loading" />
-    );
+    body = read.isError ? <LoadFailed onRetry={() => void read.refetch()} retrying={read.isFetching} /> : loading;
   } else if (answer.meta.traffic_since === null) {
     body = <NotCollected />;
   } else {
     body = (
       <>
         <TrafficTiles totals={answer.data.totals} status={read.isFetching ? 'refetching' : 'ready'} />
+        <TrafficChart
+          points={answer.data.series}
+          from={range.from}
+          to={range.to}
+          partialDate={answer.meta.partial_date}
+          status={read.isFetching ? 'refetching' : 'ready'}
+        />
       </>
     );
   }

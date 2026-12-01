@@ -9537,6 +9537,16 @@
       "revenueTip": "In the currency of your Google Analytics property",
       "rateTip": "Engaged visits divided by visits",
       "ofVisits": "of {visits} visits"
+    },
+    "chart": {
+      "title": "Visits by day and channel",
+      "day": "Day",
+      "other": "Other channels",
+      "soFar": "{date} (so far)",
+      "partialNotice": "{date} is not finished and may still change",
+      "summary": "Visits for each of {days} days, in columns split by the {channels, plural, one {# channel} other {# channels}} with the most visits and the others together. The last day may be unfinished.",
+      "emptyTitle": "No visits in this period",
+      "emptyReason": "Google Analytics has no visits stored for these days."
     }
   },
   "internalLinksSettings": {
