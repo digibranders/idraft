@@ -7,7 +7,6 @@ import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode
 import { MapSwatch } from './map-swatch';
 import { MAP_PANEL } from '@/components/app/link-map/map-room';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icon';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { formatInteger } from '@/lib/format';
@@ -165,7 +164,7 @@ function PageList({ side, name, rows, total, onPick, focusAsked }: PageListProps
 
 function Fact({ label, value }: { label: string; value: string }): ReactElement {
   return (
-    <li className="flex items-baseline gap-2 type-meta text-foreground-secondary">
+    <li className="flex items-baseline gap-1.5 type-meta text-foreground-secondary">
       <span className="num type-body-strong text-foreground">{value}</span>
       {label}
     </li>
@@ -209,7 +208,8 @@ export function MapPagePanel(props: MapPagePanelProps): ReactElement {
         </div>
         <IconButton icon={X} label={t('cardClose')} size="icon-xs" onClick={props.onClose} />
       </div>
-      <ul className="flex flex-col gap-1.5">
+      {/* The facts share lines, and the actions one row: the lists below are what the panel is for */}
+      <ul className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <li className="flex items-center gap-2 type-meta text-foreground">
           <MapSwatch colour={props.colour} />
           {props.tier}
@@ -224,21 +224,24 @@ export function MapPagePanel(props: MapPagePanelProps): ReactElement {
           <Fact label={t('cardCitations')} value={formatInteger(facts.citations)} />
         ) : null}
         {node.sitewideFrom > 0 ? (
-          <li className="type-meta text-foreground-secondary">{t('cardSitewide', { count: node.sitewideFrom })}</li>
+          <li className="basis-full type-meta text-foreground-secondary">
+            {t('cardSitewide', { count: node.sitewideFrom })}
+          </li>
         ) : null}
       </ul>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex items-center gap-2">
         <Button variant="secondary" size="sm" onClick={props.onDetails}>
           {t('details')}
         </Button>
-        <Button variant="secondary" size="sm" onClick={props.onJourney}>
-          <Icon icon={Workflow} size="sm" />
-          {t('openJourney')}
-        </Button>
-        <Button variant="secondary" size="sm" onClick={props.onFindPath}>
-          <Icon icon={Route} size="sm" />
-          {t('findPath')}
-        </Button>
+        {/* Icons with their names: three labelled buttons do not fit on one row of the panel */}
+        <IconButton
+          icon={Workflow}
+          label={t('openJourney')}
+          size="icon-sm"
+          variant="secondary"
+          onClick={props.onJourney}
+        />
+        <IconButton icon={Route} label={t('findPath')} size="icon-sm" variant="secondary" onClick={props.onFindPath} />
       </div>
       {node.degree === 0 ? (
         <p className="rounded-md bg-surface-subtle p-2 type-meta text-foreground-secondary">{t('cardNoLinks')}</p>
