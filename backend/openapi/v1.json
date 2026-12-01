@@ -19782,6 +19782,19 @@
             "description": "The last final day stored. Null with `not_connected` and `pending`.",
             "title": "Final Through"
           },
+          "first_provisional_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The first fresh day of the series, which then ends with fresh points. Null when the series has none: the period ends before the last final day, or no fresh day is stored.",
+            "title": "First Provisional Date"
+          },
           "history_from": {
             "anyOf": [
               {
@@ -19850,7 +19863,8 @@
           "window",
           "compare_window",
           "history_from",
-          "retry_after"
+          "retry_after",
+          "first_provisional_date"
         ],
         "title": "PageSearchMeta",
         "type": "object"
@@ -26231,13 +26245,19 @@
             ],
             "description": "Average position that day; null for a day without a stored row or position.",
             "title": "Position"
+          },
+          "provisional": {
+            "description": "True for a fresh day: Search Console has not finalised it and its numbers may still change. False for a final day.",
+            "title": "Provisional",
+            "type": "boolean"
           }
         },
         "required": [
           "date",
           "clicks",
           "impressions",
-          "position"
+          "position",
+          "provisional"
         ],
         "title": "SeriesPoint",
         "type": "object"

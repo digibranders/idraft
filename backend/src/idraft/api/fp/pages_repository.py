@@ -5,7 +5,7 @@ project as well. Nothing here calls Google."""
 
 from __future__ import annotations
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
@@ -287,6 +287,18 @@ async def clicks_by_day(
     return found
 
 
+def _by_day(rows: Iterable[Any]) -> dict[date, Totals]:
+    return {
+        day: Totals(
+            clicks,
+            impressions,
+            position_sum or Decimal(0),
+            0 if position_sum is None else impressions,
+        )
+        for day, clicks, impressions, position_sum in rows
+    }
+
+
 async def series(
     db: AsyncSession,
     workspace_id: UUID,
@@ -306,15 +318,30 @@ async def series(
             _D.metric_date.between(*window),
         )
     )
-    return {
-        day: Totals(
-            clicks,
-            impressions,
-            position_sum or Decimal(0),
-            0 if position_sum is None else impressions,
+    return _by_day(rows)
+
+
+async def fresh_series(
+    db: AsyncSession,
+    workspace_id: UUID,
+    project_id: UUID,
+    integration_id: UUID,
+    url_id: int,
+    after: date,
+) -> dict[date, Totals]:
+    """The fresh days of one page after `after`, the last final day: rows Search Console may still
+    change (`data_state = 'all'`). They are drawn, never summed into a period."""
+    rows = await db.execute(
+        select(_D.metric_date, _D.clicks, _D.impressions, _D.position_sum).where(
+            _D.workspace_id == workspace_id,
+            _D.project_id == project_id,
+            _D.integration_id == integration_id,
+            _D.url_id == url_id,
+            _D.data_state == "all",
+            _D.metric_date > after,
         )
-        for day, clicks, impressions, position_sum in rows
-    }
+    )
+    return _by_day(rows)
 
 
 async def breakdown_rows(
