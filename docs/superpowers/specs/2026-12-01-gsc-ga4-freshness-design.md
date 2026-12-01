@@ -58,7 +58,7 @@ No provider cost in any slice: Search Console and GA4 calls are free and bounded
 | D19 | The GA4 run ends today, not yesterday. Today's rows are stored with `data_state = 'partial'`. "Today" is the property's own day: the property's time zone is read once from the Analytics Admin API (`properties.get`, field `timeZone`) and kept in `backfill_state["ga4"]`. | GA4 dates are property-local. Without the time zone a row cannot be told as partial. UNVERIFIED against a real account until the first live run; the plan starts with that check. |
 | D20 | A GA4 run that stops part-way still stores nothing, and both reports are replaced in one transaction. | The rule exists today and keeps the two tables consistent with each other. |
 | D21 | New route `GET {P}/fp/traffic`: `window`, `group_by` (`channel`, `source`, `landing_page`), each value with the previous window of the same length beside it. `meta` says `connected`, `last_success_at`, `data_through` and whether the last day is partial. | The shape of `GET {P}/fp/ai-referrals`, which the web app already reads. |
-| D22 | The Traffic page is mocked in the design preview first, reviewed by the owner, then built in the real app. Its place in the sidebar is decided in the mock. | The project's rule for new screens. |
+| D22 | The Traffic page is mocked in the design preview first, reviewed by the owner, then built in the real app. Its place in the sidebar is decided in the mock. | The project's rule for new screens. Changed on 2026-12-01 by the owner ("complete all plans"): built directly in the real app, with no separate design preview mock; the owner reviews it in the running app (plan 2026-12-01-ga4-traffic). |
 | D23 | The daily run times stay: GA4 06:00, Search Console 09:00 Pacific Time. | `Cadence` has daily, weekly and monthly only. Between daily runs, freshness comes from Sync now. A run every few hours is a later change if the owner asks. |
 
 ## 4. Slice 1: Sync now and sync status
@@ -180,7 +180,18 @@ Fresh points are drawn as the design system's provisional series (doc 15), with 
 
 ### 6.4 Traffic page
 
-Mock first (D22). The mock settles: the sidebar place, the tiles (sessions, engaged sessions, engagement rate, key events, revenue), the daily chart by channel, the channel and source table, the landing page table, and the partial-day mark. The table must be reachable at 1280 by 720 without the header taking half the page. The page carries the shared `SyncStatus` control.
+Built directly in the real app, with no design preview mock (D22 as changed on 2026-12-01 by the owner's "complete all plans" instruction). The plan settles: the sidebar place, the tiles (sessions, engaged sessions, engagement rate, key events, revenue), the daily chart by channel, the channel and source table, the landing page table, and the partial-day mark. The table must be reachable at 1280 by 720 without the header taking half the page. The page carries the shared `SyncStatus` control.
+
+### 6.5 As built
+
+Backend built on 2026-12-01 (plan 2026-12-01-ga4-traffic, tasks 1 to 6); the details are in doc 18 section 7.7 and doc 19 section 3.10:
+
+- Storage as 6.1 (migration 0051). Report 1 is stored in full; report 2 stores the pages `core.urls` knows with `source` and `medium` empty.
+- D20 holds for report 1 and the AI table: a run that cannot finish them stores nothing. Report 2 degrades on its own (no primary domain, quota under the floor, time spent, a quota, availability or response error): it is skipped and the run still stores report 1, so landing page rows may be older than the totals (`meta.landing_pages_through`).
+- The run ends today in the property's time zone (read once, Pacific Time while unknown); today is stored `partial` and left out of totals and comparisons. `Ga4PullState` is version 2 (`traffic_since`, `landing_through`, `time_zone`); version 1 is read and re-pulls the 90 days once.
+- The route has `from`, `to` (at most 92 days), `group_by` and `limit`, and answers `totals`, `series` and `rows` (the contract is larger than D21 names).
+- The Traffic page is built directly in the real app (doc 20 section 5.5a); its details are to confirm against the built page.
+- UNVERIFIED against a live Google account: the `timeZone` answer, the `orderBys` request, the `landingPage` values, that the current day is returned, and the token cost of report 2.
 
 ## 7. Order and rules of the build
 
@@ -194,4 +205,4 @@ Mock first (D22). The mock settles: the sidebar place, the tiles (sessions, enga
 
 1. The main checkout is on a local `develop` 381 commits behind origin/develop, with uncommitted design preview files of other sessions. The Traffic page mock (slice 3) needs the owner's word on when that checkout is brought up to date.
 2. Whether the worker on the VPS is running its `gsc_plan` and `ga4_plan` ticks, and when the last sync landed, was not checked. Slice 1 makes this visible in the app.
-3. D19 (`properties.get` returns `timeZone` under `analytics.readonly`) and the landing page dimension's exact form are UNVERIFIED until a live call. Slice 3's plan starts with that check.
+3. D19 (`properties.get` returns `timeZone` under `analytics.readonly`) and the landing page dimension's exact form are UNVERIFIED until a live call. Slice 3's plan starts with that check in its first live run (its decisions P5 and P6 make a wrong answer cost nothing but a fallback); it is still UNVERIFIED.

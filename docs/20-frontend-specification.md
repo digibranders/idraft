@@ -783,6 +783,18 @@ Route group `seo/pages` (Website audit group of the sidebar). Permission `data:r
 
 **Monitoring** (`seo/pages/monitoring`) lists only the tracked pages as a table first: Search Console clicks, impressions, CTR, average position, Queries and (when the API fills it) Cannibalization, each with its change against the compared period, a health verdict and the tier. A row opens the page drawer on its **Search** tab; the Search tab is open for every page, tracked or not, and shows the verdict, the metric tiles and charts, and what changed by query, location and device. The specification is [the page search and Monitoring design](superpowers/specs/2026-11-26-page-search-and-monitoring-design.md); the older [32-page-performance.md](32-page-performance.md) is superseded in part.
 
+### 5.5a Traffic
+
+Route `seo/traffic` (the SEO group of the sidebar, after Cannibalization; `src/features/traffic`). Permission `data:read`. The visits to the project's site from every channel, from its Google Analytics property (doc 18 section 7.7, route `GET {P}/fp/traffic`). A period control (7, 28 or 90 days ending today, `days` in the address) and the shared `SyncStatus` control for GA4 sit in the header; the table's grouping is `by` in the address. Under them:
+
+- five tiles (Visits, Engaged visits, Engagement rate, Key events, Revenue), each with its change against the previous period of equal length;
+- a stacked column chart of visits per day by channel (the five largest channels of the period and "Other channels"), 180 px high so that the table is on screen at 1280 by 720;
+- one table of Channels, Sources (with their medium) or Landing pages, at most 12 rows, with "Top 12 of N" when there are more.
+
+Tiles, changes and the table sum final days only. The property's current day is the last column of the chart, labelled "(so far)" and named in a notice ("Today so far, may still change"), because Google Analytics may still change it. The screen says "Visits" for GA4 sessions. Revenue is shown without a currency symbol, with the tooltip "In the currency of your Google Analytics property": the currency is not read. A landing page table with no stored rows says "Landing pages are not collected yet". States: not connected (link to Integrations), connected with nothing collected yet, loading, error with Try again, no access.
+
+The page is built directly in the real app from existing components (`MetricStrip`, `ChartFrame`, `PlainTable`, `PageToolbar`, `SegmentedControl`, `SyncStatus`), with no design preview mock: the owner's "complete all plans" instruction of 2026-12-01 replaced decision D22 of the spec. The component choices, the period sizes, the exact words and the chart height are as the plan's tasks 7 to 9 give them and are to confirm against the built page; the layout at 1280 by 720 was not verified by a screenshot when the page was built.
+
 ### 5.6 Prompt Explorer
 
 > Superseded by design system: the page is "Topics & Prompts" and opens on a Topics tab, with the prompts of each topic grouped under it and a topic drawer; the list below is its Prompts tab. See [24-page-templates.md](design-system/24-page-templates.md) section 9.5 and [ADR-DS-022](design-system/adr/ADR-DS-022-topics-and-prompts.md).
@@ -1068,6 +1080,7 @@ Each source has a header with connection status (connected, `reauth_required`, r
 | GSC | Clicks, impressions, CTR, GSC average position (low-data rule) by date, query, page, country, device; provisional days marked; hidden query share explained; query matching with "Add to keyword inbox" for unmatched. Per-URL health and comparison for watched pages lives under Pages, Performance ([32-page-performance.md](32-page-performance.md)) |
 | GSC generative AI (import) | Imported impressions by date and breakdowns, each view naming its file and filter; "Impressions only; already inside Web totals"; Discover zeros as "0 or not reported" |
 | Bing | API traffic, query and page stats; AI Performance imports badged "Sampled by Bing", citation share as imported; never compared with GSC |
+| GA4 all traffic | Visits, engaged visits, key events and revenue of every channel by day, channel, source and landing page; the current day marked "so far" and left out of every total and comparison; "In the currency of your Google Analytics property" |
 | GA4 AI referrals | Sessions and key events, Google's AI Assistant channel and our classifier side by side, never summed; "Excludes Google AI Overviews and AI Mode; lower bound" |
 | Cloudflare crawls | AI crawler requests by bot class, status, path; "Crawls are not citations" |
 | Imports | Provenance per file: name, SHA-256 prefix, uploader, time, report kind, declared filters and filter source, date range, status (`needs_mapping`, `imported`, `superseded`, `failed`), row counts, 1,000-row truncation flag, original file download |

@@ -425,13 +425,27 @@ Core quotas for a standard property (verified 2026-09-29): 200,000 tokens per pr
 
 Built on 2026-11-26 by [the WP-69 plan](superpowers/plans/2026-11-26-ai-wp-69-ga4-referrals.md), for the Overview card "AI referral visits" (route contract: [ai-visibility/contracts/fp-ai-referrals.md](ai-visibility/contracts/fp-ai-referrals.md)):
 
-- One `runReport` per run, not R1 and R2: dimensions `date`, `sessionSource`, `sessionMedium`, `sessionManualSource`, `sessionDefaultChannelGroup`, metrics `sessions`, `engagedSessions`, `keyEvents`, `totalRevenue`, no filter, paged with `offset`. The classification (both classifiers of 7.3) runs in our code, and only the rows that are AI under a classifier are stored.
+- One `runReport` per run, not R1 and R2 (superseded for the second report, the date basis and the stored rows by 7.7): dimensions `date`, `sessionSource`, `sessionMedium`, `sessionManualSource`, `sessionDefaultChannelGroup`, metrics `sessions`, `engagedSessions`, `keyEvents`, `totalRevenue`, no filter, paged with `offset`. The classification (both classifiers of 7.3) runs in our code, and only the rows that are AI under a classifier are stored.
 - The first run pulls the last 90 days; every later run re-pulls the last 3 days. The window is replaced in one transaction together with the pull state in `fp.integrations.backfill_state["ga4"]` (`through`, `since`), so a run that stops leaves the numbers of the run before.
 - Only `fp.ai_referral_daily` is written (migration 0041, with the seeded `fp.ai_referrer_rules`). There is no `fp.metric_observations`, and `landing_url_id` is always 0 (all pages).
-- The schedule is the `ops.schedules` row "Daily GA4 sync" (job type `ga4_sync`), made by a planner tick for each live GA4 property: daily at 06:00 America/Los_Angeles, as Search Console. The date basis is Pacific, because the property's own time zone is not stored yet.
+- The schedule is the `ops.schedules` row "Daily GA4 sync" (job type `ga4_sync`), made by a planner tick for each live GA4 property: daily at 06:00 America/Los_Angeles, as Search Console. The date basis was Pacific until GA4 all traffic (7.7).
 - Quota: a run stops before it asks for another page when the property has fewer than 12,000 of its 40,000 hourly tokens left (30%), and tries again after a wait that grows.
 - Not built: the landing page report (R2) and `group_by=landing_page`, the ambiguous referrer rules (stored in `fp.ai_referrer_rules` with their confidence, never matched), the Redis quota record shared across workers (`ga4:prop:{id}`), the per project hourly cap, the concurrency limit and circuit breaker of 7.5, `GET /api/v1/fp/referrer-rules`, and the Cloudflare and server log origins of `own_rules`.
 - The response shape of `runReport` is from the public API reference and is UNVERIFIED against a live account until the first real run.
+
+### 7.7 As built (GA4 all traffic, slice 3 of freshness)
+
+Built on 2026-12-01 by [the plan](superpowers/plans/2026-12-01-ga4-traffic.md) of the spec [2026-12-01-gsc-ga4-freshness-design.md](superpowers/specs/2026-12-01-gsc-ga4-freshness-design.md) (section 6, decisions D17 to D22), in `collectors/ga4_sync.py`, `ga4_store.py`, `ga4_landing.py`, `domain/ga4_pull.py` and `domain/ga4_traffic.py`:
+
+- **Report 1 is stored in full.** The request is unchanged (`DIMENSIONS`, paged with `offset`). Its rows are also summed to day, channel, source and medium (the manual source is added together, `traffic_totals`) and stored in `fp.ga4_traffic_daily` (migration 0051, DDL in 12.1) with `landing_url_id = 0`. The AI classification and `fp.ai_referral_daily` are unchanged: they take final days only, so today's rows never reach them.
+- **The run ends today in the property's own time zone.** The zone is read once from the Analytics Admin API (`properties.get`, field `timeZone`; UNVERIFIED against a live account) and kept in `backfill_state["ga4"]["time_zone"]`, only when `ZoneInfo` accepts the name. While it is unknown, or when the call fails (permission, quota, availability, a bad answer), the date is Pacific Time as before, nothing about the failure is stored, and the next run tries again. The call is not made when the 5 minute budget is spent. Today's rows are stored `data_state = 'partial'` and a later run replaces them; every earlier day is `final`. `Ga4PullState.through` is still the last FINAL day, so `Integration.refresh.data_through` and the AI card keep their meaning.
+- **Report 2, the landing pages of pages the project knows.** Dimensions `date`, `landingPage`, `sessionDefaultChannelGroup` with the same four metrics, one request, `limit` 25,000, ordered by sessions descending, never paged (the `orderBys` shape is UNVERIFIED). A path is joined to the project's primary domain as `https://{host}{path}`, canonicalised and looked up by hash in `core.urls`; values that are not a path (`(not set)`), addresses the canonicalizer refuses and pages `core.urls` does not know are dropped and counted in the log line; spellings of one URL are added together. Rows are stored with `source` and `medium` empty and `landing_url_id` set. Report 2 is skipped, with a log line and without failing the run, when the project has no primary domain, when fewer than 30 percent of the hourly tokens are left after report 1, when the time budget is spent, or when Google answers it with a quota, availability or response error. A skipped report leaves the stored page rows as they were and does not move `landing_through`. Totals never depend on it and are never made by adding pages.
+- **One atomic run.** The AI window, the traffic rows, the landing rows and the state are written in one transaction; a run that stops at any point stores nothing, and a repeated run leaves the same numbers.
+- **State version 2.** New fields: `traffic_since` (the first day of stored traffic, never moved later), `landing_through` (the last final day of the page rows) and `time_zone`. A version 1 state is still read, with no traffic: its next run pulls the 90 days once more, which the planner sends soon after the deploy because it compares the stored version with the code's. Its `through`, `since` and `complete` keep the AI referral figures as they were.
+- **Window.** The first run pulls 90 final days and today; later runs the last 3 final days and today, or start one day before `through` after a gap.
+- **Read.** `GET {P}/fp/traffic` (doc 19 section 3.10) sums final days only, flags the current day `partial` in the daily series, and compares with the previous period of equal length only when that period is fully collected (`traffic_since`).
+- **Not built:** revenue has no currency (the Admin API answer carries `currencyCode`, which is not read); paging of the landing page report; the Redis quota record of 7.5; AI landing pages (`GET {P}/fp/ai-referrals` with `group_by=landing_page` still answers `422 not_available`).
+- **UNVERIFIED until the first live run on a real property:** that `properties.get` answers `timeZone` under the `analytics.readonly` scope, that `runReport` accepts the `orderBys` request, what `landingPage` holds (a path without query string, and `(not set)`), that a report asking for the current day returns it with numbers that grow, and what report 2 costs in hourly tokens (7.5 is updated with the measure).
 
 ## 8. Cloudflare AI Crawl Control
 
@@ -765,6 +779,32 @@ CREATE TABLE fp.ai_referral_daily (
     PRIMARY KEY (project_id, integration_id, metric_date, classifier, rules_version, assistant_code, landing_url_id)
 );
 CREATE INDEX ON fp.ai_referral_daily (project_id, metric_date) WHERE is_current;
+
+-- Every GA4 channel per day, and the pages the project knows (7.7).
+CREATE TABLE fp.ga4_traffic_daily (
+    integration_id   uuid NOT NULL,
+    metric_date      date NOT NULL,  -- the GA4 property's date
+    channel_group    text NOT NULL,
+    source           text NOT NULL,  -- empty on a page row
+    medium           text NOT NULL,  -- empty on a page row
+    landing_url_id   bigint NOT NULL DEFAULT 0,  -- 0 means all pages
+    workspace_id     uuid NOT NULL,
+    project_id       uuid NOT NULL,
+    sessions         integer NOT NULL CHECK (sessions >= 0),
+    engaged_sessions integer NOT NULL CHECK (engaged_sessions >= 0),
+    key_events       numeric(14,2) NOT NULL,
+    revenue          numeric(14,2) NOT NULL,  -- in the property's currency; a refund is negative
+    data_state       text NOT NULL DEFAULT 'final' CHECK (data_state IN ('final','partial')),
+    ingested_at      timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (integration_id, metric_date, channel_group, source, medium, landing_url_id),
+    CHECK (landing_url_id >= 0),
+    FOREIGN KEY (project_id, workspace_id) REFERENCES core.projects(id, workspace_id)
+        ON DELETE CASCADE,
+    FOREIGN KEY (integration_id, workspace_id) REFERENCES fp.integrations(id, workspace_id)
+        ON DELETE CASCADE
+);
+
+CREATE INDEX ga4_traffic_daily_project_date ON fp.ga4_traffic_daily (project_id, metric_date);
 
 -- Bot registry and published IP ranges. Global.
 CREATE TABLE fp.ai_bot_registry (

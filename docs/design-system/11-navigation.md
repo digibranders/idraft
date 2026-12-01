@@ -5,7 +5,7 @@ Last updated: 2026-11-26
 
 ## 1. Navigation architecture
 
-Primary navigation stays concise: 18 sidebar items in 3 sections separated by 16 px of space (no divider lines). The first section holds Overview, Matrix and three labelled groups, SEO (2 items), Website audit (3 items) and AI Visibility (4 items); the second holds Competitors and Discover (topics are reached through Topics & Prompts, [ADR-DS-022](adr/ADR-DS-022-topics-and-prompts.md)); the third holds Reports, Integrations, Runs, Costs and Settings. Runs and Costs are the two operational pages: Runs lists the collection runs of the project, and Costs shows the whole workspace's spend; both open inside the project, so the sidebar never leaves the screen. Subpages use local tabs in the page header, never extra sidebar entries.
+Primary navigation stays concise: 19 sidebar items in 3 sections separated by 16 px of space (no divider lines). The first section holds Overview, Matrix and three labelled groups, SEO (4 items), Website audit (3 items) and AI Visibility (4 items); the second holds Competitors and Discover (topics are reached through Topics & Prompts, [ADR-DS-022](adr/ADR-DS-022-topics-and-prompts.md)); the third holds Reports, Integrations, Runs, Costs and Settings. Runs and Costs are the two operational pages: Runs lists the collection runs of the project, and Costs shows the whole workspace's spend; both open inside the project, so the sidebar never leaves the screen. Subpages use local tabs in the page header, never extra sidebar entries.
 
 ```mermaid
 flowchart TB
@@ -45,6 +45,8 @@ flowchart TB
 SEO
   Rankings
   Keywords
+  Cannibalization
+  Traffic
 Website audit
   Pages
   Issues
@@ -74,6 +76,7 @@ Last run 06:12 · 1,284 keywords   <- collection status line
 | Matrix | `/matrix` | Keywords, Clusters, Pages |
 | SEO > Rankings | `/seo/rankings` | none (saved views instead) |
 | SEO > Keywords | `/seo/keywords` | Inventory, Groups, Metrics history, Imports |
+| SEO > Traffic | `/seo/traffic` | none (period and grouping in the address) |
 | Website audit > Pages | `/seo/pages` | Overview, All pages, Monitoring (Monitoring is listed once it exists) |
 | Website audit > Issues | `/seo/issues` | Technical, On-page ([the Issues page spec](../superpowers/specs/2026-11-26-issues-page-design.md) section 7) |
 | Website audit > Internal links | `/seo/internal-links` | Journey, Link map, Links, Tier flow, Changes, Opportunities (the tab list shows only once a crawl can be read; [the internal link tracker spec](../superpowers/specs/2026-11-16-internal-link-tracker-design.md) section 7) |
@@ -96,6 +99,8 @@ As built (shell move, 2026-10-06, replacing the "Workspace" group of links at th
 As built (Internal links, 2026-11-17): SEO > Internal links (`/{workspace}/{project}/seo/internal-links`, `data:read`, `Network` icon) is the 17th destination, live, after Pages in the SEO group (`src/lib/navigation/registry.ts` has 17 items). Its tab, link scope, worklists, sort, search and journey live in the address; a project opens on the first live destination the role can open, which stays Keywords. Starting a crawl needs `runs:trigger`; a role without it sees Crawl now disabled with its reason. The Pages tab moved to SEO > Pages > All pages on 2026-11-26, and old `?tab=pages` addresses redirect there with their query.
 
 As built (Issues, 2026-11-26): a third labelled group, Website audit, sits after AI visibility (owner order of 2026-11-27: SEO, AI visibility, Website audit): Pages, Issues, Internal links. Pages is live with its tabs Overview, All pages and Monitoring. Issues (`/{workspace}/{project}/seo/issues`, `data:read`, `ListChecks` icon) is the 18th destination and live; Pages and Internal links moved here from SEO with its path unchanged, so no address changed. SEO keeps Rankings (planned), Keywords and Cannibalization. A member without `data:read` sees no Website audit group, label and all. `src/lib/navigation/registry.ts` has 18 items; the group labels are `navigation.groups.seo`, `audit` and `ai`.
+
+As built (Traffic, 2026-12-01): Traffic (`/{workspace}/{project}/seo/traffic`, `data:read`, `ChartColumn` icon) is the 19th destination and live, in the SEO group after Cannibalization (`src/lib/navigation/registry.ts` has 19 items). It is not SEO only (it shows every channel), but the SEO group is the one about search results, organic search is its largest channel, and a group of one page would add a label to the sidebar; the place is one field (`group`) of the registry if the owner moves it.
 
 Diagnostics ("Why am I losing this keyword/prompt?") are never navigation entries. Keyword diagnostics are a tab in Keyword Detail ([24-page-templates.md](24-page-templates.md) section 9.4). Prompt Detail already has the maximum of 6 tabs ([24-page-templates.md](24-page-templates.md) section 9.6), so prompt diagnostics (Phase 15) must replace or merge an existing tab rather than add a seventh (section 6).
 
