@@ -162,7 +162,7 @@ export function problem(
   const requestId = requestIdOf(request);
   const body: Problem = {
     ...extensions,
-    type: `https://idraft.ai/api/problems/${code}`,
+    type: `https://checknext.io/api/problems/${code}`,
     title,
     status,
     code,

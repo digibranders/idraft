@@ -95,5 +95,5 @@ cd /srv/idraft/infra/compose
 docker compose --env-file /etc/idraft/.env up -d api worker web caddy
 
 # 3. Confirm endpoint health
-curl -fsS https://app.idraft.ai/api/readyz
+curl -fsS https://app.checknext.io/api/readyz
 ```

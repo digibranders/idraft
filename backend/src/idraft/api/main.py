@@ -348,7 +348,7 @@ def create_app(
             yield
 
     app = FastAPI(
-        title="idraft.ai API",
+        title="checknext.io API",
         version=__version__,
         # The document is committed in backend/openapi/v1.json. Over HTTP it is served only to a
         # signed-in user, by idraft.api.document (docs/19-api-specification.md section 1.1).

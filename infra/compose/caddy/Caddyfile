@@ -1,5 +1,5 @@
 {
-	email {$ACME_EMAIL:admin@idraft.ai}
+	email {$ACME_EMAIL:admin@checknext.io}
 	admin localhost:2019
 	servers {
 		timeouts {
@@ -33,7 +33,7 @@
 	}
 }
 
-{$DOMAIN:app.idraft.ai} {
+{$DOMAIN:app.checknext.io} {
 	import security_headers
 	encode zstd gzip
 

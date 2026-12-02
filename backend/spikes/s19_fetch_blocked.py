@@ -108,7 +108,7 @@ from idraft.worker.assembly import dataforseo_client
 Sessions = async_sessionmaker[AsyncSession]
 Sleep = Callable[[float], Awaitable[None]]
 
-DEFAULT_USER_AGENT: Final = "idraft-link-check/0.1 (+https://idraft.ai)"
+DEFAULT_USER_AGENT: Final = "idraft-link-check/0.1 (+https://checknext.io)"
 BROWSER_MARKERS: Final = ("mozilla/5.0 (", "chrome/", "safari/")
 MAX_REQUESTS_DEFAULT: Final = 102
 MAX_REQUESTS_LIMIT: Final = 150

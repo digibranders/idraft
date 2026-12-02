@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { REAL } from './il-data-real.js';
-import { buildGraph, layoutGraph, summarise } from './il-map-layout.js';
+import { buildGraph, layoutGraph, normaliseSearch, summarise } from './il-map-layout.js';
 
 const links = REAL.links.map(([from, to, , placement]) => ({ from, to, placement }));
 const input = { pages: REAL.pages, links, host: REAL.host };
@@ -38,5 +38,16 @@ assert.ok([...first.positions.values()].every(([x, y]) => Number.isFinite(x) && 
 assert.equal(new Set([...first.positions.values()].map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`)).size, graph.nodes.length);
 assert.deepEqual([...first.positions], [...second.positions]);
 assert.equal(first.groups.reduce((sum, group) => sum + group.count, 0), summary.unlinked);
+
+// The search box: a pasted address is one page, matched exactly; other text is matched anywhere
+const host = 'eventussecurity.com';
+assert.deepEqual(normaliseSearch('https://eventussecurity.com/managed-soc-service/', host), { text: '/managed-soc-service', address: true });
+assert.deepEqual(normaliseSearch('https://www.eventussecurity.com/cybersecurity/soc/siem?utm=x#top', host), { text: '/cybersecurity/soc/siem', address: true });
+assert.deepEqual(normaliseSearch('eventussecurity.com/blog', host), { text: '/blog', address: true });
+assert.deepEqual(normaliseSearch('HTTP://EventusSecurity.com', host), { text: '/', address: true });
+assert.deepEqual(normaliseSearch('  soc/siem ', host), { text: 'soc/siem', address: false });
+assert.deepEqual(normaliseSearch('/managed-soc-service', host), { text: '/managed-soc-service', address: false });
+assert.deepEqual(normaliseSearch('soc.html', host), { text: 'soc.html', address: false });
+assert.deepEqual(normaliseSearch('', host), { text: '', address: false });
 
 console.log('Link map check passed:', summary);

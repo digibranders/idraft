@@ -109,10 +109,10 @@ test.describe('the row links', () => {
   });
 
   test('of the bar list are reached in row order, show a ring and open their address', async ({ page }) => {
-    // Another list on the page has a row for idraft.ai too, so the links are looked for in this chart's frame
+    // Another list on the page has a row for checknext.io too, so the links are looked for in this chart's frame
     const frame = frameOf(page, SOV_TITLE);
     const first = frame.getByRole('link', { name: /^HubSpot:/ });
-    const second = frame.getByRole('link', { name: /^idraft\.ai:/ });
+    const second = frame.getByRole('link', { name: /^checknext\.io:/ });
     await first.focus();
     await expect(first).toBeFocused();
     await page.keyboard.press('Tab');

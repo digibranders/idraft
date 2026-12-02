@@ -136,7 +136,7 @@ refused "the Redis ACL dir set to /" "REDIS_ACL_DIR must be /etc/idraft/redis" "
 refused "the Redis ACL dir behind export" "not KEY=value" "s|^REDIS_ACL_DIR=.*|export REDIS_ACL_DIR=/|"
 refused "the Redis ACL dir with spaces around =" "not KEY=value" "s|^REDIS_ACL_DIR=.*|REDIS_ACL_DIR = /|"
 refused "a Compose setting" "COMPOSE_FILE may not be set" "\$a COMPOSE_FILE=/tmp/evil.yml"
-refused "a quoted value" "quoted value" "s|^DOMAIN=.*|DOMAIN=\"app.idraft.ai\"|"
+refused "a quoted value" "quoted value" "s|^DOMAIN=.*|DOMAIN=\"app.checknext.io\"|"
 refused_raw "a tab" "outside printable ASCII" 'EXTRA=a\tb\n'
 refused_raw "a carriage return" "outside printable ASCII" 'EXTRA=a\r\n'
 refused_raw "a NUL byte" "outside printable ASCII" 'EXTRA=a\0b\n'

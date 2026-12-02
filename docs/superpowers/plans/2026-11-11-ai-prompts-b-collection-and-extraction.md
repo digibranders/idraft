@@ -7314,7 +7314,7 @@ Prices (DataForSEO standard queue, S-04): 0.0012 USD per answer. The base plan a
 
 ## Before you start
 
-1. The release with AI prompts (plans A and B) is on the VPS: `GET https://app.idraft.ai/api/internal/health` answers `ok` for the database, Redis, the raw bucket and the worker.
+1. The release with AI prompts (plans A and B) is on the VPS: `GET https://app.checknext.io/api/internal/health` answers `ok` for the database, Redis, the raw bucket and the worker.
 2. The DataForSEO balance covers at least 10 USD.
 3. Set a hard budget for AI answers on the project, so a mistake cannot spend more. On the VPS, as the migrator role:
 

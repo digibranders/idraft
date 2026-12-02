@@ -163,7 +163,7 @@ Tokens from emails arrive in the URL fragment (`/verify-email#token=`, `/reset-p
 
 > Superseded by design system: sidebar groups and items (Overview, Matrix; SEO; AI Visibility; Competitors, Topics, Discover; Reports, Integrations, Settings) follow the navigation spec, the project switcher sits at the top of the sidebar and the workspace in the top bar breadcrumb, and `SetupChecklist` appears only on Overview (other pages name the missing step in their empty states), not as a banner on every project page. See [11-navigation.md](design-system/11-navigation.md) §1.1 and [23-application-patterns.md](design-system/23-application-patterns.md) §13.
 
-Metadata: the root layout sets the title template (`%s · idraft.ai`, the product name from the catalog) and `robots: noindex, nofollow` for every page, because everything sits behind sign-in and shows tenant data. The sign-in pages carry the same tag.
+Metadata: the root layout sets the title template (`%s · checknext.io`, the product name from the catalog) and `robots: noindex, nofollow` for every page, because everything sits behind sign-in and shows tenant data. The sign-in pages carry the same tag.
 
 ### 3.4 Server and client component policy
 

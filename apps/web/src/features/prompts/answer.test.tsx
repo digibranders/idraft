@@ -42,7 +42,7 @@ const COMPARE = mswPath(`${P}/ai/observations/{observation_id}/compare`);
 const noBaseline = (request: Request): Response =>
   HttpResponse.json(
     {
-      type: 'https://idraft.ai/api/problems/no_baseline',
+      type: 'https://checknext.io/api/problems/no_baseline',
       title: 'No earlier answer to compare',
       status: 404,
       code: 'no_baseline',

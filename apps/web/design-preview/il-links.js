@@ -157,8 +157,9 @@ function pairChip() {
 export function render(host) {
   const items = visibleLinks();
   const shownCount = Math.min(items.length, state.links.limit);
-  const panel = el('div', 'rounded-lg border border-border bg-surface overflow-hidden');
-  const bar = el('div', 'flex flex-wrap items-center gap-3 px-3 py-2 border-b border-border-subtle');
+  // The panel fills the page and the table scrolls inside it with its header pinned (template T2, as Pages)
+  const panel = el('div', 'flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-surface');
+  const bar = el('div', 'flex shrink-0 flex-wrap items-center gap-3 px-3 py-2 border-b border-border-subtle');
   const search = el('label', 'relative flex items-center');
   const field = el('input', 'h-control-sm w-64 max-w-full pl-8 pr-2 rounded-md border border-border bg-surface type-body text-foreground placeholder:text-foreground-tertiary');
   field.type = 'search';
@@ -189,7 +190,7 @@ export function render(host) {
     }, 'Placement'),
   );
   if (state.links.pair) bar.append(pairChip());
-  const scroller = el('div', 'overflow-x-auto');
+  const scroller = el('div', 'relative isolate min-h-0 flex-1 overflow-auto');
   if (items.length === 0) {
     const reason = status === 'active'
       ? `Nothing matches ${scopeName(state.scope)} with this search and placement. Try Links: All links, Placement: All or another search.`
@@ -219,7 +220,7 @@ export function render(host) {
     table.append(widths, head, body);
     scroller.append(table);
   }
-  const foot = el('div', 'flex flex-wrap items-center gap-3 px-4 py-2 border-t border-border-subtle type-meta');
+  const foot = el('div', 'flex shrink-0 flex-wrap items-center gap-3 px-4 py-2 border-t border-border-subtle type-meta');
   foot.append(el('span', '', `${plural(items.length, 'link')} in ${state.links.pair ? 'this pair of tiers' : scopeName(state.scope)}, one row per link. Menu and footer links repeat on every page.`));
   if (items.length > shownCount) {
     const more = el('button', 'type-table text-link hover:underline', `Show ${Math.min(200, items.length - shownCount)} more`);

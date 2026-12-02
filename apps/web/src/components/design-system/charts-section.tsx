@@ -209,7 +209,7 @@ interface DomainRow {
 /** Largest first, as a ranked list is. */
 const DOMAINS: readonly DomainRow[] = [
   { domain: 'hubspot.com', cited: 71, own: false },
-  { domain: 'idraft.ai', cited: 52, own: true },
+  { domain: 'checknext.io', cited: 52, own: true },
   { domain: 'zapier.com', cited: 38, own: false },
   { domain: 'reddit.com', cited: 33, own: false },
   { domain: 'g2.com', cited: 27, own: false },
@@ -563,7 +563,7 @@ function sparkRows(words: RateTipWords): SparkRowSpec[] {
       words,
     ),
     rateRow(
-      { id: 'own', kind: 'Rate, own brand', title: 'Mention rate of idraft.ai, last 8 weeks', tone: 'own' },
+      { id: 'own', kind: 'Rate, own brand', title: 'Mention rate of checknext.io, last 8 weeks', tone: 'own' },
       OWN_RATE,
       words,
     ),
@@ -701,7 +701,7 @@ export function ChartsSection(): ReactNode {
             csv: DOMAIN_CSV,
           }}
           height={180}
-          summary="hubspot.com is cited in 71 of 160 answers, idraft.ai in 52, zapier.com in 38, reddit.com in 33 and g2.com in 27."
+          summary="hubspot.com is cited in 71 of 160 answers, checknext.io in 52, zapier.com in 38, reddit.com in 33 and g2.com in 27."
           status="ready"
         />
       </SpecimenGroup>

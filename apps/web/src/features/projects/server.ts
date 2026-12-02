@@ -29,6 +29,7 @@ export async function listedProjectsOf(membership: MeMembership): Promise<Listed
       location: project.default_location?.name ?? null,
       timeZone: project.timezone,
       createdAt: project.created_at,
+      counts: project.counts,
       paused: project.status === 'paused',
     }))
     .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }) || a.slug.localeCompare(b.slug));

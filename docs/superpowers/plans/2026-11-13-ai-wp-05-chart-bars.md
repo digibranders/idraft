@@ -795,7 +795,7 @@ each a `SpecimenGroup` with an `h2` and a note naming the consumer rows; a Densi
 
 | # | Specimen | Part and mode | Consumers | What it proves |
 |---|---|---|---|---|
-| 1 | "Share of voice vs competitors" (ChatGPT, of 1,412 answers naming a tracked brand) | BarList comparison in ChartFrame html, 6 entities, own `idraft.ai` `chart-1`, links `#sov-<id>` | CH-02, WB-OV-08, WB-TI-18 | own emphasis, shared scale, counts, keyboard links, tooltip, Table, CSV, tracked set footnote (R9) |
+| 1 | "Share of voice vs competitors" (ChatGPT, of 1,412 answers naming a tracked brand) | BarList comparison in ChartFrame html, 6 entities, own `checknext.io` `chart-1`, links `#sov-<id>` | CH-02, WB-OV-08, WB-TI-18 | own emphasis, shared scale, counts, keyboard links, tooltip, Table, CSV, tracked set footnote (R9) |
 | 2 | "Top cited domains by role" | BarList comparison with role badges and deltas (+1.1 pts detectable, +0.4 pts within normal variation) | CH-07 | badge text, Delta tone only when detectable |
 | 3 | "Mention rate by engine" (the topic inspector's panel, shown in a panel frame) | BarList comparison, no own row: ChatGPT 47%, Gemini 39%, AI Mode thin (3 answers), AI Overview none ("No answers in 28 days") | WB-TI-11, WB-TPE-09 | R2 and R6 rows |
 | 4 | "Answers behind the numbers" | BarList distribution: prompts with 4 or more answers (`chart-other`), fewer than 4 (`insufficient`), none (`rank-band-none`) | `ai.sample_coverage` (9.4) | fixed order, scale colours, no `chart-1` |

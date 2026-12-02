@@ -245,7 +245,7 @@ forbidden_modules = ["idraft.api", "idraft.worker"]
 `backend/src/idraft/__init__.py`:
 
 ```python
-"""idraft.ai: SEO and AI search visibility platform."""
+"""checknext.io: SEO and AI search visibility platform."""
 
 __version__ = "0.1.0"
 ```
@@ -2003,7 +2003,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     init_sentry(settings)
 
     app = FastAPI(
-        title="idraft.ai API",
+        title="checknext.io API",
         version=__version__,
         openapi_url=OPENAPI_URL,
         docs_url=None,
@@ -2235,7 +2235,7 @@ __pycache__
 `backend/README.md`:
 
 ````markdown
-# idraft.ai backend
+# checknext.io backend
 
 FastAPI API and Taskiq worker. Architecture: `docs/adr/ADR-022-python-backend-simplified-platform.md`.
 

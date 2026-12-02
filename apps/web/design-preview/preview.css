@@ -1,5 +1,8 @@
 @import "../src/styles/globals.css";
 @source "./index.html";
+@source "./ins.js";
+@source "./comp.js";
+@source "./tables.js";
 @source "./charts.js";
 @source "./interactions.js";
 @source "./customize.js";
@@ -30,6 +33,9 @@
 @source "./cit.js";
 @source "./cit-data.js";
 @source "./cit-inspector.js";
+@source "./canni.js";
+@source "./canni-data.js";
+@source "./canni-inspector.js";
 @source "./perf-add.js";
 @source "./perf-calc.js";
 @source "./perf-chart.js";
@@ -49,6 +55,8 @@
 @source "./kw-grouped-pages.js";
 
 @source "./il*.js";
+@source "./issues.js";
+@source "./pages-overview.js";
 /* Every table: all data at 12 px / 16 px and header labels in capitals (owner decisions of 2026-10-29).
    Unlayered on purpose: it wins over the type-* utilities that the mock-up cells carry. The app does this
    with the type-table and type-table-header tokens; the preview's hand-written markup is too varied for that. */

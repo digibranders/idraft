@@ -78,7 +78,7 @@ def test_a_database_elsewhere_is_refused(host: str) -> None:
 @pytest.mark.parametrize(
     "origin",
     [
-        "https://app.idraft.ai",
+        "https://app.checknext.io",
         "http://localhost.example.com:3000",
         "http://10.0.0.5:3000",
         "https://127.0.0.1.nip.io",
@@ -96,7 +96,7 @@ def test_the_servers_own_settings_are_refused() -> None:
     with pytest.raises(NotDevelopmentError):
         check_development(
             _settings(
-                app_env="production", database_host="127.0.0.1", app_origin="https://app.idraft.ai"
+                app_env="production", database_host="127.0.0.1", app_origin="https://app.checknext.io"
             )
         )
 
@@ -108,7 +108,7 @@ def test_an_environment_that_is_not_local_is_refused_before_anything_else() -> N
             _settings(
                 app_env="production",
                 database_host="db.internal",
-                app_origin="https://app.idraft.ai",
+                app_origin="https://app.checknext.io",
             )
         )
 

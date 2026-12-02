@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "idraft.ai"
+    "name": "checknext.io"
   },
   "common": {
     "cancel": "Cancel",
@@ -362,7 +362,7 @@
     },
     "showcase": {
       "statement": "Know where you stand, in search and in AI answers.",
-      "tagline": "idraft.ai tracks your keyword positions and brand mentions every day.",
+      "tagline": "checknext.io tracks your keyword positions and brand mentions every day.",
       "compactTagline": "Track keyword positions and brand mentions every day.",
       "keywords": {
         "one": "best crm for startups",
@@ -527,6 +527,11 @@
     "noDomain": "No domain yet",
     "timeZone": "Times in {timeZone}",
     "added": "Added {date}",
+    "counts": {
+      "keywords": "Keywords",
+      "prompts": "Prompts",
+      "competitors": "Competitors"
+    },
     "paused": "Paused",
     "empty": {
       "steps": {
@@ -2428,7 +2433,7 @@
       "started": "Started",
       "finished": "Finished",
       "startedBy": "Member",
-      "system": "idraft.ai",
+      "system": "checknext.io",
       "reason": "Reason",
       "blockedBy": "Blocked by a budget",
       "estimate": "Estimate",
@@ -2669,7 +2674,7 @@
         "casingDiffers": "Typed differently from a tracked keyword.",
         "archived": "Archived in this project."
       },
-      "confirmIntro": "When you confirm, idraft.ai writes the rows in the background. You can keep working; the header shows progress.",
+      "confirmIntro": "When you confirm, checknext.io writes the rows in the background. You can keep working; the header shows progress.",
       "confirmCreate": "{count, plural, one {# keyword is} other {# keywords are}} tracked",
       "confirmMerge": "{count, plural, one {# tracked keyword gets} other {# tracked keywords get}} the file's groups and tags",
       "confirmUnarchive": "{count, plural, one {# archived keyword is} other {# archived keywords are}} unarchived",

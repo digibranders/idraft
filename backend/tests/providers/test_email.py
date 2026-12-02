@@ -21,7 +21,7 @@ API_KEY = "re_SECRET_KEY_123"
 def _sender(transport: httpx.MockTransport) -> tuple[ResendEmailSender, httpx.AsyncClient]:
     client = httpx.AsyncClient(transport=transport)
     return (
-        ResendEmailSender(client, api_key=API_KEY, sender="idraft.ai <login@mail.example.com>"),
+        ResendEmailSender(client, api_key=API_KEY, sender="checknext.io <login@mail.example.com>"),
         client,
     )
 
@@ -43,7 +43,7 @@ async def test_resend_receives_one_authenticated_json_post() -> None:
     assert request.headers["Authorization"] == f"Bearer {API_KEY}"
     assert request.headers["Content-Type"] == "application/json"
     assert json.loads(request.content) == {
-        "from": "idraft.ai <login@mail.example.com>",
+        "from": "checknext.io <login@mail.example.com>",
         "to": ["jane@client.example"],
         "subject": "Confirm your email",
         "text": "Open the link.\n",
@@ -175,7 +175,7 @@ async def test_the_sender_is_chosen_by_the_provider_name() -> None:
     async with httpx.AsyncClient() as client:
         console = build_email_sender(client, provider="console", api_key=None, sender="a@b.example")
         resend = build_email_sender(
-            client, provider="resend", api_key=f" {API_KEY}\n", sender="idraft.ai <a@b.example>"
+            client, provider="resend", api_key=f" {API_KEY}\n", sender="checknext.io <a@b.example>"
         )
         for missing in (None, "", "   "):
             with pytest.raises(ValueError, match="needs an API key"):
@@ -202,7 +202,7 @@ async def test_brevo_receives_one_json_post_with_the_key_in_the_header() -> None
         return httpx.Response(201, json={"messageId": "<m@brevo>"})
 
     client = httpx.AsyncClient(transport=httpx.MockTransport(handle))
-    sender = BrevoEmailSender(client, api_key=BREVO_KEY, sender="idraft.ai <no-reply@idraft.ai>")
+    sender = BrevoEmailSender(client, api_key=BREVO_KEY, sender="checknext.io <no-reply@checknext.io>")
     await sender.send(MESSAGE)
     await client.aclose()
 
@@ -212,7 +212,7 @@ async def test_brevo_receives_one_json_post_with_the_key_in_the_header() -> None
     assert request.headers["api-key"] == BREVO_KEY
     assert BREVO_KEY.encode() not in request.url.raw_path
     assert json.loads(request.content) == {
-        "sender": {"email": "no-reply@idraft.ai", "name": "idraft.ai"},
+        "sender": {"email": "no-reply@checknext.io", "name": "checknext.io"},
         "to": [{"email": "jane@client.example"}],
         "subject": "Confirm your email",
         "textContent": "Open the link.\n",
@@ -221,8 +221,8 @@ async def test_brevo_receives_one_json_post_with_the_key_in_the_header() -> None
 
 async def test_a_bare_sender_address_has_no_name() -> None:
     client = httpx.AsyncClient(transport=httpx.MockTransport(lambda _: httpx.Response(201)))
-    sender = BrevoEmailSender(client, api_key=BREVO_KEY, sender="no-reply@idraft.ai")
-    assert sender._sender == {"email": "no-reply@idraft.ai"}
+    sender = BrevoEmailSender(client, api_key=BREVO_KEY, sender="no-reply@checknext.io")
+    assert sender._sender == {"email": "no-reply@checknext.io"}
     await client.aclose()
 
 
@@ -234,7 +234,7 @@ def test_a_malformed_brevo_sender_is_refused_at_start() -> None:
 
 async def test_a_brevo_refusal_raises_with_the_status_and_nothing_secret() -> None:
     client = httpx.AsyncClient(transport=httpx.MockTransport(lambda _: httpx.Response(401)))
-    sender = BrevoEmailSender(client, api_key=BREVO_KEY, sender="no-reply@idraft.ai")
+    sender = BrevoEmailSender(client, api_key=BREVO_KEY, sender="no-reply@checknext.io")
     with pytest.raises(EmailSendError) as raised:
         await sender.send(MESSAGE)
     await client.aclose()
@@ -246,7 +246,7 @@ async def test_a_brevo_refusal_raises_with_the_status_and_nothing_secret() -> No
 async def test_the_sender_is_chosen_for_brevo() -> None:
     client = httpx.AsyncClient()
     sender = build_email_sender(
-        client, provider="brevo", api_key=f" {BREVO_KEY}\n", sender="idraft.ai <a@b.example>"
+        client, provider="brevo", api_key=f" {BREVO_KEY}\n", sender="checknext.io <a@b.example>"
     )
     assert isinstance(sender, BrevoEmailSender)
     with pytest.raises(ValueError, match="brevo email provider needs an API key"):

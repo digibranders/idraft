@@ -40,8 +40,8 @@ services:
       - "0.0.0.0:${HTTPS_PORT:-443}:443"
       - "0.0.0.0:${HTTPS_PORT:-443}:443/udp"
     environment:
-      DOMAIN: ${DOMAIN:-app.idraft.ai}
-      ACME_EMAIL: ${ACME_EMAIL:-admin@idraft.ai}
+      DOMAIN: ${DOMAIN:-app.checknext.io}
+      ACME_EMAIL: ${ACME_EMAIL:-admin@checknext.io}
     volumes:
       # Directories, not files, for every config below: infra is installed by rsync, which replaces a file
       # with a new inode, and a single-file bind mount keeps showing the deleted old one.
@@ -110,7 +110,7 @@ services:
       RELEASE_SHA: ${RELEASE_SHA:-dev}
       PROCESS_ROLE: api
       APP_ENV: ${APP_ENV:-production}
-      APP_ORIGIN: ${APP_ORIGIN:-https://app.idraft.ai}
+      APP_ORIGIN: ${APP_ORIGIN:-https://app.checknext.io}
       DATABASE_URL: ${DATABASE_URL_API:?}
       DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
       DB_STATEMENT_TIMEOUT: ${DB_STATEMENT_TIMEOUT:-15s}
@@ -118,7 +118,7 @@ services:
       SENTRY_DSN: ${SENTRY_DSN_BACKEND:-}
       EMAIL_PROVIDER: ${EMAIL_PROVIDER:-brevo}
       EMAIL_API_KEY: ${EMAIL_API_KEY:-}
-      EMAIL_FROM: ${EMAIL_FROM:-hello@idraft.ai}
+      EMAIL_FROM: ${EMAIL_FROM:-hello@checknext.io}
       TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:?}
       SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:-}
       GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
@@ -145,7 +145,7 @@ services:
       RELEASE_SHA: ${RELEASE_SHA:-dev}
       PROCESS_ROLE: worker
       APP_ENV: ${APP_ENV:-production}
-      APP_ORIGIN: ${APP_ORIGIN:-https://app.idraft.ai}
+      APP_ORIGIN: ${APP_ORIGIN:-https://app.checknext.io}
       COLLECT_CONCURRENCY: ${COLLECT_CONCURRENCY:-8}
       PROCESS_CONCURRENCY: ${PROCESS_CONCURRENCY:-4}
       DATABASE_URL: ${DATABASE_URL_WORKER:?}

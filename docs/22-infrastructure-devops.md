@@ -28,7 +28,7 @@ Values in this section are fixed by [ADR-022](adr/ADR-022-python-backend-simplif
 | Web runtime | Next.js with `output: 'standalone'`, one Node process. Image `seo-web`, built from `apps/web` in CI | Server components call `api` over the Docker network. |
 | Database | Official `postgres:18` image (18.6 current, verified 2026-09-29) | Volume at `/var/lib/postgresql`, `shm_size: 256mb`. No published port. |
 | Queue store | Official `redis:8` image (8.10.2 current, verified 2026-09-29). Valkey 9 (`valkey/valkey:9`, 9.1.2, BSD-3, verified 2026-09-29) is a drop-in alternative | `maxmemory 256mb`, `noeviction`, AOF on (`everysec`), ACL users. No published port. Transport, rate limiter, locks and session cache; nothing lives only in Redis. |
-| Domain | One domain, `<domain>`, served by the edge proxy, which forwards it to the gateway. The production domain is `idraft.ai` (decided 2026-10-27): the web app, the API under `/api` and the Google OAuth redirect URIs all use `https://idraft.ai` | The edge proxy owns certificate issuance and renewal (HTTP-01 on port 80 or a DNS challenge). With Cloudflare proxying on, use SSL mode Full (strict) and confirm a certificate renewal succeeds. |
+| Domain | One domain, `<domain>`, served by the edge proxy, which forwards it to the gateway. The production domain is `checknext.io` (decided 2026-10-27): the web app, the API under `/api` and the Google OAuth redirect URIs all use `https://checknext.io` | The edge proxy owns certificate issuance and renewal (HTTP-01 on port 80 or a DNS challenge). With Cloudflare proxying on, use SSL mode Full (strict) and confirm a certificate renewal succeeds. |
 | Object storage | Cloudflare R2: `seo-raw` (raw payloads, zstd JSON) and `seo-backups` (encrypted dumps under `daily/`, 30-day lifecycle rule) | Separate API tokens per bucket. |
 | Platform secrets | `/etc/seo-platform/.env`, root-owned, mode 0600, written by the deploy workflow from GitHub Actions environment secrets | No SOPS, no age for secrets (section 7). age is still used to encrypt backups. |
 | Monitoring (infra) | Sentry (Python and Next.js SDKs), Healthchecks.io heartbeats, one Better Stack free uptime check, the in-app Operations screen, and a host check timer (section 9) | No Prometheus, Alloy, Grafana or `/metrics`. Application observability is in doc 25. |
@@ -37,9 +37,9 @@ Monthly run cost for this document's scope (ADR-023): **H** + R2 about $1 + $0 f
 
 > [!NOTE]
 > **Production Runtime Amendments (Step 6, 2026-10-28):**
-> 1. **Domain (D2):** The production web application and API are served on `https://app.idraft.ai`. The apex `idraft.ai` is reserved for the live marketing site.
+> 1. **Domain (D2):** The production web application and API are served on `https://app.checknext.io`. The apex `checknext.io` is reserved for the live marketing site.
 > 2. **Host OS and Sizing (D9):** Operating system is Ubuntu 24.04 LTS on a 4 vCPU, 15 GB RAM, 193 GB disk VPS. PostgreSQL 18 memory parameters are tuned for this host: `shared_buffers = 3GB`, `effective_cache_size = 9GB`, `work_mem = 16MB`, `maintenance_work_mem = 512MB`, `max_connections = 100`, `shm_size: 1gb`. Redis 8 is tuned with `maxmemory 512mb`, `noeviction`, AOF `everysec`. Container memory limits leave at least 3 GB free for OS and page cache.
-> 3. **Email Provider (D5):** Brevo is utilized for transactional emails (`EMAIL_PROVIDER=brevo`, sender `hello@idraft.ai`), carrying the same delivery guarantees as Resend.
+> 3. **Email Provider (D5):** Brevo is utilized for transactional emails (`EMAIL_PROVIDER=brevo`, sender `hello@checknext.io`), carrying the same delivery guarantees as Resend.
 > 4. **Image Delivery (D4):** Images are published to GHCR as `ghcr.io/digibranders/idraft-api`, `idraft-worker`, and `idraft-web`, referenced strictly by immutable SHA-256 digest in deployments.
 
 ## 2. Deployment diagram

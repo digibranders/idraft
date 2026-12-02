@@ -8,7 +8,8 @@
  * with the state, so typing in a field is never interrupted by a redraw.
  */
 import { EARLIEST, FINAL_THROUGH, PROVISIONAL_DAYS, availableMonths, compareName, monthName, rangeText, resolveCompare, resolvePeriod } from './perf-calc.js';
-import { COUNTRIES, DEVICES, GROUP_NAMES, SEARCH_TYPES, isValidRegex } from './perf-data.js';
+import { COUNTRIES, DEVICES, SEARCH_TYPES, isValidRegex } from './perf-data.js';
+import { tierLabel, tiers } from './il-model.js';
 import { rangesOf } from './perf-model.js';
 import { BUTTON_SM, FIELD, badge, button, checkRow, icon, popover, selectField } from './perf-ui.js';
 import { el } from './prompts-parts.js';
@@ -170,14 +171,15 @@ export function build({ get, set, scope }) {
   bar.append(period, compare, country, device, more);
 
   if (scope === 'list') {
-    const group = selectField([['', 'All groups'], ...GROUP_NAMES.map((name) => [name, name])], '', (value) => set({ group: value }), 'Group');
-    updaters.push((state) => (group.value = state.group));
-    bar.append(group);
+    // The tier is set on All pages, so Monitoring needs no groups of its own
+    const tier = selectField([['', 'All tiers'], ...tiers.map((entry) => [entry.id, tierLabel(entry.id)]), ['none', 'Untiered']], '', (value) => set({ tier: value }), 'Tier');
+    updaters.push((state) => (tier.value = state.tier));
+    bar.append(tier);
   }
 
-  const reset = button('Reset filters', { className: `${BUTTON_SM} text-foreground-secondary`, iconName: 'x', onClick: () => set({ countries: new Set(), devices: new Set(), type: 'web', group: '', query: null, provisional: false }) });
+  const reset = button('Reset filters', { className: `${BUTTON_SM} text-foreground-secondary`, iconName: 'x', onClick: () => set({ countries: new Set(), devices: new Set(), type: 'web', tier: '', query: null, provisional: false }) });
   updaters.push((state) => {
-    const changed = state.countries.size > 0 || state.devices.size > 0 || state.type !== 'web' || state.group !== '' || Boolean(state.query) || state.provisional;
+    const changed = state.countries.size > 0 || state.devices.size > 0 || state.type !== 'web' || state.tier !== '' || Boolean(state.query) || state.provisional;
     reset.hidden = !changed;
   });
   bar.append(reset);

@@ -47,6 +47,7 @@ const FYNIX: ListedProject = {
   location: 'Germany',
   timeZone: 'Europe/Berlin',
   createdAt: '2026-03-14T09:00:00Z',
+  counts: { keywords: 128, prompts: 24, competitors: 5 },
   paused: false,
 };
 

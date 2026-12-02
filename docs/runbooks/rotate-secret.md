@@ -1,6 +1,6 @@
 # Runbook: Secret Rotation
 
-This runbook documents how to safely rotate credentials, API keys, and database passwords for idraft.ai.
+This runbook documents how to safely rotate credentials, API keys, and database passwords for checknext.io.
 
 ## Secret Custody and Flow
 
@@ -20,7 +20,7 @@ Never commit secrets to git or store them in container images.
    cd /srv/idraft/infra/compose
    docker compose --env-file /etc/idraft/.env up -d api
    ```
-4. Verify by requesting a test magic link email on `https://app.idraft.ai/login`.
+4. Verify by requesting a test magic link email on `https://app.checknext.io/login`.
 5. Revoke the old key in the Brevo dashboard.
 
 ### 2. Cloudflare R2 Access Keys (`R2_RAW_ACCESS_KEY_ID`, `R2_RAW_SECRET_ACCESS_KEY`)

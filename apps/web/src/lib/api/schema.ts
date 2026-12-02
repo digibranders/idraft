@@ -10266,6 +10266,24 @@ export interface components {
             data: components["schemas"]["Project"];
             meta: components["schemas"]["ProjectChangeMeta"];
         };
+        /** ProjectCounts */
+        ProjectCounts: {
+            /**
+             * Competitors
+             * @description Competitors of the project.
+             */
+            competitors: number;
+            /**
+             * Keywords
+             * @description Keywords tracked, each once however many devices track it.
+             */
+            keywords: number;
+            /**
+             * Prompts
+             * @description Prompts tracked.
+             */
+            prompts: number;
+        };
         /** ProjectCreate */
         ProjectCreate: {
             /**
@@ -10461,7 +10479,7 @@ export interface components {
         /** ProjectPage */
         ProjectPage: {
             /** Data */
-            data: components["schemas"]["Project"][];
+            data: components["schemas"]["ProjectSummary"][];
             page: components["schemas"]["OffsetPageInfo"];
         };
         /** ProjectResponse */
@@ -10496,6 +10514,61 @@ export interface components {
         /** ProjectSettingsResponse */
         ProjectSettingsResponse: {
             data: components["schemas"]["ProjectSettings"];
+        };
+        /**
+         * ProjectSummary
+         * @description A project in the list, with what it tracks.
+         */
+        ProjectSummary: {
+            counts: components["schemas"]["ProjectCounts"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            created_by: components["schemas"]["UserRef"] | null;
+            /** Data Version */
+            data_version: number;
+            /**
+             * Deep Check Weekday
+             * @description Day of the weekly top-100 check. 0 is Sunday.
+             */
+            deep_check_weekday: number;
+            /** Default Language Code */
+            default_language_code: string | null;
+            /** @description The location `default_location_id` names. */
+            default_location: components["schemas"]["LocationRef"] | null;
+            /** Default Location Id */
+            default_location_id: number | null;
+            /** Entity Config Version */
+            entity_config_version: number;
+            /** Name */
+            name: string;
+            primary_domain: components["schemas"]["DomainRef"] | null;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Slug */
+            slug: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "paused" | "archived";
+            /** Timezone */
+            timezone: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
         };
         /**
          * ProjectUpdate
@@ -23910,6 +23983,7 @@ export const projectEntityRoleValues: ReadonlyArray<FlattenedDeepRequired<compon
 export const projectEntityCreateRoleValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProjectEntityCreate"]["role"]> = ["own", "competitor", "watch"];
 export const projectEntityUpdateRoleValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProjectEntityUpdate"]["role"]> = ["own", "competitor", "watch"];
 export const projectNoteScopeKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProjectNoteScope"]["kind"]> = ["project"];
+export const projectSummaryStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProjectSummary"]["status"]> = ["active", "paused", "archived"];
 export const projectUpdateStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ProjectUpdate"]["status"]> = ["active", "paused", "archived"];
 export const promptCreation_methodValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Prompt"]["creation_method"]> = ["human", "template", "llm_generated", "imported"];
 export const promptFunnel_stageValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Prompt"]["funnel_stage"]> = ["tofu", "mofu", "bofu", "retention", "unknown"];

@@ -42,7 +42,7 @@ The monthly budget of 10 USD (step A) leaves room for all of it and stops anythi
 
 ## Before you start
 
-1. The release with AI prompts is live on the VPS. It has migrations 0018, 0019 and 0020, the `ai_prompt_ingest` worker tick and the answer routes. Ask your engineer to confirm that the serving commit is the one that holds them and that the health report (`GET https://app.idraft.ai/api/internal/health`) says `ok` for the database, Redis, the raw bucket and the worker. If it is not live, stop here. Shipping is your call, and it is not part of this guide.
+1. The release with AI prompts is live on the VPS. It has migrations 0018, 0019 and 0020, the `ai_prompt_ingest` worker tick and the answer routes. Ask your engineer to confirm that the serving commit is the one that holds them and that the health report (`GET https://app.checknext.io/api/internal/health`) says `ok` for the database, Redis, the raw bucket and the worker. If it is not live, stop here. Shipping is your call, and it is not part of this guide.
 2. The project Eventus Security exists. Its own brand is the entity Eventus Security with the site `eventussecurity.com` and the name as an alias, and its competitors are added with their sites. Each one is tracked in AI answers (that is on by default). Without this the answers are stored, but no mention or citation is marked as ours or a competitor's.
 3. The DataForSEO balance covers at least 10 USD. Check it on the DataForSEO dashboard.
 4. You are the owner, or you hold the permissions the steps need: project settings, prompts, schedules, running prompts, budgets and reading raw answers. A `403` on a step means a permission is missing. Do not work around it.

@@ -84,11 +84,11 @@ another workspace, still answers `501` for a caller who is inside their own work
 `404` for such a project comes from the service the moment the owner builds the body.
 
 The `501` problem body (RFC 9457, `application/problem+json`); `type` starts with the configured app
-origin, shown here as `https://app.idraft.ai`:
+origin, shown here as `https://app.checknext.io`:
 
 ```json
 {
-  "type": "https://app.idraft.ai/api/problems/not_implemented",
+  "type": "https://app.checknext.io/api/problems/not_implemented",
   "title": "Not built yet",
   "status": 501,
   "detail": "This route's contract is published; its body is not built yet.",

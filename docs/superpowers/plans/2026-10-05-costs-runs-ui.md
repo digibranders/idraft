@@ -825,7 +825,7 @@ git commit -m "Runs: the run model"
     "byStatus": "Tasks by status",
     "reason": "Reason",
     "createdBy": "Started by",
-    "system": "idraft.ai",
+    "system": "checknext.io",
     "blockedBy": "Blocked by a budget"
   }
 }

@@ -14,7 +14,16 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from idraft.db.errors import violated_unique_constraint
-from idraft.db.tables import domains, locations, projects, users, workspace_quotas
+from idraft.db.tables import (
+    ai_prompts,
+    domains,
+    locations,
+    project_entities,
+    projects,
+    tracked_keywords,
+    users,
+    workspace_quotas,
+)
 
 
 class ProjectSlugTakenError(Exception):
@@ -135,6 +144,66 @@ async def list_projects(
     ).scalar_one()
     page = matching.order_by(func.lower(projects.c.name), projects.c.id).offset(offset).limit(limit)
     return [_project(row) for row in await db.execute(page)], total
+
+
+@dataclass(frozen=True, slots=True)
+class ProjectCounts:
+    """What a project tracks, for the cards of the project list."""
+
+    keywords: int = 0
+    prompts: int = 0
+    competitors: int = 0
+
+
+async def counts_of(
+    db: AsyncSession, workspace_id: UUID, project_ids: Collection[UUID]
+) -> dict[UUID, ProjectCounts]:
+    """Keywords (each once, however many devices and locations track it), prompts and competitors
+    of these projects, not counting what was removed or paused. A project without any is zero."""
+    if not project_ids:
+        return {}
+    keywords = (
+        select(
+            tracked_keywords.c.project_id,
+            func.count(tracked_keywords.c.keyword_id.distinct()).label("n"),
+        )
+        .where(
+            tracked_keywords.c.workspace_id == workspace_id,
+            tracked_keywords.c.project_id.in_(project_ids),
+            tracked_keywords.c.deleted_at.is_(None),
+            tracked_keywords.c.is_active,
+        )
+        .group_by(tracked_keywords.c.project_id)
+    )
+    prompts = (
+        select(ai_prompts.c.project_id, func.count().label("n"))
+        .where(
+            ai_prompts.c.workspace_id == workspace_id,
+            ai_prompts.c.project_id.in_(project_ids),
+            ai_prompts.c.deleted_at.is_(None),
+            ai_prompts.c.is_active,
+        )
+        .group_by(ai_prompts.c.project_id)
+    )
+    competitors = (
+        select(project_entities.c.project_id, func.count().label("n"))
+        .where(
+            project_entities.c.workspace_id == workspace_id,
+            project_entities.c.project_id.in_(project_ids),
+            project_entities.c.role == "competitor",
+            project_entities.c.removed_at.is_(None),
+        )
+        .group_by(project_entities.c.project_id)
+    )
+    found: dict[UUID, dict[str, int]] = {project_id: {} for project_id in project_ids}
+    for name, statement in (
+        ("keywords", keywords),
+        ("prompts", prompts),
+        ("competitors", competitors),
+    ):
+        for project_id, n in await db.execute(statement):
+            found[project_id][name] = n
+    return {project_id: ProjectCounts(**values) for project_id, values in found.items()}
 
 
 async def get_project(
