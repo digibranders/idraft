@@ -32,6 +32,7 @@ const rows = (prefix: string, count: number): PageRow[] =>
 function panel(overrides: Partial<MapPagePanelProps> = {}): MapPagePanelProps {
   return {
     node,
+    host: 'example.com',
     tier: 'T1 Money pages',
     colour: { kind: 'palette', index: 0 },
     from: rows('a', 3),
@@ -72,6 +73,16 @@ describe('MapPagePanel', () => {
 
     await userEvent.click(within(aside).getByRole('button', { name: 'Centre the map on /b/page-1' }));
     expect(props.onPick).toHaveBeenCalledWith('b1');
+  });
+
+  it('links to the live page in a new tab, and has no link when the site is not known', () => {
+    const { unmount } = renderWithProviders(<MapPagePanel {...panel()} />);
+    const visit = screen.getByRole('link', { name: 'Visit /soc in a new tab' });
+    expect(visit).toHaveAttribute('href', 'https://example.com/soc');
+    expect(visit).toHaveAttribute('target', '_blank');
+    unmount();
+    renderWithProviders(<MapPagePanel {...panel({ host: '' })} />);
+    expect(screen.queryByRole('link', { name: /Visit/ })).toBeNull();
   });
 
   it('gives a list of more than twelve a filter box that narrows it and counts the match', async () => {

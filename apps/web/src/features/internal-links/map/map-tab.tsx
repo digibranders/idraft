@@ -653,6 +653,7 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
         ) : node !== undefined ? (
           <MapPagePanel
             node={node}
+            host={host}
             tier={tierName(node.tierPosition)}
             colour={colour.groupOf(node)?.colour ?? { kind: 'other' }}
             facts={facts}

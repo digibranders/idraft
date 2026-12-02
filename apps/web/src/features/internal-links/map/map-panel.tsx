@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 
 import { MapSwatch } from './map-swatch';
+import { pageHref, VisitLink } from '@/components/app/link-canvas/visit-link';
 import { MAP_PANEL } from '@/components/app/link-map/map-room';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
@@ -173,6 +174,8 @@ function Fact({ label, value }: { label: string; value: string }): ReactElement 
 
 export interface MapPagePanelProps {
   node: MapNode;
+  /** The crawled site's host, for the link to the live page; no link when it is empty. */
+  host: string;
   /** The tier of the page, or Untiered. */
   tier: string;
   colour: MapColour;
@@ -197,6 +200,7 @@ export interface MapPagePanelProps {
 export function MapPagePanel(props: MapPagePanelProps): ReactElement {
   const { node, facts } = props;
   const t = useTranslations('internalLinks.map');
+  const visit = pageHref(props.host, node.path);
   return (
     <PanelFrame label={t('panel')}>
       <div className="flex items-start gap-2">
@@ -242,6 +246,7 @@ export function MapPagePanel(props: MapPagePanelProps): ReactElement {
           onClick={props.onJourney}
         />
         <IconButton icon={Route} label={t('findPath')} size="icon-sm" variant="secondary" onClick={props.onFindPath} />
+        {visit === null ? null : <VisitLink href={visit} label={t('visit', { path: node.path })} size="icon-sm" />}
       </div>
       {node.degree === 0 ? (
         <p className="rounded-md bg-surface-subtle p-2 type-meta text-foreground-secondary">{t('cardNoLinks')}</p>

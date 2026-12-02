@@ -11087,6 +11087,7 @@
       "cardRank": "Best rank",
       "cardCitations": "Citations",
       "findPath": "Find a path to...",
+      "visit": "Visit {path} in a new tab",
       "announce": "{path}. {linksIn, plural, one {# page links to it} other {# pages link to it}}, and it links to {linksOut, plural, one {# page} other {# pages}}.",
       "pathCard": "Path between two pages",
       "pathChoose": "Click the second page on the map, or find it with the search box.",
