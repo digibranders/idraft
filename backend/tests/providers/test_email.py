@@ -202,7 +202,9 @@ async def test_brevo_receives_one_json_post_with_the_key_in_the_header() -> None
         return httpx.Response(201, json={"messageId": "<m@brevo>"})
 
     client = httpx.AsyncClient(transport=httpx.MockTransport(handle))
-    sender = BrevoEmailSender(client, api_key=BREVO_KEY, sender="checknext.io <no-reply@checknext.io>")
+    sender = BrevoEmailSender(
+        client, api_key=BREVO_KEY, sender="checknext.io <no-reply@checknext.io>"
+    )
     await sender.send(MESSAGE)
     await client.aclose()
 

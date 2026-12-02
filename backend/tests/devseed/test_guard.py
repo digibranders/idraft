@@ -96,7 +96,9 @@ def test_the_servers_own_settings_are_refused() -> None:
     with pytest.raises(NotDevelopmentError):
         check_development(
             _settings(
-                app_env="production", database_host="127.0.0.1", app_origin="https://app.checknext.io"
+                app_env="production",
+                database_host="127.0.0.1",
+                app_origin="https://app.checknext.io",
             )
         )
 
