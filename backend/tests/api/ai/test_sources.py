@@ -54,7 +54,7 @@ from tests.conftest import PostgresServer
 
 EVENTUS, CYBERNX, EXAMPLE, WIKIPEDIA = OWN_HOST, RIVAL_HOST, "example.org", "wikipedia.org"
 PRICING = f"https://{OWN_HOST}/pricing"
-ENGINES = ["chatgpt_web", "gemini_web", "google_ai_mode", "google_ai_overview"]
+ENGINES = ["chatgpt_web", "gemini_web", "google_ai_mode"]
 
 
 @dataclass(frozen=True)
@@ -153,11 +153,11 @@ async def test_each_domain_has_its_units_answers_prompts_and_engines(
     response = await _get(scene.world, api, "sources", "domains")
 
     assert _domains(response) == [
-        (EVENTUS, "own", 4, 3, 2, [3, 0, 1, 0]),
-        (CYBERNX, "competitor", 3, 3, 2, [2, 1, 0, 0]),
-        (EXAMPLE, "third_party", 3, 2, 1, [1, 2, 0, 0]),
-        (WIKIPEDIA, "third_party", 2, 2, 2, [2, 0, 0, 0]),
-        (EVENTUS, "third_party", 1, 1, 1, [0, 1, 0, 0]),
+        (EVENTUS, "own", 4, 3, 2, [3, 0, 1]),
+        (CYBERNX, "competitor", 3, 3, 2, [2, 1, 0]),
+        (EXAMPLE, "third_party", 3, 2, 1, [1, 2, 0]),
+        (WIKIPEDIA, "third_party", 2, 2, 2, [2, 0, 0]),
+        (EVENTUS, "third_party", 1, 1, 1, [0, 1, 0]),
     ]
     data = response.json()["data"]
     assert [engine["engine_code"] for engine in data[0]["engines"]] == ENGINES
@@ -239,7 +239,7 @@ async def test_domains_sort_by_prompts_then_units(api: httpx.AsyncClient, scene:
 async def test_branded_prompts_count_when_asked_for(api: httpx.AsyncClient, scene: Scene) -> None:
     response = await _get(scene.world, api, "sources", "domains", include_branded="true")
 
-    assert _domains(response)[0] == (EVENTUS, "own", 5, 4, 3, [4, 0, 1, 0])
+    assert _domains(response)[0] == (EVENTUS, "own", 5, 4, 3, [4, 0, 1])
     meta = response.json()["meta"]
     assert (meta["answers"], meta["citation_units"], meta["include_branded"]) == (7, 14, True)
 
@@ -262,8 +262,8 @@ async def test_one_prompt_is_read_whether_archived_or_branded(
         **{"filter[prompt_id]": str(scene.prompts["brand"].id)},
     )
 
-    assert _domains(archived) == [(CYBERNX, "competitor", 1, 1, 1, [1, 0, 0, 0])]
-    assert _domains(branded) == [(EVENTUS, "own", 1, 1, 1, [1, 0, 0, 0])]
+    assert _domains(archived) == [(CYBERNX, "competitor", 1, 1, 1, [1, 0, 0])]
+    assert _domains(branded) == [(EVENTUS, "own", 1, 1, 1, [1, 0, 0])]
     assert archived.json()["meta"]["answers"] == 1
 
 
@@ -294,7 +294,7 @@ async def test_a_role_filter_narrows_the_rows_not_the_share(
         scene.world, api, "sources", "domains", **{"filter[domain_role_in]": "own"}
     )
 
-    assert _domains(response) == [(EVENTUS, "own", 4, 3, 2, [3, 0, 1, 0])]
+    assert _domains(response) == [(EVENTUS, "own", 4, 3, 2, [3, 0, 1])]
     share = response.json()["data"][0]["source_share"]
     assert (share["numerator"], share["denominator"]) == (4, 13)
     assert response.json()["meta"]["citation_units"] == 13
@@ -306,9 +306,9 @@ async def test_a_term_keeps_the_prompts_given_it(api: httpx.AsyncClient, scene: 
     )
 
     assert _domains(response) == [
-        (CYBERNX, "competitor", 1, 1, 1, [1, 0, 0, 0]),
-        (EVENTUS, "own", 1, 1, 1, [0, 0, 1, 0]),
-        (WIKIPEDIA, "third_party", 1, 1, 1, [1, 0, 0, 0]),
+        (CYBERNX, "competitor", 1, 1, 1, [1, 0, 0]),
+        (EVENTUS, "own", 1, 1, 1, [0, 0, 1]),
+        (WIKIPEDIA, "third_party", 1, 1, 1, [1, 0, 0]),
     ]
     assert (response.json()["meta"]["answers"], response.json()["meta"]["citation_units"]) == (2, 3)
 
@@ -359,7 +359,7 @@ async def test_another_projects_answers_do_not_count_and_a_deleted_project_is_no
         headers=world.owner.headers,
     )
 
-    assert _domains(counted)[0] == (EVENTUS, "own", 4, 3, 2, [3, 0, 1, 0])
+    assert _domains(counted)[0] == (EVENTUS, "own", 4, 3, 2, [3, 0, 1])
     assert problem(deleted) == problem(unknown) == (404, "not_found")
 
 
@@ -387,8 +387,8 @@ async def test_another_workspaces_answers_and_domains_are_never_counted_or_shown
     assert "tenantb.io" not in after.text
     assert str(other.own) not in after.text
     assert _domains(theirs_read) == [
-        (EVENTUS, "own", 1, 1, 1, [1, 0, 0, 0]),
-        ("tenantb.io", "third_party", 1, 1, 1, [1, 0, 0, 0]),
+        (EVENTUS, "own", 1, 1, 1, [1, 0, 0]),
+        ("tenantb.io", "third_party", 1, 1, 1, [1, 0, 0]),
     ]
     assert theirs_read.json()["meta"]["answers"] == 1
     assert str(scene.world.own) not in theirs_read.text
@@ -497,7 +497,7 @@ async def test_each_page_has_its_units_and_a_title_an_answer_gave_it(
         "own",
     )
     assert (own["role_entity_id"], own["title"]) == (str(scene.world.own), "Managed SOC by Eventus")
-    assert [engine["citation_units"] for engine in own["engines"]] == [2, 0, 1, 0]
+    assert [engine["citation_units"] for engine in own["engines"]] == [2, 0, 1]
     blog = data[5]
     assert (blog["host"], blog["registrable_domain"]) == (f"www.{OWN_HOST}", OWN_HOST)
     assert data[0]["title"] is None

@@ -143,9 +143,8 @@ def local_instants(first: date, last: date, zone: ZoneInfo) -> tuple[datetime, d
 
 
 def shown_engines(asked: Sequence[EngineCode] | None) -> list[str]:
-    """The engines a read counts: those asked for, else every one asked per prompt and Google AI
-    Overview, which is answered per keyword (`source_repository.aio_keywords`)."""
-    return sorted({str(code) for code in asked or [*PROMPT_ENGINES, EngineCode.GOOGLE_AI_OVERVIEW]})
+    """The engines a read counts: those asked for, else every one asked per prompt."""
+    return sorted({str(code) for code in (asked or list(PROMPT_ENGINES))})
 
 
 async def scoped(
@@ -171,7 +170,6 @@ async def scoped(
         term_id=query.term_id,
         country_iso=query.country_iso,
     )
-    aio = await repository.aio_keywords(db, access.workspace_id, project_id, prompt_ids, engines)
     return Scoped(
         scope=SourceScope(
             workspace_id=access.workspace_id,
@@ -181,7 +179,6 @@ async def scoped(
             engine_codes=tuple(engines),
             prompt_ids=prompt_ids,
             excluded_flags=query.excluded_flags,
-            aio_keywords=aio,
         ),
         window=MetricWindow(
             from_=first.isoformat(), to=last.isoformat(), timezone=zone_row.timezone

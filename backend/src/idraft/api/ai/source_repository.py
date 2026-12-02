@@ -17,7 +17,7 @@ first and filter the facts as a literal list, and the superseded answers are loo
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Final
@@ -37,11 +37,9 @@ from sqlalchemy import (
     select,
     true,
     tuple_,
-    union_all,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from idraft.api.ai import aio_summary
 from idraft.db.tables import (
     ai_citations,
     ai_entity_mentions,
@@ -58,8 +56,6 @@ from idraft.keywords.trees import descendants
 
 _F, _O, _C, _D = ai_observation_facts.c, ai_observations.c, ai_citations.c, domains.c
 ROLES: Final = ("own", "competitor", "third_party")
-# Answered per keyword, not per prompt (`aio_keywords`).
-AIO_ENGINE: Final = "google_ai_overview"
 # The citation flags every default read leaves out (docs/14 section 9): the Sources page, citation
 # share and the cited links of the prompts summary count the same units.
 EXCLUDED_FLAGS: Final = ("engine_internal", "unresolved_redirect")
@@ -84,11 +80,6 @@ class SourceScope:
     prompt_ids: tuple[UUID, ...]
     # Citations carrying any of these flags are not read (`citation_bounds`).
     excluded_flags: tuple[str, ...] = ()
-    # The keyword each prompt's Google AI Overview answer comes from (`aio_keywords`), when
-    # `engine_codes` names the engine; its answers are kept by keyword, not by prompt.
-    aio_keywords: Mapping[UUID, UUID] | None = None
-    # Every valid overview answer of the keyword in the window, not only the newest.
-    aio_history: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -167,82 +158,43 @@ async def scope_prompts(
     return tuple((await db.execute(statement)).scalars())
 
 
-async def aio_keywords(
-    db: AsyncSession,
-    workspace_id: UUID,
-    project_id: UUID,
-    prompt_ids: Collection[UUID],
-    engine_codes: Collection[str],
-) -> dict[UUID, UUID] | None:
-    """The keyword each prompt's Google AI Overview answer comes from (the summary's rule,
-    `aio_summary.answer_keywords`), or None when the engines left it out."""
-    if AIO_ENGINE not in engine_codes or not prompt_ids:
-        return None
-    rows = await aio_summary.check_rows(db, workspace_id, project_id, prompt_ids)
-    return aio_summary.answer_keywords(rows)
-
-
 def counted_answers(scope: SourceScope) -> Any:
     """The counted answers, one row each: `observation_id`, `observed_at`, `prompt_id`,
     `engine_code` and the `derivation_id` of the fact row, from the facts alone. It does not
     join `ai.observations` (see the module note): the fan-out and ads reads need `fanout_count`
     and `provider_extras`, and join them to this themselves on (`id`, `observed_at`,
-    `workspace_id`) after the counted answers are known.
-
-    With `scope.aio_keywords` the Google AI Overview answers of the prompts are added, by the
-    summary's rule (`summary_repository.overview_facts`): rows of the prompts, the answers of the
-    keyword each speaks for. A prompt sharing a keyword gets the same answer, so a citation
-    unit is counted once in a total and once for each prompt in a per-prompt read."""
-    counted = select(
-        _F.observation_id, _F.observed_at, _F.prompt_id, _F.engine_code, _F.derivation_id
-    ).where(
-        _F.workspace_id == scope.workspace_id,
-        _F.project_id == scope.project_id,
-        _F.is_current,
-        _F.is_valid,
-        _F.observed_at >= scope.since,
-        _F.observed_at < scope.until,
-        # A fact's date is its answer's UTC date: a day either side of the instants is safe,
-        # and it is what the (project, date, engine) index is searched with.
-        _F.observed_date >= _shifted(scope.since, -1),
-        _F.observed_date <= _shifted(scope.until, 1),
-        _F.engine_code.in_(list(scope.engine_codes)),
-        _F.prompt_id.in_(list(scope.prompt_ids)),
-        # A superseded answer is left out: its facts are looked up in the window's set of
-        # superseded answers, which is small and bounded like the facts (0020 indexes it).
-        tuple_(_F.observation_id, _F.observed_at).not_in(
-            select(_O.id, _O.observed_at).where(
-                _O.workspace_id == scope.workspace_id,
-                _O.project_id == scope.project_id,
-                _O.observed_at >= scope.since,
-                _O.observed_at < scope.until,
-                _O.observed_date >= _shifted(scope.since, -1),
-                _O.observed_date <= _shifted(scope.until, 1),
-                _O.superseded_by.is_not(None),
-            )
-        ),
+    `workspace_id`) after the counted answers are known."""
+    return (
+        select(_F.observation_id, _F.observed_at, _F.prompt_id, _F.engine_code, _F.derivation_id)
+        .where(
+            _F.workspace_id == scope.workspace_id,
+            _F.project_id == scope.project_id,
+            _F.is_current,
+            _F.is_valid,
+            _F.observed_at >= scope.since,
+            _F.observed_at < scope.until,
+            # A fact's date is its answer's UTC date: a day either side of the instants is safe,
+            # and it is what the (project, date, engine) index is searched with.
+            _F.observed_date >= _shifted(scope.since, -1),
+            _F.observed_date <= _shifted(scope.until, 1),
+            _F.engine_code.in_(list(scope.engine_codes)),
+            _F.prompt_id.in_(list(scope.prompt_ids)),
+            # A superseded answer is left out: its facts are looked up in the window's set of
+            # superseded answers, which is small and bounded like the facts (0020 indexes it).
+            tuple_(_F.observation_id, _F.observed_at).not_in(
+                select(_O.id, _O.observed_at).where(
+                    _O.workspace_id == scope.workspace_id,
+                    _O.project_id == scope.project_id,
+                    _O.observed_at >= scope.since,
+                    _O.observed_at < scope.until,
+                    _O.observed_date >= _shifted(scope.since, -1),
+                    _O.observed_date <= _shifted(scope.until, 1),
+                    _O.superseded_by.is_not(None),
+                )
+            ),
+        )
+        .subquery("counted")
     )
-    if not (
-        scope.aio_keywords
-        and AIO_ENGINE in scope.engine_codes
-        and any(prompt in scope.aio_keywords for prompt in scope.prompt_ids)
-    ):
-        return counted.subquery("counted")
-    # Imported here: `summary_repository` imports this module.
-    from idraft.api.ai.summary_repository import overview_facts
-
-    facts = overview_facts(
-        scope.workspace_id,
-        scope.project_id,
-        scope.prompt_ids,
-        scope.since,
-        scope.until,
-        scope.aio_keywords,
-        history=scope.aio_history,
-    ).subquery("aio_counted")
-    f = facts.c
-    overview = select(f.observation_id, f.observed_at, f.prompt_id, f.engine_code, f.derivation_id)
-    return union_all(counted, overview).subquery("counted")
 
 
 def citation_bounds(scope: SourceScope) -> list[Any]:

@@ -213,7 +213,7 @@ EntityIds = Annotated[
 async def metrics_overview(
     project_id: UUID, access: ReadData, query: Compared, service: Metrics
 ) -> AiOverviewResponse:
-    return await service.overview(access, project_id, replace(query, aio_default=True))
+    return await service.overview(access, project_id, query)
 
 
 @router.get(
@@ -247,9 +247,7 @@ async def metric_value(
 ) -> AiMetricResponse:
     # The key is checked before any read: a bad key is `unknown_metric` whatever the project.
     keys = resolve(metric, "value", entities=bool(entity_ids))
-    return await service.metric(
-        access, project_id, replace(query, aio_default=True), keys, entity_ids
-    )
+    return await service.metric(access, project_id, query, keys, entity_ids)
 
 
 @router.get(
@@ -277,9 +275,7 @@ async def metric_series(
     ] = "week",
 ) -> AiSeriesResponse:
     (key,) = resolve(metric, "series", entities=bool(entity_ids))
-    return await service.series(
-        access, project_id, replace(query, aio_default=True), key, entity_ids
-    )
+    return await service.series(access, project_id, query, key, entity_ids)
 
 
 @router.get(
@@ -302,6 +298,4 @@ async def metric_breakdown(
     dimension: Annotated[BreakdownDimension, Query(description="What the rows are.")],
 ) -> AiBreakdownResponse:
     keys = resolve(metric, "breakdown")
-    return await service.breakdown(
-        access, project_id, replace(query, aio_default=True), keys, dimension
-    )
+    return await service.breakdown(access, project_id, query, keys, dimension)

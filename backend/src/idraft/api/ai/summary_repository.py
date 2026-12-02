@@ -35,7 +35,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY, distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from idraft.api.ai.source_repository import AIO_ENGINE, EXCLUDED_FLAGS
+from idraft.api.ai.source_repository import EXCLUDED_FLAGS
 from idraft.db.tables import (
     ai_citations,
     ai_derivations,
@@ -333,6 +333,7 @@ def _shifted(instant: datetime, days: int) -> date:
 
 # The prompt each keyword speaks for on Google AI Overview (`aio_summary.chosen_keywords`).
 AioKeywords = Mapping[UUID, UUID]
+AIO_ENGINE = "google_ai_overview"
 
 
 def _bounds(
@@ -382,15 +383,13 @@ def _window(
     return conditions
 
 
-def overview_facts(
+def _overview_facts(
     workspace_id: UUID,
     project_id: UUID,
     prompt_ids: Collection[UUID],
     since: datetime,
     until: datetime,
     aio_keywords: AioKeywords,
-    *,
-    history: bool = False,
 ) -> Any:
     """The fact rows of the Google AI Overview answers of the prompts, as rows of the prompts.
 
@@ -398,11 +397,10 @@ def overview_facts(
     answer is the newest valid one inside the window of the keyword it speaks for (any tracked
     variant of it, so the newest of desktop and mobile), and each prompt that shares the keyword
     gets the same answer. One statement for all the prompts: the keywords' newest answers are
-    picked once, then joined to the (prompt, keyword) pairs. With `history` every valid answer of
-    the keyword inside the window is kept, not only the newest (the Citations board shows runs)."""
+    picked once, then joined to the (prompt, keyword) pairs."""
     tk = tracked_keywords.c
     pairs = [(prompt, aio_keywords[prompt]) for prompt in prompt_ids if prompt in aio_keywords]
-    picked = (
+    newest = (
         select(ai_observation_facts, tk.keyword_id.label("aio_keyword_id"))
         .join(
             tracked_keywords,
@@ -415,12 +413,10 @@ def overview_facts(
             tk.project_id == project_id,
             tk.keyword_id.in_({keyword for _, keyword in pairs}),
         )
+        .ext(distinct_on(tk.keyword_id))
+        .order_by(tk.keyword_id, _F.observed_at.desc(), _F.observation_id.desc())
+        .subquery("aio_newest")
     )
-    if not history:
-        picked = picked.ext(distinct_on(tk.keyword_id)).order_by(
-            tk.keyword_id, _F.observed_at.desc(), _F.observation_id.desc()
-        )
-    newest = picked.subquery("aio_newest")
     asked = (
         func.unnest(
             literal([prompt for prompt, _ in pairs], ARRAY(Uuid)),
@@ -458,7 +454,7 @@ def _facts(
     asked = aio_keywords and (engine_codes is None or AIO_ENGINE in engine_codes)
     if asked and aio_keywords and any(prompt in aio_keywords for prompt in prompt_ids):
         branches.append(
-            overview_facts(workspace_id, project_id, prompt_ids, since, until, aio_keywords)
+            _overview_facts(workspace_id, project_id, prompt_ids, since, until, aio_keywords)
         )
     return (
         branches[0].subquery("facts")

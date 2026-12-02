@@ -109,9 +109,6 @@ class CitationBoardService:
             country_iso=None,
         )
         now = datetime.now(UTC)
-        aio = await source_repository.aio_keywords(
-            db, access.workspace_id, project_id, prompt_ids, engines
-        )
         scope = source_repository.SourceScope(
             workspace_id=access.workspace_id,
             project_id=project_id,
@@ -120,9 +117,6 @@ class CitationBoardService:
             engine_codes=tuple(engines),
             prompt_ids=prompt_ids,
             excluded_flags=query.excluded_flags,
-            aio_keywords=aio,
-            # The board shows runs: every overview answer of the keyword, not only the newest.
-            aio_history=True,
         )
         # No prompt in scope: nothing to read, and `= ANY(empty)` reads would only cost a trip.
         answers = (
