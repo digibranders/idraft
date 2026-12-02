@@ -14,6 +14,12 @@ Cursor or any other.
 
 UI work: read `AI_DEVELOPMENT_UI_RULES.md` and `DESIGN_SYSTEM.md` before changing anything that renders.
 
+**The design preview mirrors the app (owner rule, 2026-12-02).** Every UI change made in the real app is also built in
+the design preview (`apps/web/design-preview/`), and the design preview is deployed with the real app on every
+release. Build the preview version with the app version: a screen, view or control that exists only in the app is
+unfinished. Preview changes land in `develop` like any other change (see "Branches and releases"). Deploying the
+preview with a release is not wired into `infra/ship.sh` yet; that is ops work, tracked in the ops session.
+
 Visible words: read `docs/glossary/final-list.md` before writing or changing a string. A word changes in
 `docs/glossary/terms.md` first; `src/lib/glossary/glossary-words.test.ts` fails on a banned word in `messages/en.json`.
 
