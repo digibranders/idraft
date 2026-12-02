@@ -1139,18 +1139,21 @@ class MetricsService:
             date.fromisoformat(data.window.to),
             ZoneInfo(data.window.timezone),
         )
-        scope = SourceScope(
-            workspace_id=access.workspace_id,
-            project_id=project_id,
-            since=since,
-            until=until,
-            engine_codes=tuple(data.engine_codes),
-            prompt_ids=ids,
-            excluded_flags=EXCLUDED_FLAGS,
-        )
         async with workspace_transaction(
             self._sessions, access.workspace_id, user_id=access.user_id
         ) as db:
+            scope = SourceScope(
+                workspace_id=access.workspace_id,
+                project_id=project_id,
+                since=since,
+                until=until,
+                engine_codes=tuple(data.engine_codes),
+                prompt_ids=ids,
+                excluded_flags=EXCLUDED_FLAGS,
+                aio_keywords=await source_repository.aio_keywords(
+                    db, access.workspace_id, project_id, ids, data.engine_codes
+                ),
+            )
             # The citation read joins answers to citations on a key; a planner without table
             # statistics (a new month's partition, a backfill) nests loops there and is 30 to 100
             # times slower. Local to this transaction, as in the sources and competitors reads.
