@@ -1,15 +1,15 @@
 import type { GraphTree } from './graph-tree';
 
 /**
- * Link map, the choices of its views (no drawing). The map has four views: three ways to draw the crawl as a tree
- * (`diagram`, `3d`, `tree`) and the Hubs view of the tiers. A tree view hangs the pages by their address or by the
- * links that lead to them from the home page.
+ * Link map, the choices of its views (no drawing). The map has five views: three ways to draw the crawl as a tree
+ * (`diagram`, `3d`, `tree`), the Hubs view of the tiers, and the Click paths ladder. A tree view hangs the pages by
+ * their address or by the links that lead to them from the home page.
  */
-export type MapViewId = 'diagram' | '3d' | 'tree' | 'hubs';
-export type GraphLayout = Exclude<MapViewId, 'hubs'>;
+export type MapViewId = 'diagram' | '3d' | 'tree' | 'hubs' | 'paths';
+export type GraphLayout = Exclude<MapViewId, 'hubs' | 'paths'>;
 export type MapTreeId = 'address' | 'links';
 
-export const MAP_VIEWS: readonly MapViewId[] = ['diagram', '3d', 'tree', 'hubs'];
+export const MAP_VIEWS: readonly MapViewId[] = ['diagram', '3d', 'tree', 'hubs', 'paths'];
 
 export const parseMapView = (value: string | null | undefined): MapViewId | null =>
   MAP_VIEWS.find((view) => view === value) ?? null;

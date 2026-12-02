@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } 
 import { SkeletonRows } from '../crawl-states';
 import { LinksDropped } from '../links-dropped';
 import type { LinksTabContext } from '../tabs';
+import { ClickPathsStage } from './click-paths-stage';
 import { GraphStage } from './graph-stage';
 import { MapFoot } from './map-foot';
 import { MapHelp } from './map-help';
@@ -90,11 +91,14 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
   const common = useTranslations('common');
   const { scope, state, setSearch, tiers, crawl, registerExport, host } = context;
   const { view, tree: treeId, query, includeAuto, colour: colourMode, lens, selected, spokes } = state.map;
-  // The three tree views share one stage; the path between two pages and the changes exist in the Hubs view only
-  const layout = view === 'hubs' ? null : view;
-  const pathFrom = layout === null ? state.map.pathFrom : null;
-  const pathTo = layout === null ? state.map.pathTo : null;
-  const changesOn = layout === null && state.map.changes;
+  // The three tree views share one stage, the Click paths ladder has its own; the path between two pages and the
+  // changes exist in the Hubs view only
+  const hubs = view === 'hubs';
+  const ladder = view === 'paths';
+  const layout = hubs || ladder ? null : view;
+  const pathFrom = hubs ? state.map.pathFrom : null;
+  const pathTo = hubs ? state.map.pathTo : null;
+  const changesOn = hubs && state.map.changes;
 
   // The map in view stays while the other links are read, so the toolbar (and the focus in it) is not replaced by a skeleton
   const read = useQuery({
@@ -114,7 +118,7 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
   });
   // Switches belong to the colouring they were made in: another colouring starts with every group on. A tree view
   // has no switches: its legend only says what the colours stand for
-  const hidden = layout === null && hiddenState.mode === colourMode ? hiddenState.keys : NO_HIDDEN;
+  const hidden = hubs && hiddenState.mode === colourMode ? hiddenState.keys : NO_HIDDEN;
   // The settings of the tree views last while the page is open; Reset also forgets what was folded and dropped
   const [settings, setSettings] = useState<GraphSettings>(readGraphSettings);
   const [resets, setResets] = useState(0);
@@ -352,9 +356,9 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
       return node !== undefined && !hidden.has(colour.keyOf(node));
     });
     if (onMap.length === 0) return;
-    (layout === null ? canvas.current : graphCanvas.current)?.frame(onMap);
+    (hubs ? canvas.current : graphCanvas.current)?.frame(onMap);
     if (onMap.length === 1) select(onMap[0] ?? null);
-  }, [focus, graph, colour, hidden, select, layout]);
+  }, [focus, graph, colour, hidden, select, hubs]);
 
   const toggleFull = useCallback(() => {
     // The browser's own full screen comes on top where it is allowed; the map fills the window either way
@@ -381,11 +385,13 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
       if (event.target instanceof Element && event.target.closest('[role="menu"], [role="dialog"]') !== null) return;
       if (helpOpen) setHelpOpen(false);
       else if (pathFrom !== null) clearPath();
+      // The ladder has no canvas to hold the key, so the page selected is let go here
+      else if (ladder && selected !== null) select(null);
       else if (selected === null && maximised && !inFullScreen()) setMaximised(false);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [context.inspect.urlId, helpOpen, maximised, selected, pathFrom, clearPath]);
+  }, [context.inspect.urlId, helpOpen, maximised, selected, pathFrom, clearPath, ladder, select]);
 
   // The page's Export downloads the pages of the map
   useEffect(() => {
@@ -498,7 +504,8 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
     forgetGraphPlaces();
     setResets((count) => count + 1);
   };
-  const stageNight = layout === null ? night : isNightGraph(settings.canvas, layout);
+  // The ladder is plain page chrome: it follows the theme
+  const stageNight = layout === null ? hubs && night : isNightGraph(settings.canvas, layout);
   const canvasLabel = t('canvas', { summary: sentence });
   const blocked = (): boolean => helpOpen || context.inspect.urlId !== null;
   const countLine = t('count', { pages: summary.pages, links: summary.links, kind, unlinked: summary.unlinked });
@@ -603,7 +610,18 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
             onToggleHelp={() => setHelpOpen((on) => !on)}
           />
         ) : null}
-        {layout === null ? (
+        {ladder ? (
+          <ClickPathsStage
+            graph={graph}
+            selected={selected}
+            colourOf={(page) => colour.groupOf(page)?.colour ?? { kind: 'other' }}
+            legend={colour.list.map((group) => ({ key: group.key, label: groupName(group), colour: group.colour }))}
+            panelOpen={panelOpen}
+            label={canvasLabel}
+            onSelect={select}
+          />
+        ) : null}
+        {hubs ? (
           <>
             <LinkMapCanvas
               ref={canvas}
@@ -678,8 +696,8 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
             onPick={select}
           />
         ) : null}
-        {helpOpen ? <MapHelp id={HELP_ID} tree={layout !== null} /> : null}
-        {layout === null ? (
+        {helpOpen && !ladder ? <MapHelp id={HELP_ID} tree={layout !== null} /> : null}
+        {hubs ? (
           <MapFoot
             mode={colourMode}
             groups={colour.list}

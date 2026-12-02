@@ -90,6 +90,43 @@ describe('the views of the Link map', () => {
     expect(screen.queryByRole('radiogroup', { name: 'What the lines follow' })).not.toBeInTheDocument();
   });
 
+  it('opens Click paths from the View menu: a ladder from the home page, with no canvas, no tree switch and no highlight', async () => {
+    const urls: string[] = [];
+    const { user } = open('?tab=map', urls);
+    await drawn();
+
+    await user.click(screen.getByRole('button', { name: 'View, Diagram' }));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Click paths' }));
+
+    await waitFor(() => expect(urls.at(-1)).toContain('mv=paths'));
+    expect(await screen.findByRole('list', { name: 'Start' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Click 1' })).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /^Map of internal links\./ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'By link path' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Highlight/ })).not.toBeInTheDocument();
+  });
+
+  it('opens a page chosen in the ladder in the panel', async () => {
+    const { user } = open('?tab=map&mv=paths');
+    const first = await screen.findByRole('list', { name: 'Click 1' });
+
+    await user.click(within(first).getAllByRole('button')[0] as HTMLElement);
+
+    expect(await screen.findByRole('complementary', { name: 'Selected page' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Click 2' })).toBeInTheDocument();
+  });
+
+  it('lets the selected page of the ladder go on Escape', async () => {
+    const { user } = open('?tab=map&mv=paths');
+    const first = await screen.findByRole('list', { name: 'Click 1' });
+    await user.click(within(first).getAllByRole('button')[0] as HTMLElement);
+    expect(await screen.findByRole('complementary', { name: 'Selected page' })).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Selected page' })).not.toBeInTheDocument());
+  });
+
   it('hangs the pages by the links from the home page when asked, with the rest not reached', async () => {
     const urls: string[] = [];
     const { user } = open('?tab=map', urls);

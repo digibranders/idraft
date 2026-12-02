@@ -28,6 +28,7 @@ const VIEW_KEY = {
   '3d': 'view3d',
   tree: 'viewTree',
   hubs: 'viewHubs',
+  paths: 'viewPaths',
 } as const satisfies Record<MapViewId, string>;
 
 export interface MapToolbarProps {
@@ -115,7 +116,7 @@ export function MapToolbar(props: MapToolbarProps): ReactElement {
           options={MAP_VIEWS.map((view) => ({ value: view, label: t(VIEW_KEY[view]) }))}
           onChange={props.onView}
         />
-        {props.view === 'hubs' ? null : (
+        {props.view === 'hubs' || props.view === 'paths' ? null : (
           <SegmentedControl
             semantics="view"
             size="sm"
@@ -128,12 +129,14 @@ export function MapToolbar(props: MapToolbarProps): ReactElement {
             ]}
           />
         )}
-        <ChoiceMenu
-          label={t('highlight')}
-          value={props.lens}
-          options={MAP_LENSES.map((lens) => ({ value: lens, label: t(LENS_KEY[lens]) }))}
-          onChange={props.onLens}
-        />
+        {props.view === 'paths' ? null : (
+          <ChoiceMenu
+            label={t('highlight')}
+            value={props.lens}
+            options={MAP_LENSES.map((lens) => ({ value: lens, label: t(LENS_KEY[lens]) }))}
+            onChange={props.onLens}
+          />
+        )}
         {props.settings}
         <Button variant="secondary" size="sm" onClick={props.onToggleFull}>
           <Icon icon={props.maximised ? Minimize : Maximize} size="sm" className="text-foreground-tertiary" />
