@@ -20,6 +20,7 @@
  * The canvas follows the theme: every colour is a token read at draw time, and a switch of theme repaints it.
  * Places and motion: il-map-trial-layout.js.
  */
+import { fitChipLabels } from './il-chip-fit.js';
 import { exportRatio, savePng } from './il-save-image.js';
 import { icon } from './perf-ui.js';
 import { el } from './prompts-parts.js';
@@ -93,13 +94,13 @@ export function palette(scope) {
  *   nameOf: (id: string) => string,
  *   focus: () => { selected: string | null, sources?: Set<string>, targets?: Set<string>, lit: Set<string> | null },
  *   select: (id: string | null) => void,
- *   legend: HTMLElement, insights: HTMLElement,
+ *   legend: HTMLElement, insights: HTMLElement, lensOn: () => boolean,
  *   spokes: boolean, keepSpokes: (on: boolean) => void, controlClass: string, reducedMotion: () => boolean,
  *   blocked: () => boolean, escapeRest: () => void, more: (side: 'left' | 'right') => void, panelOpen: () => boolean,
  * }} deps
  * @returns {{ changed: () => void, frameLit: () => void, destroy: () => void }}
  */
-export function mountTrial({ stage, host, viewKey, nodes, edges, styleOf, clusterOf, nameOf, focus, select, legend, insights, spokes: spokesAtStart, keepSpokes, controlClass, reducedMotion, blocked, escapeRest, more, panelOpen }) {
+export function mountTrial({ stage, host, viewKey, nodes, edges, styleOf, clusterOf, nameOf, focus, select, legend, insights, lensOn, spokes: spokesAtStart, keepSpokes, controlClass, reducedMotion, blocked, escapeRest, more, panelOpen }) {
   let spokes = spokesAtStart;
   // The canvas follows the theme of the page, never one of its own
   const colour = palette(stage);
@@ -520,11 +521,17 @@ export function mountTrial({ stage, host, viewKey, nodes, edges, styleOf, cluste
     });
     if (focused) {
       ctx.font = `${NAME_SIZE}px ${mono}`;
-      chips.forEach((chip) => {
-        const sx = (chip.world[0] - view.x) * view.k + width / 2;
-        const sy = (chip.world[1] - view.y) * view.k + height / 2;
+      const spots = chips.map((chip) => ({
+        x: (chip.world[0] - view.x) * view.k + width / 2,
+        y: (chip.world[1] - view.y) * view.k + height / 2,
+        label: `+${chip.count} less linked: open the list`,
+      }));
+      // On a narrow canvas two chips on one line would run into each other: their words give way
+      const labels = fitChipLabels(spots, (words) => ctx.measureText(words).width, 6);
+      chips.forEach((chip, at) => {
+        const { x: sx, y: sy } = spots[at];
         ctx.globalAlpha = 1;
-        const label = `+${chip.count} less linked: open the list`;
+        const label = labels[at];
         const wide = ctx.measureText(label).width;
         chip.box = [sx - wide / 2 - 6, sy - 10, sx + wide / 2 + 6, sy + 10];
         text(label, sx, sy, colour(hover?.chip === chip ? 'foreground' : 'foreground-secondary'), 'center');
@@ -860,6 +867,9 @@ export function mountTrial({ stage, host, viewKey, nodes, edges, styleOf, cluste
   const top = el('div', 'absolute left-3 top-3 z-[5] flex max-w-[calc(100%-1.5rem)] flex-col items-start gap-2');
   top.append(insights);
   stage.append(top);
+  // The problems stand aside while a page is in focus; a lit problem keeps them, they are its switch
+  const syncProblems = () => top.classList.toggle('hidden', Boolean(current.selected) && !lensOn());
+  syncProblems();
   // Said once: what to do first
   let hint = null;
   if (!hintSeen) {
@@ -923,6 +933,7 @@ export function mountTrial({ stage, host, viewKey, nodes, edges, styleOf, cluste
         fitted = true;
       }
       retarget();
+      syncProblems();
       wake();
     },
     /** Brings the lit pages into view. */

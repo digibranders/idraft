@@ -4,6 +4,7 @@ import { useEffect, useImperativeHandle, useRef, useState, type ReactElement, ty
 
 import { isDarkTheme, readColorToken } from '@/lib/design/read-tokens';
 
+import { fitChipLabels } from './chip-fit';
 import { exportRatio, savePng } from './save-image';
 import {
   FOLDER,
@@ -201,6 +202,10 @@ const FOLLOW = 0.45;
 // Around a selected page: pages shown on each side, pixels between two of them, and the room their names keep
 const FAN_LIMIT = 12;
 const FAN_ROW = 30;
+/** How far a zoom spreads a fan out, or packs it in, from the way it opened. */
+const FAN_SCALE = { min: 0.7, max: 2.5 } as const;
+/** The fewest rows a column of a fan keeps. */
+const FAN_MIN_ROWS = 4;
 const NAME_ROOM = 235;
 // A graph in 3D seen for the first time turns slowly for this long, so its depth shows
 const TURN_MS = 3200;
@@ -317,6 +322,9 @@ function createEngine(
   let chips: GraphChip[] = [];
   let fanView = '';
   let fanOutside = 0;
+  // The zoom a fan opened at, and the page it opened for: zooming then spreads it out or packs it in from there
+  let fanBase = 1;
+  let fanFor = '';
   let pointer: readonly [number, number] | null = null;
   let hover: Hover | null = null;
   let press: Press | null = null;
@@ -603,6 +611,7 @@ function createEngine(
     const selected = light === null && current.selected !== null ? (byId.get(current.selected) ?? null) : null;
     const { sources, targets } = selected === null ? { sources: [], targets: [] } : linkedOf(selected);
     // A page with no link has no fan to open: it stays where it is and the rest of the graph dims
+    const hadFan = fan;
     fan = selected !== null && sources.length + targets.length > 0;
     // The fan is laid out for the view as it is now; the frame loop lays it out again when the view changes
     fanView = viewMark();
@@ -616,14 +625,23 @@ function createEngine(
       // Built in pixels around the middle of the room the docked panel leaves, then moved into the graph
       const wide = width - dock();
       const tall = height - top() - MAP_FOOT;
+      // A zoom spreads the rows out and packs them in, from the zoom the fan opened at; a fan opened for another
+      // page starts afresh
+      if (!hadFan || fanFor !== selected.id) {
+        fanBase = view.k;
+        fanFor = selected.id;
+      }
+      // ...never so far that the fewest rows a column keeps, and the chip under it, no longer fit above the foot
+      const biggest = Math.max(FAN_SCALE.min, Math.min(FAN_SCALE.max, (tall - 60) / (FAN_ROW * FAN_MIN_ROWS)));
+      const scale = clamp(view.k / fanBase, FAN_SCALE.min, biggest);
       const gap = Math.max(90, Math.min(250, (wide - 2 * NAME_ROOM) / 2));
-      const limit = Math.max(4, Math.min(FAN_LIMIT, Math.floor((tall - 60) / FAN_ROW)));
+      const limit = Math.max(FAN_MIN_ROWS, Math.min(FAN_LIMIT, Math.floor((tall - 60) / (FAN_ROW * scale))));
       const rank = (id: string): number => (linksIn.get(id)?.size ?? 0) + (linksOut.get(id)?.size ?? 0);
       const laid = columnLayout(
         selected.id,
         sources.map((point) => point.id),
         targets.map((point) => point.id),
-        { x: wide / 2, y: (height + top() - MAP_FOOT) / 2, gap, limit, rank },
+        { x: wide / 2, y: (height + top() - MAP_FOOT) / 2, gap, limit, rank, scale },
       );
       spots = new Map([...laid.spots].map(([id, [sx, sy]]) => [id, toWorld(sx, sy)]));
       chips = laid.chips.map((chip) => ({ ...chip, world: toWorld(chip.x, chip.y), box: null }));
@@ -901,11 +919,19 @@ function createEngine(
     }
     if (focused !== null) {
       const [cx, cy] = centre();
-      for (const chip of chips) {
+      const spots = chips.map((chip) => {
         const [x, y, , near] = flat ? [chip.world[0], chip.world[1], 0, 1] : turn(...chip.world);
-        const sx = cx + (x * near - view.x) * view.k;
-        const sy = cy + (y * near - view.y) * view.k;
-        const label = props.words.chip(chip.count);
+        return {
+          x: cx + (x * near - view.x) * view.k,
+          y: cy + (y * near - view.y) * view.k,
+          label: props.words.chip(chip.count),
+        };
+      });
+      // On a narrow canvas two chips on one line would run into each other: their words give way
+      const labels = fitChipLabels(spots, (text) => ctx.measureText(text).width, 6);
+      for (const [at, chip] of chips.entries()) {
+        const { x: sx, y: sy } = spots[at] ?? { x: 0, y: 0 };
+        const label = labels[at] ?? props.words.chip(chip.count);
         const wide = ctx.measureText(label).width;
         chip.box = [sx - wide / 2 - 6, sy - 10, sx + wide / 2 + 6, sy + 10];
         ctx.globalAlpha = 1;

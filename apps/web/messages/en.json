@@ -11228,6 +11228,8 @@
       "litBranchOut": "Links out of the branch of {where}: {count, plural, one {# page} other {# pages}}",
       "zoomNow": "Zoom {percent}%",
       "saveImage": "Save as an image",
+      "footHide": "Hide the zoom, legend and count",
+      "footShow": "Show the zoom, legend and count",
       "legend": "What the colours stand for",
       "legendLevel": "Paler: further from the home page",
       "legendSection": "Section, not a page",

@@ -194,8 +194,9 @@ function insightChips(data) {
     chip.append(el('span', 'num type-body-strong', number(count)), el('span', '', label.toLowerCase().replace('money pages with few links in', 'money pages with few links in')));
     chip.addEventListener('click', () => {
       m().lens = on ? '' : key;
-      // A lens starts from the whole map: the page selected before is let go
+      // A lens starts from the whole map: the page selected before is let go, and so is a search that would hide its pages
       m().selected = null;
+      if (!on) m().query = '';
       refresh();
     });
     row.append(chip);
@@ -640,7 +641,9 @@ function cardOn(stage) {
  * linked from and linked to in full, which the map shows only the first dozen of.
  */
 function panelOn(stage) {
-  const panel = el('aside', 'absolute inset-y-0 right-0 z-10 flex min-h-0 w-80 max-w-full flex-col gap-3 overflow-hidden border-l border-border bg-surface-elevated p-3');
+  // On a short screen the two lists cannot both keep their rows: the panel scrolls, so the second is not cut off
+  const panel = el('aside', 'absolute inset-y-0 right-0 z-10 flex min-h-0 w-80 max-w-full flex-col gap-3 overflow-y-auto border-l border-border bg-surface-elevated p-3');
+  panel.style.overflowX = 'hidden';
   panel.setAttribute('aria-label', 'Selected page');
   stage.append(panel);
   return panel;
@@ -790,6 +793,7 @@ function renderTrial({ stage, canvas, data, actions }) {
     // The legend and the count stand on the canvas, so nothing but the toolbar takes room above the map
     legend: legendChips(data, true),
     insights: insightChips(data),
+    lensOn: () => Boolean(m().lens),
     spokes,
     keepSpokes: (on) => {
       spokes = on;

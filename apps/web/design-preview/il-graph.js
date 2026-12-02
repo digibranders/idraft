@@ -27,6 +27,7 @@
  */
 import { checkRow, copyText, icon, segmented, selectField } from './perf-ui.js';
 import { el } from './prompts-parts.js';
+import { fitChipLabels } from './il-chip-fit.js';
 import { exportRatio, savePng } from './il-save-image.js';
 import { palette } from './il-map-trial.js';
 import { columnLayout, stepMotion } from './il-map-trial-layout.js';
@@ -52,6 +53,8 @@ const FOLLOW = 0.45;
 // Around a selected page: pages shown on each side, pixels between two of them, and the room their names keep
 const FAN_LIMIT = 12;
 const FAN_ROW = 30;
+// How far a zoom spreads a fan out, or packs it in, from the way it opened
+const FAN_SCALE = { min: 0.7, max: 2.5 };
 const NAME_ROOM = 235;
 // A graph in 3D opened for the first time turns slowly for this long, so its depth shows
 const TURN_MS = 3200;
@@ -177,6 +180,9 @@ export function mountGraph({ stage, host, dataKey, pages, links, home, hostName,
   let chips = [];
   let fanView = '';
   let fanOutside = 0;
+  // The zoom a fan opened at, and the page it opened for: zooming then spreads it out or packs it in from there
+  let fanBase = 1;
+  let fanFor = '';
   let pointer = null;
   let hover = null;
   let press = null;
@@ -450,6 +456,7 @@ export function mountGraph({ stage, host, dataKey, pages, links, home, hostName,
     const selected = !overlay && current.selected ? (byId.get(current.selected) ?? null) : null;
     const { sources, targets } = selected ? linkedOf(selected) : { sources: [], targets: [] };
     // A page with no link has no fan to open: it stays where it is and the rest of the graph dims
+    const hadFan = fan;
     fan = Boolean(selected) && sources.length + targets.length > 0;
     // The fan is laid out for the view as it is now; the frame loop lays it out again when the view changes
     fanView = viewMark();
@@ -460,10 +467,19 @@ export function mountGraph({ stage, host, dataKey, pages, links, home, hostName,
     if (fan) {
       // Built in pixels around the middle of the room the docked list leaves, then moved into the graph
       const middle = [(width - DOCK) / 2, (height + TOP - FOOT) / 2];
+      // A zoom spreads the rows out and packs them in, from the zoom the fan opened at; a fan opened for another page starts afresh
+      if (!hadFan || fanFor !== selected.id) {
+        fanBase = view.k;
+        fanFor = selected.id;
+      }
+      // ...never so far that the fewest rows a column keeps, and the chip under it, no longer fit above the foot
+      const tall = height - TOP - FOOT;
+      const biggest = Math.max(FAN_SCALE.min, Math.min(FAN_SCALE.max, (tall - 60) / (FAN_ROW * 4)));
+      const scale = clamp(view.k / fanBase, FAN_SCALE.min, biggest);
       const gap = Math.max(90, Math.min(250, (width - DOCK - 2 * NAME_ROOM) / 2));
-      const limit = Math.max(4, Math.min(FAN_LIMIT, Math.floor((height - TOP - FOOT - 60) / FAN_ROW)));
+      const limit = Math.max(4, Math.min(FAN_LIMIT, Math.floor((tall - 60) / (FAN_ROW * scale))));
       const rank = (id) => linksIn.get(id).size + linksOut.get(id).size;
-      const laid = columnLayout(selected.id, sources.map((point) => point.id), targets.map((point) => point.id), { x: middle[0], y: middle[1], gap, limit, rank });
+      const laid = columnLayout(selected.id, sources.map((point) => point.id), targets.map((point) => point.id), { x: middle[0], y: middle[1], gap, limit, rank, scale });
       spots = new Map([...laid.spots].map(([id, [sx, sy]]) => [id, toWorld(sx, sy)]));
       chips = laid.chips.map((chip) => ({ ...chip, world: toWorld(chip.x, chip.y), box: null }));
     }
@@ -698,12 +714,16 @@ export function mountGraph({ stage, host, dataKey, pages, links, home, hostName,
       words(point.meta.name, point.sx + (leftward ? -1 : 1) * (point.sr + 6), point.sy, fills.strong, leftward ? 'right' : 'left');
     });
     if (focused) {
-      chips.forEach((chip) => {
+      const [cx, cy] = centre();
+      const spots = chips.map((chip) => {
         const [x, y, , near] = flat() ? [...chip.world, 1] : turn(...chip.world);
-        const [cx, cy] = centre();
-        const sx = cx + (x * near - view.x) * view.k;
-        const sy = cy + (y * near - view.y) * view.k;
-        const label = `+${chip.count} less linked: open the list`;
+        return { x: cx + (x * near - view.x) * view.k, y: cy + (y * near - view.y) * view.k, label: `+${chip.count} less linked: open the list` };
+      });
+      // On a narrow canvas two chips on one line would run into each other: their words give way
+      const labels = fitChipLabels(spots, (text) => ctx.measureText(text).width, 6);
+      chips.forEach((chip, at) => {
+        const { x: sx, y: sy } = spots[at];
+        const label = labels[at];
         const wide = ctx.measureText(label).width;
         chip.box = [sx - wide / 2 - 6, sy - 10, sx + wide / 2 + 6, sy + 10];
         ctx.globalAlpha = 1;
@@ -989,7 +1009,20 @@ export function mountGraph({ stage, host, dataKey, pages, links, home, hostName,
   const legend = el('div', 'flex h-7 min-w-0 flex-1 items-center gap-x-3 overflow-hidden type-meta text-foreground-secondary');
   const status = el('p', 'shrink-0 type-meta text-foreground-secondary');
   status.setAttribute('role', 'status');
-  foot.append(zoom, legend, status);
+  // The strip folds away to a single button, to give the map its whole height
+  let footOpen = true;
+  const fold = control('chevron-down', 'Hide the zoom, legend and count', () => {
+    footOpen = !footOpen;
+    fold.replaceChildren(icon(footOpen ? 'chevron-down' : 'chevron-up', 'size-icon-sm'));
+    fold.setAttribute('aria-label', footOpen ? 'Hide the zoom, legend and count' : 'Show the zoom, legend and count');
+    fold.dataset.tip = fold.getAttribute('aria-label');
+    fold.setAttribute('aria-expanded', String(footOpen));
+    for (const part of [zoom, legend, status]) part.style.display = footOpen ? '' : 'none';
+    foot.classList.toggle('pr-3', footOpen);
+    sync();
+  });
+  fold.setAttribute('aria-expanded', 'true');
+  foot.append(fold, zoom, legend, status);
 
   const menu = el('div', `absolute z-30 hidden min-w-52 flex-col p-1 ${FLOAT}`);
   menu.setAttribute('role', 'menu');
@@ -1027,7 +1060,8 @@ export function mountGraph({ stage, host, dataKey, pages, links, home, hostName,
     const root = rootNow();
     bar.style.right = `${dock() + 12}px`;
     box.style.right = `${dock() + 12}px`;
-    foot.style.right = `${dock() + 12}px`;
+    // A folded strip is only its button, so it keeps to the left
+    foot.style.right = footOpen ? `${dock() + 12}px` : 'auto';
     back.disabled = nav.at === 0;
     forward.disabled = nav.at >= nav.stack.length - 1;
     whole.style.display = root ? '' : 'none';

@@ -120,6 +120,23 @@ describe('columnLayout', () => {
     expect((rows[1] ?? 0) - (rows[0] ?? 0)).toBeGreaterThanOrEqual(28);
   });
 
+  it('spreads the rows out and packs them in with its scale', () => {
+    const rowsAt = (scale: number): number[] => {
+      const { spots } = columnLayout('me', [], ['a', 'b', 'c'], {
+        x: 0,
+        y: 0,
+        gap: 200,
+        limit: 12,
+        rank: () => 0,
+        scale,
+      });
+      return ['a', 'b', 'c'].map((id) => spots.get(id)?.[1] ?? 0);
+    };
+    const pitch = (rows: number[]): number => (rows[1] ?? 0) - (rows[0] ?? 0);
+    expect(pitch(rowsAt(2))).toBeCloseTo(pitch(rowsAt(1)) * 2);
+    expect(pitch(rowsAt(0.5))).toBeCloseTo(pitch(rowsAt(1)) / 2);
+  });
+
   it('shows the limit on each side, counts the rest in a chip and keeps every shown page apart', () => {
     const left = Array.from({ length: 91 }, (_, i) => `s${i}`);
     const right = Array.from({ length: 18 }, (_, i) => `t${i}`);

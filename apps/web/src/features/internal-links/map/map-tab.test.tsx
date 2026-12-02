@@ -485,6 +485,19 @@ describe('the redesign of the Link map tab', () => {
     await waitFor(() => expect(urls.at(-1)).not.toContain('mhl'));
   });
 
+  it('lets a search go when a problem is lit, so its list is not emptied by words left in the box', async () => {
+    const urls: string[] = [];
+    const { user } = open('?tab=map&mq=zzz-no-such-page', urls);
+    await screen.findByRole('img', { name: FOUND });
+    const chips = screen.getByRole('group', { name: 'Find pages with a problem' });
+
+    await user.click(within(chips).getByRole('button', { name: /no link in or out/ }));
+
+    await waitFor(() => expect(urls.at(-1)).toContain('mhl=isolated'));
+    expect(urls.at(-1)).not.toContain('mq=');
+    expect(await screen.findByRole('combobox', { name: 'Find a page on the map' })).toHaveValue('');
+  });
+
   it('is a combobox: a pasted address is one page, found exactly, and Enter selects it', async () => {
     const urls: string[] = [];
     const { user } = open('?tab=map', urls);

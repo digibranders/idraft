@@ -104,11 +104,12 @@ const ROW = 30;
  * @param {string} selected
  * @param {Iterable<string>} sources pages that link to the selected page
  * @param {Iterable<string>} targets pages the selected page links to
- * @param {{ x: number, y: number, gap: number, limit: number, rank: (id: string) => number }} place the middle, the
+ * @param {{ x: number, y: number, gap: number, limit: number, rank: (id: string) => number, scale?: number }} place the middle, the
  *   widest distance of an arc from it, the rows an arc may have, and how much a page matters (more first)
  * @returns {{ spots: Map<string, [number, number]>, chips: Array<{ side: 'left' | 'right', count: number, x: number, y: number }> }}
  */
-export function columnLayout(selected, sources, targets, { x, y, gap, limit, rank }) {
+export function columnLayout(selected, sources, targets, { x, y, gap, limit, rank, scale = 1 }) {
+  const row = ROW * scale;
   const order = (ids) => [...ids].sort((a, b) => rank(b) - rank(a) || a.localeCompare(b));
   const right = order(new Set(targets));
   const taken = new Set(right);
@@ -117,15 +118,15 @@ export function columnLayout(selected, sources, targets, { x, y, gap, limit, ran
   const chips = [];
   const column = (ids, side) => {
     const shown = ids.slice(0, Math.max(1, limit));
-    const top = y - ((shown.length - 1) * ROW) / 2;
-    const half = (Math.max(shown.length, 2) * ROW) / 2;
+    const top = y - ((shown.length - 1) * row) / 2;
+    const half = (Math.max(shown.length, 2) * row) / 2;
     shown.forEach((id, i) => {
-      const dy = top + i * ROW - y;
+      const dy = top + i * row - y;
       // On an ellipse: the middle of an arc is the farthest from the selected page, its ends curl in towards it
       const across = Math.sqrt(Math.max(0, 1 - (dy / (half * 1.12)) ** 2));
-      spots.set(id, [x + side * gap * across, top + i * ROW]);
+      spots.set(id, [x + side * gap * across, top + i * row]);
     });
-    if (ids.length > shown.length) chips.push({ side: side < 0 ? 'left' : 'right', count: ids.length - shown.length, x: x + side * gap, y: top + shown.length * ROW });
+    if (ids.length > shown.length) chips.push({ side: side < 0 ? 'left' : 'right', count: ids.length - shown.length, x: x + side * gap, y: top + shown.length * row });
   };
   column(left, -1);
   column(right, 1);
