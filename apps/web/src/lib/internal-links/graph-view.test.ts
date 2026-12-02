@@ -1,16 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { sectionTree } from './graph-tree';
-import {
-  TREE_FOLD,
-  bigBranches,
-  isNightGraph,
-  isPattern,
-  linkIndex,
-  overlayLight,
-  parseMapView,
-  scopeFor,
-} from './graph-view';
+import { TREE_FOLD, bigBranches, isPattern, linkIndex, overlayLight, parseMapView, scopeFor } from './graph-view';
 
 const pages = [
   { id: 'h', path: '/' },
@@ -105,13 +96,6 @@ describe('bigBranches', () => {
 });
 
 describe('small rules', () => {
-  it('draws 3D on a night canvas unless told to follow the theme', () => {
-    expect(isNightGraph('auto', '3d')).toBe(true);
-    expect(isNightGraph('auto', 'diagram')).toBe(false);
-    expect(isNightGraph('theme', '3d')).toBe(false);
-    expect(isNightGraph('night', 'tree')).toBe(true);
-  });
-
   it('tells a pattern from a broken one', () => {
     expect(isPattern('/blog/|\\?page=')).toBe(true);
     expect(isPattern('')).toBe(true);

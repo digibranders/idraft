@@ -69,7 +69,6 @@ export interface GraphStageProps {
   focus: MapFocus;
   select: (id: string | null) => void;
   panelOpen: boolean;
-  night: boolean;
   host: string;
   label: string;
   describe: (id: string) => string;
@@ -370,7 +369,6 @@ export function GraphStage(props: GraphStageProps): ReactElement {
         layout={layout}
         options={options}
         colourBy={settings.byLevel ? 'depth' : 'group'}
-        night={props.night}
         styleOf={props.styleOf}
         nameOf={props.nameOf}
         pathOf={pathOf}

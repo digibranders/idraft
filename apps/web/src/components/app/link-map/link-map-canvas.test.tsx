@@ -84,7 +84,6 @@ function mount(overrides: Partial<LinkMapCanvasProps> = {}): {
     nameOf,
     focus: NO_FOCUS,
     spokes: false,
-    night: true,
     allLinks: false,
     panelRoom: 0,
     words: {

@@ -1,4 +1,4 @@
-/* global window, document, navigator, setTimeout, clearTimeout, requestAnimationFrame */
+/* global window, document, navigator, setTimeout, clearTimeout, requestAnimationFrame, getComputedStyle, Path2D */
 /**
  * Internal links, Link map, Click paths style: a ladder of clicks. The first row is the home page. Each row below
  * holds the pages the chosen page of the row above links to, and the last row holds the choices after the path. The
@@ -16,6 +16,7 @@
  */
 import { el } from './prompts-parts.js';
 import { icon } from './perf-ui.js';
+import { exportRatio, savePng } from './il-save-image.js';
 import { MAX_K, MIN_K, createMinimap, createViewport } from './il-canvas.js';
 
 /** The most pages a row shows: more would not fit one line, and the panel lists the rest. */
@@ -238,6 +239,111 @@ export function mountPaths({ host, ids, edges, home, selected, select, labelOf, 
       copiedTimer = setTimeout(() => relabel(copyButton, 'copy', 'Copy the path'), 1600);
     });
   });
+  // The whole ladder as one picture, cards where they stand now, on the ground of the page's theme, at up to four times
+  const saveButton = control('download', 'Save as an image', () => {
+    const style = getComputedStyle(document.documentElement);
+    const read = (name) => style.getPropertyValue(`--${name}`).trim();
+    const family = getComputedStyle(document.body).fontFamily;
+    const cards = rows.flatMap((row) => row.ids.map((id) => ({ row, id, key: KEY(row.step, id), box: boxOf(KEY(row.step, id)) })));
+    const mores = rows.filter((row) => row.more > 0).map((row) => ({ row, box: boxOf(KEY(row.step, MORE)) }));
+    const labels = layout.labels.map((label) => ({ l: label.l, t: label.t, r: label.l + 80, b: label.t + 20 }));
+    const bounds = unionOf([...cards.map((card) => card.box), ...mores.map((more) => more.box), ...labels]);
+    const margin = 48;
+    const left = bounds.l - margin;
+    const top = bounds.t - margin;
+    const width = bounds.r - bounds.l + 2 * margin;
+    const height = bounds.b - bounds.t + 2 * margin;
+    const scale = exportRatio(width, height, 1);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+    ctx.fillStyle = read('surface-subtle');
+    ctx.fillRect(0, 0, width, height);
+    ctx.translate(-left, -top);
+    const down = direction === 'down';
+    ctx.lineCap = 'round';
+    layout.edges.forEach((edge) => {
+      const from = boxOf(edge.from);
+      const to = boxOf(edge.to);
+      if (!from || !to) return;
+      ctx.strokeStyle = edge.chosen ? read('info-text') : read('border-strong');
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.globalAlpha = edge.chosen ? 1 : 0.7;
+      ctx.lineWidth = edge.chosen ? 2.25 : 1.25;
+      ctx.stroke(new Path2D(curve(from, to)));
+      const tip = down ? { x: (to.l + to.r) / 2, y: to.t } : { x: to.l, y: (to.t + to.b) / 2 };
+      ctx.save();
+      ctx.translate(tip.x, tip.y);
+      ctx.rotate(down ? Math.PI / 2 : 0);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-8, -4);
+      ctx.lineTo(-8, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    });
+    ctx.globalAlpha = 1;
+    ctx.textBaseline = 'middle';
+    const fitText = (text, room) => {
+      if (ctx.measureText(text).width <= room) return text;
+      let end = text.length;
+      while (end > 1 && ctx.measureText(`${text.slice(0, end)}…`).width > room) end -= 1;
+      return `${text.slice(0, end)}…`;
+    };
+    const rounded = (box) => {
+      ctx.beginPath();
+      ctx.roundRect(box.l, box.t, NODE_W, NODE_H, 6);
+    };
+    layout.labels.forEach((label) => {
+      ctx.font = `500 12px ${family}`;
+      ctx.fillStyle = read('foreground-secondary');
+      ctx.textAlign = down ? 'right' : 'left';
+      ctx.fillText(label.step === 0 ? 'Start' : `Click ${label.step}`, down ? label.l + 80 : label.l, label.t + 8);
+    });
+    cards.forEach(({ row, id, key, box }) => {
+      const picked = id === row.picked;
+      rounded(box);
+      ctx.fillStyle = read(picked ? 'info-subtle' : 'surface');
+      ctx.fill();
+      ctx.strokeStyle = read(picked ? 'info-border' : 'border');
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      const mid = box.t + NODE_H / 2;
+      ctx.beginPath();
+      ctx.arc(box.l + 17, mid, 5, 0, Math.PI * 2);
+      ctx.fillStyle = getComputedStyle(places.get(key).firstElementChild).backgroundColor;
+      ctx.fill();
+      ctx.strokeStyle = read('border-strong');
+      ctx.stroke();
+      const count = String(weight(id));
+      ctx.textAlign = 'right';
+      ctx.font = `500 12px ${family}`;
+      ctx.fillStyle = read('foreground-secondary');
+      ctx.fillText(count, box.l + NODE_W - 12, mid);
+      const room = NODE_W - 30 - 12 - ctx.measureText(count).width - 8;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = read(picked ? 'info-text' : 'foreground');
+      ctx.fillText(fitText(labelOf(id), room), box.l + 30, mid - 8);
+      ctx.font = `400 11px ${family}`;
+      ctx.fillStyle = read('foreground-secondary');
+      ctx.fillText(fitText(pathOf(id), room), box.l + 30, mid + 9);
+    });
+    mores.forEach(({ row, box }) => {
+      rounded(box);
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = read('border');
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.textAlign = 'center';
+      ctx.font = `500 12px ${family}`;
+      ctx.fillStyle = read('foreground-secondary');
+      ctx.fillText(`+${row.more} more`, box.l + NODE_W / 2, box.t + NODE_H / 2);
+    });
+    savePng(canvas, 'link-map-click-paths.png');
+  });
   const mapButton = control('square-dashed', 'Hide the minimap', () => {
     minimapOn = !minimapOn;
     minimap.root.style.display = minimapOn ? '' : 'none';
@@ -258,7 +364,7 @@ export function mountPaths({ host, ids, edges, home, selected, select, labelOf, 
     helpButton.setAttribute('aria-expanded', String(open));
   });
   helpButton.setAttribute('aria-expanded', 'false');
-  controls.append(zoomOut, percent, zoomIn, el('span', 'mx-0.5 h-4 w-px bg-border'), control('scan', 'Fit everything', fit), control('crosshair', 'Centre on the chosen page', centreOnChosen), directionButton, resetButton, copyButton, mapButton, helpButton);
+  controls.append(zoomOut, percent, zoomIn, el('span', 'mx-0.5 h-4 w-px bg-border'), control('scan', 'Fit everything', fit), control('crosshair', 'Centre on the chosen page', centreOnChosen), directionButton, resetButton, copyButton, saveButton, mapButton, helpButton);
   function syncControls() {
     percent.textContent = `${Math.round(viewport.v.k * 100)}%`;
     zoomOut.disabled = viewport.v.k <= MIN_K + 0.001;

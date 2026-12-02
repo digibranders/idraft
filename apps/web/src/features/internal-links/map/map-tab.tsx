@@ -30,7 +30,6 @@ import { csvBlob, downloadBlob, safeText } from '@/lib/csv/csv-write';
 import { linkTree, sectionTree } from '@/lib/internal-links/graph-tree';
 import {
   GRAPH_DEFAULTS,
-  isNightGraph,
   keepGraphSettings,
   linkIndex,
   readGraphSettings,
@@ -54,6 +53,7 @@ import { tierLabel } from '@/lib/internal-links/tiers';
 import { cn } from '@/lib/utils';
 
 const HELP_ID = 'link-map-help';
+const HUBS_IMAGE = 'link-map-hubs.png';
 const NO_HIDDEN: ReadonlySet<string> = new Set();
 
 /** The message of the name of each highlight, for the title of the list of its pages. */
@@ -131,8 +131,7 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
   }, []);
   const graphCanvas = useRef<LinkGraphCanvasHandle>(null);
   const [helpOpen, setHelpOpen] = useState(false);
-  // The canvas is a night canvas unless the reader asks it to follow the theme; page links stay out of sight at rest
-  const [night, setNight] = useState(true);
+  // Page links stay out of sight at rest
   const [allLinks, setAllLinks] = useState(false);
   // The first press on the canvas takes the hint away; a press on a chip under a column asks a list for the keys
   const [pressed, setPressed] = useState(false);
@@ -504,8 +503,6 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
     forgetGraphPlaces();
     setResets((count) => count + 1);
   };
-  // The ladder is plain page chrome: it follows the theme
-  const stageNight = layout === null ? hubs && night : isNightGraph(settings.canvas, layout);
   const canvasLabel = t('canvas', { summary: sentence });
   const blocked = (): boolean => helpOpen || context.inspect.urlId !== null;
   const countLine = t('count', { pages: summary.pages, links: summary.links, kind, unlinked: summary.unlinked });
@@ -552,8 +549,6 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
             onSpokes={(on) => setSearch({ mgl: on ? null : '0' })}
             allLinks={allLinks}
             onAllLinks={setAllLinks}
-            night={night}
-            onNight={setNight}
             changes={changesOn}
             onChanges={(on) => setSearch({ mch: on ? '1' : null })}
             graph={settings}
@@ -571,9 +566,8 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
         />
       ) : null}
       <div
-        // The stage carries `dark` on a night canvas, so every token inside it, the panel and the foot included, is read dark
-        // eslint-disable-next-line better-tailwindcss/no-unknown-classes
-        className={cn('relative isolate min-h-0 bg-surface-subtle', stageNight && 'dark', maximised && 'flex-1')}
+        // Every canvas follows the theme of the app: the stage never sets one of its own
+        className={cn('relative isolate min-h-0 bg-surface-subtle', maximised && 'flex-1')}
         // The map is as tall as the room under the page's header, and never shorter than 32 rem
         style={maximised ? undefined : { height: 'max(32rem, calc(100dvh - 15rem))' }}
       >
@@ -595,7 +589,6 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
             focus={focus}
             select={select}
             panelOpen={panelOpen}
-            night={stageNight}
             host={host}
             label={canvasLabel}
             describe={describe}
@@ -638,7 +631,6 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
               lost={overlay?.lost}
               describe={describe}
               spokes={spokes}
-              night={night}
               allLinks={allLinks}
               panelRoom={panelOpen ? MAP_PANEL : 0}
               words={words}
@@ -709,6 +701,7 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
             onZoomOut={() => canvas.current?.zoomBy(1 / 1.4)}
             onZoomIn={() => canvas.current?.zoomBy(1.4)}
             onFit={() => canvas.current?.fit()}
+            onSave={() => canvas.current?.save(HUBS_IMAGE)}
             helpOpen={helpOpen}
             helpId={HELP_ID}
             onToggleHelp={() => setHelpOpen((on) => !on)}

@@ -2,7 +2,9 @@
 
 import { useEffect, useImperativeHandle, useRef, useState, type ReactElement, type Ref } from 'react';
 
-import { readColorToken } from '@/lib/design/read-tokens';
+import { isDarkTheme, readColorToken } from '@/lib/design/read-tokens';
+
+import { exportRatio, savePng } from './save-image';
 import { clusterLayout, columnLayout, stepMotion, type ClusterNode, type Spot } from '@/lib/internal-links/map-cluster';
 import { nearestInDirection, type Arrow, type Place } from '@/lib/internal-links/map-keys';
 import { MAX_NAMES, nameBudget, overlaps, type Box } from '@/lib/internal-links/map-names';
@@ -66,6 +68,8 @@ export interface MapEdgeInput {
 export interface LinkMapCanvasHandle {
   zoomBy: (factor: number) => void;
   fit: () => void;
+  /** Saves the whole map as a PNG, whatever the view is now. */
+  save: (fileName: string) => void;
   /** Brings the given pages into view. */
   frame: (ids: readonly string[]) => void;
   /** Where a page is on the canvas now, in CSS pixels; null for a page that is not on the map. */
@@ -93,8 +97,6 @@ export interface LinkMapCanvasProps {
   /** What is said aloud when a page is selected or the keys reach it. */
   describe: (id: string) => string;
   spokes: boolean;
-  /** A night canvas: its stage carries class `dark`, tokens are read from it, lines glow. */
-  night: boolean;
   /** Every page link is drawn at rest, faint. */
   allLinks: boolean;
   /** Width of the docked panel (0 when it is closed): the map fits into the room left of it. */
@@ -273,7 +275,7 @@ function createEngine(
     ribbons,
     chips: [],
     glowing,
-    night: initial.night,
+    night: isDarkTheme(),
     allLinks: initial.allLinks,
     ribbonWords: (ribbon) => read().words.ribbon(ribbon.a.label, ribbon.b.label, ribbon.n, ribbon.ab, ribbon.ba),
     linked,
@@ -300,7 +302,6 @@ function createEngine(
   let fitted = true;
   let press: Press | null = null;
   let namedFor = '';
-  let night = initial.night;
   let room = initial.panelRoom;
   let cursor: MapPoint | null = null;
   // The cursor is the keyboard's: a mouse selection or a click on the background clears it
@@ -366,13 +367,6 @@ function createEngine(
     state.reducedMotion = props.reducedMotion;
     state.spokes = props.spokes;
     state.allLinks = props.allLinks;
-    if (props.night !== night) {
-      night = props.night;
-      forget();
-      paint();
-      paintGroups();
-    }
-    state.night = night || document.documentElement.classList.contains('dark');
     const roomChanged = props.panelRoom !== room;
     room = props.panelRoom;
     state.chips = [];
@@ -841,7 +835,7 @@ function createEngine(
     forget();
     paint();
     paintGroups();
-    state.night = night || document.documentElement.classList.contains('dark');
+    state.night = isDarkTheme();
     wake();
   });
   theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
@@ -863,6 +857,30 @@ function createEngine(
     handle: {
       zoomBy: (factor) => zoomAt(state.width / 2, state.height / 2, (goalView ?? state.view).k * factor, true),
       fit,
+      // Every group whole, drawn at up to four times the screen's pixels; a fan around a selected page stays as it is
+      save: (fileName) => {
+        const kept = { ratio: state.ratio, view: state.view, goal: goalView };
+        const setSize = (): void => {
+          canvas.width = Math.round(state.width * state.ratio);
+          canvas.height = Math.round(state.height * state.ratio);
+          // A resized canvas forgets its drawing state
+          ctx.lineJoin = 'round';
+        };
+        state.ratio = exportRatio(state.width, state.height, state.ratio);
+        setSize();
+        if (!state.fan) state.view = fitView();
+        goalView = null;
+        namedFor = '';
+        if (!state.fan) nameOverview();
+        drawMap(ctx, state);
+        savePng(canvas, fileName);
+        state.ratio = kept.ratio;
+        state.view = kept.view;
+        goalView = kept.goal;
+        setSize();
+        namedFor = '';
+        wake();
+      },
       frame: (ids) => {
         // A selected page keeps its fan, which was placed for the view in force
         if (read().focus.selected !== null) return;
@@ -922,6 +940,7 @@ export function LinkMapCanvas(props: LinkMapCanvasProps): ReactElement {
     () => ({
       zoomBy: (factor) => engine.current?.handle.zoomBy(factor),
       fit: () => engine.current?.handle.fit(),
+      save: (fileName) => engine.current?.handle.save(fileName),
       frame: (ids) => engine.current?.handle.frame(ids),
       screenOf: (id) => engine.current?.handle.screenOf(id) ?? null,
     }),
@@ -945,11 +964,10 @@ export function LinkMapCanvas(props: LinkMapCanvasProps): ReactElement {
   }, [nodes, edges, styleOf, clusterOf, nameOf, viewKey]);
 
   // What changes without a new picture: the light, the selection, the group lines, the path, the overlay, reduced motion
-  const { focus, spokes, reducedMotion, weights, route, added, lost, rings, describe, night, allLinks, panelRoom } =
-    props;
+  const { focus, spokes, reducedMotion, weights, route, added, lost, rings, describe, allLinks, panelRoom } = props;
   useEffect(() => {
     engine.current?.retarget();
-  }, [focus, spokes, reducedMotion, weights, route, added, lost, rings, night, allLinks, panelRoom]);
+  }, [focus, spokes, reducedMotion, weights, route, added, lost, rings, allLinks, panelRoom]);
 
   // A page that is selected is said aloud; the keys say the page they stand on
   const spoken = focus.selected === null ? said : describe(focus.selected);

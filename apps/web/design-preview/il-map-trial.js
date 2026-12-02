@@ -20,6 +20,7 @@
  * The canvas follows the theme: every colour is a token read at draw time, and a switch of theme repaints it.
  * Places and motion: il-map-trial-layout.js.
  */
+import { exportRatio, savePng } from './il-save-image.js';
 import { icon } from './perf-ui.js';
 import { el } from './prompts-parts.js';
 import { clusterLayout, columnLayout, stepMotion } from './il-map-trial-layout.js';
@@ -57,8 +58,6 @@ const TOP = 44;
 // What survives a redraw of the page: where the reader looked, and whether every page link is drawn at rest
 let kept = { key: '', view: null };
 let allLinks = false;
-// The canvas is a night canvas unless the reader asks it to follow the theme
-let nightCanvas = true;
 // The first-use hint is shown once while the tab is open
 let hintSeen = false;
 
@@ -102,7 +101,7 @@ export function palette(scope) {
  */
 export function mountTrial({ stage, host, viewKey, nodes, edges, styleOf, clusterOf, nameOf, focus, select, legend, insights, spokes: spokesAtStart, keepSpokes, controlClass, reducedMotion, blocked, escapeRest, more, panelOpen }) {
   let spokes = spokesAtStart;
-  stage.classList.toggle('dark', nightCanvas);
+  // The canvas follows the theme of the page, never one of its own
   const colour = palette(stage);
   const mono = getComputedStyle(stage).getPropertyValue('--font-mono-stack').trim() || 'ui-monospace, monospace';
   const canvas = el('canvas', 'absolute inset-0');
@@ -790,17 +789,30 @@ export function mountTrial({ stage, host, viewKey, nodes, edges, styleOf, cluste
     wake();
   });
   allButton.setAttribute('aria-pressed', String(allLinks));
-  // The canvas is a night canvas; this puts it back in step with the theme of the page
-  const nightButton = button('sun-moon', 'Night canvas', () => {
-    nightCanvas = !nightCanvas;
-    stage.classList.toggle('dark', nightCanvas);
-    nightButton.setAttribute('aria-pressed', String(nightCanvas));
-    colour.forget();
-    paint();
-    paintGroups();
+  // Every group whole, drawn at up to four times the screen's pixels; a fan around a selected page stays as it is
+  const saveButton = button('download', 'Save as an image', () => {
+    const kept = { ratio, view, goal: goalView };
+    const setSize = () => {
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      // A resized canvas forgets its drawing state
+      ctx.lineJoin = 'round';
+    };
+    ratio = exportRatio(width, height, ratio);
+    setSize();
+    if (!fan) view = fitView();
+    goalView = null;
+    namedFor = '';
+    if (!fan) nameOverview();
+    draw(performance.now());
+    savePng(canvas, 'link-map-hubs.png');
+    ratio = kept.ratio;
+    view = kept.view;
+    goalView = kept.goal;
+    setSize();
+    namedFor = '';
     wake();
   });
-  nightButton.setAttribute('aria-pressed', String(nightCanvas));
   // The key: what every mark on the map means
   const helpBox = el('div', 'absolute bottom-16 left-3 z-10 hidden max-h-[calc(100%-4.5rem)] w-[26rem] max-w-[calc(100%-1.5rem)] flex-col gap-2 overflow-auto rounded-lg border border-border bg-surface-elevated p-3 shadow-popover');
   helpBox.setAttribute('role', 'region');
@@ -834,7 +846,7 @@ export function mountTrial({ stage, host, viewKey, nodes, edges, styleOf, cluste
     el('span', 'mx-0.5 h-4 w-px bg-border'),
     spokesButton,
     allButton,
-    nightButton,
+    saveButton,
     helpButton,
   );
   // The legend and the count stand on the foot of the canvas, so the map has the whole height of the panel

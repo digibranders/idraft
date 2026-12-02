@@ -6,6 +6,7 @@ import {
   CircleHelp,
   Columns3,
   Copy,
+  Download,
   Map as MapIcon,
   Maximize2,
   Rows3,
@@ -30,6 +31,7 @@ import {
 } from 'react';
 
 import { MapSwatch } from './map-swatch';
+import { savePathsImage } from './path-image';
 import { CanvasViewport, reducedMotion } from '@/components/app/link-canvas/canvas-viewport';
 import { Minimap } from '@/components/app/link-canvas/minimap';
 import { MAP_PANEL } from '@/components/app/link-map/map-room';
@@ -249,6 +251,41 @@ export function ClickPathsStage(props: ClickPathsStageProps): ReactElement {
   const copyPath = (): void => {
     const text = route.chain.map((id) => graph.byId.get(id)?.path ?? '').join(' > ');
     void navigator.clipboard?.writeText(text).then(() => setCopied(true));
+  };
+
+  // The whole ladder as one picture, cards where they stand now, not only what is on screen
+  const saveImage = (): void => {
+    const cards = rows.flatMap((row) =>
+      row.ids.flatMap((id) => {
+        const node = graph.byId.get(id);
+        const box = boxOf(pathKey(row.step, id));
+        if (node === undefined || box === undefined) return [];
+        return [
+          {
+            box,
+            name: nameOf(node),
+            path: node.path,
+            linksIn: node.linksIn,
+            picked: id === row.picked,
+            colour: props.colourOf(node),
+          },
+        ];
+      }),
+    );
+    const mores = rows.flatMap((row) => {
+      const box = boxOf(pathKey(row.step, MORE_ID));
+      return row.more > 0 && box !== undefined ? [{ box, text: t('pathsMore', { count: row.more }) }] : [];
+    });
+    const edges = layout.edges.flatMap((edge) => {
+      const from = boxOf(edge.from);
+      const to = boxOf(edge.to);
+      return from === undefined || to === undefined ? [] : [{ edge, from, to }];
+    });
+    const labels = layout.labels.map((label) => ({
+      label,
+      text: label.step === 0 ? t('pathsStart') : t('pathsStep', { count: label.step }),
+    }));
+    savePathsImage({ cards, mores, edges, labels, direction }, 'link-map-click-paths.png');
   };
 
   /** Arrow keys walk the ladder: along a row, and one click on or back. */
@@ -535,6 +572,7 @@ export function ClickPathsStage(props: ClickPathsStageProps): ReactElement {
             label={copied ? t('pathsCopied') : t('pathsCopy')}
             onClick={copyPath}
           />
+          <IconButton icon={Download} label={t('saveImage')} onClick={saveImage} />
           <IconButton
             icon={MapIcon}
             label={map ? controls('hideMap') : controls('showMap')}

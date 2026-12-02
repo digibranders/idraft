@@ -23,6 +23,7 @@ function foot(overrides: Partial<MapFootProps> = {}): MapFootProps {
     onZoomOut: vi.fn(),
     onZoomIn: vi.fn(),
     onFit: vi.fn(),
+    onSave: vi.fn(),
     helpOpen: false,
     helpId: 'help',
     onToggleHelp: vi.fn(),
@@ -52,8 +53,10 @@ describe('MapFoot', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
     await userEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
     await userEvent.click(screen.getByRole('button', { name: 'Fit everything' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save as an image' }));
     await userEvent.click(screen.getByRole('button', { name: 'Reading the map' }));
 
+    expect(props.onSave).toHaveBeenCalledTimes(1);
     expect(props.onZoomOut).toHaveBeenCalledTimes(1);
     expect(props.onZoomIn).toHaveBeenCalledTimes(1);
     expect(props.onFit).toHaveBeenCalledTimes(1);

@@ -1,4 +1,4 @@
-/* global document, window, getComputedStyle, ResizeObserver, MutationObserver, requestAnimationFrame, cancelAnimationFrame, performance, URL */
+/* global document, window, getComputedStyle, ResizeObserver, MutationObserver, requestAnimationFrame, cancelAnimationFrame, performance */
 /**
  * Internal links, Link map, graph style: the whole crawl as a tree, drawn six ways on one canvas.
  *
@@ -27,6 +27,7 @@
  */
 import { checkRow, copyText, icon, segmented, selectField } from './perf-ui.js';
 import { el } from './prompts-parts.js';
+import { exportRatio, savePng } from './il-save-image.js';
 import { palette } from './il-map-trial.js';
 import { columnLayout, stepMotion } from './il-map-trial-layout.js';
 import { FOLDER, UNREACHED, crawlTree, createSim, sectionTree, seed, settle, tidyTree, visible } from './il-graph-layout.js';
@@ -61,12 +62,11 @@ const SIZE_WORD = { depth: 'clicks from home', in: 'links in', out: 'links out' 
 const COLOURS = [['tier', 'Tier'], ['section', 'Section'], ['depth', 'Clicks from home'], ['status', 'Status code']];
 const NAMES = [['auto', 'The main ones'], ['all', 'All'], ['none', 'On hover only']];
 const ORIENTS = [['lr', 'Left to right'], ['tb', 'Top to bottom'], ['rl', 'Right to left'], ['bt', 'Bottom to top']];
-const CANVAS = [['auto', 'Night in 3D'], ['theme', 'Follow the theme'], ['night', 'Night']];
 const STATUS_LEGEND = [['chart-positive', 'Indexable'], ['warning-solid', 'Not indexable'], ['chart-3', 'Redirect'], ['negative-solid', 'Error']];
 const ITEM = 'flex h-8 w-full items-center gap-2 rounded-sm px-2 text-left type-body text-foreground whitespace-nowrap hover:bg-surface-hover focus-visible:focus-ring';
 const FLOAT = 'rounded-md border border-border bg-surface-elevated shadow-popover';
 
-const DEFAULTS = { size: 'depth', level: 0, dot: 1, length: 1, opacity: 0.7, width: 1, names: 'auto', fix: false, canvas: 'auto', match: '', orient: 'lr' };
+const DEFAULTS = { size: 'depth', level: 0, dot: 1, length: 1, opacity: 0.7, width: 1, names: 'auto', fix: false, match: '', orient: 'lr' };
 // What survives a redraw of the page: the reader's choices, the branch in view, and where every dot came to rest
 const opts = { view: 'crawl', format: 'force', colour: 'tier', ...DEFAULTS };
 const nav = { stack: [null], at: 0 };
@@ -127,8 +127,8 @@ export function mountGraph({ stage, host, dataKey, pages, links, home, hostName,
     folded.clear();
     overlay = null;
   }
-  const night = () => opts.canvas === 'night' || (opts.canvas === 'auto' && opts.format === '3d');
-  stage.classList.toggle('dark', night());
+  // The canvas follows the theme of the page, always
+  const night = () => document.documentElement.classList.contains('dark');
   const colour = palette(stage);
   const font = getComputedStyle(stage).fontFamily;
   const canvas = el('canvas', 'absolute inset-0');
@@ -837,7 +837,6 @@ export function mountGraph({ stage, host, dataKey, pages, links, home, hostName,
   }), 'What the lines follow');
   const formatPick = segmented(FORMATS, opts.format, (value) => apply(() => {
     opts.format = value;
-    stage.classList.toggle('dark', night());
   }), 'Layout');
   const tools = el('div', `flex items-center gap-0.5 p-0.5 ${FLOAT}`);
   // Filled when it opens and when the picture is rebuilt, never while the reader has a hand on a control in it
@@ -892,7 +891,6 @@ export function mountGraph({ stage, host, dataKey, pages, links, home, hostName,
       Object.assign(opts, DEFAULTS);
       folded.clear();
       dropped.clear();
-      stage.classList.toggle('dark', night());
     }, true));
     head.append(el('p', 'type-body-strong text-foreground', 'Settings'), reset);
     const pick = (list, name, label, after) => selectField(list, opts[name], (value) => {
@@ -942,11 +940,6 @@ export function mountGraph({ stage, host, dataKey, pages, links, home, hostName,
       ...(opts.format === 'tree' ? [row('Direction', pick(ORIENTS, 'orient', 'Direction of the tree', () => apply(() => {}, true)))] : [slider('Link length', 'length', 0.5, 3, 0.1, percent, true)]),
       slider('Link opacity', 'opacity', 0.1, 1, 0.05, percent, false),
       slider('Link width', 'width', 0.5, 4, 0.25, (value) => String(value), false),
-      row('Canvas', pick(CANVAS, 'canvas', 'Canvas colour', () => {
-        stage.classList.toggle('dark', night());
-        paint();
-        wake();
-      })),
       ...(opts.format === 'force' ? [checkRow('Keep a page where I drop it', opts.fix, (on) => {
         opts.fix = on;
         // Off again: every page goes back to the place the layout gave it
@@ -1074,18 +1067,22 @@ export function mountGraph({ stage, host, dataKey, pages, links, home, hostName,
     }
   }
 
+  // The whole graph on the theme's ground, at up to four times the screen's pixels
   function saveImage() {
+    const kept = { ratio, view, goalView };
+    const whole = frameOf(points.map((point) => [point.hx, point.hy, point.hz]));
+    ratio = exportRatio(width, height, ratio);
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    view = { ...view, k: whole.k, x: whole.x, y: whole.y };
+    goalView = null;
     solid = true;
     draw(performance.now());
-    canvas.toBlob((blob) => {
-      if (!blob) return;
-      const link = el('a', '');
-      link.href = URL.createObjectURL(blob);
-      link.download = `link-map-${opts.view}-${opts.format}.png`;
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    });
     solid = false;
+    savePng(canvas, `link-map-${opts.view}-${opts.format}.png`);
+    ({ ratio, view, goalView } = kept);
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
     draw(performance.now());
   }
 

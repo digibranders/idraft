@@ -1,6 +1,6 @@
 'use client';
 
-import { CircleHelp, Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
+import { CircleHelp, Download, Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactElement } from 'react';
 
@@ -27,6 +27,7 @@ export interface MapFootProps {
   onZoomOut: () => void;
   onZoomIn: () => void;
   onFit: () => void;
+  onSave: () => void;
   helpOpen: boolean;
   /** The id of the key, which the button points at while it is open. */
   helpId: string;
@@ -54,6 +55,7 @@ export function MapFoot(props: MapFootProps): ReactElement {
         <IconButton icon={ZoomOut} label={controls('zoomOut')} onClick={props.onZoomOut} />
         <IconButton icon={ZoomIn} label={controls('zoomIn')} onClick={props.onZoomIn} />
         <IconButton icon={Maximize2} label={controls('fit')} onClick={props.onFit} />
+        <IconButton icon={Download} label={t('saveImage')} onClick={props.onSave} />
         <span aria-hidden="true" className="h-4 w-px bg-border" />
         <IconButton
           icon={CircleHelp}
