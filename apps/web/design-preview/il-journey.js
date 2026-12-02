@@ -9,7 +9,7 @@ import {
   PLACEMENT_LABEL, SCOPE_WORD, activePages, depthWithoutAuto, findPaths, flags, ins, isLive, outs, pageById, plural, refresh, routeFromHome, scopeOf,
   setFocus, setTier, suggestedLinks, state, statusBadge, tierBadge, tierBg, tierCode, tierEdge, tierIdOf, tierLabel, tierPosition, tiers,
 } from './il-model.js';
-import { openInspector } from './il-drawer.js';
+import { closeInspector, openInspector } from './il-drawer.js';
 import { HOST, searchPathOf } from './il-data.js';
 import { MAX_K, MIN_K, createMinimap, createViewport } from './il-canvas.js';
 import { MAX_CARDS, backsOf, buildJourney, canOpen, depthText, linksOf, markerScope, treeRows } from './il-journey-layout.js';
@@ -511,6 +511,8 @@ function buildCanvas() {
     host: scroller,
     content: inner,
     canPan: (event) => event.button === 0 && !event.shiftKey && !event.target.closest('button'),
+    // A click of the empty canvas closes the drawer of a page
+    onBackgroundClick: closeInspector,
     onView: (view) => {
       zoom = view.k;
       savedView = { focus: j().focus, cards: j().cards, layout: j().layout, x: view.x, y: view.y, k: view.k };

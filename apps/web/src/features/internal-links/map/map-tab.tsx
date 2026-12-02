@@ -503,6 +503,15 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
     forgetGraphPlaces();
     setResets((count) => count + 1);
   };
+  // A click of the empty canvas lets go of the page and closes the drawer of a page, which does not cover the canvas
+  const { close: closeDrawer, urlId: drawerPage } = context.inspect;
+  const closeDrawerIfOpen = (): void => {
+    if (drawerPage !== null) closeDrawer();
+  };
+  const pick = (id: string | null): void => {
+    if (id === null) closeDrawerIfOpen();
+    select(id);
+  };
   const canvasLabel = t('canvas', { summary: sentence });
   const blocked = (): boolean => helpOpen || context.inspect.urlId !== null;
   const countLine = t('count', { pages: summary.pages, links: summary.links, kind, unlinked: summary.unlinked });
@@ -587,7 +596,7 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
             styleOf={picture.styleOf}
             nameOf={picture.nameOf}
             focus={focus}
-            select={select}
+            select={pick}
             panelOpen={panelOpen}
             host={host}
             label={canvasLabel}
@@ -611,7 +620,8 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
             legend={colour.list.map((group) => ({ key: group.key, label: groupName(group), colour: group.colour }))}
             panelOpen={panelOpen}
             label={canvasLabel}
-            onSelect={select}
+            onSelect={pick}
+            onBackgroundClick={closeDrawerIfOpen}
           />
         ) : null}
         {hubs ? (
@@ -639,7 +649,7 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
               reducedMotion={prefersReducedMotion()}
               label={canvasLabel}
               viewKey={`${String(crawl.run)}|${colourMode}`}
-              onSelect={select}
+              onSelect={pick}
               blocked={blocked}
             />
             <div

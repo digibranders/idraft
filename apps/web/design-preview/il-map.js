@@ -20,7 +20,7 @@ import { el } from './prompts-parts.js';
 import { HOST } from './il-data-source.js';
 import { activePages, isActiveLink, links, number, pageById, plural, refresh, setFocus, state, tierIdOf, tierLabel, tierPosition, tiers } from './il-model.js';
 import { menuSelect } from './il-pages.js';
-import { openInspector } from './il-drawer.js';
+import { closeInspector, openInspector } from './il-drawer.js';
 import { buildGraph, layoutGraph, normaliseSearch, summarise } from './il-map-layout.js';
 import { mountTrial } from './il-map-trial.js';
 import { mountGraph } from './il-graph.js';
@@ -782,6 +782,8 @@ function renderTrial({ stage, canvas, data, actions }) {
     nameOf: (id) => nameOf(pageById(id)),
     focus: () => focusOf(data),
     select: (id) => {
+      // A click of the empty canvas lets go of the page and closes the drawer of a page
+      if (id === null) closeInspector();
       m().selected = id;
       actions.changed();
     },
@@ -868,6 +870,8 @@ function renderGraph({ stage, canvas, data, actions }) {
     nameOf,
     focus: () => focusOf(data),
     select: (id) => {
+      // A click of the empty canvas lets go of the page and closes the drawer of a page
+      if (id === null) closeInspector();
       m().selected = id;
       actions.changed();
     },
@@ -940,6 +944,8 @@ function renderPaths({ stage, canvas, data, actions }) {
     home,
     selected: () => m().selected,
     select: (id) => {
+      // A click of the empty canvas lets go of the page and closes the drawer of a page
+      if (id === null) closeInspector();
       m().selected = id;
       actions.changed();
     },

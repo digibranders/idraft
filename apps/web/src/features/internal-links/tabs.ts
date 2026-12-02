@@ -48,6 +48,8 @@ export interface LinksTabContext {
    */
   inspect: {
     open: (urlId: string) => void;
+    /** Closes the drawer of the open page. */
+    close: () => void;
     urlId: string | null;
     invalid: string | null;
     /** The visible row order of the tab, for the inspector's position and J and K (the Pages tab reports its rows). */

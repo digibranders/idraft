@@ -240,7 +240,12 @@ function IssuesContent({ workspaceId, workspaceSlug, project, promptDrawer }: In
     crawl: inView,
     setSearch: goToLinks,
     tiers: tiers.data?.data ?? NO_TIERS,
-    inspect: { open: (urlId) => inspector.open({ type: 'page', id: urlId }), setOrder, ...inspected },
+    inspect: {
+      open: (urlId) => inspector.open({ type: 'page', id: urlId }),
+      close: inspector.close,
+      setOrder,
+      ...inspected,
+    },
     openJourney: (urlId) => goToLinks({ tab: 'journey', focus: urlId }),
     registerExport: () => undefined,
     openAlertSettings: null,

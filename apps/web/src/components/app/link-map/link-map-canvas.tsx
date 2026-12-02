@@ -691,7 +691,7 @@ function createEngine(
         ),
         true,
       );
-    } else if (props.focus.selected !== null) props.onSelect(null);
+    } else if (props.focus.selected !== null || props.blocked?.() === true) props.onSelect(null);
     const pointer = place(event);
     state.hover = hit(pointer[0], pointer[1]);
     setCursor();

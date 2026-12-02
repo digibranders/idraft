@@ -428,6 +428,19 @@ describe('the drawer opened from the map', () => {
     expect(drawer.className).toContain('z-(--z-drawer)');
   });
 
+  it('closes with a click of the empty canvas, which also lets go of the page', async () => {
+    const urls: string[] = [];
+    open('?tab=map&mpage=8&inspect=page:3', urls);
+    await screen.findByRole('img', { name: FOUND });
+    await waitFor(() => expect(findDrawerTitle()).not.toBeNull());
+
+    act(() => {
+      current().onSelect(null);
+    });
+    await waitFor(() => expect(findDrawerTitle()).toBeNull());
+    expect(urls.at(-1)).not.toMatch(/inspect=/);
+  });
+
   it('returns focus to the Page details button of the card when Escape closes the drawer', async () => {
     // Another page is open already: the test URL cannot go "back", so Close replaces the URL, as for a shared link
     const { user } = open('?tab=map&mpage=8&inspect=page:3');

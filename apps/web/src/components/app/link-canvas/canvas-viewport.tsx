@@ -25,6 +25,8 @@ export interface CanvasViewportProps {
   onKey?: ((event: KeyboardEvent<HTMLDivElement>) => void) | undefined;
   /** A press of the empty background (not on a card or a control): answer `true` to take it, and the view does not pan. */
   onBackgroundPointerDown?: ((event: ReactPointerEvent<HTMLDivElement>) => boolean) | undefined;
+  /** A click of the empty background: pressed and released there without panning. A drag is a pan, not a click. */
+  onBackgroundClick?: (() => void) | undefined;
   children: ReactNode;
   className?: string;
 }
@@ -34,6 +36,8 @@ const KEY_STEP_BIG = 160;
 const WHEEL_ZOOM = 0.0015;
 /** A wheel in lines (Firefox) counts this many pixels a line. */
 const LINE_PIXELS = 16;
+/** Farther than this (screen pixels) between press and release is a pan, not a click. */
+const CLICK_SLOP = 4;
 /** The dot grid spacing at 100 percent. */
 const GRID = 24;
 /** A fast drag glides to a stop (spec 7.5 "Pan"); not under reduced motion. */
@@ -70,6 +74,7 @@ export function CanvasViewport({
   size,
   onKey,
   onBackgroundPointerDown,
+  onBackgroundClick,
   children,
   className,
 }: CanvasViewportProps): ReactElement {
@@ -91,6 +96,8 @@ export function CanvasViewport({
   const pinch = useRef<{ distance: number; scale: number } | null>(null);
   const space = useRef(false);
   const glide = useRef<number | null>(null);
+  // Where a press of the empty background began, until it is released or turns into a pan or a pinch
+  const bare = useRef<{ x: number; y: number } | null>(null);
 
   const stopGlide = (): void => {
     if (glide.current !== null) cancelAnimationFrame(glide.current);
@@ -178,6 +185,10 @@ export function CanvasViewport({
     const onCard =
       (event.target as HTMLElement).closest('[data-node], button, a, input, [data-canvas-control]') !== null;
     pointers.current.set(event.pointerId, local(event.clientX, event.clientY));
+    bare.current =
+      onCard || space.current || pointers.current.size > 1 || (event.button !== 0 && event.pointerType === 'mouse')
+        ? null
+        : { x: event.clientX, y: event.clientY };
     if (pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()];
       if (a !== undefined && b !== undefined) {
@@ -220,6 +231,15 @@ export function CanvasViewport({
 
   const end = (event: ReactPointerEvent<HTMLDivElement>): void => {
     pointers.current.delete(event.pointerId);
+    const pressed = bare.current;
+    bare.current = null;
+    if (
+      pressed !== null &&
+      event.type === 'pointerup' &&
+      Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < CLICK_SLOP
+    ) {
+      onBackgroundClick?.();
+    }
     if (pointers.current.size < 2) pinch.current = null;
     // The last view of the gesture is always reported
     flush();
