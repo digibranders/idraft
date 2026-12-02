@@ -1,4 +1,4 @@
-/* global document, ResizeObserver, requestAnimationFrame */
+/* global window, document, navigator, setTimeout, clearTimeout, requestAnimationFrame */
 /**
  * Internal links, Link map, Click paths style: a ladder of clicks. The first row is the home page. Each row below
  * holds the pages the chosen page of the row above links to, and the last row holds the choices after the path. The
