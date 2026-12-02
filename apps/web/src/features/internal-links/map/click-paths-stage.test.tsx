@@ -75,7 +75,7 @@ describe('Click paths', () => {
     expect(
       within(first)
         .getAllByRole('button')
-        .map((button) => button.textContent),
+        .map((button) => button.getAttribute('aria-label')?.split(',')[0]),
     ).toEqual(['pricing', 'blog']);
     expect(screen.getByText(/Pick a page to see where its links lead/)).toBeInTheDocument();
   });
@@ -114,6 +114,37 @@ describe('Click paths', () => {
     expect(
       within(screen.getByRole('list', { name: 'Click 1' })).getByRole('button', { name: /^pricing/ }),
     ).toHaveAttribute('aria-current', 'step');
+  });
+
+  it('shows the trail of pages clicked and counts the clicks and links out', async () => {
+    renderWithProviders(<Stage start="c" />);
+    const trail = screen.getByRole('navigation', { name: /pages clicked/i });
+    expect(
+      within(trail)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Home page', 'pricing', 'teams']);
+    expect(within(trail).getByText('2 clicks from home, 0 links out')).toBeInTheDocument();
+
+    await userEvent.click(within(trail).getByRole('button', { name: 'pricing' }));
+    expect(screen.getByRole('status', { name: 'selected' })).toHaveTextContent('a');
+  });
+
+  it('lays the rows out across and moves the view with the zoom buttons', async () => {
+    renderWithProviders(<Stage />);
+    await userEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    expect(screen.getByRole('button', { name: /^125%/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Lay the rows out across' }));
+    expect(screen.getByRole('button', { name: 'Lay the rows out downwards' })).toBeInTheDocument();
+  });
+
+  it('walks the ladder with the arrow keys', async () => {
+    renderWithProviders(<Stage />);
+    screen.getByRole('button', { name: /^pricing, / }).focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('button', { name: /^blog, / })).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}');
+    expect(within(screen.getByRole('list', { name: 'Start' })).getByRole('button')).toHaveFocus();
   });
 
   it('says so when no chain of links leads to the page chosen', () => {
