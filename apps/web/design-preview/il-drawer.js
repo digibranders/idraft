@@ -325,7 +325,7 @@ function keywordsSection(page) {
   const average = avgRank(page.id);
   return section('Tracked keywords', table,
     el('p', 'type-meta num', average === null ? 'No keyword ranks yet.' : `Average rank ${average.toFixed(1)}`),
-    el('p', 'type-meta text-foreground-tertiary', 'From idraft rank tracking'));
+    el('p', 'type-meta text-foreground-tertiary', 'From checknext rank tracking'));
 }
 
 function citationsSection(page) {

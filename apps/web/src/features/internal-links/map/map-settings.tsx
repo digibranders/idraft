@@ -12,7 +12,6 @@ import { Select, type SelectOption } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import {
   isPattern,
-  type GraphCanvasTone,
   type GraphNames,
   type GraphOrient,
   type GraphSettings,
@@ -32,8 +31,6 @@ export interface MapSettingsProps {
   onSpokes: (on: boolean) => void;
   allLinks: boolean;
   onAllLinks: (on: boolean) => void;
-  night: boolean;
-  onNight: (on: boolean) => void;
   changes: boolean;
   onChanges: (on: boolean) => void;
   /** The tree views. */
@@ -181,11 +178,6 @@ export function MapSettings(props: MapSettingsProps): ReactElement {
     { value: 'rl', label: t('orientRl') },
     { value: 'bt', label: t('orientBt') },
   ];
-  const tones: SelectOption<GraphCanvasTone>[] = [
-    { value: 'auto', label: t('canvasAuto') },
-    { value: 'theme', label: t('canvasTheme') },
-    { value: 'night', label: t('canvasNight') },
-  ];
   const level = graph.level === 0 ? props.deepest : Math.min(graph.level, props.deepest);
   const matchOk = isPattern(graph.match);
   return (
@@ -297,12 +289,6 @@ export function MapSettings(props: MapSettingsProps): ReactElement {
               text={String}
               onChange={(width) => onGraph({ width })}
             />
-            <Choice
-              label={t('canvasTone')}
-              value={graph.canvas}
-              options={tones}
-              onChange={(canvas) => onGraph({ canvas })}
-            />
             {view === 'diagram' ? (
               <Toggle label={t('keepDropped')} on={graph.fix} onChange={(fix) => onGraph({ fix })} />
             ) : null}
@@ -323,7 +309,6 @@ export function MapSettings(props: MapSettingsProps): ReactElement {
           <>
             <Toggle label={t('groupLines')} on={props.spokes} onChange={props.onSpokes} />
             <Toggle label={t('allLinks')} on={props.allLinks} onChange={props.onAllLinks} />
-            <Toggle label={t('nightCanvas')} on={props.night} onChange={props.onNight} />
             <Toggle label={t('changesLabel')} on={props.changes} onChange={props.onChanges} />
             <p className="type-meta text-foreground-tertiary">{t('changesHint')}</p>
           </>

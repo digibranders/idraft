@@ -2,7 +2,9 @@
 
 import { useEffect, useImperativeHandle, useRef, useState, type ReactElement, type Ref } from 'react';
 
-import { readColorToken } from '@/lib/design/read-tokens';
+import { isDarkTheme, readColorToken } from '@/lib/design/read-tokens';
+
+import { exportRatio, savePng } from './save-image';
 import {
   FOLDER,
   SITE,
@@ -82,8 +84,6 @@ export interface LinkGraphCanvasProps {
   layout: GraphLayout;
   options: GraphOptions;
   colourBy: GraphColour;
-  /** A night canvas: its stage carries class `dark` and the tokens are read from it. */
-  night: boolean;
   /** Read once per picture and again when the theme or `colourBy` changes: pass stable functions. */
   styleOf: (id: string) => PointStyle;
   nameOf: (id: string) => string;
@@ -288,7 +288,7 @@ function createEngine(
   const first = read();
   const { tree, shown, layout, folders, linksIn, linksOut } = first;
   const flat = layout !== '3d';
-  // Tokens are read from the host, so a night canvas (class `dark` on the stage around it) is read dark
+  // Tokens are read from the host, which sits in the app's theme: the canvas is dark when the app is
   const { colour, forget } = palette(host);
   const font = getComputedStyle(host).fontFamily;
   const root = shown.roots[0] ?? '';
@@ -469,7 +469,7 @@ function createEngine(
       onMark: colour('primary-foreground'),
       in: colour('chart-positive'),
       out: colour('chart-1'),
-      shine: mix(channels(colour('surface')), channels(colour('foreground')), props.night ? 0.9 : 0),
+      shine: mix(channels(colour('surface')), channels(colour('foreground')), isDarkTheme() ? 0.9 : 0),
     };
     const deepest = Math.max(1, ...points.map((point) => point.rel));
     for (const point of points) {
@@ -1287,18 +1287,22 @@ function createEngine(
           true,
         );
       },
+      // The whole graph on the theme's ground, drawn at up to four times the screen's pixels: sharp when zoomed into
       save: (fileName) => {
+        const kept = { ratio, view, goalView };
+        const whole = frameOf(points.map((point) => [point.hx, point.hy, point.hz]));
+        ratio = exportRatio(width, height, ratio);
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
+        view = { ...view, k: whole.k, x: whole.x, y: whole.y };
+        goalView = null;
         solid = true;
         draw(performance.now());
         solid = false;
-        canvas.toBlob((blob) => {
-          if (blob === null) return;
-          const link = document.createElement('a');
-          link.href = URL.createObjectURL(blob);
-          link.download = fileName;
-          link.click();
-          window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-        });
+        savePng(canvas, fileName);
+        ({ ratio, view, goalView } = kept);
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
         draw(performance.now());
       },
       screenOf: (id) => {
@@ -1404,10 +1408,10 @@ export function LinkGraphCanvas(props: LinkGraphCanvasProps): ReactElement {
   }, [focus, light, panelRoom, topRoom, reducedMotion]);
 
   // What only repaints: colours, the size of the dots, the lines, the names, the ring
-  const { options, colourBy, night, styleOf } = props;
+  const { options, colourBy, styleOf } = props;
   useEffect(() => {
     engine.current?.repaint();
-  }, [options, colourBy, night, styleOf]);
+  }, [options, colourBy, styleOf]);
 
   // A page that is selected is said aloud; the keys say the page they stand on
   const spoken = focus.selected === null ? said : describe(focus.selected);

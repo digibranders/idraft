@@ -260,9 +260,10 @@ describe('the views of the Link map', () => {
     const { user } = open();
     await drawn();
     expect(current().colourBy).toBe('group');
-    expect(current().night).toBe(false);
 
     await user.click(screen.getByRole('button', { name: 'Settings' }));
+    // The canvas follows the theme of the app: Settings has no switch for it
+    expect(screen.queryByRole('combobox', { name: 'Canvas' })).not.toBeInTheDocument();
     // The popover is named and every control in it is: it lives outside the tab, at the end of the page
     expect(await screen.findByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
     expect(await axe(document.body)).toHaveNoViolations();
@@ -282,10 +283,9 @@ describe('the views of the Link map', () => {
     expect(current().options.match).toBe('');
   });
 
-  it('draws 3D on a night canvas and the foot zooms, fits and saves the picture', async () => {
+  it('draws 3D and the foot zooms, fits and saves the picture', async () => {
     const { user } = open('?tab=map&mv=3d');
     expect(await drawn()).toHaveAttribute('data-layout', '3d');
-    expect(current().night).toBe(true);
 
     await user.click(screen.getByRole('button', { name: 'Zoom in' }));
     await user.click(screen.getByRole('button', { name: 'Fit everything' }));

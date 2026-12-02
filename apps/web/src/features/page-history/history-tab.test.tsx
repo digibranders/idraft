@@ -115,7 +115,7 @@ describe('the History tab', () => {
     expect(strip).toHaveTextContent('Since Oct 30, 2026');
     expect(strip).toHaveTextContent('Read for pages in Monitoring');
     expect(screen.queryByText(/Google last crawled/)).not.toBeInTheDocument();
-    expect(screen.getByText('The oldest crawl idraft kept a copy of.')).toBeInTheDocument();
+    expect(screen.getByText('The oldest crawl checknext kept a copy of.')).toBeInTheDocument();
   });
 
   it.each([

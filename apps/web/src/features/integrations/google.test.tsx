@@ -121,13 +121,13 @@ describe('Integrations, Google', () => {
   });
 
   describe('not connected', () => {
-    it('says so, offers Connect Google, and lists in plain words what idraft will ask for', async () => {
+    it('says so, offers Connect Google, and lists in plain words what checknext will ask for', async () => {
       const { container } = renderWithProviders(screenAs('owner'));
       expect(await screen.findByRole('heading', { name: 'Google is not connected' })).toBeInTheDocument();
       expect(screen.getByRole('heading', { level: 1, name: 'Google' })).toBeInTheDocument();
       expect(screen.getByText('Not connected. Nothing is imported from Google.')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Connect Google' })).toBeInTheDocument();
-      const access = screen.getByRole('list', { name: 'Access granted to idraft' });
+      const access = screen.getByRole('list', { name: 'Access granted to checknext' });
       expect(within(access).getByText('Read search performance for Search Console properties')).toBeInTheDocument();
       expect(within(access).getByText('Cannot modify properties, sitemaps or settings')).toBeInTheDocument();
       expect(await axe(container)).toHaveNoViolations();
@@ -220,9 +220,9 @@ describe('Integrations, Google', () => {
 
   describe('back from Google with an error', () => {
     it.each([
-      ['scope_denied', /did not give idraft permission to read Search Console or Google Analytics/],
+      ['scope_denied', /did not give checknext permission to read Search Console or Google Analytics/],
       ['invalid_state', /expired, was already used, or was opened in another session/],
-      ['no_refresh_token', /did not return the sign-in idraft needs/],
+      ['no_refresh_token', /did not return the sign-in checknext needs/],
       ['exchange_failed', /could not finish the sign-in/],
       ['google_unavailable', /Google did not answer/],
       ['integration_not_configured', /not set up on this installation/],
@@ -389,7 +389,7 @@ describe('Integrations, Google', () => {
       const section = screen.getByRole('region', { name: 'Search Console property' });
       expect(within(section).getByText('sc-domain:fynix.digital')).toBeInTheDocument();
       expect(within(section).getByText('Domain')).toBeInTheDocument();
-      const access = screen.getByRole('list', { name: 'Access granted to idraft' });
+      const access = screen.getByRole('list', { name: 'Access granted to checknext' });
       expect(within(access).getByText('Read search performance for Search Console properties')).toBeInTheDocument();
       expect(within(access).getByText('Identify the Google account that connected')).toBeInTheDocument();
       expect(await axe(container)).toHaveNoViolations();
@@ -413,7 +413,7 @@ describe('Integrations, Google', () => {
         ),
       );
       renderWithProviders(screenAs('owner'));
-      const access = await screen.findByRole('list', { name: 'Access granted to idraft' });
+      const access = await screen.findByRole('list', { name: 'Access granted to checknext' });
       expect(
         within(access)
           .getAllByRole('button')
@@ -774,7 +774,7 @@ describe('Integrations, one Google connection for Search Console and GA4', () =>
       renderWithProviders(screenAs('owner'));
       expect(await screen.findAllByRole('button', { name: 'Connect Google' })).toHaveLength(1);
       expect(screen.getByText(/One sign-in covers both/)).toBeInTheDocument();
-      const access = screen.getByRole('list', { name: 'Access granted to idraft' });
+      const access = screen.getByRole('list', { name: 'Access granted to checknext' });
       expect(within(access).getByText('Read search performance for Search Console properties')).toBeInTheDocument();
       expect(within(access).getByText('Read reports and the property list of Google Analytics')).toBeInTheDocument();
       expect(within(access).getByText('Identify the Google account that connected')).toBeInTheDocument();
@@ -904,7 +904,7 @@ describe('Integrations, one Google connection for Search Console and GA4', () =>
       expect(within(ga4).queryByRole('table')).not.toBeInTheDocument();
       const gsc = await sectionOf('Search Console property');
       expect(await within(gsc).findByRole('heading', { name: 'Choose a Search Console property' })).toBeInTheDocument();
-      const access = screen.getByRole('list', { name: 'Access granted to idraft' });
+      const access = screen.getByRole('list', { name: 'Access granted to checknext' });
       expect(within(access).getByText('Not granted')).toBeInTheDocument();
       server.use(
         http.post(`${W}/projects/${fynix.project_id}/integrations/google/authorize`, () =>
@@ -928,7 +928,7 @@ describe('Integrations, one Google connection for Search Console and GA4', () =>
       expect(within(gsc).queryByRole('table')).not.toBeInTheDocument();
       const ga4 = await sectionOf('GA4 property');
       expect(await within(ga4).findByRole('heading', { name: 'Choose a GA4 property' })).toBeInTheDocument();
-      expect(screen.getByRole('list', { name: 'Access granted to idraft' })).toHaveTextContent('Not granted');
+      expect(screen.getByRole('list', { name: 'Access granted to checknext' })).toHaveTextContent('Not granted');
     });
 
     it('names a property kept from before when its product was unticked at the last connection', async () => {

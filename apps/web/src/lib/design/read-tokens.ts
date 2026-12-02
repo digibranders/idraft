@@ -41,6 +41,9 @@ function canvasContext(): CanvasRenderingContext2D | null {
   }
 }
 
+/** True while the app is in its dark theme (class `dark` on `<html>`): the canvases follow it and never pick a theme of their own. */
+export const isDarkTheme = (): boolean => document.documentElement.classList.contains('dark');
+
 const hexByte = (value: number): string => value.toString(16).padStart(2, '0');
 
 /**

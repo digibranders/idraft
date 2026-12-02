@@ -88,7 +88,6 @@ function mount(overrides: Partial<LinkGraphCanvasProps> = {}): {
     layout: 'diagram',
     options: GRAPH_DEFAULTS,
     colourBy: 'group',
-    night: false,
     styleOf,
     nameOf,
     pathOf,

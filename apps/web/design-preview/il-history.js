@@ -1,5 +1,5 @@
 /**
- * The History tab of the page drawer: when the page was last edited, when idraft first saw it, what changed in each crawl
+ * The History tab of the page drawer: when the page was last edited, when checknext first saw it, what changed in each crawl
  * and whether Google has seen the latest change. A strip of four dates on top, a warning when Google has not crawled the
  * page since its last change, then a timeline of the crawls (newest first, the latest change open), then a folded note on
  * how each date is read. The data is history-data.js.
@@ -72,7 +72,7 @@ function version(entry, key, history) {
   const summary = {
     content: entry.changes.map((change) => change.label.toLowerCase()).join(', '),
     template: 'Menu and footer changed on every page. The content of this page did not.',
-    first: history.firstSeen > history.historyStarts ? 'The first crawl that found this page.' : 'The oldest crawl idraft kept a snapshot of.',
+    first: history.firstSeen > history.historyStarts ? 'The first crawl that found this page.' : 'The oldest crawl checknext kept a snapshot of.',
   }[entry.kind];
   head.append(caret, el('span', 'w-24 shrink-0 type-body-strong num text-foreground', dateText(entry.date)), badge(entry.kind), el('span', 'min-w-0 flex-1 truncate type-meta', summary));
   wrap.append(head);
@@ -88,7 +88,7 @@ function version(entry, key, history) {
       head.setAttribute('aria-expanded', String(now));
     });
   } else if (entry.kind === 'template') {
-    const note = el('p', `pb-3 pl-9 type-meta ${open.has(key) ? '' : 'hidden'}`, 'idraft leaves the site template out when it compares pages, so a change to the menu or footer shows once here and not as an edit to each page.');
+    const note = el('p', `pb-3 pl-9 type-meta ${open.has(key) ? '' : 'hidden'}`, 'checknext leaves the site template out when it compares pages, so a change to the menu or footer shows once here and not as an edit to each page.');
     wrap.append(note);
     head.addEventListener('click', () => {
       const now = !open.has(key);
@@ -153,7 +153,7 @@ export function historyTab(page, { crawl, tracked, muted }) {
   const list = el('ol', 'flex shrink-0 flex-col');
   list.setAttribute('aria-label', 'Crawls of this page, newest first');
   history.versions.forEach((entry) => list.append(version(entry, `${page.id}:${entry.at}`, history)));
-  const foot = el('p', 'type-meta', `History starts on ${dateText(history.historyStarts)}, the first crawl idraft kept a snapshot of the page. Older changes cannot be known.`);
+  const foot = el('p', 'type-meta', `History starts on ${dateText(history.historyStarts)}, the first crawl checknext kept a snapshot of the page. Older changes cannot be known.`);
   blocks.push(list, howRead(history), foot);
   return blocks;
 }

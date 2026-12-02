@@ -17,7 +17,6 @@ export const parseMapView = (value: string | null | undefined): MapViewId | null
 export type GraphSize = 'depth' | 'in' | 'out';
 export type GraphNames = 'auto' | 'all' | 'none';
 export type GraphOrient = 'lr' | 'tb' | 'rl' | 'bt';
-export type GraphCanvasTone = 'auto' | 'theme' | 'night';
 
 /** What the canvas draws with; a change of `size`, `length` or `orient` is a new picture. */
 export interface GraphOptions {
@@ -41,7 +40,6 @@ export interface GraphSettings extends GraphOptions {
   level: number;
   /** Pages are coloured by their level instead of their tier or section. */
   byLevel: boolean;
-  canvas: GraphCanvasTone;
 }
 
 export const GRAPH_DEFAULTS: GraphSettings = {
@@ -56,7 +54,6 @@ export const GRAPH_DEFAULTS: GraphSettings = {
   match: '',
   level: 0,
   byLevel: false,
-  canvas: 'auto',
 };
 
 // The reader's settings last as long as the page is open: leaving the tab and coming back keeps them
@@ -65,10 +62,6 @@ export const readGraphSettings = (): GraphSettings => keptSettings;
 export function keepGraphSettings(settings: GraphSettings): void {
   keptSettings = settings;
 }
-
-/** A canvas in 3D is a night canvas unless the reader says otherwise: depth reads best on dark. */
-export const isNightGraph = (tone: GraphCanvasTone, layout: GraphLayout): boolean =>
-  tone === 'night' || (tone === 'auto' && layout === '3d');
 
 /** True when the text is empty or a pattern a browser can read. */
 export function isPattern(text: string): boolean {

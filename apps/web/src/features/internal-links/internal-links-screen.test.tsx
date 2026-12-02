@@ -470,7 +470,7 @@ describe('the crawl states of the page (spec 9)', () => {
 
 describe('crawls that are not switched on yet (503 crawls_disabled)', () => {
   const LEAD = 'Crawls are not switched on yet.';
-  const REASON = /Crawls are not switched on yet\. The idraft team will turn them on\./;
+  const REASON = /Crawls are not switched on yet\. The checknext team will turn them on\./;
   const STILL_OFF = 'Crawls are still switched off.';
   const failedFirst = (): void => answerWith([run({ state: 'failed', error_code: 'site_blocked' })]);
 

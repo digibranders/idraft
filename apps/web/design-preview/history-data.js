@@ -3,7 +3,7 @@
  * because they answer different questions and are not equally reliable:
  *   last edited         the date the page declares about itself (JSON-LD dateModified, article:modified_time or the sitemap's
  *                       lastmod). Set by the site's CMS, so it is the real edit date on a site that fills it in.
- *   last change seen    the first crawl whose text differs from the crawl before it. Found by idraft, so it is only as exact
+ *   last change seen    the first crawl whose text differs from the crawl before it. Found by checknext, so it is only as exact
  *                       as the crawl schedule, but it needs nothing from the site.
  *   Google crawled      Search Console's URL Inspection gives the date Google last fetched the page (pages in Monitoring).
  * The HTTP Last-Modified header is shown as ignored: on a site behind a cache every page reports the time of the last cache

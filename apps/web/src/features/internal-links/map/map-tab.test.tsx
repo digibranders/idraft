@@ -25,7 +25,7 @@ vi.mock('next/navigation', () => ({
 // The canvas is its own module with its own tests: here it is a stand-in that shows what the tab hands it
 const canvas = vi.hoisted(() => ({
   props: null as unknown,
-  handle: { zoomBy: vi.fn(), fit: vi.fn(), frame: vi.fn(), screenOf: vi.fn() },
+  handle: { zoomBy: vi.fn(), fit: vi.fn(), save: vi.fn(), frame: vi.fn(), screenOf: vi.fn() },
 }));
 vi.mock('@/components/app/link-map/link-map-canvas', () => ({
   LinkMapCanvas: (props: LinkMapCanvasProps): ReactElement => {
@@ -314,6 +314,8 @@ describe('the Link map tab', () => {
     await user.click(screen.getByRole('button', { name: 'Zoom in' }));
     await user.click(screen.getByRole('button', { name: 'Zoom out' }));
     await user.click(screen.getByRole('button', { name: 'Fit everything' }));
+    await user.click(screen.getByRole('button', { name: 'Save as an image' }));
+    expect(canvas.handle.save).toHaveBeenCalledWith(expect.stringMatching(/\.png$/));
     expect(canvas.handle.zoomBy).toHaveBeenCalledWith(1.4);
     expect(canvas.handle.zoomBy).toHaveBeenCalledWith(1 / 1.4);
     expect(canvas.handle.fit).toHaveBeenCalledTimes(1);
@@ -528,15 +530,13 @@ describe('the redesign of the Link map tab', () => {
     await waitFor(() => expect(urls.at(-1)).toMatch(/mpage=(?!8\b)\d+/));
   });
 
-  it('draws at night by default, follows the page theme when asked and shows every page link on request', async () => {
+  it('follows the page theme and shows every page link on request', async () => {
     const { user } = open('?tab=map');
     await screen.findByRole('img', { name: FOUND });
-    expect(current().night).toBe(true);
     expect(current().allLinks).toBe(false);
 
     await user.click(screen.getByRole('button', { name: 'Settings' }));
-    await user.click(await screen.findByRole('switch', { name: 'Night canvas' }));
-    expect(current().night).toBe(false);
+    expect(screen.queryByRole('switch', { name: 'Night canvas' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('switch', { name: 'All page links' }));
     expect(current().allLinks).toBe(true);
   });
