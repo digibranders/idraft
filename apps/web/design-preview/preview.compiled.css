@@ -238,6 +238,9 @@
   .inset-x-0 {
     inset-inline: 0px;
   }
+  .inset-x-3 {
+    inset-inline: calc(var(--spacing) * 3);
+  }
   .inset-y-0 {
     inset-block: 0px;
   }
@@ -262,8 +265,14 @@
   .top-13 {
     top: calc(var(--spacing) * 13);
   }
+  .top-14 {
+    top: calc(var(--spacing) * 14);
+  }
   .top-18 {
     top: calc(var(--spacing) * 18);
+  }
+  .top-full {
+    top: 100%;
   }
   .right-0 {
     right: 0px;
@@ -309,6 +318,9 @@
   }
   .bottom-14 {
     bottom: calc(var(--spacing) * 14);
+  }
+  .bottom-16 {
+    bottom: calc(var(--spacing) * 16);
   }
   .-left-1 {
     left: calc(var(--spacing) * -1);
@@ -369,6 +381,18 @@
   }
   .z-\(--z-tooltip\) {
     z-index: var(--z-tooltip);
+  }
+  .z-10 {
+    z-index: 10;
+  }
+  .z-20 {
+    z-index: 20;
+  }
+  .z-30 {
+    z-index: 30;
+  }
+  .z-\[5\] {
+    z-index: 5;
   }
   .order-1 {
     order: 1;
@@ -651,6 +675,10 @@
     width: var(--size-control-sm);
     height: var(--size-control-sm);
   }
+  .size-full {
+    width: 100%;
+    height: 100%;
+  }
   .size-icon {
     width: var(--size-icon);
     height: var(--size-icon);
@@ -730,9 +758,6 @@
   .h-45 {
     height: calc(var(--spacing) * 45);
   }
-  .h-\[max\(32rem\,calc\(100dvh-19rem\)\)\] {
-    height: max(32rem, calc(100dvh - 19rem));
-  }
   .h-auto {
     height: auto;
   }
@@ -802,6 +827,12 @@
   .max-h-140 {
     max-height: calc(var(--spacing) * 140);
   }
+  .max-h-\[calc\(100\%-4\.5rem\)\] {
+    max-height: calc(100% - 4.5rem);
+  }
+  .max-h-\[calc\(100\%-4\.25rem\)\] {
+    max-height: calc(100% - 4.25rem);
+  }
   .max-h-\[calc\(100\%-5rem\)\] {
     max-height: calc(100% - 5rem);
   }
@@ -846,6 +877,9 @@
   }
   .min-h-40 {
     min-height: calc(var(--spacing) * 40);
+  }
+  .min-h-80 {
+    min-height: calc(var(--spacing) * 80);
   }
   .min-h-96 {
     min-height: calc(var(--spacing) * 96);
@@ -1063,6 +1097,9 @@
   .max-w-40 {
     max-width: calc(var(--spacing) * 40);
   }
+  .max-w-44 {
+    max-width: calc(var(--spacing) * 44);
+  }
   .max-w-45 {
     max-width: calc(var(--spacing) * 45);
   }
@@ -1089,6 +1126,9 @@
   }
   .max-w-90 {
     max-width: calc(var(--spacing) * 90);
+  }
+  .max-w-96 {
+    max-width: calc(var(--spacing) * 96);
   }
   .max-w-\[calc\(100\%-1\.5rem\)\] {
     max-width: calc(100% - 1.5rem);
@@ -1176,6 +1216,9 @@
   }
   .flex-\[1_1_12rem\] {
     flex: 1 1 12rem;
+  }
+  .shrink {
+    flex-shrink: 1;
   }
   .shrink-0 {
     flex-shrink: 0;
@@ -1366,6 +1409,9 @@
   }
   .gap-6 {
     gap: calc(var(--spacing) * 6);
+  }
+  .gap-10 {
+    gap: calc(var(--spacing) * 10);
   }
   .gap-28 {
     gap: calc(var(--spacing) * 28);
@@ -1840,6 +1886,12 @@
   .fill-current {
     fill: currentcolor;
   }
+  .stroke-border-strong {
+    stroke: var(--border-strong);
+  }
+  .stroke-info-text {
+    stroke: var(--info-text);
+  }
   .p-0 {
     padding: 0px;
   }
@@ -2022,6 +2074,9 @@
   }
   .pl-2 {
     padding-left: calc(var(--spacing) * 2);
+  }
+  .pl-2\.5 {
+    padding-left: calc(var(--spacing) * 2.5);
   }
   .pl-3 {
     padding-left: calc(var(--spacing) * 3);
@@ -2850,14 +2905,17 @@
     .sm\:table-cell {
       display: table-cell;
     }
+    .sm\:w-36 {
+      width: calc(var(--spacing) * 36);
+    }
     .sm\:w-44 {
       width: calc(var(--spacing) * 44);
     }
+    .sm\:w-48 {
+      width: calc(var(--spacing) * 48);
+    }
     .sm\:w-52 {
       width: calc(var(--spacing) * 52);
-    }
-    .sm\:w-56 {
-      width: calc(var(--spacing) * 56);
     }
     .sm\:w-60 {
       width: calc(var(--spacing) * 60);
@@ -3641,13 +3699,10 @@
   --size-badge: 1.375rem;
   --size-avatar: 2rem;
   --size-save-bar: 3.5rem;
-  --size-inspector: 25rem;
-  --size-inspector-min: 22.5rem;
-  --size-inspector-max: 40rem;
-  --size-inspector-wide: 27.5rem;
+  --size-inspector: 40rem;
+  --size-inspector-min: 30rem;
+  --size-inspector-max: 60rem;
   --size-inspector-top: calc(var(--size-topbar) + 0.75rem);
-  --size-inspector-docked: calc(100dvh - var(--size-topbar) - 1.5rem);
-  --size-inspector-docked-max: calc(100% - 1.5rem);
   --size-drawer: 35rem;
   --size-dialog-sm: 25rem;
   --size-dialog-md: 35rem;
