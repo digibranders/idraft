@@ -42,8 +42,8 @@ const COLUMNS = [
   { id: 'issues', group: 'Issues', label: 'Issues', width: 140, sort: 'issues', tip: 'Problems the crawl found on this page. The most severe first; the tooltip names them' },
   { id: 'clicks', group: 'Search', label: 'Clicks', width: 96, sort: 'clicks', tip: 'Google Search clicks on this page in the last full month, from Search Console. The page opens on its Search tab for any other period' },
   { id: 'impressions', group: 'Search', label: 'Impressions', width: 128, tip: 'Google Search impressions of this page in the last full month, from Search Console' },
-  { id: 'keywords', group: 'Search', label: 'Tracked keywords', width: 128, sort: 'keywords', tip: 'Keywords tracked for this page in idraft rank tracking' },
-  { id: 'avgRank', group: 'Search', label: 'Average rank', width: 120, sort: 'avgRank', tip: 'Average rank of the tracked keywords that rank, from idraft rank tracking' },
+  { id: 'keywords', group: 'Search', label: 'Tracked keywords', width: 128, sort: 'keywords', tip: 'Keywords tracked for this page in checknext rank tracking' },
+  { id: 'avgRank', group: 'Search', label: 'Average rank', width: 120, sort: 'avgRank', tip: 'Average rank of the tracked keywords that rank, from checknext rank tracking' },
   { id: 'tracked', group: 'Search', label: 'Tracked', width: 96, sort: 'tracked', tip: 'Whether you track this page month by month under Monitoring' },
   { id: 'citations', group: 'AI', label: 'AI citations', width: 112, sort: 'citations', tip: 'Answers from ChatGPT, Gemini and AI Mode that cited this page, last 28 days' },
   { id: 'depth', group: 'Links', label: 'Depth', width: 120, sort: 'depth', tip: 'Fewest clicks from the home page over every followed link' },
@@ -688,7 +688,7 @@ function suggestionsButton() {
 function openSuggestions() {
   const frame = openDialog({
     title: 'Suggested tiers',
-    description: 'idraft suggests a tier from Search Console clicks and tracked keyword ranks. Nothing changes until you accept.',
+    description: 'checknext suggests a tier from Search Console clicks and tracked keyword ranks. Nothing changes until you accept.',
     width: 'lg',
     // Accepting every suggestion removes the Tier suggestions chip: focus the first view chip, or the search field
     onClose: () => (document.querySelector('[data-restore="chip:tiers"]') ?? document.querySelector('[data-restore^="chip:"]') ?? document.querySelector('input[aria-label="Search pages"]'))?.focus(),

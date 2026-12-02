@@ -22,13 +22,13 @@ export interface AccessPanelProps {
   scopes: readonly string[];
   /**
    * The scopes are what the connection was granted, so a product permission missing from them is listed as
-   * not granted. Without it the scopes are what idraft will ask for, and every line is a promise.
+   * not granted. Without it the scopes are what checknext will ask for, and every line is a promise.
    */
   granted?: boolean | undefined;
 }
 
 /**
- * What idraft may do with the Google account, in plain words (24-page-templates.md section 9.12, Access). Each
+ * What checknext may do with the Google account, in plain words (24-page-templates.md section 9.12, Access). Each
  * line shows Google's own name for the permission in a tooltip. The last line is true of every scope the
  * backend asks for: nothing here can change a property, a sitemap or a setting.
  */
