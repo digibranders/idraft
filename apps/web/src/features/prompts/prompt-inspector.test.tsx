@@ -96,7 +96,7 @@ const renderOn = (role: Role, searchParams: string): ProvidedRender =>
 
 /** The body of a refusal as the API writes it (RFC 9457 problem JSON). */
 const problemBody = (code: string, extra: Record<string, unknown> = {}): Record<string, unknown> => ({
-  type: `https://api.idraft.ai/problems/${code}`,
+  type: `https://api.checknext.io/problems/${code}`,
   title: code,
   status: 0,
   code,

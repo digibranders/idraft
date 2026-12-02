@@ -196,7 +196,7 @@ Scope per [ADR-022](adr/ADR-022-python-backend-simplified-platform.md): about 3.
 Proposed 2026-10-27; specification in [32-page-performance.md](32-page-performance.md). Place in the build order to be confirmed by the product owner.
 
 - [ ] Spikes PP-S1 (watched-page pull against the Search Console UI), PP-S2 (live query latency), PP-S3 (URL Inspection scope and quota); FP-S3 and FP-S8 of [18](18-first-party-integrations.md)
-- [ ] Google Cloud project, consent screen and verification request on the production domain `idraft.ai`
+- [ ] Google Cloud project, consent screen and verification request on the production domain `checknext.io`
 - [ ] Search Console connect, property picker, `fp.connections`, `fp.integrations`, Google quota buckets ([18](18-first-party-integrations.md) sections 3 and 4)
 - [ ] `core.watched_pages`, `core.page_groups`, `fp.gsc_watched_page_daily`, quota key `watched_pages`, permission `pages:write`
 - [ ] Watched-page backfill and daily sync with freshness tiers; property totals; URL form probe

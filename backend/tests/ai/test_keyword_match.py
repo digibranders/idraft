@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from idraft.ai.keyword_phrase import (
+from checknext.io.keyword_phrase import (
     KeywordPick,
     MeasuredKeyword,
     best_measured_keyword,

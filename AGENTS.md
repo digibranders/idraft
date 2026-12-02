@@ -8,7 +8,7 @@ Cursor or any other.
 | Path | What |
 |---|---|
 | `backend/` | FastAPI API, Taskiq worker, migrations (Python 3.13, `uv`) |
-| `apps/web/` | The Next.js app served at `app.idraft.ai` (pnpm workspace at the repository root) |
+| `apps/web/` | The Next.js app served at `app.checknext.io` (pnpm workspace at the repository root) |
 | `infra/` | `ship.sh` (releases), `vps/` (what runs on the server), and the Docker Compose stack that is not in use yet |
 | `docs/` | Numbered specification documents, ADRs, plans (`docs/superpowers/plans/`), runbooks (`docs/ops/`) |
 

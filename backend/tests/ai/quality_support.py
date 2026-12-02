@@ -10,7 +10,7 @@ from typing import Literal
 
 import asyncpg
 
-from idraft.ai.quality import QualityResult
+from checknext.io.quality import QualityResult
 from tests.api.operations.collection_support import raw_payload
 from tests.collectors.ai_support import Prompt, add_prompt
 from tests.collectors.support import Project, make_tenant

@@ -22,7 +22,7 @@
 set -euo pipefail
 
 host="${SHIP_HOST:-root@201.18.204.36}"
-public_url=https://app.idraft.ai
+public_url=https://app.checknext.io
 
 say() { printf '\033[1m==> %s\033[0m\n' "$*"; }
 die() { printf '\033[31mship: %s\033[0m\n' "$*" >&2; exit 1; }

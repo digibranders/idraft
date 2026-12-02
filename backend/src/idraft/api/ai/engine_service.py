@@ -3,7 +3,7 @@
 
 An engine is off until a person turns it on, since that starts weekly spend; the list shows each
 engine's monthly estimate first, as if it were on. Turning one on makes the project's AI answer
-schedules (`idraft.ai.schedule`) when it has none, in the same transaction. Engine writes lock
+schedules (`checknext.io.schedule`) when it has none, in the same transaction. Engine writes lock
 the project row, so two at once cannot both make schedules. Every change is audited.
 """
 
@@ -18,8 +18,8 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from idraft.ai.pricing import task_prices
-from idraft.ai.schedule import ensure_ai_schedule
+from checknext.io.pricing import task_prices
+from checknext.io.schedule import ensure_ai_schedule
 from idraft.api import audit
 from idraft.api.ai import engine_repository as repository
 from idraft.api.ai.engine_repository import ProjectEngineRecord

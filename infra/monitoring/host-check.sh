@@ -21,7 +21,7 @@ INODE_WARN="${INODE_WARN:-70}"
 INODE_CRIT="${INODE_CRIT:-85}"
 MEM_WARN_MB="${MEM_WARN_MB:-500}"
 MEM_CRIT_MB="${MEM_CRIT_MB:-250}"
-DOMAIN="${CHECK_DOMAIN:-app.idraft.ai}"
+DOMAIN="${CHECK_DOMAIN:-app.checknext.io}"
 if [[ -z "${CHECK_CONTAINERS:-}" ]]; then
   CONTAINERS=(caddy web api worker postgres redis)
 else

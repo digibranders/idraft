@@ -28,7 +28,7 @@ from pydantic import (
 from pydantic.json_schema import SkipJsonSchema
 from pydantic_core import PydanticCustomError, core_schema
 
-from idraft.ai.text import normalize
+from checknext.io.text import normalize
 from idraft.api.pagination import CursorPageInfo
 from idraft.api.schemas.ai_engines import EngineProviderParams, EngineProviderParamsUpdate
 from idraft.api.schemas.common import (
@@ -105,7 +105,7 @@ def _absent(value: object) -> bool:
 
 
 def _prompt_text(value: object) -> object:
-    """Trimmed and composed before the limits are checked (`idraft.ai.text`), so "é" counts
+    """Trimmed and composed before the limits are checked (`checknext.io.text`), so "é" counts
     once however it was typed. Longer than any engine takes is `prompt_too_long` (docs/19
     section 3.7.1)."""
     if not isinstance(value, str):

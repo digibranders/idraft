@@ -5,7 +5,7 @@ Decomposed text ("e" followed by U+0301) is written as escapes so that no editor
 
 import hashlib
 
-from idraft.ai.text import normalize, text_hash
+from checknext.io.text import normalize, text_hash
 
 DECOMPOSED = "Café"
 COMPOSED = "Café"

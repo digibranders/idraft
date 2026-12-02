@@ -28,7 +28,7 @@ function noBaseline(request: Request): HttpResponse<Problem> {
   const requestId = requestIdOf(request);
   return HttpResponse.json(
     {
-      type: 'https://idraft.ai/api/problems/no_baseline',
+      type: 'https://checknext.io/api/problems/no_baseline',
       title: 'No earlier answer to compare',
       status: 404,
       code: 'no_baseline',

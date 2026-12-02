@@ -26,7 +26,7 @@ from pydantic import ValidationError
 from sqlalchemy import and_, func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from idraft.ai.pricing import task_prices
+from checknext.io.pricing import task_prices
 from idraft.collectors.ledger import LedgerTask, NewTask, TaskRef
 from idraft.collectors.registry import Plan, ScheduleWindow
 from idraft.collectors.seo_rank import location_codes, run_queues

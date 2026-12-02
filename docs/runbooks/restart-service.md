@@ -70,5 +70,5 @@ Confirm all containers report healthy:
 
 ```bash
 docker compose --env-file /etc/idraft/.env ps
-curl -fsS https://app.idraft.ai/api/readyz
+curl -fsS https://app.checknext.io/api/readyz
 ```

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Move the live `app.idraft.ai` server from its hand-built systemd install to the Docker Compose stack in `infra/`, so every merge to `main` deploys through GitHub Actions.
+**Goal:** Move the live `app.checknext.io` server from its hand-built systemd install to the Docker Compose stack in `infra/`, so every merge to `main` deploys through GitHub Actions.
 
 **Architecture:** The repo already has the target: tested images pushed to GHCR by `backend.yml` and `web.yml`, `deploy.yml` shipping them over SSH, and `infra/deploy.sh` running migrations, health gates and rollback on the host. This plan fixes the drift between that stack and what the live API needs, prepares the host without downtime, rehearses the database restore beside the live install, then switches over in one short window with a tested way back.
 
@@ -20,7 +20,7 @@
 - The Caddyfile answers 404 for all of `/api/internal/*`, which hides `GET /api/internal/health` (token protected, `backend/src/idraft/api/health.py`).
 - `infra/compose/postgres/initdb/10-roles.sh` creates the roles `migrator`, `app_api`, `app_worker`, `backup` and the extension `pg_stat_statements` when the volume is first initialised. The dump therefore excludes that extension.
 - The `deploy` user (uid 1000) is left over from firstfold: `/etc/sudoers.d/firstfold-deploy` lets it run `/usr/local/sbin/firstfold-ci-sandbox` and other firstfold scripts as root, and its `authorized_keys` holds three keys (the owner's Mac Studio, `siddiqueahmed@Siddiques-Mac-mini.local`, an expired Hostinger key). Root has the same three keys. `bootstrap.sh` replaces the deploy user's `authorized_keys` with the CI key only.
-- ufw still allows 7881/tcp, 7882/udp and 3478/udp (old LiveKit) and a list of Cloudflare ranges on 80 and 443, besides `80/tcp` and `443/tcp` from anywhere. `bootstrap.sh` adds rules but removes none. `app.idraft.ai` is DNS only at Cloudflare (A record straight to the host, no AAAA), so the Cloudflare rules do nothing and Caddy sees real client addresses.
+- ufw still allows 7881/tcp, 7882/udp and 3478/udp (old LiveKit) and a list of Cloudflare ranges on 80 and 443, besides `80/tcp` and `443/tcp` from anywhere. `bootstrap.sh` adds rules but removes none. `app.checknext.io` is DNS only at Cloudflare (A record straight to the host, no AAAA), so the Cloudflare rules do nothing and Caddy sees real client addresses.
 - `pg_dump` on the host is the Ubuntu wrapper, which runs version 16. Every dump in this plan calls `/usr/lib/postgresql/18/bin/pg_dump` (needed for a PG 18 server and for `--exclude-extension`).
 - `EMAIL_FROM` in `api.env` is wrapped in quotes (systemd strips them; the Compose env checker refuses them) and holds a display name with spaces, which the checker allows. No other value is quoted. `worker.env` and `api.env` hold identical provider, bucket, installation and secrets-key values.
 - Measured on the live database: the PG 18 `pg_dump` with `--exclude-extension=pg_stat_statements` works (custom format 6 MB), schema dumps carry two `\restrict` lines with a random key (filtered before any diff), and the exact-count script covers 114 tables.
@@ -202,7 +202,7 @@ Update the comment above it and the "Public readiness endpoint" section of `infr
 
 Run: `bash infra/test/deploy-dryrun.sh` → all steps pass.
 Run the Caddyfile validation from `infra.yml` locally:
-`docker run --rm -e DOMAIN=app.idraft.ai -v "$PWD/infra/compose/caddy:/etc/caddy:ro" "$(grep '^CADDY_IMAGE=' infra/compose/.env.example | cut -d= -f2-)" caddy validate --config /etc/caddy/Caddyfile` → `Valid configuration`.
+`docker run --rm -e DOMAIN=app.checknext.io -v "$PWD/infra/compose/caddy:/etc/caddy:ro" "$(grep '^CADDY_IMAGE=' infra/compose/.env.example | cut -d= -f2-)" caddy validate --config /etc/caddy/Caddyfile` → `Valid configuration`.
 
 - [ ] **Step 5: Commit**
 
@@ -367,7 +367,7 @@ ssh -i ~/.ssh/idraft-deploy deploy@187.126.121.25 'sudo /usr/local/sbin/idraft-i
 
 Expected: `/srv/idraft/infra/deploy.sh` and `/srv/idraft/infra/compose/` exist, root-owned.
 
-- [ ] **Step 4: Check.** `ssh -i ~/.ssh/idraft-deploy deploy@187.126.121.25 sudo -l` lists only the idraft commands. `docker version` on the host works. `curl -sI https://app.idraft.ai/login` is still 200 (nginx untouched).
+- [ ] **Step 4: Check.** `ssh -i ~/.ssh/idraft-deploy deploy@187.126.121.25 sudo -l` lists only the idraft commands. `docker version` on the host works. `curl -sI https://app.checknext.io/login` is still 200 (nginx untouched).
 
 ### Task 8: Build /etc/idraft/.env on the host
 
@@ -391,8 +391,8 @@ pg_api="$(gen)" pg_worker="$(gen)" pg_migrator="$(gen)" r_app="$(gen)"
 ex=/srv/idraft/infra/compose/.env.example
 {
   grep -E '^(CADDY_IMAGE|POSTGRES_IMAGE|REDIS_IMAGE|HTTP_PORT|HTTPS_PORT|EDGE_SUBNET|BACKEND_SUBNET)=' "$ex"
-  echo "DOMAIN=app.idraft.ai"
-  echo "ACME_EMAIL=admin@idraft.ai"
+  echo "DOMAIN=app.checknext.io"
+  echo "ACME_EMAIL=admin@checknext.io"
   echo "APP_ENV=production"
   echo "APP_ORIGIN=$(get api APP_ORIGIN)"
   echo "POSTGRES_DB=idraft"
@@ -564,14 +564,14 @@ diff /root/cutover/host.schema /root/cutover/compose.schema && echo "schema, own
 
 Both "match" lines, or go to Step 8.
 - [ ] **Step 6: Deploy.** `/srv/idraft/infra/deploy.sh /etc/idraft/.env "$d"`. Expected: migrator applies 0017, api, worker, web and caddy healthy, "/api/v1/me 401" and "/api/readyz 200" through Caddy, release recorded in `/srv/idraft/releases/current.json`. Caddy gets its certificate from Let's Encrypt on first start (HTTP-01 on port 80); the probe allows 60 s.
-- [ ] **Step 7: Verify from outside.** From the Mac: `curl -sS -o /dev/null -w '%{http_code}\n' https://app.idraft.ai/api/healthz` → 200; `https://app.idraft.ai/login` → 200 with a Let's Encrypt certificate (`curl -vI` shows the issuer); `GET /api/internal/health` with the token → 200, `"release"` is the release sha, migrations `0017`, worker reporting. The owner signs in and opens a project.
+- [ ] **Step 7: Verify from outside.** From the Mac: `curl -sS -o /dev/null -w '%{http_code}\n' https://app.checknext.io/api/healthz` → 200; `https://app.checknext.io/login` → 200 with a Let's Encrypt certificate (`curl -vI` shows the issuer); `GET /api/internal/health` with the token → 200, `"release"` is the release sha, migrations `0017`, worker reporting. The owner signs in and opens a project.
 - [ ] **Step 8: If any step from 5 on fails: go back.** In the same shell:
 
 ```bash
 dc down -v            # the new volumes hold nothing the host database does not; a retry needs them empty
 systemctl enable --now nginx
 systemctl start idraft-api idraft-worker idraft-web
-curl -sS -o /dev/null -w '%{http_code}\n' https://app.idraft.ai/api/healthz   # 200
+curl -sS -o /dev/null -w '%{http_code}\n' https://app.checknext.io/api/healthz   # 200
 ```
 
 The host database was not written after Step 2, and 0017 ran only inside the container, so the old install comes back as it was. Find the cause from `/srv/idraft/releases/deploy.log` and `dc logs`, fix it, and redo the window from Step 2.

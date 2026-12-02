@@ -11,7 +11,7 @@ from datetime import UTC, date, datetime, time, timedelta
 import pytest
 from asyncpg.connection import LoggedQuery
 
-from idraft.ai.quality import (
+from checknext.io.quality import (
     CHECKS,
     CITATION_PRESENCE,
     DUPLICATE_ANSWERS,

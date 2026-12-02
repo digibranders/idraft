@@ -4,7 +4,7 @@ This runbook covers how to inspect, unblock, and resolve stalled background queu
 
 ## Queue Architecture
 
-idraft.ai uses Taskiq with Redis 8 as the broker. Work is split across two queues:
+checknext.io uses Taskiq with Redis 8 as the broker. Work is split across two queues:
 - `collect`: external SERP dispatch, provider polling, and raw payload storage in Cloudflare R2
 - `process`: snapshot ingestion, domain rank calculation, metric rollups, and maintenance jobs
 

@@ -82,7 +82,7 @@ WORKLOADS: Final[Mapping[str, WorkloadRules]] = {
     ),
     # AI answers (spec 2026-11-11 section 4.3): every active prompt of the project, kept to the
     # base plan (plan decision A3): the standard queue, weekly, and as many schedules as the plan
-    # has runs a week. `idraft.ai.schedule` makes those schedules when an engine is turned on.
+    # has runs a week. `checknext.io.schedule` makes those schedules when an engine is turned on.
     "ai_prompt": WorkloadRules(
         selectors=frozenset({"all"}),
         provider_modes=frozenset({BASE_PLAN.provider_mode}),

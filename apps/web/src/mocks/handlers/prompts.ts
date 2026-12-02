@@ -588,7 +588,7 @@ const quotaProblem = (request: Request, used: number, requested: number): Return
 export const workspaceProjects = (caller: ProjectCaller): string[] =>
   projectList(caller.changes, caller.access.workspace.workspace_id).map((project) => project.project_id);
 
-/** The two AI answer schedules (backend `idraft.ai.schedule`): weekly on Monday and Thursday, 01:00 for eight hours. */
+/** The two AI answer schedules (backend `checknext.io.schedule`): weekly on Monday and Thursday, 01:00 for eight hours. */
 const AI_SCHEDULE_RUNS = [
   { weekday: 1, name: 'AI answers, Monday' },
   { weekday: 4, name: 'AI answers, Thursday' },

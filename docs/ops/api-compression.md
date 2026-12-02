@@ -13,7 +13,7 @@ minimum size 1 KiB, level 5, outermost middleware. nginx stays as it is. Brotli 
 | Hop | Compression before this change |
 |---|---|
 | Browser to Cloudflare | Yes, already. Cloudflare compresses `application/json` itself (checked on 2026-11-12: `/api/readyz` answers `content-encoding: gzip` or `br` to a client that asks, from an uncompressed origin). |
-| Cloudflare to nginx to uvicorn, on the VPS | None. nginx has no `gzip` directive in `infra/vps/nginx/app.idraft.ai.conf`; the API sent plain JSON. |
+| Cloudflare to nginx to uvicorn, on the VPS | None. nginx has no `gzip` directive in `infra/vps/nginx/app.checknext.io.conf`; the API sent plain JSON. |
 | Next.js (`/` on port 3010) | Next.js compresses its own responses (its `compress` option is on by default). |
 
 So the full 1.5 MB crosses the VPS to Cloudflare leg uncompressed on every summary call, and the browser leg is

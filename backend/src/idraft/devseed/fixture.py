@@ -24,7 +24,7 @@ from pydantic import (
     model_validator,
 )
 
-from idraft.ai.text import normalize
+from checknext.io.text import normalize
 from idraft.api.schemas.ai import CountryIso, Importance, PromptType
 from idraft.api.schemas.keywords import FunnelStage, Intent
 from idraft.domain.ai_engines import ENGINES, PROMPT_TEXT_MAX, EngineCode

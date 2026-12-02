@@ -22,7 +22,7 @@ estimate (doc 18 section 4.9). This plan says what is built, what the owner has 
 2. **An OAuth consent screen** with the scopes `https://www.googleapis.com/auth/webmasters.readonly` and `https://www.googleapis.com/auth/analytics.readonly` (both are asked in one consent; Google's verification reviews both). Add the Analytics scope under Data Access before connecting.
    - While the app is in Testing status Google expires refresh tokens after 7 days and allows 100 named test users,
      which is fine for Eventus and Fynix but not for customers. Production needs Google's verification of the scope.
-3. **An OAuth client** of type Web application with the redirect URI `https://app.idraft.ai/api/v1/oauth/google/callback` (the route in docs/19). For local work add `http://localhost:3000/api/v1/oauth/google/callback`.
+3. **An OAuth client** of type Web application with the redirect URI `https://app.checknext.io/api/v1/oauth/google/callback` (the route in docs/19). For local work add `http://localhost:3000/api/v1/oauth/google/callback`.
 4. The client id and secret, put in `/etc/idraft/api.env` and `worker.env` as `GOOGLE_OAUTH_CLIENT_ID` and
    `GOOGLE_OAUTH_CLIENT_SECRET` by the owner (never pasted in a chat), with `SECRETS_ENCRYPTION_KEY` (base64 of 32
    random bytes; required in production; never changed once an account is connected) in the same files.

@@ -4,7 +4,7 @@ This runbook covers how to roll back a failed deployment to the previously known
 
 ## Architecture and Guarantees
 
-Deployments on idraft.ai reference explicit container image digests from GitHub Packages (GHCR). Whenever a deployment completes successfully, its digests are recorded in `/srv/idraft/releases/previous.json`.
+Deployments on checknext.io reference explicit container image digests from GitHub Packages (GHCR). Whenever a deployment completes successfully, its digests are recorded in `/srv/idraft/releases/previous.json`.
 
 If a deployment fails health checks during execution of `infra/deploy.sh`, an automatic rollback to `previous.json` triggers immediately.
 
@@ -42,8 +42,8 @@ After the rollback completes:
 docker compose -f /srv/idraft/infra/compose/docker-compose.yml --env-file /etc/idraft/.env ps
 
 # 2. Check public endpoint health
-curl -fsS https://app.idraft.ai/api/readyz
+curl -fsS https://app.checknext.io/api/readyz
 
 # 3. Check application sign-in page
-curl -kI https://app.idraft.ai/login
+curl -kI https://app.checknext.io/login
 ```

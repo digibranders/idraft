@@ -132,7 +132,7 @@ def test_a_refused_environment_reads_no_fixture_and_opens_no_connection(
         monkeypatch,
         database_url=migrated.url("app_api"),
         app_env="production",
-        app_origin="https://app.idraft.ai",
+        app_origin="https://app.checknext.io",
     )
     events = _spy(monkeypatch)
 
@@ -153,7 +153,7 @@ def test_the_servers_settings_are_refused_and_nothing_is_written(
         monkeypatch,
         database_url=migrated.url("app_api"),
         app_env="production",
-        app_origin="https://app.idraft.ai",
+        app_origin="https://app.checknext.io",
     )
 
     code, out, err = _run(capsys, ["seed-eventus", "--workspace", workspace.slug])

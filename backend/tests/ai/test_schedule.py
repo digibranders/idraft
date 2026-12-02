@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from idraft.ai.schedule import AI_SCHEDULE, ensure_ai_schedule
+from checknext.io.schedule import AI_SCHEDULE, ensure_ai_schedule
 from idraft.db.engine import workspace_transaction
 from idraft.domain.ai_engines import BASE_PLAN
 from tests.api.auth.support import execute, fetch, make_workspace

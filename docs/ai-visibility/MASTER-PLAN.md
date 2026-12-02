@@ -269,7 +269,7 @@ run_with_timeout "$max" "$@"   # background in a new process group, kill -TERM -
 
 **Done criteria of a package.** Every step merged on develop; every row of the package either built or recorded with a named reason in the package report (a decision, a dependency); its acceptance criteria met; the checks of its kind green through the lock; for web, seen in a browser at 390, 768, 1024 and 1280 px in light and dark and axe clean; its e2e flow passing; As built notes written; the final report sent and the tracker updated by the coordinator.
 
-**Release gate.** The owner said "ship it" or "release"; the quiet window holds; develop is green on the full checks; `schema.test.ts` is fresh; no live page calls a `501` stub (stubs may exist behind planned navigation, they answer after the permission check); the quality sweep of every surface in the release is done; the coordinator runs `infra/ship.sh` through the heavy lane, then checks `/api/readyz`, `/login` and the new pages on app.idraft.ai, and records the release in the tracker. Rollback only as the runbook says.
+**Release gate.** The owner said "ship it" or "release"; the quiet window holds; develop is green on the full checks; `schema.test.ts` is fresh; no live page calls a `501` stub (stubs may exist behind planned navigation, they answer after the permission check); the quality sweep of every surface in the release is done; the coordinator runs `infra/ship.sh` through the heavy lane, then checks `/api/readyz`, `/login` and the new pages on app.checknext.io, and records the release in the tracker. Rollback only as the runbook says.
 
 ## 6. Coordination and the one progress view
 

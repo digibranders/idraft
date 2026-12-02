@@ -48,7 +48,7 @@ describe('ProjectMark', () => {
   });
 
   it('keeps the letter where the service sent its 16 px placeholder instead of an icon', () => {
-    const { container } = render(<ProjectMark name="Idraft" domain="idraft.ai" />);
+    const { container } = render(<ProjectMark name="Idraft" domain="checknext.io" />);
     loaded(icon(container), 16);
     expect(container).toHaveTextContent('I');
     expect(icon(container).parentElement).toHaveClass('hidden');

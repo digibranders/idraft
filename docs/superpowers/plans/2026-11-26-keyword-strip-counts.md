@@ -327,7 +327,7 @@ git commit -m "Keywords strip: one include=counts read replaces six limit=1 read
 
 ### Task 3: Measure
 
-- [ ] **Step 1: After the owner releases**, load `https://app.idraft.ai/digibranders/eventus-security/seo/keywords` in the signed-in browser and read the request list.
+- [ ] **Step 1: After the owner releases**, load `https://app.checknext.io/digibranders/eventus-security/seo/keywords` in the signed-in browser and read the request list.
 
 Expected: `tracked-keywords` calls fall from 8 to 3 (the list read, the strip read, `useTrackedCount`), requests from 22 to 17, and the last response arrives earlier than the 2.6 s measured on 2026-11-26.
 

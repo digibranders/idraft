@@ -12,12 +12,12 @@ refuses to run anywhere but a developer's machine (docs/ops/dev-eventus-seed.md)
 connects as `migrator` too, reads across workspaces and writes nothing.
 
 `backfill-prompt-intent` gives every live prompt whose intent is `unknown` the intent and funnel
-stage its wording rule gives (`idraft.ai.intent`). It connects as `migrator`, and a second run
+stage its wording rule gives (`checknext.io.intent`). It connects as `migrator`, and a second run
 changes nothing.
 
 `link-prompt-keywords` links every live prompt that has no keyword link to the keyword of its
 project that shares the most words with it and has a search volume, else to a short phrase of 2 or
-3 words (`idraft.ai.keyword_phrase.pick_keyword`), making the keyword when the workspace has none.
+3 words (`checknext.io.keyword_phrase.pick_keyword`), making the keyword when the workspace has none.
 The keyword is not tracked, so it costs no rank checks. With `--relink` it first replaces the
 `generated` links whose keyword has no volume (never a link a person made) and deletes the
 keywords that leaves unused. With `--queue-metrics` it also queues one keyword metrics run
@@ -52,7 +52,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from idraft.ai.keyword_phrase import MeasuredKeyword, pick_keyword
+from checknext.io.keyword_phrase import MeasuredKeyword, pick_keyword
 from idraft.api.auth.passwords import (
     PASSWORD_MAX,
     PASSWORD_MIN,
@@ -233,7 +233,7 @@ async def _quality_report(
 ) -> str | None:
     """The table of AI quality checks for `day`, or None when the role is not the owner."""
     # Imported here with the other lazy imports: the checks stay out of `import idraft.cli`.
-    from idraft.ai.quality import ai_quality_checks, render_table
+    from checknext.io.quality import ai_quality_checks, render_table
 
     connection = await asyncpg.connect(database_url, timeout=CONNECT_TIMEOUT_SECONDS)
     try:
@@ -283,7 +283,7 @@ async def backfill_prompt_intent(database_url: str) -> dict[str, int] | None:
 
     Only `unknown` rows are touched: `ai.prompts` keeps no source for the intent, and an intent a
     person set is never `unknown`."""
-    from idraft.ai.intent import classify_prompt_intent
+    from checknext.io.intent import classify_prompt_intent
 
     connection = await asyncpg.connect(database_url, timeout=CONNECT_TIMEOUT_SECONDS)
     try:
@@ -498,7 +498,7 @@ _QUEUE_RUN = """
             'system', $3::jsonb)
 """
 # 1: the head phrase of the prompt. 2: the best keyword of the project that has a volume, else a
-# short core phrase (`idraft.ai.keyword_phrase.pick_keyword`).
+# short core phrase (`checknext.io.keyword_phrase.pick_keyword`).
 KEYWORD_PICK_METHOD = 2
 KEYWORD_METRICS_USD = 0.0004
 _MeasuredByPlace = dict[tuple[int | None, str], list[MeasuredKeyword]]
