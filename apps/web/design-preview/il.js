@@ -1,11 +1,11 @@
 /* global document, window, location, setTimeout, clearTimeout, URL */
 /**
- * Internal links (route #/internal-links): the page shell of the mock. A row with the tabs (Pages, Links, Journey,
- * Link map, Tier flow) and the page actions (crawl in scope, Crawl now, Export, More), the summary strip, the crawl state
+ * Internal links (route #/internal-links): the page shell of the mock. A row with the tabs (Journey, Link map, Links,
+ * Tier flow, Changes, Opportunities) and the page actions (crawl in scope, Crawl now, Export, More), the summary strip, the crawl state
  * banner, then the tab's own panel. Each tab is a module with `render(host)` and `exportRows()`.
  * "Preview state" switches the screen through the crawl states of spec section 9. A reload starts from the fixtures.
  */
-import { BUTTON_SM, icon, popover, toast } from './perf-ui.js';
+import { BUTTON, BUTTON_SM, icon, popover, toast } from './perf-ui.js';
 import { el } from './prompts-parts.js';
 import {
   WORKLISTS, activePages, alertTierText, alertsFor, crawls, currentCrawl, depth, flags, isLive, links, lostToTop, opportunityCounts, pages, pct, plural, refresh, setCrawl, setRenderer, state, tierCode, tierFlow, tierIdOf, tierLabel, tierPosition, worklistCount, writeQuery,
@@ -22,17 +22,29 @@ import { openAddWebsite, openCrawlSettings, openImportTiers, openRules } from '.
 import { mountSettings } from './il-settings.js';
 
 const view = document.querySelector('[data-view="internal-links"]');
+// A fixed-height page like Pages, Keywords and Cannibalization (template T2): the header row stays put and the tab
+// scrolls under it. Below 480 px of height the page scrolls as a whole.
+view.className = 'flex h-page-body min-h-page-body-min flex-col gap-3 px-3 pt-3 pb-5 md:px-4 lg:px-5';
+// The page inventory (il-pages.js) is not a tab here any more: Pages > All pages shows it (perf.js, through showPagesIn)
 const TABS = [
-  ['pages', 'Pages', 'file-text', pagesTab],
-  ['links', 'Links', 'link', linksTab],
   ['journey', 'Journey', 'workflow', journeyTab],
   ['map', 'Link map', 'waypoints', mapTab],
+  ['links', 'Links', 'link', linksTab],
   ['flow', 'Tier flow', 'grid-3x3', flowTab],
   ['changes', 'Changes', 'history', changesTab],
   ['opportunities', 'Opportunities', 'sparkles', oppsTab],
 ];
 // An address with a tab we do not have (an old link, a typo) shows the first tab instead of failing
-const knownTab = (key) => (TABS.some(([tab]) => tab === key) ? key : 'pages');
+const knownTab = (key) => (TABS.some(([tab]) => tab === key) ? key : TABS[0][0]);
+state.tab = knownTab(state.tab);
+
+// Where the page inventory is drawn while Pages > All pages is open; null on Internal links itself
+let outside = null;
+// The places of that page's header that take the crawl, its actions and Preview state while `outside` is set
+let slots = null;
+// The tab module drawn under Pages: the inventory (il-pages.js) or the Overview (pages-overview.js)
+let outsideTab = pagesTab;
+const currentTab = () => (outside ? outsideTab : TABS.find(([key]) => key === state.tab)[3]);
 const REVIEW_STATES = [
   ['ready', 'Crawl ready'],
   ['running', 'Weekly crawl running'],
@@ -100,6 +112,11 @@ function crawlNow() {
 function crawlMenu(trigger) {
   popover(trigger, (panel, api) => {
     pad(panel);
+    if (outside) {
+      const running = state.review === 'running' || state.review === 'first';
+      menuItem(panel, api, running ? 'Crawling now' : 'Crawl now', { iconName: 'refresh-cw', run: crawlNow });
+      panel.append(el('div', 'my-1 border-t border-border-subtle'));
+    }
     panel.append(el('p', 'px-2 pt-1 pb-2 type-label text-foreground-tertiary', 'Crawl shown'));
     crawls.forEach((crawl) => menuItem(panel, api, crawl.when, { detail: `${crawl.trigger}, ${plural(crawl.pages, 'page')}`, checked: crawl.id === state.crawl, run: () => {
       if (crawl.id === state.crawl) return;
@@ -146,14 +163,14 @@ function download(text, type, name) {
 }
 
 function exportCurrent() {
-  const tab = TABS.find(([key]) => key === state.tab)[3];
-  const rows = tab.exportRows?.();
+  const rows = currentTab().exportRows?.();
   if (!rows) {
-    toast({ title: 'Nothing to export here', description: 'Export the Pages, Links, Tier flow, Changes or Opportunities tab.', tone: 'info' });
+    toast({ title: 'Nothing to export here', description: 'Export the Links, Tier flow, Changes or Opportunities tab.', tone: 'info' });
     return;
   }
-  download(rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv', `internal-links-${state.tab}.csv`);
-  toast({ title: 'Export ready', description: `${plural(rows.length - 1, 'row')} in internal-links-${state.tab}.csv.`, tone: 'success' });
+  const name = outside ? (outsideTab.fileName ?? 'pages-all.csv') : `internal-links-${state.tab}.csv`;
+  download(rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv', name);
+  toast({ title: 'Export ready', description: `${plural(rows.length - 1, 'row')} in ${name}.`, tone: 'success' });
 }
 
 const esc = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -206,7 +223,7 @@ function tabs() {
   TABS.forEach(([key, label, iconName], index) => {
     const selected = state.tab === key;
     const node = el('a', `inline-flex h-control-sm shrink-0 items-center justify-center gap-1.5 border px-2.5 type-body select-none ${index === 0 ? 'rounded-l-md' : '-ml-px'} ${index === TABS.length - 1 ? 'rounded-r-md' : ''} ${selected ? 'relative border-primary-border bg-primary-subtle type-body-strong text-primary-text' : 'border-border bg-surface text-foreground-secondary hover:bg-surface-hover hover:text-foreground'}`);
-    node.href = key === 'pages' ? '#/internal-links' : `#/internal-links/${key}`;
+    node.href = index === 0 ? '#/internal-links' : `#/internal-links/${key}`;
     node.setAttribute('role', 'tab');
     node.setAttribute('aria-selected', String(selected));
     // The icons go below xl: they are what makes six tabs too wide to share a row with the actions
@@ -234,8 +251,9 @@ function tabs() {
 function showUntiered() {
   Object.assign(state, { worklist: null, search: '', filters: [{ field: 'tier', value: 'none', label: 'Tier: Untiered' }] });
   state.selected.clear();
-  if (location.hash === '#/internal-links') refresh();
-  else location.hash = '#/internal-links';
+  // The list is drawn here only on All pages; from the Overview the filter is set and the list opens
+  if (outside && outsideTab === pagesTab) refresh();
+  else location.hash = '#/pages/all';
 }
 
 /** The numbers under the tabs, as items for one line that scrolls sideways when it is too long. */
@@ -257,7 +275,10 @@ function statItems() {
     ['No editorial links in', String(active.filter((page) => flags(page).some((flag) => flag.key === 'editorialOrphan' || flag.key === 'orphan')).length)],
     ...(lostTop > 0 ? [[`Lost editorial links to ${alertTierText()}`, String(lostTop), goChanges, 'Show what changed since the last crawl', true]] : []),
   ];
-  return items.map(([label, value, run, title, negative]) => {
+  // Pages > All pages is the inventory, not the link report: it keeps the one number that acts on the list (the
+  // pages without a tier). The link numbers stay on Internal links.
+  const shown = outside ? items.filter(([label]) => label === 'Tiered') : items;
+  return shown.map(([label, value, run, title, negative]) => {
     const item = el(run ? 'button' : 'span', 'flex shrink-0 items-baseline gap-1.5 whitespace-nowrap');
     if (run) {
       item.type = 'button';
@@ -278,13 +299,17 @@ function pageRow() {
   const ready = state.review !== 'nowebsite' && state.review !== 'first';
   const wrap = el('div', 'flex flex-col gap-2');
   const row = el('div', 'flex flex-wrap items-center gap-x-3 gap-y-2 md:flex-nowrap');
-  row.append(tabs());
+  if (!outside) row.append(tabs());
   const context = el('div', 'flex min-w-0 items-center gap-3');
   const scroller = el('div', 'flex min-h-control-sm min-w-0 flex-1 items-center gap-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden');
   if (ready) {
     const actions = el('div', 'ml-auto flex shrink-0 items-center gap-2');
     const crawl = currentCrawl();
-    const crawlButton = el('button', 'flex h-control-sm shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 -ml-2 type-body text-foreground-secondary hover:bg-surface-hover hover:text-foreground');
+    // Under Pages the controls take the page toolbar's height and look (as the scope selects of Keywords and
+    // Cannibalization): the crawl picker is a bordered select, and every button is h-control
+    const crawlButton = el('button', outside
+      ? 'flex h-control shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-border bg-surface px-3 type-body text-foreground hover:bg-surface-hover aria-expanded:bg-surface-hover'
+      : 'flex h-control-sm shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 -ml-2 type-body text-foreground-secondary hover:bg-surface-hover hover:text-foreground');
     crawlButton.type = 'button';
     crawlButton.setAttribute('aria-label', `Crawl shown: ${crawl.when}`);
     crawlButton.append(icon('radar', 'size-icon-sm text-foreground-tertiary'), el('span', 'num', `Crawled ${crawl.short}, ${plural(crawl.pages, 'page')}`), icon('chevron-down', 'size-icon-sm text-foreground-tertiary'));
@@ -296,31 +321,44 @@ function pageRow() {
       latest.classList.add('shrink-0');
       scroller.append(olderBadge, latest);
     }
-    scroller.append(el('span', 'h-4 w-px shrink-0 bg-border'), ...statItems());
-    const more = el('button', 'size-control-sm shrink-0 rounded-md border border-border bg-surface flex items-center justify-center text-foreground-secondary hover:bg-surface-hover aria-expanded:bg-surface-selected');
+    scroller.append(...(outside ? [] : [el('span', 'h-4 w-px shrink-0 bg-border')]), ...statItems());
+    const more = el('button', `${outside ? 'size-control' : 'size-control-sm'} shrink-0 rounded-md border border-border bg-surface flex items-center justify-center text-foreground-secondary hover:bg-surface-hover aria-expanded:bg-surface-selected`);
     more.type = 'button';
     more.setAttribute('aria-label', 'More actions');
     more.append(icon('ellipsis', 'size-icon'));
     moreMenu(more);
-    const exportButton = el('button', `${BUTTON_SM} hidden md:flex`);
+    const exportButton = el('button', `${outside ? BUTTON : BUTTON_SM} hidden md:flex`);
     exportButton.type = 'button';
-    exportButton.append(icon('download', 'size-icon-sm text-foreground-tertiary'), el('span', '', 'Export'));
+    exportButton.append(icon('download', outside ? 'size-icon-sm' : 'size-icon-sm text-foreground-tertiary'), el('span', '', 'Export'));
     exportMenu(exportButton);
     const running = state.review === 'running';
-    const now = el('button', 'h-control-sm shrink-0 px-2 rounded-md bg-primary text-primary-foreground type-body-strong flex items-center gap-1.5 whitespace-nowrap hover:bg-primary-hover disabled:bg-surface-disabled disabled:text-foreground-disabled');
+    const now = el('button', `${outside ? 'h-control px-3 gap-2' : 'h-control-sm px-2 gap-1.5'} shrink-0 rounded-md bg-primary text-primary-foreground type-body-strong flex items-center whitespace-nowrap hover:bg-primary-hover disabled:bg-surface-disabled disabled:text-foreground-disabled`);
     now.type = 'button';
     now.disabled = running;
     now.append(icon('refresh-cw', `size-icon-sm ${running ? 'animate-spin' : ''}`), el('span', '', running ? 'Crawling' : 'Crawl now'));
     now.addEventListener('click', crawlNow);
-    actions.append(now, exportButton, more);
-    row.append(actions);
-  }
-  // The mock's own control, not part of the product: small, dashed, and icon only below xl
-  const review = el('button', 'flex h-control-sm shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-dashed border-border-strong px-2 type-meta text-foreground-secondary hover:bg-surface-hover');
+    // An inventory has no one main action: under Pages, Crawl now is an item of the crawl picker (crawlMenu)
+    actions.append(...(outside ? [] : [now]), exportButton, more);
+    if (outside && running) crawlButton.querySelector('svg').classList.add('animate-spin');
+    if (outside) slots.actions.replaceChildren(actions);
+    else row.append(actions);
+  } else if (outside) slots.actions.replaceChildren();
+  // The mock's own control, not part of the product: dashed, and icon only below xl (always icon only under Pages)
+  const review = el('button', `flex ${outside ? 'size-control justify-center' : 'h-control-sm gap-1.5 px-2'} shrink-0 items-center whitespace-nowrap rounded-md border border-dashed border-border-strong type-meta text-foreground-secondary hover:bg-surface-hover`);
   review.type = 'button';
   review.setAttribute('aria-label', 'Preview state');
-  review.append(icon('sliders-horizontal', 'size-icon-sm text-foreground-tertiary'), el('span', 'hidden xl:inline', 'Preview state'), icon('chevron-down', 'hidden size-icon-sm text-foreground-tertiary xl:block'));
+  review.append(icon('sliders-horizontal', 'size-icon-sm text-foreground-tertiary'));
+  if (outside) review.dataset.tip = 'Preview state';
+  else review.append(el('span', 'hidden xl:inline', 'Preview state'), icon('chevron-down', 'hidden size-icon-sm text-foreground-tertiary xl:block'));
   reviewMenu(review);
+  // Pages > All pages has its own toolbar row (tabs, context, actions). The pieces of this row go into its places, so
+  // the page has one row instead of two stacked headers: the crawl beside the tabs, the buttons at the end, and the
+  // mock's Preview state before them.
+  if (outside) {
+    slots.context.replaceChildren(scroller);
+    slots.review.replaceChildren(review);
+    return null;
+  }
   context.append(scroller, review);
   wrap.append(row, context);
   return wrap;
@@ -404,29 +442,60 @@ function render() {
     clearTimeout(firstTimer);
     firstTimer = null;
   }
-  const nodes = [pageRow()];
+  const target = outside ?? view;
+  const nodes = [pageRow()].filter(Boolean);
+  // A crawl state with no tab to show lets go of what the tab drew (charts and numbers), so nothing stale stays mounted
+  if (outside && (state.review === 'nowebsite' || state.review === 'first')) outsideTab.leave?.();
   if (state.review === 'nowebsite') {
     nodes.push(emptyPanel('Add your website to map internal links', 'Internal links crawls the project\'s website, then shows how its pages link to each other. The first crawl starts as soon as a website is added.', [smallButton('Add website', openAddWebsite)]));
-    view.replaceChildren(...nodes);
+    target.replaceChildren(...nodes);
     return;
   }
   if (state.review === 'first') {
     nodes.push(firstCrawlPanel());
-    view.replaceChildren(...nodes);
+    target.replaceChildren(...nodes);
     return;
   }
   const note = stateBanner();
   if (note) nodes.push(note);
-  const host = el('div', 'flex flex-col gap-4 min-w-0');
+  // The host takes the height under the header row. A tab whose panel fills it (the Links table, the Link map, and the
+  // inventory under Pages) scrolls its own table or fills it with its canvas. The other tabs are stacks of blocks: the
+  // host scrolls them, and their blocks keep their height instead of being squeezed.
+  const fills = outside ? Boolean(outsideTab.fills) : state.tab === 'links' || state.tab === 'map';
+  const host = el('div', `flex min-h-0 flex-1 flex-col gap-4 min-w-0${fills ? '' : ' overflow-y-auto [&>*]:shrink-0'}`);
   nodes.push(host);
-  view.replaceChildren(...nodes);
-  if (state.tab !== 'map') mapTab.leave();
-  TABS.find(([key]) => key === state.tab)[3].render(host);
+  target.replaceChildren(...nodes);
+  if (outside || state.tab !== 'map') mapTab.leave();
+  currentTab().render(host);
   redrawInspector();
+  // Pages > Monitoring shows the tier of each page and listens: a tier set in the drawer changes its list too
+  window.dispatchEvent(new window.Event('il-render'));
+}
+
+/**
+ * Pages > All pages: draws the page inventory into `host`, and the crawl, its actions and the mock's Preview state into
+ * the three places of that page's header (`places` is `{ context, actions, review }`).
+ */
+export function showPagesIn(host, places, tabModule = pagesTab) {
+  if (outsideTab !== tabModule) outsideTab.leave?.();
+  outside = host;
+  slots = places;
+  outsideTab = tabModule;
+  render();
+}
+/** Pages > All pages was left: this page draws into its own view again. */
+export function leavePagesHost() {
+  if (!outside) return;
+  outsideTab.leave?.();
+  Object.values(slots).forEach((slot) => slot.replaceChildren());
+  outside = null;
+  slots = null;
+  closeInspector();
 }
 
 // -------------------------------------------------------------------------------------------------
-// The app's top bar on this page, as on Keywords: the project is Eventus Security
+// The app's top bar, as on Keywords: the pages that show this crawl (Internal links, Issues and Pages > All pages)
+// carry its project, Eventus Security
 
 const crumb = document.querySelector('button.truncate[data-popup="menu-project"]');
 const sidebarName = document.querySelector('[data-project-name]');
@@ -435,25 +504,26 @@ function appChrome(on) {
   if (crumb?.firstChild) crumb.firstChild.textContent = on ? 'Eventus Security' : original.crumb;
   if (sidebarName) sidebarName.textContent = on ? 'Eventus Security' : original.sidebar;
 }
+const showsCrawl = (route) => route.view === 'internal-links' || route.view === 'issues' || (route.view === 'pages' && (route.section === 'all' || route.section === 'overview'));
 
 setRenderer(render);
 mountSettings();
 window.addEventListener('preview-route', (event) => {
+  appChrome(showsCrawl(event.detail));
   if (event.detail.view !== 'internal-links') return;
+  leavePagesHost();
   state.tab = knownTab(event.detail.section);
-  appChrome(true);
   render();
 });
 window.addEventListener('preview-leave', (event) => {
   if (event.detail.from !== 'internal-links') return;
   mapTab.leave();
-  appChrome(false);
   closeInspector();
   // writeQuery put this page's query in the address; the next page must not inherit it
   window.history.replaceState(null, '', location.pathname + location.hash);
 });
+appChrome(showsCrawl(window.PreviewUI.currentRoute()));
 if (location.hash.startsWith('#/internal-links')) {
   state.tab = knownTab(location.hash.split('/')[2]);
-  appChrome(true);
   render();
 }

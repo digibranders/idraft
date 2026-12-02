@@ -6,7 +6,7 @@ developer's machine. Three facts, each enough to refuse:
 2. The database host is this machine's loopback: `localhost`, `127.0.0.1` or `::1`. The dev stack
    publishes PostgreSQL on 127.0.0.1:54329 (infra/compose/docker-compose.dev.yml). A compose
    service name such as `postgres` is not accepted: production's compose file would use it.
-3. `APP_ORIGIN` is on this machine too. The server's is https://app.idraft.ai.
+3. `APP_ORIGIN` is on this machine too. The server's is https://app.checknext.io.
 
 The server's own database is on its own loopback, so (2) alone would not keep the seed off it when
 run there; (1) and (3) do, and `APP_ENV` defaults to `local`, so (3) also covers an env file that

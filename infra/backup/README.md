@@ -1,6 +1,6 @@
 # PostgreSQL Backup and Disaster Recovery Runbook
 
-This directory contains the backup, encryption, and restore drill automation for `app.idraft.ai`. The primary specification is in `docs/23-backup-disaster-recovery.md`.
+This directory contains the backup, encryption, and restore drill automation for `app.checknext.io`. The primary specification is in `docs/23-backup-disaster-recovery.md`.
 
 ## Security and Key Custody
 

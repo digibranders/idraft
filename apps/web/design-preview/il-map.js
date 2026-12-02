@@ -21,7 +21,11 @@ import { HOST } from './il-data-source.js';
 import { activePages, isActiveLink, links, number, pageById, plural, refresh, setFocus, state, tierIdOf, tierLabel, tierPosition, tiers } from './il-model.js';
 import { menuSelect } from './il-pages.js';
 import { openInspector } from './il-drawer.js';
-import { buildGraph, layoutGraph, summarise } from './il-map-layout.js';
+import { buildGraph, layoutGraph, normaliseSearch, summarise } from './il-map-layout.js';
+import { mountTrial } from './il-map-trial.js';
+import { mountGraph } from './il-graph.js';
+import { mountPaths } from './il-paths.js';
+import { olderProblemAddresses } from './il-graph-extra.js';
 
 const FOCUS_RING = 'focus-visible:focus-ring';
 const CONTROL = `flex size-7 items-center justify-center rounded-sm text-foreground-secondary hover:bg-surface-hover aria-pressed:bg-primary-subtle aria-pressed:text-primary-text disabled:text-foreground-disabled disabled:hover:bg-transparent ${FOCUS_RING}`;
@@ -32,11 +36,11 @@ const TIER_STYLE = [
   { token: 'chart-1' },
   { token: 'chart-2' },
   { token: 'chart-other' },
-  { token: 'chart-bar-neutral', outline: 'border-strong' },
   { token: 'chart-3' },
   { token: 'chart-4' },
   { token: 'chart-5' },
   { token: 'chart-6' },
+  { token: 'chart-bar-neutral', outline: 'border-strong' },
 ];
 const UNTIERED_STYLE = { token: 'surface', outline: 'border-strong' };
 const SECTION_TOKEN = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5', 'chart-6'];
@@ -49,11 +53,20 @@ const LINKS_MENU = [['editorial', 'Editorial'], ['auto', 'Editorial and auto-gen
 const COLOUR_MENU = [['tier', 'Tier'], ['section', 'Section']];
 const LENSES = [
   ['', 'Nothing', () => true],
+  ['isolated', 'No link in or out', (node) => node.in + node.out === 0],
   ['noIn', 'No links in', (node) => node.in === 0],
   ['deadEnd', 'Dead ends', (node) => node.in > 0 && node.out === 0],
+  ['starved', 'Money pages with few links in', (node) => tierPosition(tierIdOf(pageById(node.id))) === 1 && node.in < STARVED_BELOW],
   ['sitewide', 'In the menu or footer', (node) => node.sitewide > 0],
 ];
+// Chips on the canvas, in this order: the problems that most often need a fix
+const INSIGHTS = ['isolated', 'deadEnd', 'starved', 'noIn'];
+// A money page (tier 1) that fewer pages link to than this is starved
+const STARVED_BELOW = 5;
 const ZOOM = { min: 0.4, max: 12 };
+// The style of the map: the crawl graph in six layouts (il-graph.js), the hubs of a moving canvas
+// (il-map-trial.js) or the first chart
+const STYLE_MENU = [['graph', 'Graph'], ['trial', 'Hubs'], ['paths', 'Click paths'], ['classic', 'Chart']];
 const HEADER = 'h:';
 // Pixels of canvas per unit of the layout at which a dot has its plain size; a bigger canvas grows the dots
 const PLAIN_SCALE = 0.8;
@@ -70,6 +83,9 @@ let view = { zoom: 1, center: null };
 let viewKey = '';
 const moved = new Map();
 let maximised = false;
+let style = 'graph';
+// Dashed lines from the hub of a group to its pages, in the new style: they say "belongs to", not "links to"
+let spokes = true;
 
 /** The name a page carries on the map: the last part of its address, which is what tells pages apart. */
 function nameOf(page) {
@@ -126,8 +142,14 @@ function sentence(data) {
   const word = linkWord();
   const parts = [`${plural(summary.pages, 'page')} and ${plural(summary.links, word)}.`];
   if (summary.largest > 1) parts.push(`${number(summary.largest)} pages hang together in the largest group.`);
-  if (summary.unlinked > 0) parts.push(`${plural(summary.unlinked, 'page')} ${summary.unlinked === 1 ? 'has' : 'have'} no ${word} in or out: the block ${data.below ? 'below' : 'on the right'}.`);
+  if (summary.unlinked > 0) parts.push(`${plural(summary.unlinked, 'page')} ${summary.unlinked === 1 ? 'has' : 'have'} no ${word} in or out: ${style === 'trial' ? 'the hollow dots' : `the block ${data.below ? 'below' : 'on the right'}`}.`);
   return parts.join(' ');
+}
+
+/** The same count in a few words, for the toolbar of the new style; the sentence is its tooltip. */
+function brief(data) {
+  const { summary } = data;
+  return `${plural(summary.pages, 'page')}, ${plural(summary.links, 'link')}`;
 }
 
 /**
@@ -142,15 +164,70 @@ function focusOf(data) {
     const targets = new Set(graph.edges.filter((edge) => edge.from === selected).map((edge) => edge.to));
     return { selected, sources, targets, lit: new Set([selected, ...sources, ...targets]) };
   }
-  const query = m().query.trim().toLowerCase();
+  const { text: query, address } = normaliseSearch(m().query, HOST);
   const lens = LENSES.find(([key]) => key === m().lens)[2];
   if (!query && !m().lens) return { selected: null, lit: null };
   const matches = (node) => {
     if (!query) return true;
     const page = pageById(node.id);
+    // A pasted address is one page; other text is a part of an address or title
+    if (address) return page.path.toLowerCase() === query;
     return page.path.toLowerCase().includes(query) || page.title.toLowerCase().includes(query);
   };
   return { selected: null, searching: Boolean(query), lit: new Set(graph.nodes.filter((node) => lens(node) && matches(node)).map((node) => node.id)) };
+}
+
+/** The row of problems on the canvas: each is a count of pages, and a switch that lights them on the map and lists them. */
+function insightChips(data) {
+  const row = el('div', 'flex flex-wrap items-center gap-1.5');
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', 'Find pages with a problem');
+  INSIGHTS.forEach((key) => {
+    const [, label, test] = LENSES.find(([lens]) => lens === key);
+    const count = data.graph.nodes.filter(test).length;
+    if (count === 0) return;
+    const on = m().lens === key;
+    const chip = el('button', `inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 type-meta whitespace-nowrap ${FOCUS_RING} ${on ? 'border-primary bg-primary-subtle text-primary-text' : 'border-border bg-surface-elevated text-foreground hover:bg-surface-hover'}`);
+    chip.type = 'button';
+    chip.setAttribute('aria-pressed', String(on));
+    chip.dataset.restore = `map-insight:${key}`;
+    chip.append(el('span', 'num type-body-strong', number(count)), el('span', '', label.toLowerCase().replace('money pages with few links in', 'money pages with few links in')));
+    chip.addEventListener('click', () => {
+      m().lens = on ? '' : key;
+      // A lens starts from the whole map: the page selected before is let go
+      m().selected = null;
+      refresh();
+    });
+    row.append(chip);
+  });
+  return row;
+}
+
+/** The pages the search box offers for its text, best first: the exact address, then addresses that start with it, then the rest. */
+function suggestions(data, text) {
+  const { text: query, address } = normaliseSearch(text, HOST);
+  if (!query) return [];
+  const rank = (page) => {
+    const path = page.path.toLowerCase();
+    if (path === query) return 0;
+    if (address) return 9;
+    if (path.startsWith(query)) return 1;
+    if (path.includes(query)) return 2;
+    return page.title.toLowerCase().includes(query) ? 3 : 9;
+  };
+  return data.graph.nodes
+    .map((node) => ({ node, page: pageById(node.id), rank: rank(pageById(node.id)) }))
+    .filter((item) => item.rank < 9)
+    .sort((a, b) => a.rank - b.rank || b.node.in + b.node.out - (a.node.in + a.node.out) || a.page.path.localeCompare(b.page.path))
+    .slice(0, 7)
+    .map((item) => ({ id: item.node.id, path: item.page.path, title: item.page.title, exact: item.rank === 0 }));
+}
+
+/** The page whose address is exactly the search text, when the search lit it: Enter selects it, whatever else matched. */
+function exactMatch(data, focus) {
+  const { text: query } = normaliseSearch(m().query, HOST);
+  if (!query || !focus.lit) return null;
+  return [...focus.lit].find((id) => data.byId.has(id) && pageById(id).path.toLowerCase() === query) ?? null;
 }
 
 // With everything in view the minimap would only repeat the map (and cover a corner of it)
@@ -303,28 +380,115 @@ function option(data, width, height) {
 
 function toolbar(actions) {
   const bar = el('div', 'flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border-subtle px-3 py-2');
-  const field = el('label', 'relative block min-w-0 max-w-80 flex-[1_1_12rem]');
+  const field = el('div', 'relative block min-w-0 max-w-80 flex-[1_1_12rem]');
   const search = el('input', `${FIELD} w-full pl-8`);
   search.type = 'search';
   search.placeholder = 'Find a page';
   search.setAttribute('aria-label', 'Find a page on the map');
+  search.setAttribute('role', 'combobox');
+  search.setAttribute('aria-autocomplete', 'list');
+  search.setAttribute('aria-expanded', 'false');
+  search.setAttribute('aria-controls', 'map-search-list');
+  search.autocomplete = 'off';
   search.value = m().query;
   search.dataset.restore = 'map-search';
   const glass = icon('search', 'pointer-events-none absolute left-2.5 top-1/2 size-icon-sm -translate-y-1/2 text-foreground-tertiary');
-  field.append(glass, search);
+  // The pages the text may mean, to pick from: a pasted address finds its page exactly
+  const list = el('ul', 'absolute inset-x-0 top-full z-20 mt-1 hidden max-h-72 flex-col overflow-auto rounded-md border border-border bg-surface-elevated py-1 shadow-popover');
+  list.id = 'map-search-list';
+  // Wider than the box, so a long address fits on one line
+  list.style.width = 'min(32rem, 90vw)';
+  list.style.right = 'auto';
+  list.setAttribute('role', 'listbox');
+  list.setAttribute('aria-label', 'Pages that match');
+  let items = [];
+  let active = -1;
+  const close = () => {
+    list.classList.add('hidden');
+    list.classList.remove('flex');
+    search.setAttribute('aria-expanded', 'false');
+    search.removeAttribute('aria-activedescendant');
+    active = -1;
+  };
+  const choose = (item) => {
+    search.value = item.path;
+    m().query = item.path;
+    close();
+    actions.pick(item.id);
+  };
+  const mark = () => {
+    [...list.children].forEach((node, index) => {
+      node.setAttribute('aria-selected', String(index === active));
+      node.classList.toggle('bg-surface-hover', index === active);
+    });
+    if (active >= 0) search.setAttribute('aria-activedescendant', `map-search-${active}`);
+    else search.removeAttribute('aria-activedescendant');
+  };
+  const open = () => {
+    items = suggestions(actions.data, search.value);
+    list.replaceChildren();
+    if (items.length === 0) {
+      close();
+      return;
+    }
+    items.forEach((item, index) => {
+      const row = el('li', 'flex cursor-pointer flex-col px-2.5 py-1.5 hover:bg-surface-hover');
+      row.id = `map-search-${index}`;
+      row.setAttribute('role', 'option');
+      row.append(el('span', 'type-table text-foreground [overflow-wrap:anywhere]', item.path), el('span', 'type-meta text-foreground-secondary truncate', item.title || 'No title'));
+      // mousedown, not click: the box loses focus before a click lands and would close the list first
+      row.addEventListener('mousedown', (event) => {
+        event.preventDefault();
+        choose(item);
+      });
+      list.append(row);
+    });
+    list.classList.remove('hidden');
+    list.classList.add('flex');
+    search.setAttribute('aria-expanded', 'true');
+    // The exact address is ready: Enter takes it
+    active = items[0].exact ? 0 : -1;
+    mark();
+  };
+  field.append(glass, search, list);
   const found = el('span', 'type-meta text-foreground-secondary whitespace-nowrap');
   found.setAttribute('role', 'status');
-  actions.found = (text) => {
+  actions.found = (text, tip = '') => {
     found.textContent = text;
+    // Out of a search the toolbar stays on one row: the count and what a dot means wait in the search box's tooltip
+    search.title = tip;
   };
   search.addEventListener('input', () => {
     m().query = search.value;
     // A search starts from the whole map: the page clicked before is let go
     m().selected = null;
     actions.changed();
+    open();
   });
   search.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') actions.zoomToLit();
+    const shown = !list.classList.contains('hidden');
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (!shown) open();
+      else {
+        event.preventDefault();
+        active = (active + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+        mark();
+      }
+    } else if (event.key === 'Enter') {
+      if (shown && active >= 0) {
+        event.preventDefault();
+        choose(items[active]);
+      } else {
+        close();
+        actions.zoomToLit();
+      }
+    } else if (event.key === 'Escape' && shown) {
+      close();
+    }
+  });
+  search.addEventListener('blur', () => window.setTimeout(close, 120));
+  search.addEventListener('focus', () => {
+    if (search.value.trim()) open();
   });
   const set = (key) => (value) => {
     m()[key] = value;
@@ -337,10 +501,16 @@ function toolbar(actions) {
   full.dataset.restore = 'map-full';
   full.append(icon(maximised ? 'minimize' : 'maximize', 'size-icon-sm text-foreground-tertiary'), el('span', '', maximised ? 'Leave full screen' : 'Full screen'));
   full.addEventListener('click', toggleFull);
+  const setStyle = (value) => {
+    style = value;
+    refresh();
+  };
   controls.append(
-    menuSelect('Links', LINKS_MENU, m().links, set('links'), 'Links drawn'),
-    menuSelect('Colour', COLOUR_MENU, m().colour, set('colour'), 'Colour pages by'),
-    menuSelect('Highlight', LENSES.map(([key, label]) => [key, label]), m().lens, set('lens'), 'Highlight pages'),
+    menuSelect('Style', STYLE_MENU, style, setStyle, 'Style of the map'),
+    // The graph has its own settings on the canvas for what the lines and the colours stand for
+    ...(style === 'graph' ? [] : [menuSelect('Links', LINKS_MENU, m().links, set('links'), 'Links drawn'), menuSelect('Colour', COLOUR_MENU, m().colour, set('colour'), 'Colour pages by')]),
+    // The ladder follows one chosen path: a highlight of problem pages has nothing to light in it
+    ...(style === 'paths' ? [] : [menuSelect('Highlight', LENSES.map(([key, label]) => [key, label]), m().lens, set('lens'), 'Highlight pages')]),
     full,
   );
   bar.append(field, found, controls);
@@ -357,20 +527,20 @@ function toggleFull() {
 
 function swatch(group, on = true) {
   const dot = el('span', 'size-2.5 shrink-0 rounded-full border');
-  dot.style.borderColor = token(group.outline ?? group.token);
-  dot.style.background = on ? token(group.token) : 'transparent';
+  // The token itself, not its colour now: the swatch follows a switch of theme without a redraw of the page
+  dot.style.borderColor = `var(--${group.outline ?? group.token})`;
+  dot.style.background = on ? `var(--${group.token})` : 'transparent';
   return dot;
 }
 
 /** The colours and what they stand for. A group is a switch: off takes its pages off the map. */
-function legend(data) {
-  const row = el('div', 'flex flex-wrap items-center gap-1.5 border-b border-border-subtle px-3 py-2');
+function legendChips(data, compact = false) {
   const chips = el('div', 'flex flex-wrap items-center gap-1.5');
   chips.setAttribute('role', 'group');
   chips.setAttribute('aria-label', m().colour === 'tier' ? 'Tiers shown' : 'Sections shown');
   data.colour.list.forEach((group) => {
     const on = !m().hidden.has(group.key);
-    const chip = el('button', `inline-flex h-7 items-center gap-1.5 rounded-md border border-border px-2 type-meta whitespace-nowrap hover:bg-surface-hover ${FOCUS_RING} ${on ? 'bg-surface text-foreground' : 'bg-surface-subtle text-foreground-tertiary'}`);
+    const chip = el('button', `inline-flex ${compact ? 'h-6 px-1.5' : 'h-7 px-2'} items-center gap-1.5 rounded-md border border-border type-meta whitespace-nowrap hover:bg-surface-hover ${FOCUS_RING} ${on ? 'bg-surface text-foreground' : 'bg-surface-subtle text-foreground-tertiary'}`);
     chip.type = 'button';
     chip.setAttribute('aria-pressed', String(on));
     chip.dataset.restore = `map-group:${group.key}`;
@@ -382,7 +552,12 @@ function legend(data) {
     });
     chips.append(chip);
   });
-  row.append(chips, el('span', 'ml-auto type-meta text-foreground-tertiary', 'Bigger dot: more links'));
+  return chips;
+}
+
+function legend(data) {
+  const row = el('div', 'flex flex-wrap items-center gap-1.5 border-b border-border-subtle px-3 py-2');
+  row.append(legendChips(data), el('span', 'ml-auto type-meta text-foreground-tertiary', 'Bigger dot: more links'));
   return row;
 }
 
@@ -409,7 +584,7 @@ function helpPanel() {
 }
 
 /** The card of the selected page: what it is, its links by direction, and the ways on from here. */
-function fillCard(card, data, actions) {
+function fillCard(card, data, actions, compact = false) {
   const node = data.byId.get(m().selected);
   // Not the hidden attribute: the card's own display class would win over it
   card.style.display = node ? '' : 'none';
@@ -431,12 +606,14 @@ function fillCard(card, data, actions) {
   const direction = (tokenName, count, word) => {
     const row = el('p', 'flex items-center gap-1.5 type-meta text-foreground');
     const mark = el('span', `w-5 shrink-0 border-t-[3px] ${tokenName === IN_TOKEN ? 'border-dotted' : 'border-solid'}`);
-    mark.style.borderColor = token(tokenName);
+    mark.style.borderColor = `var(--${tokenName})`;
     row.append(mark, el('span', 'num', number(count)), el('span', 'text-foreground-secondary', word));
     return row;
   };
   const facts = el('div', 'flex flex-col gap-1');
-  facts.append(tier, direction(IN_TOKEN, node.in, node.in === 1 ? 'page links to it' : 'pages link to it'), direction(OUT_TOKEN, node.out, node.out === 1 ? 'page it links to' : 'pages it links to'));
+  // In the panel the two lists below carry these counts, with the same marks
+  facts.append(tier);
+  if (!compact) facts.append(direction(IN_TOKEN, node.in, node.in === 1 ? 'page links to it' : 'pages link to it'), direction(OUT_TOKEN, node.out, node.out === 1 ? 'page it links to' : 'pages it links to'));
   if (node.sitewide > 0) facts.append(el('p', 'type-meta text-foreground-secondary', `In the menu or footer of ${number(node.sitewide)} pages (not drawn).`));
   const details = el('button', `${BUTTON_SM} ${FOCUS_RING}`, 'Page details');
   details.type = 'button';
@@ -448,6 +625,368 @@ function fillCard(card, data, actions) {
   const foot = el('div', 'flex flex-wrap gap-2');
   foot.append(details, journey);
   card.replaceChildren(head, facts, foot);
+}
+
+/** The card of the selected page, in the corner of the map. */
+function cardOn(stage) {
+  const card = el('aside', 'absolute left-3 top-3 flex w-72 max-w-[calc(100%-1.5rem)] flex-col gap-2.5 rounded-lg border border-border bg-surface-elevated p-3 shadow-popover');
+  card.setAttribute('aria-label', 'Selected page');
+  stage.append(card);
+  return card;
+}
+
+/**
+ * The new style's panel: docked on the right, so it never covers the map. It holds what the card holds, and the pages
+ * linked from and linked to in full, which the map shows only the first dozen of.
+ */
+function panelOn(stage) {
+  const panel = el('aside', 'absolute inset-y-0 right-0 z-10 flex min-h-0 w-80 max-w-full flex-col gap-3 overflow-hidden border-l border-border bg-surface-elevated p-3');
+  panel.setAttribute('aria-label', 'Selected page');
+  stage.append(panel);
+  return panel;
+}
+
+/**
+ * A list of pages, most linked first. A page in it is a button: choosing it puts that page in the middle of the map.
+ * The lists share the height the panel has left and scroll inside it; a long one has a box to filter it.
+ */
+function pageList(title, ids, data, actions, side) {
+  const section = el('section', 'flex min-h-0 flex-col gap-1');
+  section.dataset.list = side;
+  section.style.flex = '0 1 auto';
+  const heading = el('h3', 'flex items-center gap-2 type-label text-foreground-secondary');
+  // The mark is the line as drawn on the map: dotted green for links in, solid blue for links out
+  const mark = el('span', `w-5 shrink-0 border-t-[3px] ${side === 'left' ? 'border-dotted' : 'border-solid'}`);
+  mark.style.borderColor = `var(--${side === 'left' ? IN_TOKEN : OUT_TOKEN})`;
+  const headingText = el('span', '', `${title} (${number(ids.length)})`);
+  heading.append(mark, headingText);
+  section.append(heading);
+  if (ids.length === 0) {
+    section.append(el('p', 'type-meta text-foreground-tertiary', 'None'));
+    return section;
+  }
+  const rows = [...ids]
+    .sort((a, b) => data.byId.get(b).in + data.byId.get(b).out - (data.byId.get(a).in + data.byId.get(a).out) || a.localeCompare(b))
+    .map((id) => {
+      const page = pageById(id);
+      const group = data.colour.list.find((candidate) => candidate.key === data.colour.keyOf(id));
+      const row = el('button', `flex h-7 w-full shrink-0 items-center gap-2 px-2 text-left type-meta text-foreground hover:bg-surface-hover ${FOCUS_RING}`);
+      row.type = 'button';
+      row.title = page.path;
+      row.append(swatch(group), el('span', 'min-w-0 flex-1 truncate', page.path));
+      row.addEventListener('click', () => actions.pick(id));
+      const item = el('li', 'shrink-0');
+      item.append(row);
+      return { item, path: page.path.toLowerCase() };
+    });
+  const list = el('ul', 'flex min-h-0 flex-col overflow-y-auto rounded-md border border-border-subtle');
+  list.style.flex = '1 1 auto';
+  // A list never shrinks below its first rows (three at most), however crowded the panel is
+  list.style.minHeight = `${Math.min(rows.length, 3) * 28 + 2}px`;
+  list.setAttribute('aria-label', title);
+  list.append(...rows.map((row) => row.item));
+  if (ids.length > 12) {
+    const filter = el('input', `${FIELD} h-7 w-full`);
+    filter.type = 'search';
+    filter.placeholder = `Filter ${number(ids.length)} pages`;
+    filter.setAttribute('aria-label', `Filter ${title.toLowerCase()}`);
+    filter.addEventListener('input', () => {
+      const text = filter.value.trim().toLowerCase();
+      let shown = 0;
+      rows.forEach((row) => {
+        const hit = !text || row.path.includes(text);
+        row.item.hidden = !hit;
+        if (hit) shown += 1;
+      });
+      headingText.textContent = text ? `${title} (${number(shown)} of ${number(ids.length)})` : `${title} (${number(ids.length)})`;
+    });
+    section.append(filter);
+  }
+  section.append(list);
+  // A section never shrinks below its heading, its filter and the first rows of its list (written out: a flex item
+  // would otherwise take the whole length of its list as its smallest size)
+  section.style.minHeight = `${22 + (ids.length > 12 ? 32 : 0) + Math.min(rows.length, 3) * 28 + 2}px`;
+  return section;
+}
+
+/** Fills the panel: the page, its tier and links, the ways on from here, and who links to it and whom it links to. */
+function fillPanel(panel, data, actions) {
+  const node = data.byId.get(m().selected);
+  const lens = LENSES.find(([key]) => key === m().lens);
+  // With a problem chosen and no page selected, the panel lists the pages with that problem
+  if (!node && lens && lens[0]) {
+    panel.style.display = '';
+    const focus = focusOf(data);
+    const head = el('div', 'flex items-start gap-2');
+    const words = el('div', 'min-w-0 flex-1');
+    words.append(el('p', 'type-body-strong text-foreground', lens[1]), el('p', 'type-meta text-foreground-secondary', `${plural(focus.lit.size, 'page')} on this map. Choose one to see its links.`));
+    const close = el('button', `${CONTROL} -mr-1 -mt-1 shrink-0`);
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Show every page again');
+    close.append(icon('x', 'size-icon-sm'));
+    close.addEventListener('click', () => {
+      m().lens = '';
+      refresh();
+    });
+    head.append(words, close);
+    panel.replaceChildren(head, pageList('Pages', [...focus.lit], data, actions, 'lens'));
+    return;
+  }
+  panel.style.display = node ? '' : 'none';
+  if (!node) return;
+  fillCard(panel, data, actions, true);
+  // The card's own frame is the panel's: its first child is the head, the rest follows
+  const focus = focusOf(data);
+  if (node.in + node.out === 0) {
+    panel.append(el('p', 'rounded-md bg-surface-subtle p-2 type-meta text-foreground-secondary', 'No page links to this one, and it links to no page.'));
+    return;
+  }
+  panel.append(pageList('Linked from', [...focus.sources], data, actions, 'left'), pageList('Links to', [...focus.targets], data, actions, 'right'));
+}
+
+/** The browser left its full screen (Escape, or its own control): the panel follows. */
+function leftFull() {
+  if (!document.fullscreenElement && maximised) {
+    maximised = false;
+    refresh();
+  }
+}
+
+/** Escape leaves a full screen that is only the window's, where the browser's own is not in use. */
+function leaveWindowFull() {
+  if (maximised && !document.fullscreenElement) {
+    maximised = false;
+    refresh();
+  }
+}
+
+/** The trial style: the same pages, links, search, highlight and card, drawn by il-map-trial.js. */
+function renderTrial({ stage, canvas, data, actions }) {
+  const card = panelOn(stage);
+  const shown = data.graph.nodes.filter((node) => !m().hidden.has(data.colour.keyOf(node.id)));
+  const ids = new Set(shown.map((node) => node.id));
+  const styleOf = new Map(data.colour.list.map((group) => [group.key, group]));
+  const trial = mountTrial({
+    stage,
+    host: canvas,
+    // Grouped another way is another picture
+    viewKey: `${viewKey}|${m().colour}`,
+    nodes: shown,
+    edges: data.graph.edges.filter((edge) => ids.has(edge.from) && ids.has(edge.to)),
+    styleOf: (id) => styleOf.get(data.colour.keyOf(id)),
+    // Grouped as coloured: a tier, or a folder of the site (the biggest few, and the rest together)
+    clusterOf: (id) => {
+      const key = data.colour.keyOf(id);
+      return { key, label: styleOf.get(key).label };
+    },
+    nameOf: (id) => nameOf(pageById(id)),
+    focus: () => focusOf(data),
+    select: (id) => {
+      m().selected = id;
+      actions.changed();
+    },
+    // The legend and the count stand on the canvas, so nothing but the toolbar takes room above the map
+    legend: legendChips(data, true),
+    insights: insightChips(data),
+    spokes,
+    keepSpokes: (on) => {
+      spokes = on;
+    },
+    controlClass: CONTROL,
+    reducedMotion,
+    blocked: () => Boolean(state.open) || popoverOpen(),
+    escapeRest: leaveWindowFull,
+    more: (side) => actions.openList(side),
+    panelOpen: () => Boolean(m().selected && data.byId.has(m().selected)) || Boolean(m().lens),
+  });
+  actions.changed = () => {
+    const focus = focusOf(data);
+    actions.found(focus.searching ? `${number(focus.lit.size)} of ${plural(data.graph.nodes.length, 'page')}` : '', focus.searching ? '' : `${brief(data)}. ${sentence(data)} Bigger dot: more links. Hollow dot: no link in or out.`);
+    fillPanel(card, data, actions);
+    trial.changed();
+  };
+  actions.letGo = () => {
+    m().selected = null;
+    actions.changed();
+  };
+  // The "+n more" chip on the map: show that list in the panel, with its filter ready
+  actions.openList = (side) => {
+    const section = card.querySelector(`[data-list="${side}"]`);
+    if (!section) return;
+    section.scrollIntoView({ block: 'nearest' });
+    section.querySelector('input')?.focus();
+  };
+  // A page chosen in the panel's lists goes to the middle of the map
+  actions.pick = (id) => {
+    m().selected = id;
+    actions.changed();
+  };
+  actions.zoomToLit = () => {
+    const focus = focusOf(data);
+    if (!focus.lit || focus.lit.size === 0) return;
+    const exact = exactMatch(data, focus);
+    if (exact) m().selected = exact;
+    else if (focus.lit.size === 1) [m().selected] = focus.lit;
+    actions.changed();
+    trial.frameLit();
+  };
+  document.addEventListener('fullscreenchange', leftFull);
+  cleanup = () => {
+    document.removeEventListener('fullscreenchange', leftFull);
+    trial.destroy();
+    cleanup = () => {};
+  };
+  actions.changed();
+}
+
+/**
+ * The graph style: the whole crawl as a tree, by crawl path or by address, in three layouts (il-graph.js). The
+ * search, the highlight and the list of a selected page are the map's own.
+ */
+function renderGraph({ stage, canvas, data, actions }) {
+  const card = panelOn(stage);
+  const live = activePages();
+  const extra = olderProblemAddresses(live);
+  const styleOf = new Map(data.colour.list.map((group) => [group.key, group]));
+  const graph = mountGraph({
+    stage,
+    host: canvas,
+    dataKey: viewKey,
+    pages: [...live, ...extra.pages],
+    links: [...links.filter((link) => isActiveLink(link)), ...extra.links],
+    // A crawl that never saw the home page still has a tree: it starts at its first live page
+    home: (live.find((page) => page.path === '/') ?? live.find((page) => page.status === 200) ?? live[0]).id,
+    hostName: HOST,
+    groups: data.colour.list,
+    groupOf: (id) => (data.byId.has(id) ? styleOf.get(data.colour.keyOf(id)) : null),
+    groupBy: m().colour,
+    setGroupBy: (key) => {
+      m().colour = key;
+      m().hidden.clear();
+      refresh();
+    },
+    nameOf,
+    focus: () => focusOf(data),
+    select: (id) => {
+      m().selected = id;
+      actions.changed();
+    },
+    canSelect: (id) => data.byId.has(id),
+    controlClass: CONTROL,
+    reducedMotion,
+    blocked: () => Boolean(state.open) || popoverOpen(),
+    escapeRest: leaveWindowFull,
+    panelOpen: () => Boolean(m().selected && data.byId.has(m().selected)) || Boolean(m().lens),
+    more: (side) => actions.openList(side),
+    details: openInspector,
+    journey: setFocus,
+  });
+  // The "+n less linked" chip beside a selected page: show that list in the docked lists, with its filter ready
+  actions.openList = (side) => {
+    const section = card.querySelector(`[data-list="${side}"]`);
+    if (!section) return;
+    section.scrollIntoView({ block: 'nearest' });
+    section.querySelector('input')?.focus();
+  };
+  actions.changed = () => {
+    const focus = focusOf(data);
+    actions.found(focus.searching ? `${number(focus.lit.size)} of ${plural(data.graph.nodes.length, 'page')}` : '', focus.searching ? '' : `${brief(data)}. Right-click a page for its branch and its links.`);
+    fillPanel(card, data, actions);
+    graph.changed();
+  };
+  actions.letGo = () => {
+    m().selected = null;
+    actions.changed();
+  };
+  actions.pick = (id) => {
+    m().selected = id;
+    actions.changed();
+  };
+  actions.zoomToLit = () => {
+    const focus = focusOf(data);
+    if (!focus.lit || focus.lit.size === 0) return;
+    const exact = exactMatch(data, focus);
+    if (exact) m().selected = exact;
+    else if (focus.lit.size === 1) [m().selected] = focus.lit;
+    actions.changed();
+    graph.frameLit();
+  };
+  document.addEventListener('fullscreenchange', leftFull);
+  cleanup = () => {
+    document.removeEventListener('fullscreenchange', leftFull);
+    graph.destroy();
+    cleanup = () => {};
+  };
+  actions.changed();
+}
+
+/**
+ * The Click paths style: a ladder of clicks from the home page (il-paths.js). The search and the list of a
+ * selected page are the map's own; the panel of the selected page docks on the right as in the other styles.
+ */
+function renderPaths({ stage, canvas, data, actions }) {
+  const card = panelOn(stage);
+  const live = activePages();
+  const styleOf = new Map(data.colour.list.map((group) => [group.key, group]));
+  const start = (live.find((page) => page.path === '/') ?? live.find((page) => page.status === 200) ?? live[0]).id;
+  const home = data.byId.has(start) ? start : data.graph.nodes[0].id;
+  // The ladder is a list of buttons, not a picture
+  canvas.removeAttribute('role');
+  canvas.removeAttribute('aria-label');
+  const ladder = mountPaths({
+    host: canvas,
+    ids: data.graph.nodes.map((node) => node.id),
+    edges: data.graph.edges,
+    home,
+    selected: () => m().selected,
+    select: (id) => {
+      m().selected = id;
+      actions.changed();
+    },
+    labelOf: (id) => nameOf(pageById(id)),
+    pathOf: (id) => pageById(id).path,
+    weight: (id) => data.byId.get(id)?.in ?? 0,
+    swatchOf: (id) => swatch(styleOf.get(data.colour.keyOf(id))),
+    groups: data.colour.list,
+    swatchOfGroup: (group) => swatch(group),
+    panelOpen: () => Boolean(m().selected && data.byId.has(m().selected)),
+    blocked: () => Boolean(state.open) || popoverOpen(),
+    focusRing: FOCUS_RING,
+  });
+  actions.openList = (side) => {
+    const section = card.querySelector(`[data-list="${side}"]`);
+    if (!section) return;
+    section.scrollIntoView({ block: 'nearest' });
+    section.querySelector('input')?.focus();
+  };
+  actions.changed = () => {
+    const focus = focusOf(data);
+    actions.found(focus.searching ? `${number(focus.lit.size)} of ${plural(data.graph.nodes.length, 'page')}` : '', focus.searching ? '' : `${brief(data)}. Pick a page to see where its links lead.`);
+    fillPanel(card, data, actions);
+    ladder.changed();
+  };
+  actions.letGo = () => {
+    m().selected = null;
+    actions.changed();
+  };
+  actions.pick = (id) => {
+    m().selected = id;
+    actions.changed();
+  };
+  // Enter in the search box: one exact match is chosen, as in the other styles
+  actions.zoomToLit = () => {
+    const focus = focusOf(data);
+    if (!focus.lit || focus.lit.size === 0) return;
+    const exact = exactMatch(data, focus);
+    if (exact) m().selected = exact;
+    else if (focus.lit.size === 1) [m().selected] = focus.lit;
+    actions.changed();
+  };
+  cleanup = () => {
+    ladder.destroy();
+    cleanup = () => {};
+  };
+  actions.changed();
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -462,9 +1001,11 @@ export function render(host) {
     viewKey = key;
   }
   const actions = {};
-  const panel = el('section', `flex flex-col overflow-hidden border-border bg-surface ${maximised ? 'fixed inset-0 z-(--z-inspector)' : 'rounded-lg border'}`);
+  // The panel fills the page and the map takes what its toolbar and legend leave (20 rem at the least), so the page
+  // does not scroll under it; full screen fills the window
+  const panel = el('section', `flex min-h-0 flex-1 flex-col overflow-hidden border-border bg-surface ${maximised ? 'fixed inset-0 z-(--z-inspector)' : 'rounded-lg border'}`);
   panel.setAttribute('aria-label', 'Link map');
-  const stage = el('div', `relative isolate min-h-0 bg-surface-subtle ${maximised ? 'flex-1' : 'h-[max(32rem,calc(100dvh-19rem))]'}`);
+  const stage = el('div', `relative isolate min-h-0 flex-1 bg-surface-subtle ${maximised ? '' : 'min-h-80'}`);
   const canvas = el('div', 'absolute inset-0');
   canvas.setAttribute('role', 'img');
   stage.append(canvas);
@@ -475,12 +1016,25 @@ export function render(host) {
   // A canvas taller than wide gets the block of unlinked pages under the map, not beside it
   const isBelow = () => canvas.clientWidth < canvas.clientHeight;
   const data = model(isBelow());
+  actions.data = data;
   if (data.graph.nodes.length === 0) {
     maximised = false;
     panel.replaceWith(el('p', 'rounded-lg border border-border bg-surface px-4 py-10 text-center type-body text-foreground-secondary', 'This crawl found no live page, so there is nothing to map yet.'));
     return;
   }
-  canvas.setAttribute('aria-label', `Map of internal links. ${sentence(data)} The Pages tab lists every page with its links.`);
+  canvas.setAttribute('aria-label', `Map of internal links. ${sentence(data)} All pages, under Pages, lists every page with its links.`);
+  if (style === 'trial') {
+    renderTrial({ stage, canvas, data, actions });
+    return;
+  }
+  if (style === 'graph') {
+    renderGraph({ stage, canvas, data, actions });
+    return;
+  }
+  if (style === 'paths') {
+    renderPaths({ stage, canvas, data, actions });
+    return;
+  }
   bar.after(legend(data), el('p', 'border-b border-border-subtle px-3 py-2 type-meta text-foreground-secondary', sentence(data)));
 
   chart = echarts.init(canvas);
@@ -488,9 +1042,7 @@ export function render(host) {
   // repaint under the pointer must not take a tooltip that is about to show
   const paint = () => chart.setOption(option(data, chart.getWidth(), chart.getHeight()), { replaceMerge: ['series'] });
 
-  const card = el('aside', 'absolute left-3 top-3 flex w-72 max-w-[calc(100%-1.5rem)] flex-col gap-2.5 rounded-lg border border-border bg-surface-elevated p-3 shadow-popover');
-  card.setAttribute('aria-label', 'Selected page');
-  stage.append(card);
+  const card = cardOn(stage);
 
   /** After the search, the highlight or the selection changed: the map, the card and the count follow. */
   const changed = () => {
@@ -504,6 +1056,11 @@ export function render(host) {
     m().selected = null;
     changed();
   };
+  // A page chosen in the search box's list
+  actions.pick = (id) => {
+    m().selected = id;
+    changed();
+  };
   // Brings the lit pages into view: one page is selected, several are framed together
   actions.zoomToLit = () => {
     const focus = focusOf(data);
@@ -514,7 +1071,9 @@ export function render(host) {
     const middle = (axis) => (Math.max(...spots.map((point) => point[axis])) + Math.min(...spots.map((point) => point[axis]))) / 2;
     const zoom = Math.min(span(all, 0) / (span(spots, 0) + 160), span(all, 1) / (span(spots, 1) + 160), 4);
     view = { zoom: Math.max(1, zoom), center: [middle(0), middle(1)] };
-    if (focus.lit.size === 1) [m().selected] = focus.lit;
+    const exact = exactMatch(data, focus);
+    if (exact) m().selected = exact;
+    else if (focus.lit.size === 1) [m().selected] = focus.lit;
     changed();
     sync();
   };
@@ -619,12 +1178,6 @@ export function render(host) {
   // The colours are read from the theme: a theme switch repaints
   const theme = new MutationObserver(changed);
   theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-  const leftFull = () => {
-    if (!document.fullscreenElement && maximised) {
-      maximised = false;
-      refresh();
-    }
-  };
   document.addEventListener('fullscreenchange', leftFull);
   // Escape lets the selected page go first, then leaves full screen where the browser's own is not in use;
   // an open inspector or menu takes it before either
@@ -632,10 +1185,7 @@ export function render(host) {
     if (event.key !== 'Escape' || state.open || popoverOpen()) return;
     if (helpBox.style.display !== 'none') showHelp(false);
     else if (m().selected) actions.letGo();
-    else if (maximised && !document.fullscreenElement) {
-      maximised = false;
-      refresh();
-    }
+    else leaveWindowFull();
   };
   document.addEventListener('keydown', onEscape);
   cleanup = () => {

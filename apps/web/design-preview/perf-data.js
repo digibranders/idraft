@@ -71,12 +71,14 @@ function stringSeed(text) {
 // The watched pages. `events` change a page from a date on, optionally in one country and device only:
 // clicks and impr are multipliers, pos is added to the average position.
 
-const HOST = 'northwind.com';
+// The same site as the crawl of the other tab of Pages (il-data-real.js), so a tracked page is a crawled page: the
+// numbers below are illustrative, the addresses are real
+const HOST = 'eventussecurity.com';
 
 const PAGE_DEFS = [
   {
-    id: 101, path: '/pricing', group: 'Money pages', topic: 'crm pricing', c0: 34, ctr: 0.034, pos: 3.8, growth: 1.1, mix: 'india', deviceMix: 'mobile',
-    tracked: 6, ai: 1.6, cvr: 0.046, brand: ['northwind pricing', 'northwind crm cost'],
+    id: 101, path: '/managed-soc-service', group: 'Money pages', topic: 'managed soc service', c0: 34, ctr: 0.034, pos: 3.8, growth: 1.1, mix: 'india', deviceMix: 'mobile',
+    tracked: 6, ai: 1.6, cvr: 0.046, brand: ['eventus managed soc', 'eventus security cost'],
     events: [
       { from: '2026-09-03', c: 'IND', d: 'MOBILE', clicks: 0.18, impr: 0.92, pos: 4.2 },
       { from: '2026-09-03', clicks: 0.84, impr: 0.97, pos: 0.5 },
@@ -84,76 +86,76 @@ const PAGE_DEFS = [
     index: { state: 'indexed', detail: 'Submitted and indexed', lastCrawl: '2026-10-25' },
   },
   {
-    id: 102, path: '/compare/hubspot-alternatives', group: 'Money pages', topic: 'hubspot alternatives', c0: 26, ctr: 0.031, pos: 5.2, growth: 1.15, mix: 'us', deviceMix: 'desktop',
+    id: 102, path: '/best-soc-as-a-service-providers-2025', group: 'Money pages', topic: 'best soc as a service providers', c0: 26, ctr: 0.031, pos: 5.2, growth: 1.15, mix: 'us', deviceMix: 'desktop',
     tracked: 4, ai: 1.1, cvr: 0.038,
     events: [{ from: '2026-09-12', clicks: 0.26, impr: 0.38, pos: 6.5 }],
     index: { state: 'not_indexed', detail: 'Crawled, currently not indexed', lastCrawl: '2026-10-02', changedOn: '2026-09-12' },
   },
   {
-    id: 103, path: '/blog/best-crm-for-startups', group: 'Blog', topic: 'crm for startups', c0: 41, ctr: 0.021, pos: 7.4, growth: 1.2, mix: 'global', deviceMix: 'mobile',
+    id: 103, path: '/managed-soc-prevents-ransomware-attacks-in-hospitals', group: 'Blog', topic: 'managed soc for hospitals', c0: 41, ctr: 0.021, pos: 7.4, growth: 1.2, mix: 'global', deviceMix: 'mobile',
     tracked: 8, ai: 2.4, cvr: 0.017, imageScale: 0.05, discoverScale: 0.07,
     events: [{ from: '2026-08-20', clicks: 1.38, impr: 1.2, pos: -1.6 }],
     index: { state: 'indexed', detail: 'Submitted and indexed', lastCrawl: '2026-10-26' },
   },
   {
-    id: 104, path: '/features/pipeline-management', group: 'Product', topic: 'sales pipeline management', c0: 19, ctr: 0.026, pos: 6.1, growth: 1.05, mix: 'us', deviceMix: 'desktop',
+    id: 104, path: '/eventus-platform', group: 'Product', topic: 'soc automation platform', c0: 19, ctr: 0.026, pos: 6.1, growth: 1.05, mix: 'us', deviceMix: 'desktop',
     tracked: 5, ai: 0.7, cvr: 0.033, events: [],
     index: { state: 'indexed', detail: 'Submitted and indexed', lastCrawl: '2026-10-23' },
   },
   {
-    id: 105, path: '/blog/crm-vs-spreadsheet', group: 'Blog', topic: 'crm vs spreadsheet', c0: 22, ctr: 0.024, pos: 8.8, growth: 1.0, mix: 'global', deviceMix: 'mobile',
+    id: 105, path: '/red-teaming-as-a-service-protecting-you', group: 'Blog', topic: 'red teaming as a service', c0: 22, ctr: 0.024, pos: 8.8, growth: 1.0, mix: 'global', deviceMix: 'mobile',
     tracked: 3, ai: 1.3, cvr: 0.015,
     events: [{ from: '2026-09-01', clicks: 1.0, impr: 1.55, pos: 0.3 }],
     index: { state: 'indexed', detail: 'Submitted and indexed', lastCrawl: '2026-10-24' },
   },
   {
-    id: 106, path: '/product/contact-management', group: 'Product', topic: 'contact management software', c0: 14, ctr: 0.022, pos: 9.6, growth: 1.02, mix: 'us', deviceMix: 'desktop',
+    id: 106, path: '/cyber-threat-intelligence', group: 'Product', topic: 'cyber threat intelligence services', c0: 14, ctr: 0.022, pos: 9.6, growth: 1.02, mix: 'us', deviceMix: 'desktop',
     tracked: 4, ai: 0, cvr: 0.028, events: [],
     index: { state: 'indexed', detail: 'Submitted and indexed', lastCrawl: '2026-10-21' },
   },
   {
-    id: 107, path: '/integrations/slack', group: 'Integrations', topic: 'slack crm integration', c0: 9, ctr: 0.045, pos: 3.2, growth: 1.25, mix: 'us', deviceMix: 'desktop',
+    id: 107, path: '/connectors', group: 'Integrations', topic: 'soc log connectors', c0: 9, ctr: 0.045, pos: 3.2, growth: 1.25, mix: 'us', deviceMix: 'desktop',
     tracked: 2, ai: 0.5, cvr: 0.024, events: [{ from: '2026-08-25', clicks: 1.15, impr: 1.1, pos: -0.3 }],
     index: { state: 'indexed', detail: 'Submitted and indexed', lastCrawl: '2026-10-22' },
   },
   {
-    id: 108, path: '/integrations/gmail', group: 'Integrations', topic: 'gmail crm integration', c0: 6.5, ctr: 0.04, pos: 4.4, growth: 1.0, mix: 'global', deviceMix: 'desktop',
+    id: 108, path: '/cloud-security', group: 'Integrations', topic: 'cloud security services', c0: 6.5, ctr: 0.04, pos: 4.4, growth: 1.0, mix: 'global', deviceMix: 'desktop',
     tracked: 2, ai: 0, cvr: 0.02, events: [],
     index: { state: 'indexed', detail: 'Submitted and indexed', lastCrawl: '2026-10-20' },
   },
   {
-    id: 109, path: '/blog/sales-forecasting-guide', group: 'Blog', topic: 'sales forecasting', c0: 17, ctr: 0.017, pos: 10.9, growth: 1.1, mix: 'global', deviceMix: 'mobile',
+    id: 109, path: '/reduce-mttd-mttr-with-incident-response', group: 'Blog', topic: 'reduce mttr incident response', c0: 17, ctr: 0.017, pos: 10.9, growth: 1.1, mix: 'global', deviceMix: 'mobile',
     tracked: 3, ai: 1.8, cvr: 0.012, imageScale: 0.04, events: [],
     index: { state: 'indexed', detail: 'Submitted and indexed', lastCrawl: '2026-10-26' },
   },
   {
-    id: 110, path: '/customers/brightpath-logistics', group: 'Resources', topic: 'brightpath logistics crm', c0: 7, ctr: 0.05, pos: 4.1, growth: 1.0, mix: 'us', deviceMix: 'desktop',
+    id: 110, path: '/clients', group: 'Resources', topic: 'eventus security clients', c0: 7, ctr: 0.05, pos: 4.1, growth: 1.0, mix: 'us', deviceMix: 'desktop',
     tracked: 0, ai: 0, cvr: 0.03, events: [{ from: '2026-09-05', clicks: 0.84, impr: 0.9, pos: 0.7 }],
     index: { state: 'indexed', detail: 'Submitted and indexed', lastCrawl: '2026-10-19' },
   },
   {
-    id: 111, path: '/templates/sales-pipeline-template', group: 'Resources', topic: 'sales pipeline template', c0: 12, ctr: 0.028, pos: 6.8, growth: 1.3, mix: 'global', deviceMix: 'mobile',
+    id: 111, path: '/ransomware-as-a-service-raas-protection-solutions', group: 'Resources', topic: 'ransomware protection solutions', c0: 12, ctr: 0.028, pos: 6.8, growth: 1.3, mix: 'global', deviceMix: 'mobile',
     tracked: 3, ai: 0.9, cvr: 0.021, discoverScale: 0.04, events: [{ from: '2026-08-28', clicks: 1.3, impr: 1.15, pos: -0.8 }],
-    index: { state: 'warning', detail: 'Indexed, but Google chose a different canonical', lastCrawl: '2026-10-22', canonical: `https://${HOST}/templates/sales-pipeline` },
+    index: { state: 'warning', detail: 'Indexed, but Google chose a different canonical', lastCrawl: '2026-10-22', canonical: `https://${HOST}/ransomware-combat` },
   },
   {
-    id: 112, path: '/blog/crm-for-real-estate', group: 'Blog', topic: 'crm for real estate', c0: 11, ctr: 0.03, pos: 12.2, growth: 1.0, mix: 'us', deviceMix: 'mobile', first: '2026-09-12',
+    id: 112, path: '/dpdp-act-2023-myth-vs-reality', group: 'Blog', topic: 'dpdp act compliance', c0: 11, ctr: 0.03, pos: 12.2, growth: 1.0, mix: 'us', deviceMix: 'mobile', first: '2026-09-12',
     tracked: 2, ai: 0.4, cvr: 0.014, events: [{ from: '2026-09-12', clicks: 1.0, impr: 1.0, pos: 0 }],
     index: { state: 'indexed', detail: 'Submitted and indexed', lastCrawl: '2026-10-25' },
   },
   {
-    id: 113, path: '/resources/crm-implementation-checklist', group: 'Resources', topic: 'crm implementation checklist', c0: 4.5, ctr: 0.033, pos: 6.6, growth: 1.0, mix: 'global', deviceMix: 'desktop',
+    id: 113, path: '/knowledge-base', group: 'Resources', topic: 'soc knowledge base', c0: 4.5, ctr: 0.033, pos: 6.6, growth: 1.0, mix: 'global', deviceMix: 'desktop',
     tracked: 1, ai: 0.3, cvr: 0.025, urlFormChanged: true,
     events: [{ from: '2026-09-01', clicks: 0, impr: 0.04, pos: 0 }],
     index: { state: 'indexed', detail: 'Submitted and indexed', lastCrawl: '2026-10-17' },
   },
   {
-    id: 114, path: '/demo', group: 'Money pages', topic: 'crm demo', c0: 15, ctr: 0.092, pos: 2.4, growth: 1.04, mix: 'us', deviceMix: 'desktop',
-    tracked: 3, ai: 0.2, cvr: 0.085, brand: ['northwind demo', 'northwind crm demo'], events: [],
+    id: 114, path: '/talk-to-sales', group: 'Money pages', topic: 'managed soc demo', c0: 15, ctr: 0.092, pos: 2.4, growth: 1.04, mix: 'us', deviceMix: 'desktop',
+    tracked: 3, ai: 0.2, cvr: 0.085, brand: ['eventus security demo', 'talk to eventus security'], events: [],
     index: { state: 'indexed', detail: 'Submitted and indexed', lastCrawl: '2026-10-26' },
   },
   {
-    id: 115, path: '/changelog/2026-q3', group: 'Resources', topic: 'northwind release notes', c0: 0.13, ctr: 0.03, pos: 14.5, growth: 1.0, mix: 'us', deviceMix: 'desktop',
+    id: 115, path: '/press-releases', group: 'Resources', topic: 'eventus security news', c0: 0.13, ctr: 0.03, pos: 14.5, growth: 1.0, mix: 'us', deviceMix: 'desktop',
     tracked: 0, ai: 0, cvr: 0.01, events: [],
     index: { state: 'indexed', detail: 'Submitted and indexed', lastCrawl: '2026-10-09' },
   },
@@ -161,12 +163,12 @@ const PAGE_DEFS = [
 
 /** Pages the add dialog offers from "Suggested from Search Console", with their clicks over the last 28 days. */
 export const SUGGESTED = [
-  { path: '/features/lead-scoring', clicks28: 212, impressions28: 9400 },
-  { path: '/blog/crm-data-migration', clicks28: 188, impressions28: 12100 },
-  { path: '/integrations/outlook', clicks28: 151, impressions28: 4300 },
-  { path: '/use-cases/agencies', clicks28: 129, impressions28: 6900 },
-  { path: '/blog/how-to-write-a-sales-plan', clicks28: 118, impressions28: 15800 },
-  { path: '/templates/follow-up-email-templates', clicks28: 97, impressions28: 8800 },
+  { path: '/ai-automation-soc-operations', clicks28: 212, impressions28: 9400 },
+  { path: '/cyber-resilience', clicks28: 188, impressions28: 12100 },
+  { path: '/datasheets', clicks28: 151, impressions28: 4300 },
+  { path: '/grc-platform', clicks28: 129, impressions28: 6900 },
+  { path: '/security-operations-center-as-a-service-core-capabilities', clicks28: 118, impressions28: 15800 },
+  { path: '/intelligent-managed-soc-services-global-enterprises', clicks28: 97, impressions28: 8800 },
 ];
 
 const MIXES = {
@@ -195,7 +197,10 @@ const webTotals = new Map();
 const queryCache = new Map();
 
 export const listPages = () => watchlist;
-export const getPage = (id) => watchlist.find((page) => page.id === id) ?? null;
+// Every live page of the site has Search Console data, tracked or not: tracking only puts a page in the Monitoring list.
+// A page that is not tracked is looked up by its path, with a definition made the way a tracked one would be.
+const looked = new Map();
+export const getPage = (id) => watchlist.find((page) => page.id === id) ?? [...looked.values()].find((page) => page.id === id) ?? null;
 export const pathOf = (page) => page.path;
 export const urlOf = (page) => `https://${HOST}${page.path}`;
 export const HOST_NAME = HOST;
@@ -211,6 +216,19 @@ function definitionFor(path, hint) {
     tracked: Math.floor(rnd(seed, 7) * 5), ai: rnd(seed, 8) > 0.6 ? 0.6 : 0, cvr: 0.015 + rnd(seed, 9) * 0.02,
     events: [], index: { state: 'indexed', detail: 'Submitted and indexed', lastCrawl: '2026-10-24' },
   };
+}
+
+/** The page behind a path for the search data: the tracked page, or one made for it and kept for the next look. */
+export function searchPageOf(path) {
+  const tracked = watchlist.find((page) => page.path === path);
+  if (tracked) return tracked;
+  if (!looked.has(path)) {
+    const definition = definitionFor(path);
+    const taken = (id) => watchlist.some((page) => page.id === id) || [...looked.values()].some((page) => page.id === id);
+    while (taken(definition.id)) definition.id += 1;
+    looked.set(path, definition);
+  }
+  return looked.get(path);
 }
 
 /** Adds pages by path. Returns one outcome per path (docs/32 section 8, POST watchlist). */
@@ -588,6 +606,20 @@ export async function queryRows(pageId, code, current, compare, filters, { laten
     .filter((row) => row.now.clicks > 0 || row.now.impressions > 0 || (row.before && (row.before.clicks > 0 || row.before.impressions > 0)));
   const covered = [...now.rows.values()].reduce((sum, row) => sum + row.clicks, 0);
   return { rows, coverage: now.total > 0 ? Math.min(1, covered / now.total) : 0 };
+}
+
+/**
+ * How many different search queries showed the page in a period: the number the Monitoring table's Queries column
+ * shows. The sample list of a page holds its top queries only, so the count is scaled to what a page of that size has
+ * in Search Console (a page with more clicks has a longer tail of queries).
+ */
+export function queryCountOf(pageId, range) {
+  const page = getPage(pageId);
+  if (!page || !range || range.unavailable) return null;
+  const days = [];
+  for (let n = dayNumber(range.from); n <= dayNumber(range.to); n += 1) days.push(dayFromNumber(n));
+  const active = queriesOf(page).filter((query) => days.some((iso) => modifierFactor(query.modifier, iso) > 0)).length;
+  return Math.round(active * (1 + Math.sqrt(page.c0) * 1.6));
 }
 
 const APPEARANCES = [

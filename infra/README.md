@@ -16,13 +16,13 @@ made) and switches back by itself when a health check fails. GitHub Actions is d
 **Everything below this section describes the Docker Compose stack and the GitHub Actions pipeline, which
 are not in use.** `docs/superpowers/plans/2026-11-05-vps-compose-cutover.md` is the plan to move to them.
 
-This directory contains the production Docker Compose stack, configuration files, host bootstrap script, and deployment automation for `app.idraft.ai`.
+This directory contains the production Docker Compose stack, configuration files, host bootstrap script, and deployment automation for `app.checknext.io`.
 
 ## Architecture Overview
 
 The production runtime is a single Hostinger VPS (Ubuntu 24.04 LTS, 4 vCPU, 16 GB RAM, 193 GB disk, 2 GB swap) running Docker Engine and the Compose plugin. The VPS is shared with a second project and idraft is limited to an 8 GB share; see "Shared host" below and [ADR-023](../docs/adr/ADR-023-shared-hostinger-vps.md). The descriptions below are of the code as it stands today:
 
-* **Edge Gateway (`caddy`):** Caddy 2 reverse proxy. Handles automatic TLS certificates for `app.idraft.ai` via Let's Encrypt / ZeroSSL. The only container publishing ports (80 and 443, both variables, see below). `/api/internal/*` is answered with 404. `/api/readyz` is public on purpose, see "Public readiness endpoint".
+* **Edge Gateway (`caddy`):** Caddy 2 reverse proxy. Handles automatic TLS certificates for `app.checknext.io` via Let's Encrypt / ZeroSSL. The only container publishing ports (80 and 443, both variables, see below). `/api/internal/*` is answered with 404. `/api/readyz` is public on purpose, see "Public readiness endpoint".
 * **Frontend (`web`):** Next.js standalone application running on Node 24 slim under uid 1000:1000. Proxied at `/` by Caddy. Communicates internally with `api:8000` via `API_INTERNAL_ORIGIN`.
 * **API Backend (`api`):** FastAPI application on Python 3.13 running under uid 10001:10001 with Uvicorn. Proxied at `/api/*` by Caddy. Trusts `X-Forwarded-*` headers only from the edge network subnet. Connects to PostgreSQL as `app_api` and Redis as `app`.
 * **Background Worker (`worker`):** Taskiq worker on Python 3.13 running under uid 10001:10001. Handles scheduled collection, DataForSEO sync, and raw payload storage in Cloudflare R2. Connects to PostgreSQL as `app_worker` and Redis as `app`.
@@ -90,7 +90,7 @@ The host bootstrap script configures a fresh Ubuntu 24.04 server into an operati
 
 * Clean Ubuntu 24.04 LTS VPS with at least 8 GB RAM (15 GB recommended).
 * Root access via SSH, with your own public key already in `/root/.ssh/authorized_keys`.
-* Public IPv4 pointing to the host's DNS name (`app.idraft.ai`).
+* Public IPv4 pointing to the host's DNS name (`app.checknext.io`).
 * A dedicated Ed25519 key pair for CI (`ssh-keygen -t ed25519 -f idraft-deploy -C idraft-deploy`). The public half goes to the host, the private half becomes the `DEPLOY_SSH_KEY` secret.
 
 ### Running the Bootstrap Script
@@ -285,14 +285,14 @@ sudo sh -c '
   export DATABASE_URL="$DATABASE_URL_MIGRATOR"
   exec docker compose --env-file /etc/idraft/.env run --rm \
     -e DATABASE_URL \
-    api python -m idraft.cli create-operator --email operator@idraft.ai --name "Platform Admin"
+    api python -m idraft.cli create-operator --email operator@checknext.io --name "Platform Admin"
 '
 ```
 
 The command prompts interactively for a secure password (minimum 12 characters). It connects as role `migrator` and creates a verified user with platform operator privileges.
 
 After creating the operator:
-1. Navigate to `https://app.idraft.ai/login`.
+1. Navigate to `https://app.checknext.io/login`.
 2. Sign in with the configured email and password.
 3. Configure the first workspace, timezone, and project.
 4. Invite additional team members via workspace settings.
@@ -325,10 +325,10 @@ All production secrets must be stored in the GitHub Actions `production` Environ
 | `TOTP_ENCRYPTION_KEY` | Backend API / Worker | Base64-encoded 32-byte secret for encrypting MFA keys at rest. Must NEVER be changed or regenerated once users exist, or all stored TOTP secrets will be corrupted. |
 | `SECRETS_ENCRYPTION_KEY` | Backend API / Worker | Base64-encoded 32-byte key (version 1) that wraps the data key of every stored credential (Google refresh tokens). Required when `APP_ENV` is production. Must NEVER be changed or lost once a Google account is connected: the stored tokens could not be read again. Not the same value as `TOTP_ENCRYPTION_KEY`. |
 | `GOOGLE_OAUTH_CLIENT_ID` | Backend API / Worker | Client id of the "idraft web app" OAuth client (Web application) in the Google Cloud project. Set with the secret below, or not at all: without them connecting Google is off and nothing else changes. Needs `SECRETS_ENCRYPTION_KEY`. |
-| `GOOGLE_OAUTH_CLIENT_SECRET` | Backend API / Worker | Client secret of that OAuth client. The authorized redirect URI to register is `<APP_ORIGIN>/api/v1/oauth/google/callback` (production `https://app.idraft.ai/api/v1/oauth/google/callback`). |
+| `GOOGLE_OAUTH_CLIENT_SECRET` | Backend API / Worker | Client secret of that OAuth client. The authorized redirect URI to register is `<APP_ORIGIN>/api/v1/oauth/google/callback` (production `https://app.checknext.io/api/v1/oauth/google/callback`). |
 | `EMAIL_PROVIDER` | Backend API | Transactional email provider (`brevo`, `resend`, or `console`). |
 | `EMAIL_API_KEY` | Backend API | API key for Brevo transactional email delivery. |
-| `EMAIL_FROM` | Backend API | Verified sender address (e.g. `hello@idraft.ai`). |
+| `EMAIL_FROM` | Backend API | Verified sender address (e.g. `hello@checknext.io`). |
 | `DATAFORSEO_LOGIN` | Worker | DataForSEO API account username or email. |
 | `DATAFORSEO_PASSWORD` | Worker | DataForSEO API account password. |
 | `R2_RAW_ENDPOINT` | Worker / API | Cloudflare R2 S3 endpoint URL (`https://<account-id>.r2.cloudflarestorage.com`). |

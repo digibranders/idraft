@@ -24,8 +24,8 @@
 2. **The dev guard: three independent facts, each enough to refuse, checked before the fixture is read or a connection is opened** (`idraft.devseed.guard.check_development`):
    1. `APP_ENV` is `local`. The server's `api.env` and `worker.env` say `production` (`infra/vps/provision.sh`); the test suite says `test`. `Settings.app_env` is the only environment setting the backend has (`B/config/settings.py`: `local`, `test`, `production`).
    2. The host of `DATABASE_URL` is `localhost`, `127.0.0.1` or `::1`. The dev stack publishes PostgreSQL on `127.0.0.1:54329` (`infra/compose/docker-compose.dev.yml`, `backend/.env.example`). Unix sockets cannot reach the seed: `DATABASE_URL` must name a host and may not carry query parameters (`_validate_database_url`), so no `?host=/socket` form exists. The compose service name `postgres` is NOT accepted: it is what the production compose file (`infra/compose/docker-compose.yml`) would use.
-   3. The host of `APP_ORIGIN` is `localhost`, `127.0.0.1` or `::1`. The server's is `https://app.idraft.ai`.
-   **How the live server's Eventus Security project is never touched:** it lives in a different PostgreSQL on another machine (the VPS), whose only listener is that machine's own loopback. Run on the server, the seed is refused twice over: its env files say `APP_ENV=production` (fact 1) and `APP_ORIGIN=https://app.idraft.ai` (fact 3). Fact 2 alone would not be enough there, since the server's database is on ITS loopback; that is why all three are required. `APP_ENV` defaults to `local` when unset, so a server env file that lost its `APP_ENV` would still be refused by fact 3. The server's `migrator.env` has no `APP_ORIGIN` or `REDIS_URL`, so `load_settings()` stops before the guard (exit 2). The image does not contain `fixtures/`, so even a guard bypassed by hand on the server would stop at the fixture read (not relied on). The one thing the guard cannot see is an SSH tunnel that brings another database to a local port with a local env file: the runbook says never to do that (Open point 5).
+   3. The host of `APP_ORIGIN` is `localhost`, `127.0.0.1` or `::1`. The server's is `https://app.checknext.io`.
+   **How the live server's Eventus Security project is never touched:** it lives in a different PostgreSQL on another machine (the VPS), whose only listener is that machine's own loopback. Run on the server, the seed is refused twice over: its env files say `APP_ENV=production` (fact 1) and `APP_ORIGIN=https://app.checknext.io` (fact 3). Fact 2 alone would not be enough there, since the server's database is on ITS loopback; that is why all three are required. `APP_ENV` defaults to `local` when unset, so a server env file that lost its `APP_ENV` would still be refused by fact 3. The server's `migrator.env` has no `APP_ORIGIN` or `REDIS_URL`, so `load_settings()` stops before the guard (exit 2). The image does not contain `fixtures/`, so even a guard bypassed by hand on the server would stop at the fixture read (not relied on). The one thing the guard cannot see is an SSH tunnel that brings another database to a local port with a local env file: the runbook says never to do that (Open point 5).
 3. **The actor.** The seed acts as the most recently created active user who is an owner of the named active workspace (`find_owner`). The API role sees a membership only as its own user (`auth.memberships` policy: `user_id = auth.current_user_id()`), and `auth.users` has no row policy, so the seed lists active users newest first and asks for each one's owner membership of the slug in a `user_transaction`, stopping at the first. A missing, suspended or deleting workspace, or one without an active owner, stops the seed with a message. It never creates a user or a workspace: no dev bootstrap does (`create-operator` makes a user only; a workspace comes from the app's onboarding). Audit entries carry that owner as the actor and the user agent `python -m idraft.cli seed-eventus` (`SEED_INFO`).
 4. **Writes go through the route services, reads may use the repositories.** Every row the seed writes is written by the service method the matching route calls, so the same validation, locks, quotas and audit entries apply. Reads that only decide what to write (does the entity exist, which terms exist) use the repository functions inside a `workspace_transaction` as the owner.
 5. **Idempotency keys** (the second run writes nothing and adds no audit entry; Task 9 asserts both by counting rows and audit entries):
@@ -576,7 +576,7 @@ def test_a_database_elsewhere_is_refused(host: str) -> None:
 
 def test_an_origin_elsewhere_is_refused() -> None:
     with pytest.raises(NotDevelopmentError, match="APP_ORIGIN"):
-        check_development(_settings(app_origin="https://app.idraft.ai"))
+        check_development(_settings(app_origin="https://app.checknext.io"))
 
 
 def test_the_servers_own_settings_are_refused() -> None:
@@ -585,7 +585,7 @@ def test_the_servers_own_settings_are_refused() -> None:
     with pytest.raises(NotDevelopmentError):
         check_development(
             _settings(
-                app_env="production", database_host="127.0.0.1", app_origin="https://app.idraft.ai"
+                app_env="production", database_host="127.0.0.1", app_origin="https://app.checknext.io"
             )
         )
 ```
@@ -608,7 +608,7 @@ developer's machine. Three facts, each enough to refuse:
 2. The database host is this machine's loopback: `localhost`, `127.0.0.1` or `::1`. The dev stack
    publishes PostgreSQL on 127.0.0.1:54329 (infra/compose/docker-compose.dev.yml). A compose
    service name such as `postgres` is not accepted: production's compose file would use it.
-3. `APP_ORIGIN` is on this machine too. The server's is https://app.idraft.ai.
+3. `APP_ORIGIN` is on this machine too. The server's is https://app.checknext.io.
 
 The server's own database is on its own loopback, so (2) alone would not keep the seed off it when
 run there; (1) and (3) do, and `APP_ENV` defaults to `local`, so (3) also covers an env file that
@@ -2791,7 +2791,7 @@ def test_the_servers_settings_are_refused_and_nothing_is_written(
         monkeypatch,
         database_url=migrated.url("app_api"),
         app_env="production",
-        app_origin="https://app.idraft.ai",
+        app_origin="https://app.checknext.io",
     )
 
     code, out, err = _run(capsys, ["seed-eventus", "--workspace", workspace.slug])
@@ -3058,7 +3058,7 @@ In `backend/pyproject.toml`, after the contract named `"lower layers never impor
 name = "the dev seed is reached only from the operator CLI"
 type = "forbidden"
 source_modules = [
-  "idraft.ai", "idraft.api", "idraft.collectors", "idraft.config", "idraft.db",
+  "checknext.io", "idraft.api", "idraft.collectors", "idraft.config", "idraft.db",
   "idraft.domain", "idraft.extraction", "idraft.keywords", "idraft.providers",
   "idraft.ranks", "idraft.storage", "idraft.vault", "idraft.worker",
 ]
@@ -3195,7 +3195,7 @@ ChatGPT and Gemini engines in India, the UAE and Saudi Arabia, and 72 prompts. I
 
 - It never runs on the server. It refuses unless `APP_ENV` is `local`, the database in `DATABASE_URL` is
   on this machine (`localhost`, `127.0.0.1` or `::1`) and `APP_ORIGIN` is on this machine. The server's
-  env files say `APP_ENV=production` and `APP_ORIGIN=https://app.idraft.ai`, so it is refused there
+  env files say `APP_ENV=production` and `APP_ORIGIN=https://app.checknext.io`, so it is refused there
   twice over.
 - Never point a local env file at an SSH tunnel to another database. A tunnel looks like `127.0.0.1` and
   the seed cannot tell.

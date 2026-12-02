@@ -22,6 +22,7 @@ import { Badge } from '@/components/ui/badge';
 import { Icon } from '@/components/ui/icon';
 import { LinkButton } from '@/components/ui/link-button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { formatInteger } from '@/lib/format/number';
 import { formatTableDate, timeZoneAbbreviation } from '@/lib/format/date';
 import { projectPath } from '@/lib/routes/paths';
 import { cn } from '@/lib/utils';
@@ -38,6 +39,8 @@ export interface ListedProject {
   timeZone: string;
   /** When the project was created, an ISO instant. */
   createdAt: string;
+  /** What the project tracks. */
+  counts: { keywords: number; prompts: number; competitors: number };
   /** Paused: open as usual, but no checks run until someone resumes it. */
   paused: boolean;
 }
@@ -54,6 +57,8 @@ export interface ProjectListProps {
   /** The time the abbreviations are for (summer or winter time); the render's time outside tests. */
   now?: Date | undefined;
 }
+
+const COUNTS = ['keywords', 'prompts', 'competitors'] as const;
 
 export const PROJECT_LIST_FRAME = 'flex w-full flex-col gap-3 px-3 pt-3 pb-8 md:px-4 lg:px-5';
 const GRID = 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3';
@@ -138,6 +143,16 @@ export function ProjectList({
                       <span className="truncate type-meta">{project.domain ?? t('noDomain')}</span>
                     </span>
                     <Icon icon={ChevronRight} size="sm" className="shrink-0 text-foreground-muted" />
+                  </span>
+                  <span className="grid grid-cols-3 gap-2">
+                    {COUNTS.map((key) => (
+                      <span key={key} className="flex min-w-0 flex-col">
+                        <span className="num type-body-strong text-foreground">
+                          {formatInteger(project.counts[key])}
+                        </span>
+                        <span className="truncate type-meta">{t(`counts.${key}`)}</span>
+                      </span>
+                    ))}
                   </span>
                   <span className="mt-auto flex flex-col gap-1.5 border-t border-border-subtle pt-3 type-meta">
                     {project.location === null ? null : <Fact icon={MapPin}>{project.location}</Fact>}

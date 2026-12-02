@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy or roll back the idraft.ai production stack with Docker Compose.
+# Deploy or roll back the checknext.io production stack with Docker Compose.
 # Usage:
 #   infra/deploy.sh <env-file> <digests.json>
 #   infra/deploy.sh --rollback <env-file>
@@ -315,7 +315,7 @@ wait_for_health() {
 expect_status() {
   local path="$1" want="$2" domain port got deadline
   domain="$(env_get DOMAIN)"
-  domain="${domain:-app.idraft.ai}"
+  domain="${domain:-app.checknext.io}"
   port="$(env_get HTTPS_PORT)"
   port="${port:-443}"
   deadline=$(($(date +%s) + 60))

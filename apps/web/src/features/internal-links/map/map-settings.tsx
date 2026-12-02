@@ -158,7 +158,7 @@ export function MapSettings(props: MapSettingsProps): ReactElement {
   const t = useTranslations('internalLinks.map');
   const { view, graph, onGraph } = props;
   const matchId = useId();
-  const tree = view !== 'hubs';
+  const tree = view !== 'hubs' && view !== 'paths';
   const colourValue = tree && graph.byLevel ? 'level' : props.colour;
   const colours: SelectOption<'tier' | 'section' | 'level'>[] = [
     { value: 'tier', label: t('colourTier') },
@@ -319,7 +319,7 @@ export function MapSettings(props: MapSettingsProps): ReactElement {
               {matchOk ? null : <p className="text-negative-text">{t('matchBroken')}</p>}
             </div>
           </>
-        ) : (
+        ) : view === 'paths' ? null : (
           <>
             <Toggle label={t('groupLines')} on={props.spokes} onChange={props.onSpokes} />
             <Toggle label={t('allLinks')} on={props.allLinks} onChange={props.onAllLinks} />

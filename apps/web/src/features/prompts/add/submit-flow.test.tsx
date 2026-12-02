@@ -141,7 +141,7 @@ const queued = (prompts: number): Response =>
 
 const refused = (status: number, code: string, extra: Record<string, unknown> = {}): Response =>
   HttpResponse.json(
-    { type: `https://api.idraft.ai/problems/${code}`, title: code, status, code, ...extra },
+    { type: `https://api.checknext.io/problems/${code}`, title: code, status, code, ...extra },
     { status },
   );
 

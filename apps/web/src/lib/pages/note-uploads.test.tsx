@@ -83,7 +83,7 @@ function mounted(urlId = '108'): { current: ReturnType<typeof useNoteFileUpload>
 }
 
 const problem = (status: number, code: string, extra: Record<string, unknown> = {}): Record<string, unknown> => ({
-  type: `https://idraft.ai/api/problems/${code}`,
+  type: `https://checknext.io/api/problems/${code}`,
   title: code,
   status,
   code,

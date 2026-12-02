@@ -20,7 +20,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
-domain=app.idraft.ai
+domain=app.checknext.io
 node_version="${NODE_VERSION:-v24.22.2}"
 secrets="${IDRAFT_SECRETS:-/root/idraft-secrets.env}"
 env_dir=/etc/idraft
@@ -116,7 +116,7 @@ TOTP_ENCRYPTION_KEY=$totp
 HEALTH_TOKEN=$health
 REGISTRATION=invited
 EMAIL_PROVIDER=brevo
-EMAIL_FROM=${EMAIL_FROM:-idraft.ai <hello@idraft.ai>}
+EMAIL_FROM=${EMAIL_FROM:-checknext.io <hello@checknext.io>}
 EMAIL_API_KEY=${EMAIL_API_KEY:-REPLACE_WITH_BREVO_API_KEY}
 $shared_provider
 ENV

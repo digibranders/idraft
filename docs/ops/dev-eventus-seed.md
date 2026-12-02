@@ -157,7 +157,7 @@ read and before any database connection is opened.
 
 1. `APP_ENV` is `local`. The server's env files say `production`.
 2. The host of `DATABASE_URL` is `localhost`, `127.0.0.1` or `::1`.
-3. The host of `APP_ORIGIN` is `localhost`, `127.0.0.1` or `::1`. The server's is `https://app.idraft.ai`.
+3. The host of `APP_ORIGIN` is `localhost`, `127.0.0.1` or `::1`. The server's is `https://app.checknext.io`.
 
 The server's project Eventus Security lives in another PostgreSQL on another machine, so the seed cannot
 reach it from a development env file. Never point a local env file at an SSH tunnel to another database: a

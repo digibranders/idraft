@@ -24,10 +24,12 @@ from idraft.api.schemas.projects import (
     Project,
     ProjectChanged,
     ProjectChangeMeta,
+    ProjectCounts,
     ProjectCreate,
     ProjectPage,
     ProjectResponse,
     ProjectStatus,
+    ProjectSummary,
     ProjectUpdate,
 )
 from idraft.api.workspaces.access import WorkspaceAccess
@@ -154,11 +156,21 @@ async def list_projects(
     statuses: Annotated[frozenset[str], Depends(status_filter)],
     projects: Projects,
 ) -> ProjectPage:
-    records, total = await projects.page(
+    records, total, counts = await projects.page(
         access, statuses=statuses, offset=page.offset, limit=page.limit
     )
     return ProjectPage(
-        data=[_project(record) for record in records],
+        data=[
+            ProjectSummary(
+                **_project(record).model_dump(),
+                counts=ProjectCounts(
+                    keywords=counts[record.id].keywords,
+                    prompts=counts[record.id].prompts,
+                    competitors=counts[record.id].competitors,
+                ),
+            )
+            for record in records
+        ],
         page=OffsetPageInfo(offset=page.offset, limit=page.limit, total=total),
     )
 

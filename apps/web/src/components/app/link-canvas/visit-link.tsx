@@ -21,12 +21,14 @@ export interface VisitLinkProps {
   tabIndex?: number | undefined;
   /** In the info panel the link carries this word beside the icon; on a card it is the icon alone. */
   text?: string | undefined;
+  /** The icon-only size; `icon-sm` beside other small icon buttons, as in the map's page panel. */
+  size?: 'icon-xs' | 'icon-sm' | undefined;
 }
 
 const stop = (event: PointerEvent): void => event.stopPropagation();
 
 /** A real link to the live page in a new tab. A press on it never selects, moves or opens the card behind it. */
-export function VisitLink({ href, label, tabIndex, text }: VisitLinkProps): ReactElement {
+export function VisitLink({ href, label, tabIndex, text, size = 'icon-xs' }: VisitLinkProps): ReactElement {
   const link = (
     <a
       href={href}
@@ -36,9 +38,9 @@ export function VisitLink({ href, label, tabIndex, text }: VisitLinkProps): Reac
       tabIndex={tabIndex}
       onPointerDown={stop}
       onClick={(event) => event.stopPropagation()}
-      className={buttonVariants({ variant: 'secondary', size: text === undefined ? 'icon-xs' : 'sm' })}
+      className={buttonVariants({ variant: 'secondary', size: text === undefined ? size : 'sm' })}
     >
-      <Icon icon={ExternalLink} size={text === undefined ? 'sm' : 'default'} />
+      <Icon icon={ExternalLink} size={text === undefined && size === 'icon-xs' ? 'sm' : 'default'} />
       {text}
     </a>
   );

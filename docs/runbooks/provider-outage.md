@@ -4,12 +4,12 @@ This runbook covers procedures when external upstream services experience outage
 
 ## External Dependency Inventory
 
-idraft.ai interacts with the following external providers:
+checknext.io interacts with the following external providers:
 
 1. DataForSEO: SERP keyword rank collection and AI Overview data
 2. Cloudflare R2: object storage for raw SERP payloads (`seo-raw`) and database backups (`seo-backups`)
 3. Brevo: transactional magic link sign-in emails
-4. Better Stack: external uptime monitoring of `https://app.idraft.ai`
+4. Better Stack: external uptime monitoring of `https://app.checknext.io`
 5. Healthchecks.io: dead-man heartbeats for worker tick, backups, and host check
 
 ## Provider 1: DataForSEO Outage
@@ -20,7 +20,7 @@ idraft.ai interacts with the following external providers:
 - Collection runs remain in `running` status past their scheduled window.
 
 ### Impact
-- Live user traffic on `app.idraft.ai` is unaffected.
+- Live user traffic on `app.checknext.io` is unaffected.
 - Fresh rank snapshots will be delayed until provider recovers.
 
 ### Action Plan

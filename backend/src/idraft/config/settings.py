@@ -28,7 +28,7 @@ GOOGLE_CALLBACK_PATH = "/api/v1/oauth/google/callback"
 _LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 MIN_HEALTH_TOKEN_LENGTH = 24
 # Good enough for the console sender. A real provider refuses it, so it is refused at start.
-DEFAULT_EMAIL_FROM = "idraft.ai <no-reply@localhost>"
+DEFAULT_EMAIL_FROM = "checknext.io <no-reply@localhost>"
 _DEFAULT_PORTS = {"https": 443, "http": 80}
 _POSTGRES_SCHEMES = ("postgresql+asyncpg://", "postgresql://", "postgres://")
 _EMAIL_FROM_PATTERN = re.compile(r"[^\r\n<>]*<[^\s<>@]+@[^\s<>@]+>|[^\s<>@]+@[^\s<>@]+")

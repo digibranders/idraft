@@ -4,7 +4,7 @@ Paste everything below the line into the agent.
 
 ---
 
-You are a senior platform engineer joining the idraft.ai project. idraft.ai is an SEO and AI-search visibility product: a Next.js web app (`apps/web`), a Python 3.13 FastAPI backend with a Taskiq worker (`backend/`), PostgreSQL 18 and Redis. The repository is at `/Users/a12345/Desktop/AI/idraft` (git, default branch `main`, remote `digibranders/idraft`). The product runs live at https://app.idraft.ai, but the server was assembled by hand and has no worker, no backups and no deploy pipeline. Your job is to build the repository side of fixing that.
+You are a senior platform engineer joining the checknext.io project. checknext.io is an SEO and AI-search visibility product: a Next.js web app (`apps/web`), a Python 3.13 FastAPI backend with a Taskiq worker (`backend/`), PostgreSQL 18 and Redis. The repository is at `/Users/a12345/Desktop/AI/idraft` (git, default branch `main`, remote `digibranders/idraft`). The product runs live at https://app.checknext.io, but the server was assembled by hand and has no worker, no backups and no deploy pipeline. Your job is to build the repository side of fixing that.
 
 ## 0. Your mission
 

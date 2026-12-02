@@ -1,6 +1,6 @@
 # Prompt for the coding agent: Keyword Detail page, one task at a time
 
-You are a senior frontend engineer on idraft.ai (SEO and AI-search visibility). The web app is `apps/web` (Next.js 16, React 19, TypeScript strict, TanStack Query, nuqs, next-intl, MSW mocks, Vitest, Playwright, pnpm). You work in this git worktree only:
+You are a senior frontend engineer on checknext.io (SEO and AI-search visibility). The web app is `apps/web` (Next.js 16, React 19, TypeScript strict, TanStack Query, nuqs, next-intl, MSW mocks, Vitest, Playwright, pnpm). You work in this git worktree only:
 
 `/Users/a12345/Desktop/AI/idraft/platform/.claude/worktrees/keyword-detail`, branch `frontend/keyword-detail` (cut from `develop`).
 
@@ -8,7 +8,7 @@ Do not touch any other checkout. The main checkout has other people's uncommitte
 
 ## Mission
 
-Build the Keyword Detail page of idraft.ai, `/{workspace}/{project}/seo/keywords/{tkId}`, by executing `docs/superpowers/plans/2026-11-02-keyword-detail-ui.md` task by task. The plan is the specification: 13 tasks, each one reviewable commit. It tells you the files, the pure functions with their tests, the mock handlers, the message keys, the unit tests, the end to end flow and the gates of every task. Read it completely before you write anything.
+Build the Keyword Detail page of checknext.io, `/{workspace}/{project}/seo/keywords/{tkId}`, by executing `docs/superpowers/plans/2026-11-02-keyword-detail-ui.md` task by task. The plan is the specification: 13 tasks, each one reviewable commit. It tells you the files, the pure functions with their tests, the mock handlers, the message keys, the unit tests, the end to end flow and the gates of every task. Read it completely before you write anything.
 
 ## What to read first
 

@@ -121,7 +121,7 @@ interface SovEntry {
 /** Largest first, as a ranked list is; the counts add up to the 1,412 answers. */
 const SOV_ENTRIES: readonly SovEntry[] = [
   { id: 'hubspot', name: 'HubSpot', own: false, count: 466 },
-  { id: 'idraft', name: 'idraft.ai', own: true, count: 312 },
+  { id: 'idraft', name: 'checknext.io', own: true, count: 312 },
   { id: 'zapier', name: 'Zapier', own: false, count: 198 },
   { id: 'pipedrive', name: 'Pipedrive', own: false, count: 171 },
   { id: 'salesforce', name: 'Salesforce', own: false, count: 150 },
@@ -168,7 +168,7 @@ function ShareOfVoiceSpecimen({ density }: DensityProps): ReactElement {
         meta="ChatGPT, last 28 days, 1,412 brand mentions"
         footnote="Tracked set: your brand and 5 competitors. Pipedrive was added Sep 14 and Notion Oct 5, so earlier shares were taken against fewer brands. Excludes branded prompts."
         height={180}
-        summary="HubSpot has 466 of 1,412 brand mentions, idraft.ai 312, Zapier 198, Pipedrive 171, Salesforce 150 and Notion 115."
+        summary="HubSpot has 466 of 1,412 brand mentions, checknext.io 312, Zapier 198, Pipedrive 171, Salesforce 150 and Notion 115."
         status="ready"
         body={<BarList {...bars} />}
         table={<BarListTable {...bars} />}
@@ -207,7 +207,7 @@ function CardInfoSpecimen({ density }: DensityProps): ReactElement {
             how: 'Your mentions divided by all mentions of you and the tracked competitors. Adding a competitor lowers every other share.',
           }}
           height={140}
-          summary="HubSpot has 466 of 1,412 brand mentions, idraft.ai 312 and Zapier 198."
+          summary="HubSpot has 466 of 1,412 brand mentions, checknext.io 312 and Zapier 198."
           status="ready"
           body={<BarList {...bars} />}
           table={<BarListTable {...bars} />}
@@ -244,7 +244,7 @@ const DOMAIN_ENTRIES: readonly DomainEntry[] = [
     change: { ratio: 0.004, detectable: false },
   },
   { id: 'g2', domain: 'g2.com', role: 'Third party', units: 1512 },
-  { id: 'idraft', domain: 'idraft.ai', role: 'Own', units: 1290, change: { ratio: 0.011, detectable: true } },
+  { id: 'idraft', domain: 'checknext.io', role: 'Own', units: 1290, change: { ratio: 0.011, detectable: true } },
   { id: 'agency', domain: 'knowledge-base.very-long-example-agency.co.uk', role: 'Third party', units: 1160 },
   { id: 'zapier', domain: 'zapier.com', role: 'Competitor', units: 1105 },
   { id: 'capterra', domain: 'capterra.com', role: 'Third party', units: 884 },
@@ -310,7 +310,7 @@ function TopDomainsSpecimen({ density }: DensityProps): ReactElement {
         meta="Last 28 days, 18,420 citation units across all engines"
         footnote="A citation unit is one distinct URL in one answer. The change is in points against the 28 days before and is coloured only when it is detectable (unpaired, pooled counts)."
         height={240}
-        summary="reddit.com holds 2,210 of 18,420 citation units, hubspot.com 1,842, g2.com 1,512 and your domain idraft.ai 1,290, up 1.1 points and detectable."
+        summary="reddit.com holds 2,210 of 18,420 citation units, hubspot.com 1,842, g2.com 1,512 and your domain checknext.io 1,290, up 1.1 points and detectable."
         status="ready"
         body={<BarList {...bars} />}
         table={<BarListTable {...bars} />}
@@ -1070,8 +1070,8 @@ function PeriodSpecimen({ density }: DensityProps): ReactElement {
 function pageRows(): ComparisonRow[] {
   const total = 1920;
   const pages: readonly { id: string; path: string; count: number }[] = [
-    { id: 'pricing', path: 'idraft.ai/pricing', count: 41 },
-    { id: 'guide', path: 'idraft.ai/crm-guide', count: 27 },
+    { id: 'pricing', path: 'checknext.io/pricing', count: 41 },
+    { id: 'guide', path: 'checknext.io/crm-guide', count: 27 },
   ];
   return pages.map(({ id, path, count }): ComparisonRow => {
     const counted = answersText(count, total);
@@ -1102,7 +1102,7 @@ function PagesSpecimen({ density }: DensityProps): ReactElement {
     variant: 'panel',
     meta: 'Last 28 days, 1,920 ChatGPT answers',
     height: 180,
-    summary: 'Pages of idraft.ai cited in ChatGPT answers, with the answers behind each count.',
+    summary: 'Pages of checknext.io cited in ChatGPT answers, with the answers behind each count.',
     body: <BarList {...bars} />,
     table: <BarListTable {...bars} />,
     menu: { fileName: 'cited-pages', link: menuLink('pages'), csv: barListCsv(bars, thin) },

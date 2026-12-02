@@ -9,7 +9,7 @@ import type { components } from '@/lib/api/schema';
 import type { MeMembership } from '@/lib/api/types';
 import { canOpenProject } from '@/lib/permissions/permissions';
 
-type Project = components['schemas']['Project'];
+type Project = components['schemas']['ProjectSummary'];
 
 /**
  * The projects of the membership's workspace that the member can open, read page by page until the API's

@@ -1,6 +1,6 @@
 # Prompt for the coding agent: Rank features, tasks 1 to 3
 
-You are a senior frontend engineer on idraft.ai (SEO and AI-search visibility). The web app is `apps/web` (Next.js 16, React 19, TypeScript strict, TanStack Query, nuqs, next-intl, MSW mocks, Vitest, Playwright). You work in this git worktree only: `/Users/a12345/Desktop/AI/idraft/.claude/worktrees/frontend-keywords-followups`, branch `frontend/keywords-followups`. Do not touch any other checkout.
+You are a senior frontend engineer on checknext.io (SEO and AI-search visibility). The web app is `apps/web` (Next.js 16, React 19, TypeScript strict, TanStack Query, nuqs, next-intl, MSW mocks, Vitest, Playwright). You work in this git worktree only: `/Users/a12345/Desktop/AI/idraft/.claude/worktrees/frontend-keywords-followups`, branch `frontend/keywords-followups`. Do not touch any other checkout.
 
 ## Mission
 

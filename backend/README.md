@@ -1,4 +1,4 @@
-# idraft.ai backend
+# checknext.io backend
 
 FastAPI API and Taskiq worker. Architecture: `docs/adr/ADR-022-python-backend-simplified-platform.md`.
 

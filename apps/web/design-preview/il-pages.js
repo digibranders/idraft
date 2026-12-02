@@ -1,7 +1,8 @@
-/* global document */
+/* global document, URL */
 /**
- * Internal links, Pages tab (spec 7.2): one row per crawled page with its tier, status, depth, linking pages, the
- * tiers those pages sit in, outlinks, Search Console clicks and flags. It follows the Keywords table:
+ * Pages > All pages: the inventory of the site, one row per crawled address. It answers four questions about a page: is
+ * it live, can Google index it, what does it earn and what is wrong with it. The link numbers (depth, linking pages,
+ * anchors) are columns too, but they start hidden: they belong to Internal links. It follows the Keywords table:
  * toolbar, sticky header and first columns, select column, bulk bar, sort buttons and a footer line. A row opens the
  * page inspector (il-drawer.js). Exports `render(host)`, `exportRows()` and `shownPageIds()`.
  */
@@ -12,45 +13,71 @@ import {
   WORKLISTS, SCOPE_MENU, activePages, addTag, alertTierText, allTags, anchorStats, applyTierSuggestion, avgRank, citationsOf, depth, dismissTierSuggestion,
   flagBadge, flags, ins, keywordsOf, number, outs, pageCsvRows, pageDelta, pct, pageById, plural,
   refresh, resetToRule, SCOPES, setFocus, setTier, sourceText, state, statusBadge, statusOf, tierBadge, tierBg, tierCode,
-  tierIdOf, tierKeys, tierLabel, tierPosition, tierSuggestions, tiers, worklistCount,
+  tierIdOf, tierKeys, tierLabel, tierPosition, tierSuggestions, tiers, viewKeys, worklistCount,
 } from './il-model.js';
 import { openInspector } from './il-drawer.js';
 import { searchPathOf } from './il-data.js';
+import { issuesOf } from './issues-audit.js';
+import { addPages, listPages, searchPageOf } from './perf-data.js';
+import { monthTotals } from './perf-model.js';
+import { na } from './tables.js';
+import { WATCH_LIMIT } from './perf-add.js';
+
+/** The panel fills the page and its table scrolls inside it (il.js gives such a tab the whole height). */
+export const fills = true;
 
 const HOST_URL = 'https://eventussecurity.com';
 const CELL = 'border-b border-border-subtle px-3 align-middle';
 const PAGE_MIN = 300;
 const PAGE_STEP = 25;
 
-// id, label, width, sort key, header tooltip
+// id, label, width, sort key, header tooltip, and the group the Columns menu lists it under
 const COLUMNS = [
-  { id: 'tier', label: 'Tier', width: 96, sort: 'tier' },
-  { id: 'status', label: 'Status', width: 80, sort: 'status' },
-  { id: 'depth', label: 'Depth', width: 120, sort: 'depth', tip: 'Fewest clicks from the home page over every followed link' },
-  { id: 'linking', label: 'Linking pages', width: 120, sort: 'linking', tip: 'Unique pages that link here, in the link scope chosen' },
-  { id: 'fromTiers', label: 'Linked from tiers', width: 128, tip: 'Linking pages by tier, in the link scope chosen' },
-  { id: 'outlinks', label: 'Outlinks', width: 96, sort: 'outlinks', tip: 'Unique pages this page links to, in the link scope chosen' },
-  { id: 'clicks', label: 'GSC clicks', width: 104, sort: 'clicks', tip: 'Google Search Console, last 28 days' },
-  { id: 'change', label: 'Change', width: 96, sort: 'change', optional: true, tip: 'Editorial links in, compared with the previous crawl' },
-  { id: 'flags', label: 'Flags', width: 240, sort: 'flags' },
-  { id: 'tags', label: 'Tags', width: 180, optional: true },
-  { id: 'reason', label: 'Indexability reason', width: 240, optional: true },
-  { id: 'sitemap', label: 'In sitemap', width: 96, optional: true },
-  { id: 'toT1', label: 'Outlinks to T1', width: 120, optional: true },
-  { id: 'broken', label: 'Broken outlinks', width: 120, optional: true },
-  { id: 'redirects', label: 'Links to redirects', width: 130, optional: true },
-  { id: 'topAnchor', label: 'Top anchor', width: 200, optional: true },
-  { id: 'impressions', label: 'GSC impressions', width: 128, optional: true, tip: 'Google Search Console, last 28 days' },
-  { id: 'keywords', label: 'Tracked keywords', width: 128, sort: 'keywords', optional: true, tip: 'Keywords tracked for this page in idraft rank tracking' },
-  { id: 'avgRank', label: 'Average rank', width: 120, sort: 'avgRank', optional: true, tip: 'Average rank of the tracked keywords that rank, from idraft rank tracking' },
-  { id: 'citations', label: 'AI citations', width: 112, sort: 'citations', optional: true, tip: 'Answers from ChatGPT, Gemini and AI Mode that cited this page, last 28 days' },
-  { id: 'anchors', label: 'Anchors', width: 190, sort: 'anchors', optional: true, tip: 'Distinct anchor texts of the editorial links in, and how many of them are generic' },
-  { id: 'anchorMatch', label: 'Anchor matches keyword', width: 160, optional: true, tip: 'Whether an editorial anchor contains one of the tracked keywords' },
+  { id: 'tier', group: 'Page', label: 'Tier', width: 88, sort: 'tier' },
+  { id: 'status', group: 'Page', label: 'Status', width: 80, sort: 'status' },
+  { id: 'tags', group: 'Page', label: 'Tags', width: 180 },
+  { id: 'indexable', group: 'Indexing', label: 'Indexable', width: 168, sort: 'indexable', tip: 'Whether Google may index the page, and the reason when it may not' },
+  { id: 'canonical', group: 'Indexing', label: 'Canonical', width: 220, tip: 'The page the canonical tag names; "This page" when it names itself' },
+  { id: 'sitemap', group: 'Indexing', label: 'In sitemap', width: 96 },
+  { id: 'issues', group: 'Issues', label: 'Issues', width: 140, sort: 'issues', tip: 'Problems the crawl found on this page. The most severe first; the tooltip names them' },
+  { id: 'clicks', group: 'Search', label: 'Clicks', width: 96, sort: 'clicks', tip: 'Google Search clicks on this page in the last full month, from Search Console. The page opens on its Search tab for any other period' },
+  { id: 'impressions', group: 'Search', label: 'Impressions', width: 128, tip: 'Google Search impressions of this page in the last full month, from Search Console' },
+  { id: 'keywords', group: 'Search', label: 'Tracked keywords', width: 128, sort: 'keywords', tip: 'Keywords tracked for this page in idraft rank tracking' },
+  { id: 'avgRank', group: 'Search', label: 'Average rank', width: 120, sort: 'avgRank', tip: 'Average rank of the tracked keywords that rank, from idraft rank tracking' },
+  { id: 'tracked', group: 'Search', label: 'Tracked', width: 96, sort: 'tracked', tip: 'Whether you track this page month by month under Monitoring' },
+  { id: 'citations', group: 'AI', label: 'AI citations', width: 112, sort: 'citations', tip: 'Answers from ChatGPT, Gemini and AI Mode that cited this page, last 28 days' },
+  { id: 'depth', group: 'Links', label: 'Depth', width: 120, sort: 'depth', tip: 'Fewest clicks from the home page over every followed link' },
+  { id: 'linking', group: 'Links', label: 'Linking pages', width: 120, sort: 'linking', tip: 'Unique pages that link here, in the link scope chosen' },
+  { id: 'fromTiers', group: 'Links', label: 'Linked from tiers', width: 128, tip: 'Linking pages by tier, in the link scope chosen' },
+  { id: 'outlinks', group: 'Links', label: 'Outlinks', width: 96, sort: 'outlinks', tip: 'Unique pages this page links to, in the link scope chosen' },
+  { id: 'change', group: 'Links', label: 'Change', width: 96, sort: 'change', tip: 'Editorial links in, compared with the previous crawl' },
+  { id: 'toT1', group: 'Links', label: 'Outlinks to T1', width: 120 },
+  { id: 'broken', group: 'Links', label: 'Broken outlinks', width: 120 },
+  { id: 'redirects', group: 'Links', label: 'Links to redirects', width: 130 },
+  { id: 'topAnchor', group: 'Links', label: 'Top anchor', width: 200 },
+  { id: 'anchors', group: 'Links', label: 'Anchors', width: 190, sort: 'anchors', tip: 'Distinct anchor texts of the editorial links in, and how many of them are generic' },
+  { id: 'anchorMatch', group: 'Links', label: 'Anchor matches keyword', width: 160, tip: 'Whether an editorial anchor contains one of the tracked keywords' },
 ];
-// The new columns other than Change start hidden; the column chooser turns them on
-['keywords', 'avgRank', 'citations', 'anchors', 'anchorMatch'].forEach((id) => state.hidden.add(id));
+const COLUMN_GROUPS = ['Page', 'Indexing', 'Issues', 'Search', 'AI', 'Links'];
+// What the table starts with: the four questions of the header comment. Everything else is in the Columns menu.
+const DEFAULT_COLUMNS = ['tier', 'status', 'indexable', 'issues', 'clicks', 'tracked'];
+state.hidden = new Set(COLUMNS.filter((column) => !DEFAULT_COLUMNS.includes(column.id)).map((column) => column.id));
 
 const EMPTY_WORKLIST = {
+  indexable: ['No indexable pages', 'No page of this crawl can be indexed by Google.'],
+  notIndexable: ['No pages that are not indexable', 'Every live page of this crawl can be indexed by Google.'],
+  redirects: ['No redirects', 'No address of this crawl redirects to another page.'],
+  errors: ['No error pages', 'No address of this crawl returns an error.'],
+  withIssues: ['No pages with issues', 'The crawl found no problem on any page.'],
+  untiered: ['Every page has a tier', 'Pages without a tier are listed here so you can sort them into T1 to T4.'],
+  tracked: ['No page is tracked yet', 'Select pages in the table and choose Track in Monitoring to follow them month by month.'],
+  notInSitemap: ['No indexable page is missing from the sitemap', 'Every page that can be indexed is listed in the sitemap.'],
+  sitemapNotLive: ['The sitemap lists only live pages', 'No address in the sitemap redirects or returns an error.'],
+  unreachable: ['Every live page can be reached by links', 'A visitor can get from the home page to every live page by following links.'],
+  reachable: ['No live page can be reached by links', 'No live page of this crawl can be reached from the home page by following links.'],
+  inSitemapIndexable: ['No indexable page is in the sitemap', 'The sitemap lists none of the pages that can be indexed.'],
+  clientErrors: ['No client errors', 'No address of this crawl returns a 4xx error.'],
+  serverErrors: ['No server errors', 'No address of this crawl returns a 5xx error.'],
   underlinked: ['No under-linked T1 pages', 'Every T1 page has at least 3 editorial linking pages and sits within 3 clicks of the home page.'],
   orphans: ['No orphans', 'Every page has at least one internal link pointing to it.'],
   editorialOrphans: ['No editorial orphans', 'Every page is linked from at least one editorial link, not only from menus or related blocks.'],
@@ -86,13 +113,31 @@ let viewKey = '';
 // -------------------------------------------------------------------------------------------------
 // Filters
 
+/** The section of the site a page is in: its first folder, or "/" for a page at the top level. */
+const folderOf = (page) => {
+  const parts = page.path.split('/').filter(Boolean);
+  return parts.length > 1 ? `/${parts[0]}/` : '/';
+};
+
 const FILTER_FIELDS = {
   tier: { label: 'Tier', values: () => [...tiers.map((tier) => [tier.id, tierLabel(tier.id)]), ['none', 'Untiered']], test: (page, value) => (value === 'none' ? tierIdOf(page) === null : tierIdOf(page) === value) },
   tag: { label: 'Tag', values: () => allTags().map((tag) => [tag, tag]), test: (page, value) => page.tags.includes(value) },
-  status: { label: 'Status', values: () => [['200', '200'], ['301', '301'], ['404', '404']], test: (page, value) => String(page.status) === value },
-  indexable: { label: 'Indexable', values: () => [['yes', 'Yes'], ['no', 'No']], test: (page, value) => (value === 'yes') === page.indexable },
+  // SEO work is done by section of the site: the folders, the biggest first
+  folder: {
+    label: 'Folder',
+    values: () => {
+      const counts = new Map();
+      activePages().forEach((page) => counts.set(folderOf(page), (counts.get(folderOf(page)) ?? 0) + 1));
+      return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 40).map(([folder]) => [folder, folder]);
+    },
+    test: (page, value) => folderOf(page) === value,
+  },
+  // Every status the crawl found, so a 403 or a 500 can be filtered like a 404
+  status: { label: 'Status', values: () => [...new Set(activePages().map((page) => page.status))].sort((a, b) => a - b).map((status) => [String(status), String(status)]), test: (page, value) => String(page.status) === value },
+  // The same answer as the column and the view: a redirect or an error page cannot be indexed, whatever its tags say
+  indexable: { label: 'Indexable', values: () => [['yes', 'Yes'], ['no', 'No']], test: (page, value) => (value === 'yes') === indexability(page).ok },
   flag: {
-    label: 'Flag',
+    label: 'Link flag',
     values: () => [...new Map(activePages().flatMap((page) => flags(page)).map((flag) => [flag.key, flag.label]))],
     test: (page, value) => flags(page).some((flag) => flag.key === value),
   },
@@ -114,8 +159,13 @@ const SORT = {
   depth: (page) => depth[page.id] ?? 1000,
   linking: (page) => ins(page.id, state.scope).length,
   outlinks: (page) => outs(page.id, state.scope).length,
-  clicks: (page) => page.clicks,
-  flags: (page) => flags(page).length,
+  clicks: (page) => (page.status === 200 ? monthTotals(searchPageOf(page.path).id).clicks : -1),
+  issues: (page) => {
+    const { error, warning, notice } = issuesOf(page.id);
+    return error * 1e6 + warning * 1e3 + notice;
+  },
+  indexable: (page) => (indexability(page).ok ? 0 : 1),
+  tracked: (page) => (isTracked(page) ? 1 : 0),
   change: (page) => pageDelta(page.id).editorialIn ?? 0,
   keywords: (page) => keywordsOf(page.id).length,
   avgRank: (page) => avgRank(page.id) ?? 1000,
@@ -124,7 +174,7 @@ const SORT = {
 };
 
 function visiblePages() {
-  const list = state.worklist ? WORKLISTS.find((candidate) => candidate.key === state.worklist) : null;
+  const list = state.worklist ? (INVENTORY_VIEWS.find((candidate) => candidate.key === state.worklist) ?? WORKLISTS.find((candidate) => candidate.key === state.worklist)) : null;
   const query = searchPathOf(state.search).toLowerCase();
   const items = activePages()
     .filter((page) => !list || list.test(page))
@@ -180,16 +230,58 @@ function fromTiers(page) {
   return bar;
 }
 
-function flagList(page) {
-  const list = flags(page);
-  if (list.length === 0) return muted('None');
-  const wrap = el('span', 'flex flex-wrap items-center gap-1 py-1');
-  list.slice(0, 2).forEach((flag) => wrap.append(flagBadge(flag)));
-  if (list.length > 2) {
-    const more = el('span', 'type-label num text-foreground-tertiary', `+${list.length - 2}`);
-    more.title = list.slice(2).map((flag) => flag.label).join(', ');
-    wrap.append(more);
+const REASON_TEXT = { canonical: 'canonical elsewhere', noindex: 'noindex', blocked: 'blocked by robots.txt' };
+
+/** Whether Google may index the page, with the reason when it may not. Only a live page can be indexed. */
+function indexability(page) {
+  if (page.status === 200) return page.indexable ? { ok: true, text: 'Yes' } : { ok: false, text: `No, ${REASON_TEXT[page.reason] ?? (page.reason || 'not indexable')}` };
+  return { ok: false, text: page.status >= 300 && page.status < 400 ? 'No, redirects' : 'No, error page' };
+}
+
+/** The crawled page's own path when it names itself as canonical, else the path it names. */
+function canonicalText(page) {
+  if (!page.canonical) return 'This page';
+  try {
+    const path = new URL(page.canonical).pathname;
+    return path === page.path ? 'This page' : path;
+  } catch {
+    return page.canonical;
   }
+}
+
+/** Whether the page is in Monitoring: the Search Console list under the other Pages tab. */
+const isTracked = (page) => listPages().some((entry) => entry.path === page.path);
+
+/** The views of the inventory: what the site is made of. The link worklists follow them in the same menu. */
+const INVENTORY_VIEWS = [
+  { key: 'indexable', label: 'Indexable', test: (page) => indexability(page).ok },
+  { key: 'notIndexable', label: 'Not indexable', test: (page) => page.status === 200 && !page.indexable },
+  { key: 'redirects', label: 'Redirects', test: (page) => page.status >= 300 && page.status < 400 },
+  { key: 'errors', label: 'Error pages', test: (page) => page.status >= 400 },
+  { key: 'withIssues', label: 'With issues', test: (page) => issuesOf(page.id).total > 0 },
+  { key: 'untiered', label: 'Untiered', test: (page) => tierIdOf(page) === null },
+  { key: 'tracked', label: 'Tracked', test: (page) => isTracked(page) },
+  // The ways into the list from the cards of Pages > Overview
+  { key: 'notInSitemap', label: 'Missing from the sitemap', test: (page) => page.status === 200 && page.indexable && !page.inSitemap },
+  { key: 'sitemapNotLive', label: 'In the sitemap, not live', test: (page) => page.inSitemap && page.status !== 200 },
+  { key: 'unreachable', label: 'Not reachable by links', test: (page) => page.status === 200 && depth[page.id] === undefined },
+  { key: 'reachable', label: 'Reachable by links', test: (page) => page.status === 200 && depth[page.id] !== undefined },
+  { key: 'inSitemapIndexable', label: 'Indexable and in the sitemap', test: (page) => page.status === 200 && page.indexable && page.inSitemap },
+  { key: 'clientErrors', label: 'Client errors (4xx)', test: (page) => page.status >= 400 && page.status < 500 },
+  { key: 'serverErrors', label: 'Server errors (5xx)', test: (page) => page.status >= 500 },
+];
+// A link in the address to one of these views is read back by il-model.js readQuery from its own list of keys
+if (INVENTORY_VIEWS.some((view) => !viewKeys.has(view.key))) throw new Error('il-model.js viewKeys must name every inventory view of il-pages.js');
+
+/** The worst severity of the page's issues with the total, and the checks in the tooltip. */
+function issuesCell(page) {
+  const found = issuesOf(page.id);
+  if (found.total === 0) return muted('None');
+  const worst = found.error > 0 ? ['error', found.error, 'negative'] : found.warning > 0 ? ['warning', found.warning, 'warning'] : ['notice', found.notice, 'neutral'];
+  const wrap = el('span', 'flex items-center gap-1.5');
+  wrap.append(flagBadge({ label: `${worst[1]} ${worst[0]}${worst[1] === 1 ? '' : 's'}`, tone: worst[2] }));
+  if (found.total > worst[1]) wrap.append(el('span', 'type-label num text-foreground-tertiary', `+${found.total - worst[1]}`));
+  wrap.title = found.items.slice(0, 8).map((item) => `${item.severity === 'error' ? 'Error' : item.severity === 'warning' ? 'Warning' : 'Notice'}: ${item.name}`).join('\n') + (found.items.length > 8 ? `\nand ${found.items.length - 8} more` : '');
   return wrap;
 }
 
@@ -245,16 +337,21 @@ function cellFor(column, page) {
     linking: () => numeric(String(ins(page.id, state.scope).length)),
     fromTiers: () => fromTiers(page),
     outlinks: () => numeric(String(outs(page.id, state.scope).length)),
-    clicks: () => numeric(number(page.clicks)),
-    flags: () => flagList(page),
+    clicks: () => (page.status === 200 ? numeric(number(monthTotals(searchPageOf(page.path).id).clicks)) : na('Only a page that returns 200 has search data')),
+    issues: () => issuesCell(page),
     tags: () => chips(page),
-    reason: () => (page.reason ? el('span', 'type-table text-foreground truncate', page.reason) : muted('Indexable')),
+    indexable: () => {
+      const { ok, text } = indexability(page);
+      return el('span', `type-table truncate ${ok ? 'text-foreground' : 'text-foreground-secondary'}`, text);
+    },
+    canonical: () => (canonicalText(page) === 'This page' ? muted('This page') : el('span', 'type-table text-foreground truncate', canonicalText(page))),
+    tracked: () => (isTracked(page) ? el('span', 'inline-flex h-badge items-center rounded-sm border border-border px-1.5 type-label text-foreground-secondary', 'Tracked') : muted('No')),
     sitemap: () => el('span', 'type-table text-foreground', page.inSitemap ? 'Yes' : 'No'),
     toT1: () => numeric(String(out.filter((link) => tierPosition(tierIdOf(pageById(link.to))) === 1).length)),
     broken: () => numeric(String(out.filter((link) => statusOf(link.to) >= 400).length)),
     redirects: () => numeric(String(out.filter((link) => statusOf(link.to) === 301).length)),
     topAnchor: () => topAnchor(page),
-    impressions: () => numeric(number(page.impressions)),
+    impressions: () => (page.status === 200 ? numeric(number(monthTotals(searchPageOf(page.path).id).impressions)) : na('Only a page that returns 200 has search data')),
     change: () => deltaCell(pageDelta(page.id).editorialIn),
     keywords: () => numeric(String(keywordsOf(page.id).length)),
     avgRank: () => (avgRank(page.id) === null ? muted('n/a') : numeric(avgRank(page.id).toFixed(1))),
@@ -383,6 +480,11 @@ export function menuSelect(prefix, options, value, onChange, label) {
   popover(node, (panel, api) => {
     panel.classList.add('p-1', 'flex', 'flex-col');
     options.forEach(([key, text]) => {
+      // A key that starts with # is a heading that names the group of options under it
+      if (key.startsWith('#')) {
+        panel.append(el('p', 'px-2 pt-2 pb-1 type-label text-foreground-tertiary', text));
+        return;
+      }
       const item = el('button', ITEM);
       item.type = 'button';
       item.setAttribute('role', 'menuitemradio');
@@ -465,13 +567,25 @@ function filterMenu(trigger) {
 }
 
 function columnsMenu(trigger) {
-  popover(trigger, (panel) => {
-    panel.classList.add('p-2', 'flex', 'flex-col');
-    COLUMNS.filter((column) => column.optional).forEach((column) => panel.append(checkRow(column.label, !state.hidden.has(column.id), (on) => {
-      if (on) state.hidden.delete(column.id);
-      else state.hidden.add(column.id);
+  popover(trigger, (panel, api) => {
+    panel.classList.add('p-2', 'flex', 'flex-col', 'max-h-96', 'overflow-y-auto');
+    // The columns by what they answer. The page itself is always there; the rest can be switched on and off.
+    COLUMN_GROUPS.forEach((group) => {
+      panel.append(el('p', 'px-2 pt-2 pb-1 type-label text-foreground-tertiary', group));
+      COLUMNS.filter((column) => column.group === group).forEach((column) => panel.append(checkRow(column.label, !state.hidden.has(column.id), (on) => {
+        if (on) state.hidden.delete(column.id);
+        else state.hidden.add(column.id);
+        refresh();
+      })));
+    });
+    const reset = el('button', 'mt-2 h-control-sm rounded-md px-2 type-body text-link hover:bg-surface-hover text-left', 'Show the default columns');
+    reset.type = 'button';
+    reset.addEventListener('click', () => {
+      api.close();
+      state.hidden = new Set(COLUMNS.filter((column) => !DEFAULT_COLUMNS.includes(column.id)).map((column) => column.id));
       refresh();
-    })));
+    });
+    panel.append(reset);
   }, { label: 'Columns' });
 }
 
@@ -528,56 +642,49 @@ function toolbar(items) {
     refresh();
   }, 'Link scope');
   const right = el('div', 'ml-auto flex flex-wrap items-center gap-2');
+  const suggestions = suggestionsButton();
+  if (suggestions) right.append(suggestions);
   right.append(toolButton('Columns', 'columns-3', columnsMenu));
-  bar.append(search, count, scope, filterRow(), right);
-  const wrap = el('div', '');
-  wrap.append(viewChips(), bar);
-  return wrap;
+  // The link scope only changes the link columns, so it shows while one of them is on
+  const linkColumnShown = ['linking', 'fromTiers', 'outlinks'].some((id) => !state.hidden.has(id));
+  bar.append(viewMenu(), search, count, ...(linkColumnShown ? [scope] : []), filterRow(), right);
+  return bar;
 }
 
-const CHIP = 'h-control-sm shrink-0 px-2 rounded-md border flex items-center gap-1.5 whitespace-nowrap';
-const CHIP_OFF = `${CHIP} border-border bg-surface type-body text-foreground-secondary hover:bg-surface-hover`;
-const CHIP_ON = `${CHIP} border-primary-border bg-primary-subtle type-body-strong text-primary-text`;
+/**
+ * The saved views in one menu, each with its count; views with nothing in them are left out. One control in the
+ * toolbar instead of a row of chips above it: seven chips took two lines on a laptop and pushed the table down.
+ */
+function viewMenu() {
+  const live = activePages();
+  const inventory = INVENTORY_VIEWS.map((view) => [view, live.filter(view.test).length]).filter(([view, count]) => count > 0 || view.key === state.worklist);
+  const linkProblems = WORKLISTS.map((list) => [list, worklistCount(list.key)]).filter(([list, count]) => count > 0 || list.key === state.worklist);
+  const options = [
+    ['', 'All pages'],
+    ...inventory.map(([view, count]) => [view.key, `${view.label} (${number(count)})`]),
+    ...(linkProblems.length > 0 ? [['#links', 'Link problems']] : []),
+    ...linkProblems.map(([list, count]) => [list.key, `${list.label} (${number(count)})`]),
+  ];
+  return menuSelect('View', options, state.worklist ?? '', (key) => {
+    state.worklist = key || null;
+    state.selected.clear();
+    refresh();
+  }, 'View');
+}
 
-/** The saved views as a visible row of chips with their counts; views with nothing in them are left out. */
-function viewChips() {
-  // One line that scrolls sideways below lg (seven chips stacked to 260 px on a phone); it wraps from lg up
-  const row = el('div', 'flex items-center gap-2 overflow-x-auto px-3 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex-wrap lg:overflow-visible');
-  row.setAttribute('role', 'group');
-  row.setAttribute('aria-label', 'View');
-  const chip = (key, label, count) => {
-    const active = (state.worklist ?? '') === key;
-    const node = el('button', active ? CHIP_ON : CHIP_OFF);
-    node.type = 'button';
-    node.setAttribute('aria-pressed', String(active));
-    node.dataset.restore = `chip:${key}`;
-    node.append(el('span', '', label));
-    if (count !== null) node.append(el('span', 'num', number(count)));
-    node.addEventListener('click', () => {
-      state.worklist = key || null;
-      setRestore(`chip:${key}`);
-      state.selected.clear();
-      refresh();
-    });
-    row.append(node);
-  };
-  chip('', 'All pages', null);
-  const counted = WORKLISTS.map((list) => [list, worklistCount(list.key)]);
-  counted.filter(([list, count]) => count > 0 || list.key === state.worklist).forEach(([list, count]) => chip(list.key, list.label, count));
-  if (counted.every(([, count]) => count === 0)) row.append(el('span', 'type-meta text-foreground-tertiary', 'No issues'));
+/** Opens the tier suggestions; absent when there are none. */
+function suggestionsButton() {
   const suggested = tierSuggestions().length;
-  if (suggested > 0) {
-    const node = el('button', CHIP_OFF);
-    node.type = 'button';
-    node.dataset.restore = 'chip:tiers';
-    node.append(icon('sparkles', 'size-icon-sm text-foreground-tertiary'), el('span', '', 'Tier suggestions'), el('span', 'num', number(suggested)));
-    node.addEventListener('click', openSuggestions);
-    row.append(node);
-  }
-  return row;
+  if (suggested === 0) return null;
+  const node = el('button', 'h-control-sm shrink-0 px-2 rounded-md border border-border bg-surface flex items-center gap-1.5 whitespace-nowrap type-body text-foreground-secondary hover:bg-surface-hover');
+  node.type = 'button';
+  node.dataset.restore = 'chip:tiers';
+  node.append(icon('sparkles', 'size-icon-sm text-foreground-tertiary'), el('span', '', 'Tier suggestions'), el('span', 'num', number(suggested)));
+  node.addEventListener('click', openSuggestions);
+  return node;
 }
 
-/** The dialog behind the "Tier suggestions" chip: accept or dismiss one by one, or accept them all. */
+/** The dialog behind the "Tier suggestions" button: accept or dismiss one by one, or accept them all. */
 function openSuggestions() {
   const frame = openDialog({
     title: 'Suggested tiers',
@@ -708,6 +815,23 @@ function bulkBar(items) {
   }, { label });
   tagMenu('Add tag', 'tag', true);
   tagMenu('Remove tag', 'tags', false);
+  // Search Console only reports live pages, so only pages that return 200 can be tracked
+  const track = trigger('Track in Monitoring', 'trending-up');
+  track.addEventListener('click', () => {
+    const live = chosen.filter((page) => page.status === 200);
+    const fresh = live.filter((page) => !isTracked(page));
+    // A project tracks up to WATCH_LIMIT pages: the rest of a big selection is left out, and the toast says how many
+    const room = Math.max(0, WATCH_LIMIT - listPages().length);
+    const outcomes = addPages(fresh.slice(0, room).map((page) => ({ path: page.path })));
+    const added = outcomes.filter((outcome) => outcome.outcome === 'added').length;
+    const already = live.length - fresh.length;
+    const skipped = chosen.length - live.length;
+    const overLimit = fresh.length - added;
+    const parts = [added > 0 ? `${plural(added, 'page')} added` : null, already > 0 ? `${already} already tracked` : null, skipped > 0 ? `${skipped} skipped: not live` : null, overLimit > 0 ? `${overLimit} not added: the limit is ${WATCH_LIMIT} pages` : null].filter(Boolean);
+    toast({ title: added > 0 ? 'Added to Monitoring' : 'Nothing added to Monitoring', description: `${parts.join(', ')}. Open the Monitoring tab to see them.`, tone: added > 0 ? 'success' : 'info' });
+    state.selected.clear();
+    refresh();
+  });
   const journey = trigger('Open in journey', 'workflow');
   journey.disabled = ids.length !== 1;
   if (ids.length !== 1) journey.title = 'Select one page to open its journey';
@@ -774,9 +898,12 @@ export function render(host) {
   });
   const columns = COLUMNS.filter((column) => !state.hidden.has(column.id));
   const chosen = items.filter((page) => state.selected.has(page.id));
-  const panel = el('div', 'rounded-lg border border-border bg-surface overflow-hidden');
-  panel.append(chosen.length > 0 ? bulkBar(items) : toolbar(items));
-  const scroller = el('div', 'overflow-x-auto');
+  // The panel fills the page and the table scrolls inside it with its header pinned, as on Keywords (template T2)
+  const panel = el('div', 'flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-surface');
+  const lead = chosen.length > 0 ? bulkBar(items) : toolbar(items);
+  lead.classList.add('shrink-0');
+  panel.append(lead);
+  const scroller = el('div', 'relative isolate min-h-0 flex-1 overflow-auto');
   if (items.length === 0) {
     const list = state.worklist && state.filters.length === 0 && state.search === '' ? EMPTY_WORKLIST[state.worklist] : null;
     scroller.append(list
@@ -834,7 +961,7 @@ export function render(host) {
     table.append(widths, head, body);
     scroller.append(table);
   }
-  const foot = el('div', 'px-4 py-2 border-t border-border-subtle type-meta');
+  const foot = el('div', 'shrink-0 px-4 py-2 border-t border-border-subtle type-meta');
   const countText = items.length > limit ? `Showing ${number(limit)} of ${plural(items.length, 'page')}` : plural(items.length, 'page');
   foot.textContent = `${countText}. Link counts use ${state.scope === 'all' ? 'every link' : `${SCOPES.find(([key]) => key === state.scope)[1].toLowerCase()}`}; depth uses every link.`;
   panel.append(scroller, foot);

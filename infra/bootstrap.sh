@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bootstrap a clean Ubuntu host for the idraft.ai production runtime.
+# Bootstrap a clean Ubuntu host for the checknext.io production runtime.
 # Idempotent: re-running with the same arguments changes nothing and restarts nothing.
 #
 # Usage (as root, from a copy of the whole infra/ directory, because it installs infra/host/*):

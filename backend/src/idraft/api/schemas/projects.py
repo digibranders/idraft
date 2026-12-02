@@ -55,12 +55,24 @@ class Project(BaseModel):
     updated_at: datetime
 
 
+class ProjectCounts(BaseModel):
+    keywords: int = Field(description="Keywords tracked, each once however many devices track it.")
+    prompts: int = Field(description="Prompts tracked.")
+    competitors: int = Field(description="Competitors of the project.")
+
+
+class ProjectSummary(Project):
+    """A project in the list, with what it tracks."""
+
+    counts: ProjectCounts
+
+
 class ProjectResponse(BaseModel):
     data: Project
 
 
 class ProjectPage(BaseModel):
-    data: list[Project]
+    data: list[ProjectSummary]
     page: OffsetPageInfo
 
 

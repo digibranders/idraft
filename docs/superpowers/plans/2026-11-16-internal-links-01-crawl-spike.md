@@ -186,13 +186,13 @@ Expected: `FAILED tests/devseed/test_import_contract.py::test_the_contract_lists
 In `backend/pyproject.toml`, contract "the dev seed is reached only from the operator CLI", replace:
 
 ```toml
-  "idraft.ai", "idraft.api", "idraft.collectors", "idraft.config", "idraft.db",
+  "checknext.io", "idraft.api", "idraft.collectors", "idraft.config", "idraft.db",
 ```
 
 with:
 
 ```toml
-  "idraft.ai", "idraft.api", "idraft.collectors", "idraft.config", "idraft.crawl", "idraft.db",
+  "checknext.io", "idraft.api", "idraft.collectors", "idraft.config", "idraft.crawl", "idraft.db",
 ```
 
 - [ ] **Step 4: See it pass**

@@ -26,10 +26,10 @@ describes another one (GitHub Actions deploys, the Docker Compose stack, pull re
 |---|---|
 | Owner's Mac (Apple silicon, 14 cores) | `infra/ship.sh`, the release worktree `.claude/worktrees/release`, Docker through Colima (10 CPUs, 16 GiB) for the backend tests |
 | GitHub `digibranders/idraft` | `develop` (integration) and `main` (live). Workflows disabled. |
-| VPS `root@201.18.204.36` (Ubuntu 24.04, shared with OyeChats and Social Auto; since 2026-11-11, the Hostinger VPS 187.126.121.25 expired) | `app.idraft.ai` behind Cloudflare (proxied, SSL mode Full strict): systemd units `idraft-api` (127.0.0.1:8010, not 8000: OyeChats holds 8000), `idraft-worker`, `idraft-web` (127.0.0.1:3010), nginx site `idraft` on 80/443 with a certbot certificate, its own PostgreSQL 18 cluster on 127.0.0.1:5433 (database `idraft`), its own Redis instance `redis-server@idraft` on 127.0.0.1:6380 |
+| VPS `root@201.18.204.36` (Ubuntu 24.04, shared with OyeChats and Social Auto; since 2026-11-11, the Hostinger VPS 187.126.121.25 expired) | `app.checknext.io` behind Cloudflare (proxied, SSL mode Full strict): systemd units `idraft-api` (127.0.0.1:8010, not 8000: OyeChats holds 8000), `idraft-worker`, `idraft-web` (127.0.0.1:3010), nginx site `idraft` on 80/443 with a certbot certificate, its own PostgreSQL 18 cluster on 127.0.0.1:5433 (database `idraft`), its own Redis instance `redis-server@idraft` on 127.0.0.1:6380 |
 | Server-side script | `/usr/local/sbin/idraft-activate`, installed from `infra/vps/activate.sh` by every release |
 
-The marketing site (`idraft.ai`) is not part of this repository any more: it lives in
+The marketing site (`checknext.io`) is not part of this repository any more: it lives in
 `digibranders/idraft-site` and Vercel deploys it from there.
 
 ## Releasing
@@ -73,7 +73,7 @@ What it does, in order:
       `previous`), restarts the part's units and checks `GET /api/readyz` and a fresh worker heartbeat
       (backend) or `GET /login` (web), 60 seconds each,
    4. on a failed check, switches every part it switched back to `previous` and exits non-zero.
-6. Checks `https://app.idraft.ai/api/readyz` and `/login` from the Mac.
+6. Checks `https://app.checknext.io/api/readyz` and `/login` from the Mac.
 
 Typical run: about 7 minutes of checks (the backend suite is the long pole) and under a minute of deploy;
 each switch costs a few seconds of downtime for that part.
@@ -142,7 +142,7 @@ OS updates run at 02:00 IST (20:30 UTC plus up to 30 minutes), set by the drop-i
 `infra/vps/systemd/apt-daily-upgrade.timer.d/idraft-window.conf`. A library update can restart PostgreSQL, so they
 must not run in working hours (on 2026-11-26 one did, at 12:06 IST). The host is shared with OyeChats and Social Auto.
 
-Moving to a new VPS, in order: `provision.sh install`; point `app.idraft.ai` at it in Cloudflare (proxied); `provision.sh
+Moving to a new VPS, in order: `provision.sh install`; point `app.checknext.io` at it in Cloudflare (proxied); `provision.sh
 tls`; set `SHIP_HOST` (or the default in `infra/ship.sh`); `infra/ship.sh` (the first release has `bootstrap` as its
 `previous`, so there is nothing to roll back to until the second one). Then, on the VPS as `idraft` with the worker's
 environment, fill the free DataForSEO location list with `python -m idraft.worker.sync_locations` and create the first

@@ -67,7 +67,7 @@ const refused = (
   headers: Record<string, string> = {},
 ): Response =>
   HttpResponse.json(
-    { type: `https://api.idraft.ai/problems/${code}`, title: code, status, code, ...extra },
+    { type: `https://api.checknext.io/problems/${code}`, title: code, status, code, ...extra },
     { status, headers },
   );
 /** The prompts a bulk request names. */

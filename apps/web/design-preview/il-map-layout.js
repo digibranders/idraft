@@ -234,3 +234,25 @@ export function layoutGraph(graph, groupOf, { below = false } = {}) {
   });
   return { positions, groups };
 }
+
+/**
+ * What the search box means by its text. A full address (with `https://`, or starting with the site's own host) is
+ * one page: its path, matched exactly, whatever the protocol, host, query, fragment or trailing slash. Anything else
+ * is a part of an address or title, matched anywhere.
+ *
+ * @param {string} text
+ * @param {string} host the site's host, for an address typed without a protocol
+ * @returns {{ text: string, address: boolean }}
+ */
+export function normaliseSearch(text, host) {
+  const raw = text.trim().toLowerCase();
+  const withoutProtocol = raw.replace(/^[a-z][a-z0-9+.-]*:\/\//, '');
+  const own = host.toLowerCase();
+  const typedHost = withoutProtocol === own || withoutProtocol.startsWith(`${own}/`) || withoutProtocol.startsWith(`www.${own}`);
+  if (withoutProtocol === raw && !typedHost) return { text: raw, address: false };
+  const slash = withoutProtocol.indexOf('/');
+  let path = slash === -1 ? '/' : withoutProtocol.slice(slash);
+  path = path.replace(/[?#].*$/, '');
+  if (path.length > 1) path = path.replace(/\/+$/, '');
+  return { text: path, address: true };
+}

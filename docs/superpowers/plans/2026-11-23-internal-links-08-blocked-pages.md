@@ -61,7 +61,7 @@ Sources: the DataForSEO `on_page/task_post` and pricing pages; Cloudflare's Veri
 
 ### Result of the test crawl (2026-11-23, 0.0675 USD)
 
-One provider crawl of www.eventussecurity.com, capped at 450 pages, with the honest custom agent `idraft-crawler/1.0 (+https://idraft.ai)`, nothing stored. It finished with one page: the start page, status 403, and nothing after it. The Nov 19 crawl with the provider's default agent read 439 pages with about 23% refused. So a custom agent name does not unblock Eventus; it was refused harder than the default one. The agent name is not the lever; the provider's addresses or the firewall's treatment of unknown bots are. Not tested (each costs about 0.07 USD): the default agent now (a same-time control, to rule out the site having tightened since Nov 19), and browser rendering (about 2.30 USD for 450 pages).
+One provider crawl of www.eventussecurity.com, capped at 450 pages, with the honest custom agent `idraft-crawler/1.0 (+https://checknext.io)`, nothing stored. It finished with one page: the start page, status 403, and nothing after it. The Nov 19 crawl with the provider's default agent read 439 pages with about 23% refused. So a custom agent name does not unblock Eventus; it was refused harder than the default one. The agent name is not the lever; the provider's addresses or the firewall's treatment of unknown bots are. Not tested (each costs about 0.07 USD): the default agent now (a same-time control, to rule out the site having tightened since Nov 19), and browser rendering (about 2.30 USD for 450 pages).
 
 ## Findings: why a crawl of cleanstart.com takes so long (2026-11-23)
 

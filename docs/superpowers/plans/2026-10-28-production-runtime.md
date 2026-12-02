@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Make idraft.ai run the way a product runs: the same stack on every machine from one command, a deploy that is a merge and a click, nightly backups that have been restored at least once, and the worker collecting real rank data every day under a hard spend cap.
+**Goal:** Make checknext.io run the way a product runs: the same stack on every machine from one command, a deploy that is a merge and a click, nightly backups that have been restored at least once, and the worker collecting real rank data every day under a hard spend cap.
 
 **Architecture:** Docker Compose on the existing single host (a Hostinger VPS shared with a second project, idraft capped at an 8 GB share, [ADR-023](../../adr/ADR-023-shared-hostinger-vps.md), 2026-10-31), as ADR-022 and `docs/22-infrastructure-devops.md` already decide, with Caddy in front, images built in CI and pulled by digest, secrets written by the deploy workflow, and PostgreSQL dumps encrypted with age to Cloudflare R2. The live server today is a hand-built systemd and nginx install; this plan replaces it with the documented design through a short, reversible cutover.
 
@@ -30,10 +30,10 @@ Everything in this table was checked on the live host or in the repository on th
 |---|---|---|
 | Host | Hostinger VPS 187.126.121.25, Ubuntu 24.04, 4 vCPU, 16 GB RAM (15.6 GiB visible), 193 GB disk, 2 GB swap. Shared with a second project; idraft gets about half (8 GB). Plan price, snapshots and expiry are the owner's concern (D-H1); the plan treats the host as replaceable | Same host, idraft confined to `idraft.slice` (8 GB, fair-share CPU) behind a shared host-level edge proxy; rebuildable on a fresh one by `infra/bootstrap.sh` in under 30 minutes. Later moves to its own 16 GB or 32 GB VPS |
 | Runtime | systemd units `idraft-web` and `idraft-api`, nginx, Python venv, Node bundle copied by hand | Docker Compose: `caddy`, `web`, `api`, `worker`, `postgres`, `redis`, one-off `migrator` |
-| Domain | `app.idraft.ai` (A record, DNS only). The apex `idraft.ai` is a separate live marketing site on other IPs and must not be touched | Same. `docs/22` section 1 says the app lives on the apex; this plan amends that (decision D2) |
+| Domain | `app.checknext.io` (A record, DNS only). The apex `checknext.io` is a separate live marketing site on other IPs and must not be touched | Same. `docs/22` section 1 says the app lives on the apex; this plan amends that (decision D2) |
 | Database | Separate PostgreSQL 18 cluster on `127.0.0.1:5433`; roles created by `infra/compose/postgres/initdb/10-roles.sh`; migrations at 0013 | `postgres:18` container, same role script, no host port |
 | Redis | Ubuntu Redis 7 with a password | `redis:8` container with ACL users and AOF per `docs/22` section 4.3 |
-| Email | Brevo, sender `hello@idraft.ai` (added to the backend on 2026-10-28, `EMAIL_PROVIDER=brevo`) | Unchanged; ADR note (D5) |
+| Email | Brevo, sender `hello@checknext.io` (added to the backend on 2026-10-28, `EMAIL_PROVIDER=brevo`) | Unchanged; ADR note (D5) |
 | Worker | Not running | Running, both queues, heartbeat watched |
 | Secrets | Hand-written files in `/etc/idraft`, root only | One `.env` written by the deploy workflow from GitHub Environment secrets (`docs/22` section 7) |
 | CI | `backend.yml` builds the API image and runs `backend/smoke.sh`; `web.yml` runs lint, types, tests, build. No deploy job. No worker or web image is built | CI builds three images, pushes to GHCR by digest, and a gated `deploy.yml` ships them |
@@ -66,13 +66,13 @@ Each decision has the choice, the reason, and what was rejected. Reverse one onl
 
 **D1. Move to Docker Compose now, on this host.** The repo already has the API Dockerfile, the web Dockerfile, a CI smoke test and a complete Compose design in `docs/22`. A containerized stack is portable to the next VPS (the expiry risk), gives rollback by image digest, and makes laptop, CI and production the same thing. *Rejected: keep systemd and script it.* It would mean maintaining a second, undocumented topology, and every future rebuild repeats the hand work. *Cost accepted:* about two days of work and one short cutover.
 
-**D2. Domain is `app.idraft.ai`, not the apex.** The apex serves a live marketing site, so the product takes the subdomain. Caddy serves only `app.idraft.ai`. All references to `https://idraft.ai` for the app, the API origin (`APP_ORIGIN`) and Google OAuth redirects (later) use `https://app.idraft.ai`. `docs/22` section 1 and ADR-022 get an amendment note (WP7).
+**D2. Domain is `app.checknext.io`, not the apex.** The apex serves a live marketing site, so the product takes the subdomain. Caddy serves only `app.checknext.io`. All references to `https://checknext.io` for the app, the API origin (`APP_ORIGIN`) and Google OAuth redirects (later) use `https://app.checknext.io`. `docs/22` section 1 and ADR-022 get an amendment note (WP7).
 
 **D3. Caddy replaces nginx.** ADR-022 decides Caddy (automatic HTTPS, one config file, no certbot cron). The current nginx and certbot setup is removed during cutover. *Rejected: keep nginx.* Two proxies in the docs and one in production is exactly the drift this plan removes.
 
 **D4. Images are built in CI and pulled by digest.** Names `ghcr.io/digibranders/idraft-api`, `idraft-worker`, `idraft-web`. The deploy references digests, never `latest`, so a deploy is reproducible and a rollback is "deploy the previous digest". The repo is private, so the host pulls with a read-only token stored as a deploy secret.
 
-**D5. Email stays Brevo.** The backend gained a Brevo sender (`backend/src/idraft/providers/email.py`, merged 2026-10-28), with the same guarantees as the Resend one. The sender address is `hello@idraft.ai`. `docs/22`, `docs/24` and the settings doc get a one-line note.
+**D5. Email stays Brevo.** The backend gained a Brevo sender (`backend/src/idraft/providers/email.py`, merged 2026-10-28), with the same guarantees as the Resend one. The sender address is `hello@checknext.io`. `docs/22`, `docs/24` and the settings doc get a one-line note.
 
 **D6. Secrets flow from GitHub Environment secrets to one root-only file.** `/etc/idraft/.env`, mode 0600, written by the deploy job over SSH, interpolated by Compose (`docs/22` section 7.3). No secret is committed, logged or baked into an image. The hand-made files under `/etc/idraft/*.env` are removed after cutover. The Brevo, TOTP and database secrets that exist today are carried over once, by the owner, not regenerated: regenerating the TOTP key would make stored two-factor secrets unreadable.
 
@@ -128,9 +128,9 @@ Packages are ordered; each ends with the gates (section 9), a Claude review on t
 - [ ] **Step 1.** Services: `caddy` (the application gateway; per D11 it binds `127.0.0.1` only, with automatic HTTPS off, once the shared edge proxy exists; on a laptop it still publishes 80 and 443), `web`, `api`, `worker`, `postgres` (`postgres:18`, volume at `/var/lib/postgresql`, the shared role script mounted into `docker-entrypoint-initdb.d`), `redis` (`redis:8` with the ACL and config file), and `migrator` (`restart: "no"`, `depends_on` postgres healthy, run explicitly by the deploy script).
 - [ ] **Step 2.** Every long-running service has a healthcheck and a memory limit. The API check is `/api/readyz`; the worker check is the heartbeat file read by `python -m idraft.worker.healthcheck`; web is an HTTP check on its own port; Postgres is `pg_isready`; Redis is `redis-cli ping` with the ACL user.
 - [ ] **Step 3.** Images are referenced by `${API_IMAGE}`, `${WORKER_IMAGE}`, `${WEB_IMAGE}` (full `ghcr.io/...@sha256:...` strings supplied by the deploy), never a tag.
-- [ ] **Step 4.** `Caddyfile`: site `app.idraft.ai`, `/api/*` to `api:8000`, everything else to `web:3000`, security headers (`Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`), request body limit 60 MB (the import upload) with the API's own 1 MB body rule still enforced by the API, gzip and zstd encoding, access log to stdout as JSON.
+- [ ] **Step 4.** `Caddyfile`: site `app.checknext.io`, `/api/*` to `api:8000`, everything else to `web:3000`, security headers (`Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`), request body limit 60 MB (the import upload) with the API's own 1 MB body rule still enforced by the API, gzip and zstd encoding, access log to stdout as JSON.
 - [ ] **Step 5.** Networks: one internal network for everything; only Caddy is attached to the host, on loopback. Postgres and Redis publish nothing.
-- [ ] **Step 6.** Settings the API and worker read are exactly the ones in `backend/src/idraft/config/settings.py` (`DATABASE_URL`, `REDIS_URL`, `APP_ENV=production`, `APP_ORIGIN=https://app.idraft.ai`, `TOTP_ENCRYPTION_KEY`, `EMAIL_PROVIDER=brevo`, `EMAIL_API_KEY`, `EMAIL_FROM`, `SENTRY_DSN`, and for the worker only `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD`, `R2_RAW_ENDPOINT`, `R2_RAW_BUCKET`, `R2_RAW_ACCESS_KEY_ID`, `R2_RAW_SECRET_ACCESS_KEY`, `HEARTBEAT_FILE`). The worker has no `EMAIL_*` need today; do not give it the key.
+- [ ] **Step 6.** Settings the API and worker read are exactly the ones in `backend/src/idraft/config/settings.py` (`DATABASE_URL`, `REDIS_URL`, `APP_ENV=production`, `APP_ORIGIN=https://app.checknext.io`, `TOTP_ENCRYPTION_KEY`, `EMAIL_PROVIDER=brevo`, `EMAIL_API_KEY`, `EMAIL_FROM`, `SENTRY_DSN`, and for the worker only `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD`, `R2_RAW_ENDPOINT`, `R2_RAW_BUCKET`, `R2_RAW_ACCESS_KEY_ID`, `R2_RAW_SECRET_ACCESS_KEY`, `HEARTBEAT_FILE`). The worker has no `EMAIL_*` need today; do not give it the key.
 - [ ] **Step 7.** Local verification target: `docker compose -f infra/compose/docker-compose.yml --env-file infra/compose/.env.local up` under Colima with throwaway secrets serves the sign-in page on `https://localhost` (Caddy internal CA) and the API answers 401 on `/api/v1/me`.
 - **Acceptance:** the stack comes up on a clean laptop from the example env; every container reports healthy; `docker compose config` is clean; no service other than Caddy publishes a port; there are no secrets in any committed file.
 
@@ -144,7 +144,7 @@ Packages are ordered; each ends with the gates (section 9), a Claude review on t
 - [ ] **Step 1.** Slice unit: `idraft.slice` with `MemoryHigh=7G`, `MemoryMax=8G`, `CPUWeight=100`, installed and enabled by `bootstrap.sh`. Verify with `systemctl show idraft.slice` and `systemd-cgls`.
 - [ ] **Step 2.** Compose: add `cgroup_parent: idraft.slice` to every service next to its `mem_limit`. Verify that `docker stats` and `systemd-cgtop` show the containers under the slice, and that a memory hog in a test container is killed at the cap without touching the host.
 - [ ] **Step 3.** Loopback gateway: bind `caddy` to `127.0.0.1:${GATEWAY_PORT}`, automatic HTTPS off, trust the client address header only from loopback. Verify with `ss -ltnp` that nothing of idraft listens on a public address.
-- [ ] **Step 4.** Edge proxy decision D-H2 (owner and the second project's owner): nginx (already on the host) or host-level Caddy for TLS and hostname routing of both projects. Write the decision into doc 30 and ADR-023, then add the idraft site file (hostname `app.idraft.ai` to the loopback gateway, set `X-Forwarded-For`). The apex marketing site stays untouched.
+- [ ] **Step 4.** Edge proxy decision D-H2 (owner and the second project's owner): nginx (already on the host) or host-level Caddy for TLS and hostname routing of both projects. Write the decision into doc 30 and ADR-023, then add the idraft site file (hostname `app.checknext.io` to the loopback gateway, set `X-Forwarded-For`). The apex marketing site stays untouched.
 - [ ] **Step 5.** Sizing profile: add `profiles/8gb.env` (baseline) and `profiles/4gb.env` (laptop and CI); the deploy selects the profile; Postgres and worker limits read from it (D9).
 - [ ] **Step 6.** Firewall: in Hostinger hPanel allow SSH (restricted as in doc 22 section 6), 80 and 443, deny the rest; mirror it with ufw in `bootstrap.sh`. Verify in hPanel which firewall features the plan has; do not assume.
 - [ ] **Step 7.** Snapshot before cutover: take a Hostinger snapshot in hPanel (verify in hPanel that the plan includes it and how long it is kept) and record its name and date in the cutover notes. It is a second copy only; the pre-cutover `pg_dump` off the host is still required.
@@ -187,7 +187,7 @@ Packages are ordered; each ends with the gates (section 9), a Claude review on t
 - Reference: `docs/22` section 9, `docs/25-observability.md`
 
 - [ ] **Step 1.** Healthchecks: one check per heartbeat (worker tick, backup, restore drill, host check). Alerts go to the owner's email first, a chat channel later.
-- [ ] **Step 2.** One external uptime check (Better Stack free tier) on `https://app.idraft.ai/login` and on `/api/readyz`.
+- [ ] **Step 2.** One external uptime check (Better Stack free tier) on `https://app.checknext.io/login` and on `/api/readyz`.
 - [ ] **Step 3.** `ops_health` (the in-app 5-minute job in `docs/22` section 9.3) is verified against a stopped worker: stop it in a test project and see the alert fire.
 - [ ] **Step 4.** Log rotation: Docker `json-file` with `max-size` and `max-file` per `docs/22` section 5.3.
 - **Acceptance:** killing the worker produces an alert within 10 minutes; a full-disk simulation (fill a loop device) produces a host-check alert; each runbook has been executed once on the laptop stack.
@@ -197,14 +197,14 @@ Packages are ordered; each ends with the gates (section 9), a Claude review on t
 Prerequisites the owner provides: Cloudflare R2 buckets `seo-raw` and `seo-backups` with separate API tokens, a funded DataForSEO account, a Sentry DSN, Healthchecks.io account, Better Stack account.
 
 - [ ] **Step 1.** Add the secrets to the GitHub Environment `production`; redeploy; confirm the worker starts and reports healthy with R2 configured and no provider credentials yet.
-- [ ] **Step 2.** Create the first operator: `python -m idraft.cli create-operator --email ... --name ...` run in the `api` image with the migrator database URL (the exact command goes into `infra/README.md`, and is the one in `backend/README.md` section "Signing in locally"); the owner types the password. Sign in at `https://app.idraft.ai`, create the workspace and project, invite the team.
+- [ ] **Step 2.** Create the first operator: `python -m idraft.cli create-operator --email ... --name ...` run in the `api` image with the migrator database URL (the exact command goes into `infra/README.md`, and is the one in `backend/README.md` section "Signing in locally"); the owner types the password. Sign in at `https://app.checknext.io`, create the workspace and project, invite the team.
 - [ ] **Step 3.** Create the budget (D7): hard cap 15 USD per month, soft limit 80%. Prove the cap by lowering it to 0.01 USD in a throwaway project and observing a blocked dispatch ("budget blocked" on the Runs screen).
 - [ ] **Step 4.** Add the DataForSEO credentials, add 20 real keywords, press Check now, and verify the chain end to end: task submitted, `tasks_ready` polled, payload stored in `seo-raw`, snapshot ingested, rank visible on the Keywords page, cost recorded and matching the price book within 5%.
 - [ ] **Step 5.** Raise to 200 keywords and start the 14-day soak (acceptance in section 10).
 
 ### WP7. Documents and decisions
 
-- [ ] Amend `docs/22-infrastructure-devops.md` (domain `app.idraft.ai`, 8 GB profile values for the shared host (ADR-023), Brevo, Ubuntu 24.04 as run), `docs/adr/ADR-022` (one dated amendment), `docs/24-security.md` (Brevo key handling), `docs/29-phase-roadmap.md` (step 6 as built, rank collection soak status), `docs/31-implementation-checklist.md` (tick what is done).
+- [ ] Amend `docs/22-infrastructure-devops.md` (domain `app.checknext.io`, 8 GB profile values for the shared host (ADR-023), Brevo, Ubuntu 24.04 as run), `docs/adr/ADR-022` (one dated amendment), `docs/24-security.md` (Brevo key handling), `docs/29-phase-roadmap.md` (step 6 as built, rank collection soak status), `docs/31-implementation-checklist.md` (tick what is done).
 - [ ] Add `docs/review-log.md` entries for every deviation from the written design with the reason and the date.
 
 ## 7. Cutover runbook (owner and Claude, about 30 minutes, 10 minutes of downtime)
@@ -215,7 +215,7 @@ Preconditions: WP1 to WP3 merged, WP4 backup dry run done, secrets in the GitHub
 2. Run `bootstrap.sh` on the host (installs Docker, leaves the running install alone).
 3. Bring the new stack up on alternate ports (`COMPOSE_PROJECT_NAME=idraft-next`, Caddy on 8081 and 8443, no TLS) using the same database dump restored into the new Postgres container. Run the smoke checks and `readyz` against it.
 4. Stop the old services: `systemctl stop idraft-web idraft-api nginx`. Take a last dump of the old database and restore it into the new container (the delta since step 3 is minutes).
-5. Add the idraft site to the shared edge proxy (80 and 443) pointing at the loopback gateway; the edge proxy obtains the certificate for `app.idraft.ai` (HTTP-01). Do not stop the second project's services. Verify `https://app.idraft.ai/login`, sign in, load the Keywords page.
+5. Add the idraft site to the shared edge proxy (80 and 443) pointing at the loopback gateway; the edge proxy obtains the certificate for `app.checknext.io` (HTTP-01). Do not stop the second project's services. Verify `https://app.checknext.io/login`, sign in, load the Keywords page.
 6. Leave the old install stopped but intact for 7 days (units disabled, venv and bundle kept, old Postgres cluster kept). Rollback is `systemctl start` of the old units and stopping Caddy.
 7. After 7 clean days: remove nginx, certbot timers, the old units, the old cluster and the hand-made env files, in that order.
 
@@ -238,7 +238,7 @@ Run and report: `cd backend && ./check.sh`; `cd apps/web && pnpm lint && pnpm ty
 
 1. A clean host reaches a working stack with `bootstrap.sh` then one deploy, in under 30 minutes, from the repository alone and the secrets.
 2. A merge to `main` produces three images; a reviewed deploy ships them by digest; a failed health gate rolls back on its own; a manual rollback works.
-3. `https://app.idraft.ai` is served by Caddy with a valid certificate that renews on its own; nothing but Caddy listens on a public port; the database and Redis are unreachable from outside.
+3. `https://app.checknext.io` is served by Caddy with a valid certificate that renews on its own; nothing but Caddy listens on a public port; the database and Redis are unreachable from outside.
 4. The nightly backup has run for 7 consecutive days and one restore drill matched the live database.
 5. Killing the worker raises an alert in 10 minutes; the uptime check pages on an API outage.
 6. Rank collection for 200 keywords runs for 14 consecutive days with at least 98% of checks ingested inside the window plus 6 hours, zero duplicate snapshots, and cost within 5% of the price book. Spend never exceeds the hard cap.
@@ -275,4 +275,4 @@ Step 7 (SEO analytics, `docs/29` Phase 5) is the next plan and starts when WP1 t
 
 - **Coverage:** every row of section 2's gap table maps to a package (runtime to WP2 and WP3, CI to WP1, backups to WP4, monitoring to WP5, data to WP6, documents to WP7); non-goals are listed.
 - **Placeholders:** none; where a value is the owner's (R2 tokens, DSN, cap), section 13 asks for it.
-- **Consistency:** image names, the domain `app.idraft.ai`, port numbers and file paths are the same in every section.
+- **Consistency:** image names, the domain `app.checknext.io`, port numbers and file paths are the same in every section.

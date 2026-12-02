@@ -8,11 +8,17 @@ Cursor or any other.
 | Path | What |
 |---|---|
 | `backend/` | FastAPI API, Taskiq worker, migrations (Python 3.13, `uv`) |
-| `apps/web/` | The Next.js app served at `app.idraft.ai` (pnpm workspace at the repository root) |
+| `apps/web/` | The Next.js app served at `app.checknext.io` (pnpm workspace at the repository root) |
 | `infra/` | `ship.sh` (releases), `vps/` (what runs on the server), and the Docker Compose stack that is not in use yet |
 | `docs/` | Numbered specification documents, ADRs, plans (`docs/superpowers/plans/`), runbooks (`docs/ops/`) |
 
 UI work: read `AI_DEVELOPMENT_UI_RULES.md` and `DESIGN_SYSTEM.md` before changing anything that renders.
+
+**The design preview mirrors the app (owner rule, 2026-12-02).** Every UI change made in the real app is also built in
+the design preview (`apps/web/design-preview/`), and the design preview is deployed with the real app on every
+release. Build the preview version with the app version: a screen, view or control that exists only in the app is
+unfinished. Preview changes land in `develop` like any other change (see "Branches and releases"). Deploying the
+preview with a release is not wired into `infra/ship.sh` yet; that is ops work, tracked in the ops session.
 
 Visible words: read `docs/glossary/final-list.md` before writing or changing a string. A word changes in
 `docs/glossary/terms.md` first; `src/lib/glossary/glossary-words.test.ts` fails on a banned word in `messages/en.json`.

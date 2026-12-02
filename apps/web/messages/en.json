@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "idraft.ai"
+    "name": "checknext.io"
   },
   "common": {
     "cancel": "Cancel",
@@ -362,7 +362,7 @@
     },
     "showcase": {
       "statement": "Know where you stand, in search and in AI answers.",
-      "tagline": "idraft.ai tracks your keyword positions and brand mentions every day.",
+      "tagline": "checknext.io tracks your keyword positions and brand mentions every day.",
       "compactTagline": "Track keyword positions and brand mentions every day.",
       "keywords": {
         "one": "best crm for startups",
@@ -532,6 +532,11 @@
     "noDomain": "No domain yet",
     "timeZone": "Times in {timeZone}",
     "added": "Added {date}",
+    "counts": {
+      "keywords": "Keywords",
+      "prompts": "Prompts",
+      "competitors": "Competitors"
+    },
     "paused": "Paused",
     "empty": {
       "steps": {
@@ -2430,7 +2435,7 @@
       "started": "Started",
       "finished": "Finished",
       "startedBy": "Member",
-      "system": "idraft.ai",
+      "system": "checknext.io",
       "reason": "Reason",
       "blockedBy": "Blocked by a budget",
       "estimate": "Estimate",
@@ -2671,7 +2676,7 @@
         "casingDiffers": "Typed differently from a tracked keyword.",
         "archived": "Archived in this project."
       },
-      "confirmIntro": "When you confirm, idraft.ai writes the rows in the background. You can keep working; the header shows progress.",
+      "confirmIntro": "When you confirm, checknext.io writes the rows in the background. You can keep working; the header shows progress.",
       "confirmCreate": "{count, plural, one {# keyword is} other {# keywords are}} tracked",
       "confirmMerge": "{count, plural, one {# tracked keyword gets} other {# tracked keywords get}} the file's groups and tags",
       "confirmUnarchive": "{count, plural, one {# archived keyword is} other {# archived keywords are}} unarchived",
@@ -11087,6 +11092,7 @@
       "cardRank": "Best rank",
       "cardCitations": "Citations",
       "findPath": "Find a path to...",
+      "visit": "Visit {path} in a new tab",
       "announce": "{path}. {linksIn, plural, one {# page links to it} other {# pages link to it}}, and it links to {linksOut, plural, one {# page} other {# pages}}.",
       "pathCard": "Path between two pages",
       "pathChoose": "Click the second page on the map, or find it with the search box.",
@@ -11141,6 +11147,16 @@
       "view3d": "3D diagram",
       "viewTree": "Tree",
       "viewHubs": "Hubs",
+      "viewPaths": "Click paths",
+      "pathsStart": "Start",
+      "pathsStep": "Click {count}",
+      "pathsNodeName": "{name}, {path}, {count, plural, one {# link in} other {# links in}}",
+      "pathsMore": "+{count} more",
+      "pathsHint": "Pick a page to see where its links lead. Each row holds the pages the chosen page links to.",
+      "pathsDeadEnd": "This page has no links to other pages, so a visitor cannot go further from here.",
+      "pathsUnreachable": "No chain of page links leads here from the home page, so the ladder stays at the home page.",
+      "pathsNoHomeTitle": "No start page",
+      "pathsNoHome": "This crawl found no home page, so there is no start for a click path.",
       "treeLabel": "What the lines follow",
       "treeAddress": "By address",
       "treeLinks": "By link path",

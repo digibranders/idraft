@@ -408,7 +408,7 @@ Problem codes added to the catalog: `gsc_not_connected`, `gsc_reauth_required`, 
 
 The feature depends on the Search Console connection of doc 18 section 4 (OAuth connect, property picker, `fp.connections`, `fp.integrations`, the Google quota buckets), which is Phase 12. It needs none of the other Phase 12 sources. **Decision D-PP-6:** pull only the connection and the Search Console parts of Phase 12 forward, as a step of their own, rather than waiting for the whole phase.
 
-**Recommended place in the build order:** a new step **7b** after step 7 (SEO analytics, the internal alpha), because the product then shows its own rank data and this step adds Google's. It can move earlier if the product owner wants it before the deploy; nothing here needs the AI track. Google OAuth also needs the production domain (`idraft.ai`) for the consent screen and redirect URIs, and verification takes time, so the Google Cloud project, the consent screen and the verification request should start as soon as the domain is live (section 12, PP-R1).
+**Recommended place in the build order:** a new step **7b** after step 7 (SEO analytics, the internal alpha), because the product then shows its own rank data and this step adds Google's. It can move earlier if the product owner wants it before the deploy; nothing here needs the AI track. Google OAuth also needs the production domain (`checknext.io`) for the consent screen and redirect URIs, and verification takes time, so the Google Cloud project, the consent screen and the verification request should start as soon as the domain is live (section 12, PP-R1).
 
 | Slice | Contents | Acceptance |
 |---|---|---|

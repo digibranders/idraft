@@ -4,7 +4,7 @@
 
 **Goal:** The `ai.*` tables of slice 1 (migration 0018), the engine and base plan constants, the AI answer schedules, and the prompt and engine routes of doc 19 sections 3.7.1 and 3.7.4 cut to slice 1, with the OpenAPI contract and the web client regenerated.
 
-**Architecture:** One raw SQL migration creates the ten tables of doc 04 sections 8.1 to 8.5 with row-level security, grants per role, monthly partitions, the engine seed, the AI prices and the base plan quota. Pure constants live in `idraft.domain.ai_engines`; shared prompt rules (text, schedule, prices) in a new package `idraft.ai` below the entrypoints. The API follows the `idraft.api.entities` layout: repository, service and routes per area under `idraft.api.ai`, models in `idraft.api.schemas.ai`, services in `Resources`.
+**Architecture:** One raw SQL migration creates the ten tables of doc 04 sections 8.1 to 8.5 with row-level security, grants per role, monthly partitions, the engine seed, the AI prices and the base plan quota. Pure constants live in `idraft.domain.ai_engines`; shared prompt rules (text, schedule, prices) in a new package `checknext.io` below the entrypoints. The API follows the `idraft.api.entities` layout: repository, service and routes per area under `idraft.api.ai`, models in `idraft.api.schemas.ai`, services in `Resources`.
 
 **Tech Stack:** Python 3.13, FastAPI, Pydantic 2, SQLAlchemy 2 Core (async), PostgreSQL 18 (asyncpg), Alembic with raw SQL, pytest with Testcontainers, import-linter, openapi-typescript for the web client.
 
@@ -61,7 +61,7 @@ Other plans import these. Signatures are exact.
 - `BASE_PLAN: Final = BasePlan(max_prompts=150, runs_per_week=2, queue="standard", answers_per_engine=1)`
 - `monthly_cost(prompts: int, unit_price: Decimal, plan: BasePlan = BASE_PLAN) -> Decimal`
 
-**`idraft.ai`** (shared, below the entrypoints)
+**`checknext.io`** (shared, below the entrypoints)
 
 - `idraft.ai.text.normalize(text: str) -> str`
 - `idraft.ai.text.text_hash(text: str) -> bytes`
@@ -118,7 +118,7 @@ Slice 1 does not do these; task 9 writes them into doc 19 as "As built" notes.
 |---|---|---|
 | `backend/src/idraft/domain/ai_engines.py` | 1 | Engine codes, engine facts, base plan, monthly cost |
 | `backend/src/idraft/ai/__init__.py`, `ai/text.py` | 1 | Shared prompt rules package; text normalization and hash |
-| `backend/pyproject.toml` | 1 | `idraft.ai` joins the "lower layers" contract |
+| `backend/pyproject.toml` | 1 | `checknext.io` joins the "lower layers" contract |
 | `backend/src/idraft/db/migrations/versions/0018_ai_prompts.py` | 2 | The migration |
 | `backend/src/idraft/db/tables.py` | 2 | Ten `Table` objects |
 | `backend/tests/db/support.py`, `test_tables.py`, `test_grants.py`, `test_domain_values.py`, `test_ai_schema.py` | 2 | Schema tests |
@@ -254,7 +254,7 @@ def test_the_hash_is_the_sha256_of_the_normalized_text() -> None:
 - [ ] **Step 2: Run them to see them fail**
 
 Run: `uv run pytest --no-cov tests/domain/test_ai_engines.py tests/ai/test_text.py -q`
-Expected: collection errors, `ModuleNotFoundError: No module named 'idraft.domain.ai_engines'` and `No module named 'idraft.ai'`.
+Expected: collection errors, `ModuleNotFoundError: No module named 'idraft.domain.ai_engines'` and `No module named 'checknext.io'`.
 
 - [ ] **Step 3: Write the constants module**
 
@@ -441,7 +441,7 @@ def text_hash(text: str) -> bytes:
     return hashlib.sha256(normalize(text).encode("utf-8")).digest()
 ```
 
-- [ ] **Step 5: Keep `idraft.ai` below the entrypoints**
+- [ ] **Step 5: Keep `checknext.io` below the entrypoints**
 
 In `backend/pyproject.toml`, the contract named `"lower layers never import the entrypoints"` becomes:
 
@@ -450,7 +450,7 @@ In `backend/pyproject.toml`, the contract named `"lower layers never import the 
 name = "lower layers never import the entrypoints"
 type = "forbidden"
 source_modules = [
-  "idraft.ai",
+  "checknext.io",
   "idraft.collectors",
   "idraft.db",
   "idraft.keywords",
@@ -460,7 +460,7 @@ source_modules = [
 forbidden_modules = ["idraft.api", "idraft.worker"]
 ```
 
-`idraft.ai` reads the database (schedules, prices), so it is not pure and needs no contract of its own.
+`checknext.io` reads the database (schedules, prices), so it is not pure and needs no contract of its own.
 
 - [ ] **Step 6: Run the tests and the gate**
 

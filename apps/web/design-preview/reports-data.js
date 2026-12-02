@@ -5,7 +5,7 @@
  */
 export const TODAY = new Date('2026-11-24T10:00:00Z');
 export const HOST = 'eventussecurity.com';
-export const SHARE_ORIGIN = 'https://app.idraft.ai/public/reports/';
+export const SHARE_ORIGIN = 'https://app.checknext.io/public/reports/';
 export const RECIPIENTS_MAX = 10;
 export const SCHEDULES_MAX = 10;
 export const EXPIRY_CHOICES = [['7', '7 days'], ['30', '30 days'], ['90', '90 days']];

@@ -243,6 +243,12 @@ function primaryHost(body: Readonly<Record<string, unknown>>): string | null | u
   return typeof body.primary_domain === 'string' ? canonicalHost(body.primary_domain) : null;
 }
 
+/** What a listed project tracks: sample numbers, the same for a slug on every read. */
+function sampleCounts(slug: string): { keywords: number; prompts: number; competitors: number } {
+  const seed = [...slug].reduce((sum, character) => sum + character.charCodeAt(0), 0);
+  return { keywords: 40 + (seed % 90), prompts: 10 + (seed % 35), competitors: 2 + (seed % 5) };
+}
+
 export const projectHandlers: HttpHandler[] = [
   mock('get', '/api/v1/workspaces/{workspace_id}/projects', ({ request, cookies, params }) => {
     const session = signedIn(cookies);
@@ -255,7 +261,11 @@ export const projectHandlers: HttpHandler[] = [
     const projects = visibleProjects(access, changes, readEntityChanges(cookies)).filter((project) =>
       parameters.statuses.includes(project.status),
     );
-    return HttpResponse.json(offsetPageOf(projects, parameters));
+    const page = offsetPageOf(projects, parameters);
+    return HttpResponse.json({
+      ...page,
+      data: page.data.map((project) => ({ ...project, counts: sampleCounts(project.slug) })),
+    });
   }),
 
   mock('post', '/api/v1/workspaces/{workspace_id}/projects', async ({ request, cookies, params }) => {
