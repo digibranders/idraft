@@ -5,8 +5,8 @@
  * that Search Console cannot see, and a page that Google reports under two URL forms says so.
  */
 import { formatInt } from './perf-calc.js';
-import { GROUP_NAMES, HOST_NAME, SUGGESTED, addPages, listPages, probePath } from './perf-data.js';
-import { BUTTON, BUTTON_PRIMARY, FIELD, badge, button, checkRow, iconButton, selectField } from './perf-ui.js';
+import { HOST_NAME, SUGGESTED, addPages, listPages, probePath } from './perf-data.js';
+import { BUTTON, BUTTON_PRIMARY, FIELD, badge, button, checkRow, iconButton } from './perf-ui.js';
 import { el } from './prompts-parts.js';
 
 export const WATCH_LIMIT = 200;
@@ -41,7 +41,7 @@ export function checkLine(line, taken) {
 }
 
 const OUTCOME = {
-  already_watched: ['Already watched', 'neutral'],
+  already_watched: ['Already tracked', 'neutral'],
   wrong_host: [`Not on ${HOST_NAME}`, 'negative'],
   invalid_url: ['Not a valid URL', 'negative'],
   over_quota: [`Over the ${WATCH_LIMIT} page limit`, 'negative'],
@@ -78,7 +78,6 @@ export function openAddDialog({ onAdded }) {
   let ready = [];
   let sitemapRows = null;
   const picked = new Set();
-  let group = '';
 
   const tabs = el('div', 'px-4 flex items-end gap-5 border-b border-border');
   tabs.setAttribute('role', 'tablist');
@@ -91,12 +90,6 @@ export function openAddDialog({ onAdded }) {
   foot.append(count, cancel, add);
 
   const watchedPaths = () => new Set(listPages().map((page) => page.path));
-  const groupField = () => {
-    const wrap = el('label', 'flex items-center gap-2 type-body');
-    wrap.append(el('span', 'text-foreground-secondary', 'Group'), selectField([['', 'No group'], ...GROUP_NAMES.map((name) => [name, name])], group, (value) => (group = value), 'Group for the added pages'));
-    return wrap;
-  };
-
   function selection() {
     if (tab === 'paste') return ready.map((result) => ({ path: result.path, hint: result.probe.clicks28 ? { clicks28: result.probe.clicks28 } : undefined }));
     const source = tab === 'suggested' ? SUGGESTED : sitemapRows ?? [];
@@ -106,7 +99,7 @@ export function openAddDialog({ onAdded }) {
   function refreshFooter() {
     const entries = selection();
     const room = WATCH_LIMIT - listPages().length;
-    count.textContent = `${listPages().length} of ${WATCH_LIMIT} pages watched`;
+    count.textContent = `${listPages().length} of ${WATCH_LIMIT} pages tracked`;
     add.textContent = entries.length === 1 ? 'Add 1 page' : `Add ${entries.length} pages`;
     add.disabled = entries.length === 0 || entries.length > room;
   }
@@ -115,7 +108,7 @@ export function openAddDialog({ onAdded }) {
     const label = el('label', 'flex flex-col gap-1');
     label.append(el('span', 'type-label', 'URLs'), el('span', 'type-meta', `One per line, up to 500. Paths or full URLs on ${HOST_NAME}.`));
     const area = el('textarea', 'h-40 px-2 py-2 rounded-md border border-border bg-surface text-foreground type-table placeholder:text-foreground-tertiary');
-    area.setAttribute('aria-label', 'URLs to watch');
+    area.setAttribute('aria-label', 'URLs to track');
     area.placeholder = `/pricing\nhttps://${HOST_NAME}/features/lead-scoring\n/blog/crm-data-migration`;
     area.value = tab === 'paste' && checked.length > 0 ? checked.map((r) => r.line).join('\n') : '';
     label.append(area);
@@ -129,7 +122,7 @@ export function openAddDialog({ onAdded }) {
       draw();
     } });
     content.append(label, el('div', 'flex items-center gap-3'));
-    content.lastElementChild.append(run, groupField());
+    content.lastElementChild.append(run);
     if (checked.length > 0) {
       const list = el('ul', 'flex flex-col rounded-md border border-border px-3');
       checked.forEach((result) => list.append(resultRow(result)));
@@ -141,10 +134,10 @@ export function openAddDialog({ onAdded }) {
     content.append(el('p', 'type-body text-foreground-secondary', intro));
     const watched = watchedPaths();
     const open = items.filter((item) => !watched.has(item.path));
-    if (open.length === 0) content.append(el('p', 'type-body text-foreground', 'Every page found is already on the watchlist.'));
+    if (open.length === 0) content.append(el('p', 'type-body text-foreground', 'Every page found is already tracked.'));
     const list = el('div', 'flex flex-col');
     open.forEach((item) => list.append(checkRow(item.path, picked.has(item.path), (on) => { if (on) picked.add(item.path); else picked.delete(item.path); refreshFooter(); }, { hint: `${formatInt(item.clicks28)} clicks, ${formatInt(item.impressions28)} impressions` })));
-    content.append(list, groupField());
+    content.append(list);
   }
 
   function drawSitemap() {
@@ -167,7 +160,7 @@ export function openAddDialog({ onAdded }) {
     });
     row.append(field, fetchButton);
     content.append(row);
-    if (sitemapRows) candidateList(sitemapRows, `Found ${sitemapRows.length} pages with Search Console data that are not watched yet, out of 48 URLs in the sitemap.`);
+    if (sitemapRows) candidateList(sitemapRows, `Found ${sitemapRows.length} pages with Search Console data that are not tracked yet, out of 48 URLs in the sitemap.`);
     else content.append(el('p', 'type-meta', 'Only URLs on this property that Search Console already reports are offered, so every page you add has data.'));
   }
 
@@ -183,13 +176,13 @@ export function openAddDialog({ onAdded }) {
     });
     content.replaceChildren();
     if (tab === 'paste') drawPaste();
-    else if (tab === 'suggested') candidateList(SUGGESTED, 'The pages that got the most clicks in the last 28 days and are not watched yet.');
+    else if (tab === 'suggested') candidateList(SUGGESTED, 'The pages that got the most clicks in the last 28 days and are not tracked yet.');
     else drawSitemap();
     refreshFooter();
   }
 
   add.addEventListener('click', () => {
-    const outcomes = addPages(selection(), group || null);
+    const outcomes = addPages(selection(), null);
     dialog.close();
     onAdded(outcomes);
   });

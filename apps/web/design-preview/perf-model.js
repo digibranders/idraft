@@ -19,7 +19,7 @@ export const DEFAULT_STATE = {
   countries: new Set(),
   devices: new Set(),
   type: 'web',
-  group: '',
+  tier: '', // the tier of the page in the crawl ('' for all, 'none' for pages without one)
   query: null, // { op: 'contains' | 'excludes' | 'equals' | 'regex', value }
   metrics: ['clicks', 'impressions'],
   extras: new Set(), // optional metrics shown as tiles
@@ -35,6 +35,23 @@ export const DEFAULT_STATE = {
 
 const list = (value) => (value ? value.split(',').filter(Boolean) : []);
 
+const monthCache = new Map();
+/**
+ * Clicks and impressions of a page in the last full month, which is the period every page opens on (docs/32 D-PP-7),
+ * with the name of that month. The pages table, the drawer and Monitoring all read it, so they agree.
+ */
+export function monthTotals(pageId) {
+  if (!monthCache.has(pageId)) {
+    const state = readState('');
+    const ranges = rangesOf(state);
+    monthCache.set(pageId, { ...accOf(pageId, state.type, ranges.current.from, ranges.current.to, {}), period: ranges.current.label });
+  }
+  return monthCache.get(pageId);
+}
+
+/** Every key of the address that this page's state writes (writeState), so leaving the page can clear exactly these. */
+export const QUERY_KEYS = ['country', 'device', 'metrics', 'more', 'page', 'prov', 'qop', 'qv', 'compare', 'health', 'mode', 'period', 'shell', 'sort', 'state', 'tab', 'tier', 'type', 'view'];
+
 export function readState(search) {
   const params = new URLSearchParams(search);
   const metrics = list(params.get('metrics')).filter((key) => METRICS[key]);
@@ -47,7 +64,7 @@ export function readState(search) {
     countries: new Set(list(params.get('country')).filter((code) => COUNTRIES.some((country) => country.code === code))),
     devices: new Set(list(params.get('device')).filter((code) => DEVICES.some((device) => device.code === code))),
     type: params.get('type') ?? DEFAULT_STATE.type,
-    group: params.get('group') ?? '',
+    tier: params.get('tier') ?? '',
     query: queryValue ? { op: params.get('qop') ?? 'contains', value: queryValue } : null,
     metrics: metrics.length > 0 ? metrics.slice(0, 4) : [...DEFAULT_STATE.metrics],
     extras: new Set(list(params.get('more')).filter((key) => METRICS[key]?.optional)),
@@ -74,7 +91,7 @@ export function writeState(state) {
   if (state.countries.size > 0) params.set('country', [...state.countries].join(','));
   if (state.devices.size > 0) params.set('device', [...state.devices].join(','));
   put('type', state.type, DEFAULT_STATE.type);
-  put('group', state.group);
+  put('tier', state.tier);
   if (state.query?.value) {
     params.set('qop', state.query.op);
     params.set('qv', state.query.value);

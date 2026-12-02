@@ -22,7 +22,10 @@ from tests.api.auth.support import (
     open_session,
 )
 from tests.api.conftest import AppFactory
+from tests.api.keywords.support import ensure_locations
 from tests.api.workspaces.support import make_project
+from tests.collectors.rank_support import track
+from tests.collectors.support import Project as TrackedProject
 from tests.conftest import PostgresServer
 
 
@@ -348,9 +351,56 @@ async def test_the_list_shows_live_projects_the_member_can_see(
     assert [item["name"] for item in with_archived.json()["data"]] == ["Archived", "zebra"]
     assert [item["name"] for item in paged.json()["data"]] == ["Paused"]
     assert paged.json()["page"] == {"offset": 1, "limit": 1, "total": 3}
+
     for response in (full, scoped, with_archived):
         assert str(foreign) not in response.text
         assert str(deleted) not in response.text
+
+
+async def test_the_list_counts_what_each_project_tracks(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
+) -> None:
+    workspace = await make_workspace(migrated)
+    busy = await make_project(migrated, workspace.id, name="Busy")
+    idle = await make_project(migrated, workspace.id, name="Idle")
+    await ensure_locations(migrated)
+    mine = TrackedProject(workspace_id=workspace.id, id=busy)
+    # One keyword on two devices counts once; a deleted one not at all.
+    await track(migrated, mine, "best crm", device="desktop")
+    await track(migrated, mine, "best crm", device="mobile")
+    await track(migrated, mine, "crm pricing")
+    await track(migrated, mine, "old keyword", deleted=True)
+    rival = await fetchrow(
+        migrated,
+        "INSERT INTO core.entities (workspace_id, entity_type, canonical_name) "
+        "VALUES ($1, 'brand', 'Rival') RETURNING id",
+        workspace.id,
+    )
+    gone = await fetchrow(
+        migrated,
+        "INSERT INTO core.entities (workspace_id, entity_type, canonical_name) "
+        "VALUES ($1, 'brand', 'Gone') RETURNING id",
+        workspace.id,
+    )
+    await execute(
+        migrated,
+        "INSERT INTO core.project_entities (project_id, entity_id, workspace_id, role, "
+        "removed_at) VALUES ($1, $2, $3, 'competitor', NULL), ($1, $4, $3, 'competitor', now())",
+        busy,
+        rival["id"],
+        workspace.id,
+        gone["id"],
+    )
+    _, headers = await _member(resources, migrated, workspace, "billing")
+
+    response = await api.get(_projects(workspace), headers=headers)
+
+    counts = {item["name"]: item["counts"] for item in response.json()["data"]}
+    assert counts == {
+        "Busy": {"keywords": 2, "prompts": 0, "competitors": 1},
+        "Idle": {"keywords": 0, "prompts": 0, "competitors": 0},
+    }
+    assert idle
 
 
 @pytest.mark.parametrize("value", ["deleted", "active,bogus", "", "ACTIVE", "active, paused"])

@@ -675,7 +675,9 @@ export function addTag(name) {
 // -------------------------------------------------------------------------------------------------
 // View state in the address: a reload or a shared link reproduces the view (spec 7.5)
 
-const FILTER_KEYS = ['tier', 'tag', 'status', 'indexable', 'flag'];
+const FILTER_KEYS = ['tier', 'tag', 'status', 'indexable', 'flag', 'folder'];
+/** Keys of the views the pages table adds to the link worklists (the inventory views of il-pages.js, which checks them). */
+export const viewKeys = new Set(['indexable', 'notIndexable', 'redirects', 'errors', 'withIssues', 'untiered', 'tracked', 'notInSitemap', 'sitemapNotLive', 'unreachable', 'reachable', 'inSitemapIndexable', 'clientErrors', 'serverErrors']);
 const DEFAULT_SORT = 'tier.asc';
 
 function buildQuery(hash) {
@@ -705,7 +707,7 @@ export function writeQuery() {
 function readQuery() {
   const query = new URLSearchParams(globalThis.location?.search ?? '');
   const view = query.get('view');
-  if (view && WORKLISTS.some((list) => list.key === view)) state.worklist = view;
+  if (view && (WORKLISTS.some((list) => list.key === view) || viewKeys.has(view))) state.worklist = view;
   const scope = query.get('scope');
   if (scope && SCOPES.some(([key]) => key === scope)) state.scope = scope;
   const [key, dir] = (query.get('sort') ?? '').split('.');

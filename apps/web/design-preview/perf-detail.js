@@ -28,14 +28,20 @@ const liveCache = new Map(); // the Redis cache of docs/32 section 7.5, kept for
 export const healthBadge = (verdict) => badge(HEALTH[verdict].label, HEALTH[verdict].tone);
 
 /** Change text with its color; neutral changes say why ("Within normal range") in the tooltip. */
-export function changeSpan(change, className = '') {
-  const node = el('span', `type-body-strong num whitespace-nowrap ${TEXT_TONES[change.tone] ?? TEXT_TONES.neutral} ${className}`.trim(), change.text);
+export function changeSpan(change, className = '', compact = false) {
+  // `compact` is the change beside a value in a table cell: smaller and lighter than the value it follows
+  const node = el('span', `${compact ? 'type-micro font-medium' : 'type-body-strong'} num whitespace-nowrap ${TEXT_TONES[change.tone] ?? TEXT_TONES.neutral} ${className}`.trim(), change.text);
   if (change.note) node.dataset.tip = change.note;
   return node;
 }
 
+/**
+ * The search detail of one tracked page. `shell` is 'drawer' or 'page' (with its own header), or 'embedded': the
+ * detail without a header, flowing inside another scroll area, as the Search tab of the page drawer (il-drawer.js).
+ */
 export function createDetail({ get, set, shell, pageId, onClose, onStep, canStep }) {
-  const root = el('div', 'flex flex-col min-h-0 flex-1');
+  const embedded = shell === 'embedded';
+  const root = el('div', embedded ? 'flex flex-col' : 'flex flex-col min-h-0 flex-1');
   let chart = null;
   let renderToken = 0;
   let lastLiveKey = '';
@@ -63,7 +69,7 @@ export function createDetail({ get, set, shell, pageId, onClose, onStep, canStep
   header.append(titleBlock, actions);
 
   // --- Body
-  const body = el('div', 'flex-1 min-h-0 overflow-auto px-4 py-4 flex flex-col gap-4');
+  const body = el('div', embedded ? 'flex flex-col gap-4' : 'flex-1 min-h-0 overflow-auto px-4 py-4 flex flex-col gap-4');
   // One card: the verdict, then the index status under it
   const verdictCard = el('section', 'rounded-lg border border-border bg-surface flex flex-col');
   verdictCard.setAttribute('aria-label', 'Health');
@@ -84,7 +90,7 @@ export function createDetail({ get, set, shell, pageId, onClose, onStep, canStep
   changed.setAttribute('aria-label', 'What changed');
   const footnote = el('p', 'type-meta pb-4');
   body.append(verdictCard, filters.root, notices, tiles, chartBlock, changed, footnote);
-  root.append(header, body);
+  root.append(...(embedded ? [body] : [header, body]));
 
   // -------------------------------------------------------------------------------------------------
   // Pieces
@@ -446,7 +452,7 @@ export function createDetail({ get, set, shell, pageId, onClose, onStep, canStep
     const ranges = rangesOf(state);
     const model = pageModel(pageId, state, { query: true, full: true });
     title.textContent = page.path;
-    subtitle.textContent = `${urlOf(page).replace('https://', '').replace(page.path, '')}${page.group ? `, ${page.group}` : ''}`;
+    subtitle.textContent = urlOf(page).replace('https://', '').replace(page.path, '');
     previous.disabled = !canStep(-1);
     next.disabled = !canStep(1);
     filters.sync();

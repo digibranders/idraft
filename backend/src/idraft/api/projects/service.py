@@ -148,12 +148,12 @@ class ProjectService:
 
     async def page(
         self, access: WorkspaceAccess, *, statuses: Collection[str], offset: int, limit: int
-    ) -> tuple[list[ProjectRecord], int]:
-        """The projects the member can see, in these statuses."""
+    ) -> tuple[list[ProjectRecord], int, dict[UUID, repository.ProjectCounts]]:
+        """The projects the member can see, in these statuses, with what each tracks."""
         async with workspace_transaction(
             self._sessions, access.workspace_id, user_id=access.user_id
         ) as db:
-            return await repository.list_projects(
+            records, total = await repository.list_projects(
                 db,
                 access.workspace_id,
                 statuses=statuses,
@@ -161,6 +161,10 @@ class ProjectService:
                 offset=offset,
                 limit=limit,
             )
+            counts = await repository.counts_of(
+                db, access.workspace_id, [record.id for record in records]
+            )
+            return records, total, counts
 
     async def create(
         self,

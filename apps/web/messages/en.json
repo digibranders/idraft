@@ -532,6 +532,11 @@
     "noDomain": "No domain yet",
     "timeZone": "Times in {timeZone}",
     "added": "Added {date}",
+    "counts": {
+      "keywords": "Keywords",
+      "prompts": "Prompts",
+      "competitors": "Competitors"
+    },
     "paused": "Paused",
     "empty": {
       "steps": {
