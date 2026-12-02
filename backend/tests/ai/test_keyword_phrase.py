@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from checknext.io.keyword_phrase import MAX_WORDS, head_phrase
+from idraft.ai.keyword_phrase import MAX_WORDS, head_phrase
 
 CASES = [
     (

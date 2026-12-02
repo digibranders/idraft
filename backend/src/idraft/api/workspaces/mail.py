@@ -25,7 +25,7 @@ def invitation_email(
     inviter = plain_name(inviter_name) or "(no name)"
     return EmailMessage(
         to=to,
-        subject="You are invited to an checknext.io workspace",
+        subject="You are invited to a checknext.io workspace",
         text=(
             "Hello,\n\n"
             "You have been invited to a workspace on checknext.io.\n\n"

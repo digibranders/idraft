@@ -8,7 +8,7 @@ workload reads the endpoints, the length limits and the plan.
 Billing does not exist yet, so the base plan is configuration (owner, 2026-11-11). It is enforced
 where such limits already live: the prompt limit through
 `core.workspace_quotas.max_active_prompts` (default 150 since migration 0018), the runs per week
-through the project's schedules (`checknext.io.schedule`), and the answers per engine through
+through the project's schedules (`idraft.ai.schedule`), and the answers per engine through
 `ai.project_engines.replicates`.
 """
 

@@ -63,11 +63,11 @@ Other plans import these. Signatures are exact.
 
 **`checknext.io`** (shared, below the entrypoints)
 
-- `checknext.io.text.normalize(text: str) -> str`
-- `checknext.io.text.text_hash(text: str) -> bytes`
-- `checknext.io.schedule.AiRun(weekday: int, name: str)`, `checknext.io.schedule.AiScheduleRule(window_start_local: time, window_hours: int, runs: tuple[AiRun, ...])`, `checknext.io.schedule.AI_SCHEDULE: Final[AiScheduleRule]`
-- `async checknext.io.schedule.ensure_ai_schedule(db: AsyncSession, *, workspace_id: UUID, project_id: UUID, now: datetime) -> None`
-- `async checknext.io.pricing.task_prices(db: AsyncSession, *, queue: Queue, on: date) -> dict[str, Decimal]` (by endpoint)
+- `idraft.ai.text.normalize(text: str) -> str`
+- `idraft.ai.text.text_hash(text: str) -> bytes`
+- `idraft.ai.schedule.AiRun(weekday: int, name: str)`, `idraft.ai.schedule.AiScheduleRule(window_start_local: time, window_hours: int, runs: tuple[AiRun, ...])`, `idraft.ai.schedule.AI_SCHEDULE: Final[AiScheduleRule]`
+- `async idraft.ai.schedule.ensure_ai_schedule(db: AsyncSession, *, workspace_id: UUID, project_id: UUID, now: datetime) -> None`
+- `async idraft.ai.pricing.task_prices(db: AsyncSession, *, queue: Queue, on: date) -> dict[str, Decimal]` (by endpoint)
 
 **API**
 
@@ -233,7 +233,7 @@ def test_the_cost_grows_with_runs_and_answers() -> None:
 
 import hashlib
 
-from checknext.io.text import normalize, text_hash
+from idraft.ai.text import normalize, text_hash
 
 
 def test_text_is_trimmed_and_composed() -> None:
@@ -271,7 +271,7 @@ workload reads the endpoints, the length limits and the plan.
 Billing does not exist yet, so the base plan is configuration (owner, 2026-11-11). It is enforced
 where such limits already live: the prompt limit through
 `core.workspace_quotas.max_active_prompts` (default 150 since migration 0018), the runs per week
-through the project's schedules (`checknext.io.schedule`), and the answers per engine through
+through the project's schedules (`idraft.ai.schedule`), and the answers per engine through
 `ai.project_engines.replicates`.
 """
 
@@ -2008,7 +2008,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from checknext.io.schedule import AI_SCHEDULE, ensure_ai_schedule
+from idraft.ai.schedule import AI_SCHEDULE, ensure_ai_schedule
 from idraft.db.engine import workspace_transaction
 from idraft.domain.ai_engines import BASE_PLAN
 from tests.api.auth.support import execute, fetch, make_workspace
@@ -2089,7 +2089,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from checknext.io.pricing import task_prices
+from idraft.ai.pricing import task_prices
 from idraft.domain.ai_engines import ENGINES
 
 
@@ -2146,7 +2146,7 @@ async def test_an_ai_answer_schedule_takes_every_prompt_on_a_task_queue(
 - [ ] **Step 2: Run them to see them fail**
 
 Run: `uv run pytest --no-cov tests/ai tests/api/operations/test_schedules.py -q`
-Expected: `ModuleNotFoundError: No module named 'checknext.io.schedule'` and `checknext.io.pricing`; the schedules test fails with `workload_not_available` for `ai_prompt`.
+Expected: `ModuleNotFoundError: No module named 'idraft.ai.schedule'` and `idraft.ai.pricing`; the schedules test fails with `workload_not_available` for `ai_prompt`.
 
 - [ ] **Step 3: Write the schedule helper**
 
@@ -2307,7 +2307,7 @@ and add to `WORKLOADS`, after the `seo_rank` entry:
 
 ```python
     # AI answers (spec 2026-11-11 section 4.3): every active prompt of the project, on the task
-    # queues. `checknext.io.schedule` makes the two default schedules when an engine is turned on.
+    # queues. `idraft.ai.schedule` makes the two default schedules when an engine is turned on.
     "ai_prompt": WorkloadRules(
         selectors=frozenset({"all"}),
         provider_modes=frozenset({"standard_queue", "priority_queue"}),
@@ -2585,7 +2585,7 @@ from pydantic import (
 from pydantic.json_schema import SkipJsonSchema
 from pydantic_core import PydanticCustomError
 
-from checknext.io.text import normalize
+from idraft.ai.text import normalize
 from idraft.api.pagination import CursorPageInfo
 from idraft.api.schemas.common import Body, LanguageCode, Patch, UserRef, printable, refuse_null
 from idraft.api.schemas.entities import EntityRef
@@ -2619,7 +2619,7 @@ _RAW_TEXT_MAX: Final = 4 * PROMPT_TEXT_MAX
 
 
 def _prompt_text(value: object) -> object:
-    """Trimmed and composed before the limits are checked (`checknext.io.text`), so "é" counts
+    """Trimmed and composed before the limits are checked (`idraft.ai.text`), so "é" counts
     once however it was typed. Longer than any engine takes is `prompt_too_long` (docs/19
     section 3.7.1)."""
     if not isinstance(value, str):
@@ -3466,7 +3466,7 @@ async def prompt_lengths(db: AsyncSession, workspace_id: UUID, project_id: UUID)
 
 An engine is off until a person turns it on, since that starts weekly spend; the list shows each
 engine's monthly estimate first, as if it were on. Turning one on makes the project's AI answer
-schedules (`checknext.io.schedule`) when it has none, in the same transaction. Engine writes lock
+schedules (`idraft.ai.schedule`) when it has none, in the same transaction. Engine writes lock
 the project row, so two at once cannot both make schedules. Every change is audited.
 """
 
@@ -3481,8 +3481,8 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from checknext.io.pricing import task_prices
-from checknext.io.schedule import ensure_ai_schedule
+from idraft.ai.pricing import task_prices
+from idraft.ai.schedule import ensure_ai_schedule
 from idraft.api import audit
 from idraft.api.ai import engine_repository as repository
 from idraft.api.ai.engine_repository import ProjectEngineRecord
@@ -4692,7 +4692,7 @@ async def update_prompt(
 2026-11-11 sections 4.2 and 4.5).
 
 A prompt's text is fixed once saved; to change one, archive it and add a new one. Its identity
-is its composed text (`checknext.io.text`) with its language and country: the same text twice in a
+is its composed text (`idraft.ai.text`) with its language and country: the same text twice in a
 project is `409 duplicate`, archived prompts included, since they keep their answers (plan
 decision A2). Writers of one workspace take a lock first, so the active prompt quota and the
 duplicate check hold under concurrent writes. A prompt's country must be one every enabled
@@ -4715,7 +4715,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from checknext.io.text import text_hash
+from idraft.ai.text import text_hash
 from idraft.api import audit
 from idraft.api.ai import engine_repository as engines
 from idraft.api.ai import prompt_repository as prompts
@@ -6042,7 +6042,7 @@ git commit -m "As built notes for AI prompts slice 1, plan A"
 - The planner skips `ai_prompt` schedules until `AiPromptWorkload` is registered (`_next_due` filters on `registry.workloads`). By then a project's schedules may have windows in the past; the planner records the missed ones as cancelled runs (at most 60). Decide in plan B whether to move their `next_run_at` to now when the workload ships, as migration 0013 did for `seo_rank` (review log F72).
 - `observations_one_per_task` only makes ingest safe to repeat if `observed_at` is the same on every ingest of a task: take it from the provider's answer (`datetime` of the result), not from the clock.
 - Select the planner's prompts with `ai_prompts.is_active`, `deleted_at IS NULL`, the current version's text within `Engine.fits`, and the engine's `location_ids` whose `country_iso` equals the prompt's; record the reason when one is skipped.
-- Price estimates: `checknext.io.pricing.task_prices(db, queue=BASE_PLAN.queue, on=...)`. No live price is in the book: run now uses the standard queue (spec 4.3).
+- Price estimates: `idraft.ai.pricing.task_prices(db, queue=BASE_PLAN.queue, on=...)`. No live price is in the book: run now uses the standard queue (spec 4.3).
 - `ai.observation_raw(bigint)` serves `GET {P}/ai/observations/{id}/raw`.
 
 ## Self-review

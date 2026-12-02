@@ -313,7 +313,7 @@ from pydantic import (
     model_validator,
 )
 
-from checknext.io.text import normalize
+from idraft.ai.text import normalize
 from idraft.api.schemas.ai import CountryIso, Importance, PromptType
 from idraft.api.schemas.keywords import FunnelStage, Intent
 from idraft.domain.ai_engines import PROMPT_TEXT_MAX, EngineCode
@@ -2420,7 +2420,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
-from checknext.io.text import text_hash
+from idraft.ai.text import text_hash
 from idraft.api.ai import prompt_repository as prompt_rows
 from idraft.api.ai.prompt_repository import PromptKey, PromptRecord
 from idraft.api.ai.prompt_service import PromptService

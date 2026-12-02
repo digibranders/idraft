@@ -2,7 +2,7 @@
 2026-11-11 sections 4.2 and 4.5).
 
 A prompt's text is fixed once saved; to change one, archive it and add a new one. Its identity
-is its composed text (`checknext.io.text`) with its language and country: the same text twice in a
+is its composed text (`idraft.ai.text`) with its language and country: the same text twice in a
 project is `409 duplicate`, archived prompts included, since they keep their answers (plan
 decision A2). Writers of one workspace take a lock first, so the active prompt quota and the
 duplicate check hold under concurrent writes. A prompt's country must be one every enabled
@@ -31,9 +31,9 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from checknext.io.intent import classify_prompt_intent
-from checknext.io.pricing import task_prices
-from checknext.io.text import text_hash
+from idraft.ai.intent import classify_prompt_intent
+from idraft.ai.pricing import task_prices
+from idraft.ai.text import text_hash
 from idraft.api import audit
 from idraft.api.ai import engine_repository as engines
 from idraft.api.ai import prompt_repository as prompts

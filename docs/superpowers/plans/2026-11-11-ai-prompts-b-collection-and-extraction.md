@@ -36,8 +36,8 @@ Plan A is `docs/superpowers/plans/2026-11-11-ai-prompts-a-data-and-prompts-api.m
 | Migration `0018` | function `ai.observation_raw(p_observation_id bigint)`, `EXECUTE` for `app_api` | The raw route (Task 8). Plan B adds no migration. |
 | Migration `0018` | grants: worker `SELECT` on the prompt and engine tables and `core.entity_aliases`, `SELECT, INSERT` on the five answer tables; `app_api` `SELECT` on every `ai.*` table; the `ai.engines` seed; the price book rows (`price_unit 'task'`, 0.0012 standard, 0.0024 priority) | Read as they are. |
 | `idraft.domain.ai_engines` | `EngineCode`, `ENGINES` (`Engine.endpoint`, `Engine.max_prompt_chars`) | The adapter derives its engine to endpoint map and prompt limits from `ENGINES`, so the two can never disagree. |
-| `checknext.io.pricing` | `task_prices(db, *, queue, on) -> dict[str, Decimal]` | The workload's estimate. |
-| `checknext.io.schedule` | (not imported) `ensure_ai_schedule` writes two weekly schedules, Monday and Thursday, 01:00 project time, 8 hours, `standard_queue`, selector `{"all": true}` | Each schedule's window is one planner window. |
+| `idraft.ai.pricing` | `task_prices(db, *, queue, on) -> dict[str, Decimal]` | The workload's estimate. |
+| `idraft.ai.schedule` | (not imported) `ensure_ai_schedule` writes two weekly schedules, Monday and Thursday, 01:00 project time, 8 hours, `standard_queue`, selector `{"all": true}` | Each schedule's window is one planner window. |
 | `idraft.api.schemas.ai` | the module | Plan B appends its models to it. |
 | `idraft.api.ai.prompt_routes` | `router` (prefix `/api/v1/workspaces/{workspace_id}/projects/{project_id}/prompts`, tag `ai`) | Plan B adds `POST /{prompt_id}/run-now`. |
 | `tests.db.support` | `insert_prompt(db, workspace_id, project_id, text, *, language_code="en", country_iso="US", is_active=True, created_by=None) -> tuple[UUID, UUID]` | The collector test helper `add_prompt` wraps it. |
@@ -2638,7 +2638,7 @@ A task is one prompt version on one engine at one location: `subject_type = 'pro
 - Location (plan A decision A5): each of the engine's `location_ids` whose `country_iso` is the prompt's. Skipped, with the reason kept in the run's `config_snapshot.skipped`: `prompt_too_long` (over `PROMPT_MAX` of the engine's endpoint) and `location_not_enabled` (none of the engine's locations is in the prompt's country).
 - Once per window: a schedule's window leaves out a (version, engine) another schedule's run with an overlapping window has a task for, unless that task was cancelled, failed or dead. Within one run the ledger's idempotency key already makes it once.
 - A schedule's tasks are spread over its window by `domain.tasks.scheduled_for`, keyed by version and engine, so a prompt is asked at about the same hour every window; a manual run's tasks are due at its start.
-- The estimate is `checknext.io.pricing.task_prices` (plan A) of each endpoint at the run's queue. No price for an endpoint plans nothing (logged), as for rank checks. The priority queue is used only when the schedule chose it; every other mode, live included, is the standard queue (spec section 4.3).
+- The estimate is `idraft.ai.pricing.task_prices` (plan A) of each endpoint at the run's queue. No price for an endpoint plans nothing (logged), as for rank checks. The priority queue is used only when the schedule chose it; every other mode, live included, is the standard queue (spec section 4.3).
 
 This task does not register the workload: Task 6 registers it together with the ingest that reads its answers.
 
@@ -3078,7 +3078,7 @@ from pydantic import ValidationError
 from sqlalchemy import and_, func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from checknext.io.pricing import task_prices
+from idraft.ai.pricing import task_prices
 from idraft.collectors.ledger import LedgerTask, NewTask, TaskRef
 from idraft.collectors.registry import Plan, ScheduleWindow
 from idraft.collectors.seo_rank import location_codes, run_queues

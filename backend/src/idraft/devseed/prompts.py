@@ -16,7 +16,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
-from checknext.io.text import text_hash
+from idraft.ai.text import text_hash
 from idraft.api.ai import prompt_repository as prompt_rows
 from idraft.api.ai.prompt_repository import PromptKey, PromptRecord
 from idraft.api.ai.prompt_service import PromptService

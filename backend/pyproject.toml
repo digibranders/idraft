@@ -150,7 +150,7 @@ type = "forbidden"
 # Scoped to the one module: idraft.crawl.edges imports idraft.extraction.urls.
 source_modules = ["idraft.crawl.placement"]
 forbidden_modules = [
-  "checknext.io", "idraft.api", "idraft.cli", "idraft.collectors", "idraft.config",
+  "idraft.ai", "idraft.api", "idraft.cli", "idraft.collectors", "idraft.config",
   "idraft.db", "idraft.devseed", "idraft.domain", "idraft.extraction", "idraft.keywords",
   "idraft.providers", "idraft.ranks", "idraft.storage", "idraft.vault", "idraft.worker",
   "idraft.crawl.ceiling", "idraft.crawl.edges", "idraft.crawl.graph", "idraft.crawl.hosts",
@@ -172,7 +172,7 @@ forbidden_modules = [
 name = "lower layers never import the entrypoints"
 type = "forbidden"
 source_modules = [
-  "checknext.io",
+  "idraft.ai",
   "idraft.collectors",
   "idraft.db",
   "idraft.keywords",
@@ -187,7 +187,7 @@ forbidden_modules = ["idraft.api", "idraft.worker"]
 name = "the dev seed is reached only from the operator CLI"
 type = "forbidden"
 source_modules = [
-  "checknext.io", "idraft.alerts", "idraft.api", "idraft.collectors", "idraft.config", "idraft.crawl",
+  "idraft.ai", "idraft.alerts", "idraft.api", "idraft.collectors", "idraft.config", "idraft.crawl",
   "idraft.db", "idraft.domain", "idraft.extraction", "idraft.keywords", "idraft.providers",
   "idraft.ranks", "idraft.screenshots", "idraft.storage", "idraft.vault", "idraft.worker",
 ]

@@ -252,7 +252,7 @@ setup_nginx() {
     chmod 0600 /etc/nginx/idraft-tls/privkey.pem
     printf 'ssl_certificate /etc/nginx/idraft-tls/fullchain.pem;\nssl_certificate_key /etc/nginx/idraft-tls/privkey.pem;\n' > /etc/nginx/idraft-tls.conf
   fi
-  install -m 0644 "$here/nginx/app.checknext.io.conf" /etc/nginx/sites-available/idraft
+  install -m 0644 "$here/nginx/app.idraft.ai.conf" /etc/nginx/sites-available/idraft
   ln -sfn /etc/nginx/sites-available/idraft /etc/nginx/sites-enabled/idraft
   nginx -t
   systemctl reload nginx

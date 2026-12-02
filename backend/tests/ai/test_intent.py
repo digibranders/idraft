@@ -2,7 +2,7 @@
 
 import pytest
 
-from checknext.io.intent import FUNNEL_OF, FunnelStage, Intent, classify_prompt_intent
+from idraft.ai.intent import FUNNEL_OF, FunnelStage, Intent, classify_prompt_intent
 
 CASES: list[tuple[str, Intent]] = [
     # The Eventus prompts that had no intent.

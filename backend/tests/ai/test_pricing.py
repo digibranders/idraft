@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from checknext.io.pricing import task_prices
+from idraft.ai.pricing import task_prices
 from idraft.domain.ai_engines import ENGINES, PROMPT_ENGINES
 
 
