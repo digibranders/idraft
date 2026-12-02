@@ -65,12 +65,12 @@ const KEYWORDS = [
   cannKeyword('zeta', 'insufficient'),
 ];
 
-function serve(): { asked: URL[] } {
+function serve(keywords: typeof KEYWORDS = KEYWORDS): { asked: URL[] } {
   const asked: URL[] = [];
   server.use(
     http.get(BASE, ({ request }) => {
       asked.push(new URL(request.url));
-      return HttpResponse.json({ data: cannConflicts(KEYWORDS) });
+      return HttpResponse.json({ data: cannConflicts(keywords) });
     }),
     http.get(`${BASE}/pairs`, () => HttpResponse.json({ data: cannPairs() })),
     http.get(`${BASE}/switches`, () =>
@@ -126,6 +126,15 @@ describe('the Cannibalization screen', () => {
     expect(query?.get('device')).toBe('desktop');
     expect(query?.get('verdict')).toBe('all');
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('lists all keywords at once when the scope has no conflict', async () => {
+    serve([cannKeyword('gamma', 'none'), cannKeyword('delta', 'none')]);
+    render();
+    const table = await screen.findByRole('table', { name: /Keywords where more than one/ });
+    expect(within(table).getByRole('button', { name: 'Open gamma' })).toBeVisible();
+    expect(within(table).getByRole('button', { name: 'Open delta' })).toBeVisible();
+    expect(screen.queryByText('No conflicts in this scope')).toBeNull();
   });
 
   it('shows every ranked keyword for All keywords, and the page pairs for that view', async () => {
