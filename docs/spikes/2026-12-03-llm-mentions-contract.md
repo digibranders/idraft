@@ -48,9 +48,8 @@ worst case, that every returned row and every group entry bills.
 Per platform: `search_mentions` (0.10 + 0.001 x rows_requested) plus `target_metrics` (0.10 + 0.001 x group entries, at most 7 groups x
 `internal_list_limit` 10 = 70; the call sends no `internal_list_limit`, default 10) plus `historical` (0.10 + 0.001 x 16 months) plus
 `multi_target_metrics` (0.10 + 0.001 x competitor sets, at most 10) plus `locations_and_languages` (free). Inputs:
-platforms read (1 or 2), `rows_requested` (default 300 per platform), competitor count (at most 10). Worst case for the
-own site, two platforms, 300 rows: 2 x (0.1 + 0.3) + 2 x (0.1 + 0.07) + 2 x (0.1 + 0.016) + (0.1 + 0.01) = $1.482, kept
-as a function of the inputs in code, not as a constant. Observed cost of the preview's read: $1.177.
+platforms read (1 or 2), `rows_requested` (default 300 per platform), competitor count (at most 10). Worst case for the own site, two platforms, 300 rows: 2 x (4 x 0.1 + 0.001 x (300 + 70 + 36 + 10)) = $1.632 (the
+code in `collectors/footprint_runs.py` is the single statement of it; history is capped at 36 months). Observed cost of the preview's read: $1.177.
 
 ## Unconfirmed (check on the first real run, do not trust the fixtures for these)
 
