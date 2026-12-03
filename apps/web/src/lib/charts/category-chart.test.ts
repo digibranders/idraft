@@ -123,12 +123,9 @@ describe('categoryChartOption', () => {
     expect(stacked.series).toMatchObject([{ id: 'a', stack: 'total', itemStyle: { borderRadius: [2, 2, 0, 0] } }]);
   });
 
-  it('leaves bars side by side and each rounded when not stacked', () => {
-    expect(option('bar').series).toMatchObject([
-      { itemStyle: { borderRadius: [2, 2, 0, 0] } },
-      { itemStyle: { borderRadius: [2, 2, 0, 0] } },
-      { itemStyle: { borderRadius: [2, 2, 0, 0] } },
-    ]);
+  it('leaves bars side by side, each with the column look, when not stacked', () => {
+    const column = { itemStyle: { borderRadius: [6, 6, 2, 2], shadowBlur: 10, shadowOffsetY: 4 } };
+    expect(option('bar').series).toMatchObject([column, column, column]);
     expect(option('bar').series).not.toContainEqual(expect.objectContaining({ stack: expect.anything() }));
   });
 });

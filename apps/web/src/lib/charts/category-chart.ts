@@ -1,4 +1,4 @@
-import { chartMotion, flatPointer, withAlpha } from './rich-style';
+import { chartMotion, columnLook, flatPointer, withAlpha } from './rich-style';
 import type { ChartTokens } from '@/lib/design/read-tokens';
 
 /**
@@ -182,7 +182,8 @@ export function categoryChartOption(input: CategoryChartInput): Record<string, u
           barMaxWidth: 24,
           barGap: '8%',
           ...(stacked === true ? { stack: 'total' } : {}),
-          itemStyle: { borderRadius: stacked === true && !top ? [0, 0, 0, 0] : [2, 2, 0, 0] },
+          // Stacked columns stay flat; a plain column has the column look (fade and soft shadow)
+          itemStyle: stacked === true ? { borderRadius: top ? [2, 2, 0, 0] : [0, 0, 0, 0] } : columnLook(color),
         };
       }
       // A provisional line is dotted the same way. A reference or aggregate line stays a quiet dashed 2 px line; the series of the data are smooth 3 px lines with a fade

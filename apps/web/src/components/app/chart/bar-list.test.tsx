@@ -342,7 +342,7 @@ describe('BarList distribution', () => {
     expect(barColor(bars(container)[0])).toBe('var(--warning-solid)');
   });
 
-  it('draws a sequential scale row with its bg-seq utility (CH-18)', () => {
+  it('draws a sequential scale row with its seq scale colour (CH-18)', () => {
     const seq: readonly DistributionRow[] = [
       { id: 'heat', label: 'Heat', scale: 'seq-3', value: value(0.4, '40%'), accessibleText: 'Heat: 40%' },
     ];
