@@ -8,7 +8,9 @@ describe('the Pages tab strip', () => {
   it('lists Overview, All pages and Monitoring as links, with the current one marked', () => {
     renderWithProviders(<PagesTabStrip workspaceSlug="acme" projectSlug="site" current="monitoring" />);
     const links = screen.getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(['Overview', 'All pages', 'Monitoring']);
+    // The underline tab holds an unseen heavier copy of its label, so the names are read as assistive technology does
+    for (const name of ['Overview', 'All pages', 'Monitoring'])
+      expect(screen.getByRole('link', { name })).toBeInTheDocument();
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/acme/site/seo/pages',
       '/acme/site/seo/pages/all',

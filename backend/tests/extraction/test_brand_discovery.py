@@ -1,0 +1,201 @@
+"""Untracked brand discovery (docs/13 stage 8): the rules on hand-written answers."""
+
+from __future__ import annotations
+
+import pytest
+
+from idraft.extraction.brand_discovery import MAX_BRANDS_PER_ANSWER, brand_key, discover_brands
+
+
+def _keys(text: str, claimed: list[tuple[int, int]] | None = None) -> list[str]:
+    return [fact.brand_key for fact in discover_brands(text, claimed or [])]
+
+
+@pytest.mark.parametrize(
+    ("name", "key"),
+    [
+        ("HubSpot", "hubspot"),
+        ("The HubSpot, Inc.", "hubspot"),
+        ("hubspot.com", "hubspot"),
+        ("Monday.com", "monday"),
+        ("Zoho CRM\u2122", "zoho crm"),
+        ("Caf\u00e9 Nero Ltd", "cafe nero"),
+        ("Pros", None),
+        ("Key Features", None),
+        ("2026", None),
+        ("  ", None),
+        ("x", None),
+    ],
+)
+def test_a_brand_key_ignores_case_accents_punctuation_and_a_legal_suffix(
+    name: str, key: str | None
+) -> None:
+    assert brand_key(name) == key
+
+
+def test_a_list_item_leads_with_the_brand_as_bold_text_link_text_or_a_title_case_run() -> None:
+    text = (
+        "1. **HubSpot CRM** - Free tier.\n"
+        "2. **Zoho CRM**: Good value.\n"
+        "3. [Pipedrive](   ) - Best for pipelines.\n"
+        "- Salesforce Essentials: Powerful.\n"
+        "- **Pros:** easy to use\n"
+    )
+
+    facts = discover_brands(text, [])
+
+    assert [(fact.brand_key, fact.rule) for fact in facts] == [
+        ("hubspot crm", "list_lead"),
+        ("zoho crm", "list_lead"),
+        ("pipedrive", "list_lead"),
+        ("salesforce essentials", "list_lead"),
+    ]
+
+
+def test_bold_text_that_joins_the_brand_to_a_description_leads_with_the_brand_only() -> None:
+    assert _keys("- **Pipedrive: best for small teams**\n") == ["pipedrive"]
+    assert _keys("- **Pipedrive - best for small teams**\n") == ["pipedrive"]
+
+
+def test_a_proper_noun_inside_a_sentence_is_found_but_the_first_word_of_a_sentence_is_not() -> None:
+    text = "However, many teams compare Salesforce with Monday.com. Pick HubSpot for a free start."
+
+    facts = discover_brands(text, [])
+
+    assert [(fact.brand_key, fact.rule) for fact in facts] == [
+        ("salesforce", "proper_noun"),
+        ("monday", "proper_noun"),
+        ("hubspot", "proper_noun"),
+    ]
+
+
+def test_a_short_all_capitals_word_is_a_term_and_not_a_brand() -> None:
+    assert _keys("The best CRM and API for SEO work is Pipedrive.") == ["pipedrive"]
+
+
+def test_a_name_after_a_dash_or_colon_is_a_sentence_start_and_is_skipped() -> None:
+    assert _keys("Cost - Free tier. Note: Pricing varies.") == []
+
+
+def test_a_name_the_list_rule_found_is_counted_once_and_a_repeat_adds_to_its_count() -> None:
+    text = "1. **HubSpot** - the leader.\nPick HubSpot when you start.\n"
+
+    (fact,) = discover_brands(text, [])
+
+    assert (fact.brand_key, fact.mention_count, fact.rule) == ("hubspot", 2, "list_lead")
+    assert fact.first_char_offset == text.index("HubSpot")
+
+
+def test_a_span_a_tracked_entity_claimed_is_not_found_again() -> None:
+    text = "We suggest Acme SOC and Rival Watch for this."
+    claimed = [(text.index("Acme SOC"), text.index("Acme SOC") + len("Acme SOC"))]
+
+    assert _keys(text, claimed) == ["rival watch"]
+
+
+def test_the_first_offset_is_in_code_points_and_the_facts_follow_the_text_order() -> None:
+    text = "Caf\u00e9 owners prefer Zoho first, then Pipedrive."
+
+    first, second = discover_brands(text, [])
+
+    assert (first.brand_key, first.first_char_offset) == ("zoho", text.index("Zoho"))
+    assert second.first_char_offset == text.index("Pipedrive")
+
+
+def test_an_answer_keeps_at_most_the_first_brands_it_names() -> None:
+    names = [f"Brand{chr(65 + i)}{chr(65 + j)}" for i in range(7) for j in range(7)]
+    text = "\n".join(f"{n}. **{name}** - x" for n, name in enumerate(names, 1))
+
+    assert len(discover_brands(text, [])) == MAX_BRANDS_PER_ANSWER
+
+
+def test_an_empty_answer_names_no_brand() -> None:
+    assert discover_brands("", []) == ()
+
+
+def _first(text: str) -> tuple[str, str, int]:
+    (fact,) = discover_brands(text, [])
+    return fact.brand_key, fact.display_name, fact.first_char_offset
+
+
+def test_the_offset_is_where_the_displayed_name_starts_when_a_lead_is_trimmed() -> None:
+    for text in ["1. **'HubSpot'**: nice\n", "1. ** HubSpot **: nice\n", "1. **`Zoho`**: nice\n"]:
+        key, name, offset = _first(text)
+        assert text[offset : offset + len(name)] == name, (text, name, offset)
+        assert key in {"hubspot", "zoho"}
+
+
+def test_a_claimed_span_beside_a_name_does_not_hide_it() -> None:
+    text = "Compare Salesforce & HubSpot today."
+    claimed = [(text.index("HubSpot"), text.index("HubSpot") + len("HubSpot"))]
+    assert _keys(text, claimed) == ["salesforce"]
+    lead = "1. **HubSpot: better than Pipedrive**\n"
+    claimed = [(lead.index("Pipedrive"), lead.index("Pipedrive") + len("Pipedrive"))]
+    assert _keys(lead, claimed) == ["hubspot"]
+
+
+def test_numbered_headings_lead_with_the_brand() -> None:
+    text = "### 1. HubSpot\n**Best for:** teams\n### 2. Zoho CRM\n"
+    assert _keys(text) == ["hubspot", "zoho crm"]
+    assert _keys("## Key Features\n## Why Choose HubSpot\n") == []
+
+
+def test_a_capitalised_word_after_a_bold_label_or_a_table_cell_starts_a_sentence() -> None:
+    text = (
+        "- **Pros:** Free tier\n"
+        "**Best for:** Small teams\n"
+        "| Tool | Pipeline |\n"
+        "**Tip:** Try Zoho first.\n"
+    )
+    assert _keys(text) == ["zoho"]
+
+
+def test_a_bold_lead_that_is_a_feature_and_not_a_brand_is_not_a_brand() -> None:
+    text = (
+        "1. **Free Trial Available**\n"
+        "2. **Customer Support** - great\n"
+        "3. **Mobile App**\n"
+        "4. **Pros and Cons of Jira**\n"
+    )
+    assert _keys(text) == []
+
+
+def test_a_generic_label_before_a_colon_gives_way_to_the_name_after_it() -> None:
+    assert _keys("6. **Best Overall: Asana**\n") == ["asana"]
+
+
+def test_a_run_never_joins_words_across_of_or_an_ampersand() -> None:
+    assert _keys("Dr. Smith of Stanford says no.") == ["stanford"]
+
+
+def test_non_ascii_capitals_and_names_are_kept() -> None:
+    assert _keys("Compare \u00d8rsted and \u00c9clair and \u00dcnal Labs.") == [
+        "orsted",
+        "eclair",
+        "unal labs",
+    ]
+    assert brand_key("Ben & Jerry's") == "ben & jerrys"
+    assert brand_key("hubspot.com/pricing") == "hubspot"
+    assert brand_key("B\u044f\u043d\u0434\u0435\u043a\u0441") is not None
+
+
+def test_a_symbol_or_emoji_before_a_name_starts_a_new_sentence() -> None:
+    assert _keys("We use Zoho CRM. \U0001f680 Then Pipedrive wins.") == ["zoho crm", "pipedrive"]
+
+
+def test_list_leads_keep_their_place_when_noise_fills_the_cap() -> None:
+    noise = ", ".join(f"Name{chr(65 + i // 26)}{chr(65 + i % 26)}" for i in range(45))
+    text = f"We looked at {noise}.\n1. **RealBrand**: x\n"
+    assert "realbrand" in _keys(text)
+
+
+def test_a_one_character_name_is_never_a_brand_even_when_its_key_is_longer() -> None:
+    # `Æ` transliterates to the key "ae", but the name shown is one character: the table
+    # refuses a display name under two characters, so it must never leave the rules
+    assert _keys("1. Æ - small\n2. Zeta Guard - x") == ["zeta guard"]
+
+
+def test_a_display_name_is_at_most_eighty_characters() -> None:
+    # Many interior apostrophes: a long name whose key (apostrophes dropped) is short
+    (fact,) = discover_brands("We use " + "A'" * 48 + "z today.", [])
+    assert 2 <= len(fact.display_name) <= 80

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { assistantName, referralBars, referralsStanding, valueChange, type ReferralsResponse } from './referrals-model';
+import {
+  assistantMark,
+  assistantName,
+  referralBars,
+  referralsMeasured,
+  referralsStanding,
+  referralsTotal,
+  valueChange,
+  type ReferralsResponse,
+} from './referrals-model';
 
 const META: ReferralsResponse['meta'] = {
   connected: true,
@@ -79,6 +88,47 @@ describe('referralBars', () => {
   it('keeps an unknown previous unknown, never 0', () => {
     expect(referralBars([ROW], 'own_rules')[0]?.previous).toBeNull();
   });
+
+  it('names the GA4 channel rows, which are keyed by the visit source, as the platform and joins sources of one', () => {
+    const counts = (sessions: number, previous: number | null): ReferralsResponse['data'][number]['own_rules'] => ({
+      sessions,
+      engaged_sessions: sessions - 1,
+      key_events: null,
+      previous: previous === null ? null : { sessions: previous, engaged_sessions: null, key_events: null },
+    });
+    const rows: ReferralsResponse['data'] = [
+      { ...ROW, key: 'chatgpt.com', own_rules: null, ga4_ai_assistant_channel: counts(65, 60) },
+      { ...ROW, key: 'chat.openai.com', own_rules: null, ga4_ai_assistant_channel: counts(5, 4) },
+      { ...ROW, key: 'gemini.google.com', own_rules: null, ga4_ai_assistant_channel: counts(5, null) },
+    ];
+    const bars = referralBars(rows, 'ga4_ai_assistant_channel');
+    expect(bars.map((bar) => [bar.key, bar.name, bar.sessions, bar.engaged, bar.previous])).toEqual([
+      ['chatgpt', 'ChatGPT', 70, 68, 64],
+      ['gemini', 'Gemini', 5, 4, null],
+    ]);
+  });
+});
+
+describe('referralsMeasured', () => {
+  it('is false only for the one platform chosen whose visits Google Analytics files under organic search', () => {
+    expect(referralsMeasured(null)).toBe(true);
+    expect(referralsMeasured('chatgpt_web')).toBe(true);
+    expect(referralsMeasured('google_ai_mode')).toBe(false);
+    expect(referralsMeasured('google_ai_overview')).toBe(false);
+  });
+});
+
+describe('referralsTotal', () => {
+  it('adds the visits of every platform the classifier counts, and is unknown when it counts none', () => {
+    const rows: ReferralsResponse['data'] = [
+      ROW,
+      { ...ROW, key: 'gemini', own_rules: { sessions: 9, engaged_sessions: 3, key_events: null, previous: null } },
+      { ...ROW, key: 'grok', own_rules: { sessions: null, engaged_sessions: null, key_events: null, previous: null } },
+    ];
+    expect(referralsTotal(rows, 'own_rules')).toBe(14);
+    // No row has a count under the GA4 channel: unknown, never 0
+    expect(referralsTotal(rows, 'ga4_ai_assistant_channel')).toBeNull();
+  });
 });
 
 describe('valueChange', () => {
@@ -102,5 +152,14 @@ describe('assistantName', () => {
     expect(assistantName('meta_ai')).toBe('Meta AI');
     expect(assistantName('chatgpt')).toBe('ChatGPT');
     expect(assistantName('new_assistant')).toBe('New Assistant');
+  });
+
+  it('knows the visit sources of the GA4 channel, with or without a leading www', () => {
+    expect(assistantName('chatgpt.com')).toBe('ChatGPT');
+    expect(assistantName('gemini.google.com')).toBe('Gemini');
+    expect(assistantName('www.perplexity.ai')).toBe('Perplexity');
+    expect(assistantMark('chat.openai.com')).toBe('chatgpt_web');
+    expect(assistantMark('gemini.google.com')).toBe('gemini_web');
+    expect(assistantMark('perplexity.ai')).toBeNull();
   });
 });

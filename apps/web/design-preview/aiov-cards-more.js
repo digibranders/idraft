@@ -180,9 +180,9 @@ function versusList(ctx) {
     const track = el('div', 'relative h-2');
     track.setAttribute('aria-hidden', 'true');
     if (row.value !== null) {
-      const bar = el('div', 'h-2 rounded-2xs');
+      const bar = el('div', 'bar-column bar-column-slim');
       bar.style.width = `${Math.max(1, (row.value / top) * 100)}%`;
-      bar.style.background = `var(--${row.token})`;
+      bar.style.setProperty('--bar-color', `var(--${row.token})`);
       track.append(bar);
     }
     if (row.all !== null) {
@@ -305,10 +305,10 @@ export function unlinkedCard(ctx) {
     const li = el('li', 'py-2 border-t border-border-subtle first:border-t-0 flex flex-col gap-1');
     li.append(el('span', 'type-body text-foreground truncate', row.text));
     const meta = el('div', 'flex items-center gap-2');
-    const track = el('div', 'h-1.5 flex-1 rounded-full bg-neutral-subtle overflow-hidden');
-    const fill = el('div', 'h-full rounded-full');
+    const track = el('div', 'h-1.5 flex-1 rounded-full bg-neutral-subtle');
+    const fill = el('div', 'bar-column bar-column-slim');
     fill.style.width = `${row.rate * 100}%`;
-    fill.style.background = 'var(--seq-4)';
+    fill.style.setProperty('--bar-color', 'var(--seq-4)');
     track.append(fill);
     // One platform with a rate: its own "x of y answers", which is the percent. Several: the average and how many took part,
     // with no pooled count beside it (each platform's counts are in the row's tooltip)

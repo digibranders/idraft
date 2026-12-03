@@ -18,8 +18,8 @@ const keysOf = (sections: ReturnType<typeof visibleNavigation>): string[] =>
   sections.flatMap((section) => section.groups.flatMap((group) => group.items.map((item) => item.key)));
 
 describe('the navigation registry', () => {
-  it('has the 15 destinations of 11 section 1.1 (without Sources, WP-77 D-8) and Internal links, in 3 sections', () => {
-    expect(NAVIGATION).toHaveLength(20);
+  it('has the 15 destinations of 11 section 1.1 (without Sources, WP-77 D-8), Internal links and Site footprint, in 3 sections', () => {
+    expect(NAVIGATION).toHaveLength(21);
     expect(new Set(NAVIGATION.map((item) => item.section))).toEqual(new Set([1, 2, 3]));
     expect(NAVIGATION.filter((item) => item.group === 'seo').map((item) => item.key)).toEqual([
       'rankings',
@@ -27,12 +27,28 @@ describe('the navigation registry', () => {
       'cannibalization',
       'traffic',
     ]);
-    expect(NAVIGATION.filter((item) => item.group === 'ai')).toHaveLength(4);
+    expect(NAVIGATION.filter((item) => item.group === 'ai')).toHaveLength(5);
     expect(NAVIGATION.filter((item) => item.group === 'audit').map((item) => item.key)).toEqual([
       'pages',
       'issues',
       'internalLinks',
     ]);
+  });
+
+  it('lists Site footprint once, in the AI group right after Citations, for data:read (WP-79 D-2)', () => {
+    const keys = NAVIGATION.map((item) => item.key);
+    expect(keys.filter((key) => key === 'siteFootprint')).toHaveLength(1);
+    expect(keys.indexOf('siteFootprint')).toBe(keys.indexOf('citations') + 1);
+    expect(NAVIGATION.find((item) => item.key === 'siteFootprint')).toMatchObject({
+      path: '/ai/site-footprint',
+      section: 1,
+      group: 'ai',
+      permission: 'data:read',
+      status: 'live',
+    });
+    expect(destinationOf(NAVIGATION, '/digibranders/fynix/ai/site-footprint/pages', 'digibranders', 'fynix')?.key).toBe(
+      'siteFootprint',
+    );
   });
 
   it('asks only for permissions the API has', () => {
@@ -41,7 +57,7 @@ describe('the navigation registry', () => {
     }
   });
 
-  it('lists only what is live: Keywords, Cannibalization, AI Overview, Prompts, Citations, Insights, Pages, Issues, Internal links, Competitors, Reports, Integrations, Runs, Costs and Settings, for now', () => {
+  it('lists only what is live: Keywords, Cannibalization, AI Overview, Prompts, Citations, Site footprint, Insights, Pages, Issues, Internal links, Competitors, Reports, Integrations, Runs, Costs and Settings, for now', () => {
     expect(keysOf(visibleNavigation(NAVIGATION, permissionsFor('owner')))).toEqual([
       'keywords',
       'cannibalization',
@@ -49,6 +65,7 @@ describe('the navigation registry', () => {
       'aiOverview',
       'prompts',
       'citations',
+      'siteFootprint',
       'insights',
       'pages',
       'issues',
@@ -81,6 +98,7 @@ describe('the navigation registry', () => {
       'aiOverview',
       'prompts',
       'citations',
+      'siteFootprint',
       'insights',
       'pages',
       'issues',
@@ -98,6 +116,7 @@ describe('the navigation registry', () => {
       'aiOverview',
       'prompts',
       'citations',
+      'siteFootprint',
       'insights',
       'pages',
       'issues',

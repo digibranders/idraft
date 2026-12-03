@@ -202,9 +202,10 @@ export function sampleBadge(text = 'Sample data') {
 // -------------------------------------------------------------------------------------------------
 // Sparkline: a plain SVG polyline that follows the theme through its color token
 
+let sparklineCount = 0;
 
 /**
- * A smooth line with a fade under it, no glow, and a dot on the latest week. Returns a wrapper (the dot is an
+ * A smooth line with a fade under it, a soft shadow and a dot on the latest week. Returns a wrapper (the dot is an
  * HTML element, because a dot inside a stretched SVG would turn into an ellipse).
  */
 export function sparkline(points, { token = 'chart-1', height = 28, label } = {}) {
@@ -240,11 +241,27 @@ export function sparkline(points, { token = 'chart-1', height = 28, label } = {}
     const two = `${(to.x - (after.x - from.x) / 6).toFixed(2)},${(to.y - (after.y - from.y) / 6).toFixed(2)}`;
     path += ` C${one} ${two} ${to.x.toFixed(2)},${to.y.toFixed(2)}`;
   }
+  sparklineCount += 1;
+  const gradientId = `spark-fade-${sparklineCount}`;
+  const defs = document.createElementNS(NS, 'defs');
+  const gradient = document.createElementNS(NS, 'linearGradient');
+  gradient.setAttribute('id', gradientId);
+  gradient.setAttribute('x1', '0');
+  gradient.setAttribute('y1', '0');
+  gradient.setAttribute('x2', '0');
+  gradient.setAttribute('y2', '1');
+  [['0', '0.32'], ['1', '0']].forEach(([offset, opacity]) => {
+    const stop = document.createElementNS(NS, 'stop');
+    stop.setAttribute('offset', offset);
+    stop.setAttribute('stop-color', `var(--${token})`);
+    stop.setAttribute('stop-opacity', opacity);
+    gradient.append(stop);
+  });
+  defs.append(gradient);
   const last = spots[spots.length - 1];
   const area = document.createElementNS(NS, 'path');
   area.setAttribute('d', `${path} L${last.x.toFixed(2)},${height} L${spots[0].x.toFixed(2)},${height} Z`);
-  area.setAttribute('fill', `var(--${token})`);
-  area.setAttribute('fill-opacity', '0.12');
+  area.setAttribute('fill', `url(#${gradientId})`);
   const line = document.createElementNS(NS, 'path');
   line.setAttribute('d', path);
   line.setAttribute('fill', 'none');
@@ -253,7 +270,8 @@ export function sparkline(points, { token = 'chart-1', height = 28, label } = {}
   line.setAttribute('stroke-linejoin', 'round');
   line.setAttribute('stroke-linecap', 'round');
   line.setAttribute('vector-effect', 'non-scaling-stroke');
-  svg.append(area, line);
+  line.style.filter = `drop-shadow(0 3px 3px color-mix(in srgb, var(--${token}) 40%, transparent))`;
+  svg.append(defs, area, line);
   const dot = el('span', 'absolute size-2 rounded-full border-2 border-surface');
   dot.style.background = `var(--${token})`;
   dot.style.left = `${last.x}%`;
@@ -267,7 +285,7 @@ export function sparkline(points, { token = 'chart-1', height = 28, label } = {}
 // -------------------------------------------------------------------------------------------------
 // Bar list: one row per entity, the value as a bar
 
-export function barList(rows, { max, valueText: text = pct0, always = false, cylinder = false } = {}) {
+export function barList(rows, { max, valueText: text = pct0, always = false } = {}) {
   const top = max ?? Math.max(...rows.map((row) => row.value ?? 0), 0.0001);
   const table = el('table', 'w-full');
   const body = el('tbody');
@@ -293,17 +311,16 @@ export function barList(rows, { max, valueText: text = pct0, always = false, cyl
     if (row.badge) name.append(row.badge);
     label.append(name);
     const barCell = el('td', `w-full pr-2 ${always ? '' : 'hidden @sm:table-cell'}`);
-    // A cylinder lying down: lit along its top edge, shaded underneath, rounded at both ends, in the brand's color
-    const bar = el('div', cylinder ? 'bar-cylinder' : 'h-5 rounded-2xs');
+    // The style of the rich column charts: flat, solid at the top and fading toward the bottom, a soft shadow in its own color
+    const bar = el('div', 'bar-column');
     bar.setAttribute('aria-hidden', 'true');
     bar.style.width = `${Math.max(1, Math.round(((row.value ?? 0) / top) * 100))}%`;
     const color = `var(--${row.barToken ?? (row.strong ? 'chart-1' : 'chart-bar-neutral')})`;
-    // A share too small to show as a cylinder is still a round dot, never a sliver; no share or 0% draws nothing
-    if (cylinder && row.value) bar.style.minWidth = '14px';
-    if (cylinder && !row.value) bar.style.visibility = 'hidden';
-    if (row.value === null) bar.style.background = 'transparent';
-    else if (cylinder) bar.style.setProperty('--bar-color', color);
-    else bar.style.background = color;
+    // A share too small to show is still a small block, never a sliver; no share or 0% draws nothing
+    if (row.value) bar.style.minWidth = '14px';
+    else bar.style.visibility = 'hidden';
+    if (row.value === null) bar.style.boxShadow = 'none';
+    else bar.style.setProperty('--bar-color', color);
     barCell.append(bar);
     const value = el('td', 'w-24 text-right type-label num whitespace-nowrap');
     value.append(row.value === null ? el('span', 'text-foreground-tertiary', 'n/a') : el('span', '', text(row.value)));

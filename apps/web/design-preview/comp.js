@@ -346,7 +346,9 @@ function render() {
   view.children[2].append(sampleBadge('Sample data'));
 }
 
-render();
+// Only on its own page: render() clears every chart of every page (disposeCharts), so drawing while the scripts load
+// wiped the charts of the page the person opened (AI visibility, Citations)
+if (location.hash.startsWith('#/competitors')) render();
 window.addEventListener('hashchange', () => {
   if (location.hash.startsWith('#/competitors')) render();
 });

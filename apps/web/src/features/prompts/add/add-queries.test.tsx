@@ -29,7 +29,7 @@ beforeEach(() => {
 const input = (extra: Partial<AddLintInput> = {}): AddLintInput => ({
   texts: ['Which CRM suits a small team?'],
   languageCode: 'en',
-  countryIso: 'DE',
+  countryIsos: ['DE'],
   engineCodes: ['chatgpt_web', 'gemini_web'],
   ...extra,
 });
@@ -45,20 +45,29 @@ describe('the lint body', () => {
     });
   });
 
+  it('asks for each text in each country, country by country', () => {
+    expect(lintBodyOf(input({ countryIsos: ['DE', 'IN'] }))).toMatchObject({
+      items: [
+        { text: 'Which CRM suits a small team?', country_iso: 'DE' },
+        { text: 'Which CRM suits a small team?', country_iso: 'IN' },
+      ],
+    });
+  });
+
   it('is the texts shape with the language before a country is chosen, so only the warnings come back', () => {
-    expect(lintBodyOf(input({ countryIso: '' }))).toEqual({
+    expect(lintBodyOf(input({ countryIsos: [] }))).toEqual({
       texts: ['Which CRM suits a small team?'],
       language_code: 'en',
       engine_codes: ['chatgpt_web', 'gemini_web'],
     });
-    expect(lintBodyOf(input({ countryIso: 'de' }))).toHaveProperty('texts');
+    expect(lintBodyOf(input({ countryIsos: ['de'] }))).toHaveProperty('texts');
   });
 
   it('leaves the language out when it is not a valid code, and engine_codes out when no engine is on', () => {
-    expect(lintBodyOf(input({ countryIso: '', languageCode: '', engineCodes: [] }))).toEqual({
+    expect(lintBodyOf(input({ countryIsos: [], languageCode: '', engineCodes: [] }))).toEqual({
       texts: ['Which CRM suits a small team?'],
     });
-    expect(lintBodyOf(input({ languageCode: 'EN', countryIso: 'DE' }))).toHaveProperty('texts');
+    expect(lintBodyOf(input({ languageCode: 'EN', countryIsos: ['DE'] }))).toHaveProperty('texts');
     expect(lintBodyOf(input({ engineCodes: [] }))).not.toHaveProperty('engine_codes');
   });
 });
@@ -109,12 +118,12 @@ describe('useAddLint', () => {
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     // A text tracked in Germany is not tracked in France: that answer is not shown for France
-    rerender(input({ countryIso: 'FR' }));
+    rerender(input({ countryIsos: ['FR'] }));
     expect(result.current.data).toBeUndefined();
     expect(result.current.isPlaceholderData).toBe(false);
     release();
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    rerender(input({ countryIso: 'FR', engineCodes: ['chatgpt_web'] }));
+    rerender(input({ countryIsos: ['FR'], engineCodes: ['chatgpt_web'] }));
     expect(result.current.data).toBeUndefined();
   });
 
@@ -141,7 +150,7 @@ describe('useAddLint', () => {
   it('keeps a lint of the items shape apart from one of the texts shape for the same lines', async () => {
     server.use(http.post(`${PROJECT}/prompts/lint`, () => HttpResponse.json(LINTED)));
     const items = renderHook(() => useAddLint(scope, input()), { wrapper });
-    const texts = renderHook(() => useAddLint(scope, input({ countryIso: '' })), { wrapper });
+    const texts = renderHook(() => useAddLint(scope, input({ countryIsos: [] })), { wrapper });
     await waitFor(() => expect(items.result.current.isSuccess && texts.result.current.isSuccess).toBe(true));
     expect(client.getQueryCache().findAll()).toHaveLength(2);
   });

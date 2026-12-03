@@ -1,0 +1,258 @@
+{
+ "version": "0.1.20261103",
+ "status_code": 20000,
+ "status_message": "Ok.",
+ "time": "0.2100 sec.",
+ "cost": 0.10400000000000001,
+ "tasks_count": 1,
+ "tasks_error": 0,
+ "tasks": [
+  {
+   "id": "12030000-0000-0000-0000-000000000001",
+   "status_code": 20000,
+   "status_message": "Ok.",
+   "time": "0.2000 sec.",
+   "cost": 0.10400000000000001,
+   "result_count": 1,
+   "path": [
+    "v3",
+    "ai_optimization",
+    "llm_mentions",
+    "search_mentions",
+    "live"
+   ],
+   "data": {
+    "target": [
+     {
+      "domain": "eventussecurity.com",
+      "search_scope": "sources",
+      "include_subdomains": true
+     }
+    ],
+    "platform": "chat_gpt",
+    "limit": 1000
+   },
+   "result": [
+    {
+     "total_count": 12,
+     "offset": 0,
+     "search_after_token": null,
+     "items_count": 4,
+     "items": [
+      {
+       "platform": "chat_gpt",
+       "model_name": "gpt-5",
+       "location_code": 2840,
+       "language_code": "en",
+       "question": "what are the 5 c's of cybersecurity?",
+       "answer": "The 5 C’s of cybersecurity are commonly described as Change, Compliance, Cost, Continuity, and Coverage. It’s a management-oriented framework rather than a formal standard like NIST or ISO. fortifydata.com | C | Meaning | Simple explanation | |---|---|---| | 1.",
+       "sources": [
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 1,
+         "title": "The 5 Cs of Cybersecurity: A Leadership Lens | FortifyData",
+         "domain": "fortifydata.com",
+         "url": "https://fortifydata.com/blog/what-are-the-5-cs-of-cybersecurity/?trk=article-ssr-frontend-pulse_little-text-block",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 2,
+         "title": "What Are the 5 C's of Cyber Security? (2026 Guide)",
+         "domain": "eventussecurity.com",
+         "url": "https://eventussecurity.com/cybersecurity/soc/5cs/",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 3,
+         "title": "Demystifying the 5 Cs of Cybersecurity",
+         "domain": "amsiot.com",
+         "url": "https://amsiot.com/blog/demystifying-the-5-cs-of-cybersecurity/",
+         "publication_date": null
+        }
+       ],
+       "search_results": null,
+       "brand_entities": null,
+       "ai_search_volume": 1073,
+       "monthly_searches": [],
+       "first_response_at": "2025-11-06 00:00:00 +00:00",
+       "last_response_at": "2026-10-02 00:00:00 +00:00",
+       "fan_out_queries": [
+        "\"5 Cs of cybersecurity\" confidentiality integrity availability compliance continuity",
+        "\"five C's of cybersecurity\" cyber security"
+       ],
+       "is_web_search_based": true
+      },
+      {
+       "platform": "chat_gpt",
+       "model_name": "gpt-5",
+       "location_code": 2840,
+       "language_code": "en",
+       "question": "what are the 5 c's of cyber security?",
+       "answer": "I searched for the “5 C’s of cybersecurity.” One thing to note: there is more than one version of the “5 C’s” depending on the source. A commonly cited cybersecurity management framework uses: Change, Compliance, Cost, Continuity, and Coverage. It is a practical leadership model rather than a formal standard like NIST or ISO.",
+       "sources": [
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 1,
+         "title": "What Are the 5 C's of Cyber Security? (2026 Guide)",
+         "domain": "eventussecurity.com",
+         "url": "https://eventussecurity.com/cybersecurity/soc/5cs/",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 2,
+         "title": "The 5 Cs of Cybersecurity: A Leadership Lens | FortifyData",
+         "domain": "fortifydata.com",
+         "url": "https://fortifydata.com/blog/what-are-the-5-cs-of-cybersecurity/?trk=article-ssr-frontend-pulse_little-text-block",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 3,
+         "title": "The five Cs of cybersecurity – The Irish Times",
+         "domain": "www.irishtimes.com",
+         "url": "https://www.irishtimes.com/special-reports/2023/08/24/the-five-cs-of-cybersecurity/",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 4,
+         "title": "Navigating the 5 C’s of Cybersecurity",
+         "domain": "www.coordinated.com",
+         "url": "https://www.coordinated.com/blog/navigating-the-5-cs-of-cybersecurity",
+         "publication_date": null
+        }
+       ],
+       "search_results": null,
+       "brand_entities": null,
+       "ai_search_volume": 450,
+       "monthly_searches": [],
+       "first_response_at": "2025-10-31 00:00:00 +00:00",
+       "last_response_at": "2026-10-02 00:00:00 +00:00",
+       "fan_out_queries": [
+        "5 C's of cybersecurity confidentiality compliance cyber security"
+       ],
+       "is_web_search_based": true
+      },
+      {
+       "platform": "chat_gpt",
+       "model_name": "gpt-5",
+       "location_code": 2840,
+       "language_code": "en",
+       "question": "who are the top mssps in the us?",
+       "answer": "The U.S. Managed Security Services Provider (MSSP) market includes a mix of large global cybersecurity firms, specialized managed detection and response (MDR) providers, and enterprise-focused security operations companies.",
+       "sources": [
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 1,
+         "title": "Top 250 MSSPs Cybersecurity Company List and Annual Research | MSSP Alert",
+         "domain": "www.msspalert.com",
+         "url": "https://www.msspalert.com/top-250",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 2,
+         "title": "Top Managed Security Services (MSS) Providers in Americas and EMEA",
+         "domain": "www.frost.com",
+         "url": "https://www.frost.com/growth-opportunity-news/inside-the-managed-security-services-market-leading-providers-and-growth-opportunities-across-the-americas-and-emea-sec02_tg31_kc07_jun26_cim-ms/",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 3,
+         "title": "Top 10 MSSP Companies in the USA 2026: Best Providers",
+         "domain": "eventussecurity.com",
+         "url": "https://eventussecurity.com/cybersecurity/usa/mssp-providers/",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 4,
+         "title": "Best Managed Security Services Providers (MSSPs) Companies for USA Clients (2026)",
+         "domain": "findalternatives.net",
+         "url": "https://findalternatives.net/service-providers/managed-security-services-providers-mssps",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 5,
+         "title": "PeerSpot MSSP rankings",
+         "domain": "www.peerspot.com",
+         "url": "https://www.peerspot.com/categories/managed-security-services-providers-mssp",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 6,
+         "title": "G2 MSSP provider rankings",
+         "domain": "www.g2.com",
+         "url": "https://www.g2.com/categories/managed-security-services-mssp",
+         "publication_date": null
+        }
+       ],
+       "search_results": null,
+       "brand_entities": null,
+       "ai_search_volume": 41,
+       "monthly_searches": [],
+       "first_response_at": "2026-11-16 00:00:00 +00:00",
+       "last_response_at": "2026-11-16 00:00:00 +00:00",
+       "fan_out_queries": [
+        "top managed security services providers MSSPs United States 2026 rankings enterprise MDR SOC",
+        "best MSSP providers US enterprise cybersecurity managed security services 2026"
+       ],
+       "is_web_search_based": true
+      },
+      {
+       "platform": "chat_gpt",
+       "question": null,
+       "answer": "malformed row: no question",
+       "sources": null
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

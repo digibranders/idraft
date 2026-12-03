@@ -107,6 +107,8 @@ import { projectOverviewAiHandlers } from './project-overview-ai';
 import { commandPaletteHandlers } from './command-palette';
 // WP-55 recommendations
 import { recommendationHandlers } from './recommendations';
+// WP-79 site-footprint
+import { siteFootprintHandlers } from './site-footprint';
 
 /**
  * The two mock modes (NEXT_PUBLIC_API_MOCKING). `all` answers every API route and needs no backend;
@@ -216,6 +218,7 @@ export const handlers: readonly HttpHandler[] = [
   ...commandPaletteHandlers,
   // WP-55 recommendations
   ...recommendationHandlers,
+  ...siteFootprintHandlers,
   // Internal links (plan 03), changes, opportunities, suggestions and paths (plan 05)
   ...internalLinkHandlers,
   ...internalLinkChangeHandlers,

@@ -1,0 +1,492 @@
+{
+  "site": "cleanstart.com",
+  "fetched": "2026-12-03",
+  "cost": 0.415,
+  "locations": 94,
+  "coverage": {
+    "India|en": { "platforms": ["google"], "responses": 14261693 },
+    "India|hi": { "platforms": ["google"], "responses": 11327680 },
+    "United States|en": { "platforms": ["google", "chat_gpt"], "responses": 197644215 },
+    "United States|es": { "platforms": ["google"], "responses": 4461848 }
+  },
+  "totals": { "google": 9, "chat_gpt": 4 },
+  "domainCount": {},
+  "history": {
+    "google": [
+      [2025, 8, 0, 0],
+      [2025, 9, 0, 0],
+      [2025, 10, 0, 0],
+      [2025, 11, 0, 0],
+      [2025, 12, 0, 0],
+      [2026, 1, 0, 0],
+      [2026, 2, 0, 0],
+      [2026, 3, 1, 320],
+      [2026, 4, 0, 0],
+      [2026, 5, 1, 590],
+      [2026, 6, 0, 0],
+      [2026, 7, 1, 2400],
+      [2026, 8, 1, 320],
+      [2026, 9, 7, 5550],
+      [2026, 10, 0, 0],
+      [2026, 11, 0, 0]
+    ],
+    "chat_gpt": [
+      [2025, 8, 0, 0],
+      [2025, 9, 0, 0],
+      [2025, 10, 0, 0],
+      [2025, 11, 1, 20],
+      [2025, 12, 2, 30],
+      [2026, 1, 1, 22],
+      [2026, 2, 6, 125],
+      [2026, 3, 1, 2],
+      [2026, 4, 1, 19],
+      [2026, 5, 0, 0],
+      [2026, 6, 0, 0],
+      [2026, 7, 0, 0],
+      [2026, 8, 0, 0],
+      [2026, 9, 0, 0],
+      [2026, 10, 0, 0],
+      [2026, 11, 0, 0]
+    ]
+  },
+  "prompts": [
+    {
+      "id": "g1",
+      "p": "google",
+      "q": "environment variables",
+      "v": 2400,
+      "f": "2025-11-12",
+      "l": "2026-09-13",
+      "a": "An environment variable is a dynamic, named value stored outside a program that affects how running processes and applications behave on a computer. [[1]](https://en.wikipedia.org/wiki/Environmentvariable)[[2]](https://www.geeksforgeeks.org/javascript/what-are-environment-variables-in-development/)[[3]](https://www.dreamhost.com/blog/environment-variables/)...",
+      "s": [
+        ["https://en.wikipedia.org/wiki/Environment_variable", "Environment variable - Wikipedia"],
+        [
+          "https://medium.com/chingu/an-introduction-to-environment-variables-and-how-to-use-them-f602f66d15fa",
+          "An Introduction to Environment Variables and How to Use Them | by Jim Medlock | Chingu | M"
+        ],
+        [
+          "https://www.twilio.com/en-us/blog/how-to-set-environment-variables-html",
+          "How to Set Environment Variables | Twilio"
+        ],
+        [
+          "https://www.geeksforgeeks.org/javascript/what-are-environment-variables-in-development/",
+          "What are environment variables in development ? - GeeksforGeeks"
+        ],
+        [
+          "https://learn.foundry.com/nuke/content/comp_environment/configuring_nuke/environment_variables.html",
+          "Environment Variables - Foundry Learn"
+        ],
+        ["https://www.youtube.com/watch?v=qiGNfAO-DdE", "What are Environment Variables? (Mac & Windows Tutorial)"],
+        [
+          "https://www3.ntu.edu.sg/home/ehchua/programming/howto/Environment_Variables.html",
+          "Environment Variables in Windows/macOS/Linux"
+        ],
+        [
+          "https://www.youtube.com/watch?v=bd65z5VZ7L4&t=288",
+          "What are Environment Variables ? with Examples on Windows & Linux"
+        ],
+        [
+          "https://www.youtube.com/watch?v=aKghi0hI1OA&t=9",
+          "What are Environment variables? [10 of 20] | Bash for Beginners"
+        ],
+        [
+          "https://www.cleanstart.com/guide/environment-variables",
+          "Environment Variables: Meaning, Uses & Tools - CleanStart"
+        ],
+        [
+          "https://www.dreamhost.com/blog/environment-variables/",
+          "What Are Environment Variables? Beginner’s Guide - DreamHost"
+        ]
+      ],
+      "fo": []
+    },
+    {
+      "id": "g2",
+      "p": "google",
+      "q": "environmental variable",
+      "v": 2400,
+      "f": "2026-02-17",
+      "l": "2026-07-18",
+      "a": "How to Set Environment Variables in Windows What are environment variables in Windows? - Digital Citizen Setting Env Variables in Windows, Linux & MacOS: Beginner's ... Environment variables Environment Variables: What Are They? An environment variable is a dynamic key-value pair set outside an application .",
+      "s": [
+        [
+          "https://www.geeksforgeeks.org/javascript/what-are-environment-variables-in-development/",
+          "What are environment variables in development ? - GeeksforGeeks"
+        ],
+        ["https://www.youtube.com/watch?v=5BTnfpIq5mI&t=1", "How to Set Environment Variables in Windows 10 & 11"],
+        ["https://wiki.archlinux.org/title/Environment_variables", "Environment variables - ArchWiki"],
+        ["https://www.youtube.com/watch?v=qiGNfAO-DdE", "What are Environment Variables? (Mac & Windows Tutorial)"],
+        [
+          "https://www.cleanstart.com/guide/environment-variables",
+          "Environment Variables: Definition, Works, Usage, Examples"
+        ]
+      ],
+      "fo": []
+    },
+    {
+      "id": "g3",
+      "p": "google",
+      "q": "base image",
+      "v": 880,
+      "f": "2026-09-19",
+      "l": "2026-09-19",
+      "a": "Difference Between Acids and Bases: Key Properties ... Difference Between Acid and Base What Is a Base in Chemistry? - The Chemistry Blog !18,360 Acid Base Royalty-Free Images, Stock Photos & Pictures ... What are Bases? - Definition, Examples, Types, Properties and ...",
+      "s": [
+        ["https://docs.docker.com/build/building/base-images/", "Base images | Docker Docs"],
+        [
+          "https://stackoverflow.com/questions/20274162/why-do-you-need-a-base-image-with-docker",
+          "Why do you need a base image with Docker? - Stack Overflow"
+        ],
+        [
+          "https://medium.com/@tyutyutyu/docker-base-images-demystified-a-practical-guide-from-basics-to-best-practices-aea8e7d28d65",
+          "Docker Base Images Demystified: A Practical Guide from Basics to Best ..."
+        ],
+        ["https://www.ibm.com/think/topics/container-images", "What is a container image? - IBM"],
+        ["https://www.cleanstart.com/guide/base-image", "What Is a Base Image in Docker? Guide - CleanStart"],
+        ["https://jfrog.com/learn/devops/docker-base-image-for-python/", "What is a Python Base Image? | JFrog"],
+        ["https://shipyard.build/blog/choosing-docker-base-image/", "Choosing a Docker Base Image - Shipyard.build"]
+      ],
+      "fo": []
+    },
+    {
+      "id": "g4",
+      "p": "google",
+      "q": "bases pictures",
+      "v": 480,
+      "f": "2026-09-26",
+      "l": "2026-09-26",
+      "a": "A base image is the foundational, read-only layer of a container image that provides the basic operating system or runtime environment.[[1]](https://medium.com/@tyutyutyu/docker-base-images-demystified-a-practical-guide-from-basics-to-best-practices-aea8e7d28d65)[[2]](https://www.cleanstart.com/guide/base-image) You define a base image in a configuration...",
+      "s": [
+        ["https://docs.docker.com/build/building/base-images/", "Base images - Docker Docs"],
+        [
+          "https://docs.cloud.google.com/software-supply-chain-security/docs/base-images",
+          "Base images | Software supply chain security"
+        ],
+        [
+          "https://medium.com/@tyutyutyu/docker-base-images-demystified-a-practical-guide-from-basics-to-best-practices-aea8e7d28d65",
+          "Docker Base Images Demystified: A Practical Guide from Basics to ..."
+        ],
+        ["https://www.cleanstart.com/guide/base-image", "What Is a Base Image in Docker? Guide - CleanStart"],
+        ["https://shipyard.build/blog/choosing-docker-base-image/", "Choosing a Docker Base Image - Shipyard.build"]
+      ],
+      "fo": []
+    },
+    {
+      "id": "g5",
+      "p": "google",
+      "q": "sbom meaning",
+      "v": 390,
+      "f": "2026-04-11",
+      "l": "2026-09-27",
+      "a": "An SBOM stands for a Software Bill of Materials , which is a formal, machine-readable inventory of all components, libraries, and dependencies used to build a software application.[[1]](https://www.ox.security/blog/understanding-sbom-software-the-foundation-of-modern-cybersecurity/)[[2]](https://sbomify.com/what-is-sbom/) You can think of it as an...",
+      "s": [
+        ["https://www.ibm.com/think/topics/sbom", "What Is a Software Bill of Materials (SBOM)?"],
+        [
+          "https://www.ox.security/blog/understanding-sbom-software-the-foundation-of-modern-cybersecurity/",
+          "Understanding SBOM Software: The Foundation of Modern Cybersecurity"
+        ],
+        [
+          "https://www.cybeats.com/blog/what-is-an-sbom-software-bill-of-materials",
+          "What Is an SBOM? Definition, Standards & Best Practices - CyBeats"
+        ],
+        [
+          "https://www.blackduck.com/blog/software-bill-of-materials-bom.html",
+          "What Is a Software Bill of Materials (SBOM)? | Black Duck Blog"
+        ],
+        ["https://www.cleanstart.com/guide/sbom", "What Is an SBOM? Meaning, Components & Formats"],
+        ["https://www.youtube.com/watch?v=zinD0CQlPBo&t=8", "What is an SBOM? | Software Bill of Materials Explained"],
+        ["https://sbomify.com/what-is-sbom/", "What is an SBOM?"],
+        ["https://www.youtube.com/watch?v=bUxxowFD52M", "EveryOps in 1 Minute: What is an SBOM?"],
+        [
+          "https://www.youtube.com/shorts/GH0fSSqwgnI",
+          "What is an SBOM? #containersecurity #educational #softwaresupplychain"
+        ]
+      ],
+      "fo": []
+    },
+    {
+      "id": "g6",
+      "p": "google",
+      "q": "images of bases",
+      "v": 320,
+      "f": "2026-08-29",
+      "l": "2026-08-29",
+      "a": "A base image is the foundational, read-only layer of a container or virtual machine that provides the starting operating system and environment for your application. [[1]](https://www.ibm.com/think/topics/container-images)[[2]](https://www.cleanstart.com/guide/base-image) Key Concepts - Starting Point: Every Dockerfile begins with a FROM instruction that...",
+      "s": [
+        ["https://docs.docker.com/build/building/base-images/", "Base images | Docker Docs"],
+        ["https://www.ibm.com/think/topics/container-images", "What is a container image? - IBM"],
+        [
+          "https://medium.com/@tyutyutyu/docker-base-images-demystified-a-practical-guide-from-basics-to-best-practices-aea8e7d28d65",
+          "Docker Base Images Demystified: A Practical Guide from Basics to ..."
+        ],
+        [
+          "https://www.wiz.io/academy/container-security/base-image-vulnerabilities-risks",
+          "Base Image Vulnerabilities: Risks, Real Examples, & How To Secure ..."
+        ],
+        ["https://www.cleanstart.com/guide/base-image", "What Is a Base Image in Docker? Guide - CleanStart"],
+        [
+          "https://www.youtube.com/watch?v=MBC-8F9UT_s",
+          "Episode 6 | Docker Images Explained: Layers, Registries, and Hands-On ..."
+        ]
+      ],
+      "fo": []
+    },
+    {
+      "id": "g7",
+      "p": "google",
+      "q": "containerization technologies",
+      "v": 320,
+      "f": "2025-11-01",
+      "l": "2026-03-10",
+      "a": "Containerization technologies package applications and their dependencies into portable, isolated units (containers) that share the host OS kernel . Key tools include Docker, Podman, LXC , and containerd .",
+      "s": [
+        [
+          "https://www.redhat.com/en/topics/cloud-native-apps/what-is-containerization",
+          "What is containerization? - Red Hat"
+        ],
+        [
+          "https://aws.amazon.com/what-is/containerization/",
+          "What is Containerization? - Containerization Explained - AWS"
+        ],
+        [
+          "https://www.simform.com/blog/containerization-technology/",
+          "Containerization Technology: Types, Advantages, Applications, and More"
+        ],
+        [
+          "https://www.crowdstrike.com/en-us/cybersecurity-101/cloud-security/containerization/",
+          "What Is Containerization? - CrowdStrike"
+        ],
+        [
+          "https://www.harness.io/harness-devops-academy/what-is-containerization",
+          "What is Containerization? - Harness"
+        ],
+        ["https://www.oracle.com/in/database/containerization/", "What Is Containerization? | Oracle India"],
+        [
+          "https://www.wiz.io/academy/container-security/containerization",
+          "What Is Containerization? Applications and Technologies - Wiz"
+        ],
+        [
+          "https://www.serverwatch.com/guides/what-is-container-and-containerization/",
+          "What Is a Container? Understanding Containerization - ServerWatch"
+        ],
+        [
+          "https://www.cleanstart.com/guide/containerization",
+          "Containerization: Definition, Works, Benefits, and Why It Matters"
+        ],
+        [
+          "https://cloud.google.com/discover/what-is-containerization",
+          "What is containerization? How does it work - Google Cloud"
+        ],
+        ["https://www.youtube.com/watch?v=IvWL7zZR3_o&t=34", "Top 5 Containerization Tools for Beginners (2025)"],
+        [
+          "https://milvus.io/ai-quick-reference/how-can-containerization-eg-docker-kubernetes-be-used-for-etl-deployments",
+          "How can containerization (e.g., Docker, Kubernetes) be used for ..."
+        ]
+      ],
+      "fo": []
+    },
+    {
+      "id": "g8",
+      "p": "google",
+      "q": "cgroups",
+      "v": 260,
+      "f": "2025-11-04",
+      "l": "2026-09-05",
+      "a": "Ideas for a cgroups UI | Máirín Duffy Cgroups (control groups) is a Linux kernel feature that limits, accounts for, and isolates the hardware resource usage-such as CPU, memory, disk I/O, and network bandwidth-of a collection of processes.",
+      "s": [
+        ["https://en.wikipedia.org/wiki/Cgroups", "Cgroups - Wikipedia"],
+        [
+          "https://www.youtube.com/watch?v=kcnFQgg9ToY&t=12",
+          "An introduction to control groups (cgroups) version 2 - Michael Kerrisk"
+        ],
+        [
+          "https://blog.nginx.org/blog/what-are-namespaces-cgroups-how-do-they-work",
+          "What Are Namespaces and cgroups, and How Do They Work?"
+        ],
+        ["https://wiki.archlinux.org/title/Cgroups", "cgroups - ArchWiki"],
+        [
+          "https://medium.com/@dmosyan/linux-cgroups-explained-how-containers-use-it-c99eebb8c9c6",
+          "Linux cgroups Explained: How Containers Use It"
+        ],
+        ["https://www.youtube.com/watch?v=dNFb1X_XuPk&t=26", "Container Security Fundamentals - cgroups"],
+        ["https://www.cleanstart.com/guide/cgroup", "What Are Cgroups in Linux? Working & Advantages - CleanStart"],
+        [
+          "https://docs.kernel.org/admin-guide/cgroup-v1/cgroups.html",
+          "Control Groups - The Linux Kernel documentation"
+        ],
+        [
+          "https://medium.com/@weidagang/linux-beyond-the-basics-cgroups-f157d93bd755",
+          "Linux Beyond the Basics: Cgroups. The Art of Resource Control - Medium"
+        ],
+        ["https://kubernetes.io/docs/concepts/architecture/cgroups/", "About cgroup v2 - Kubernetes"]
+      ],
+      "fo": []
+    },
+    {
+      "id": "g9",
+      "p": "google",
+      "q": "cmd vs entrypoint",
+      "v": 260,
+      "f": "2026-09-04",
+      "l": "2026-09-04",
+      "a": "In a Dockerfile, both CMD and ENTRYPOINT define the command that executes when a container starts. However, the core difference lies in how they handle runtime arguments passed viadocker run....",
+      "s": [
+        [
+          "https://stackoverflow.com/questions/21553353/what-is-the-difference-between-cmd-and-entrypoint-in-a-dockerfile",
+          "What is the difference between CMD and ENTRYPOINT in a ..."
+        ],
+        [
+          "https://www.docker.com/blog/docker-best-practices-choosing-between-run-cmd-and-entrypoint/",
+          "Choosing Between RUN, CMD, and ENTRYPOINT - Docker"
+        ],
+        [
+          "https://www.geeksforgeeks.org/linux-unix/difference-between-run-vs-cmd-vs-entrypoint-docker-commands/",
+          "Difference between RUN vs CMD vs ENTRYPOINT Docker ..."
+        ],
+        [
+          "https://medium.com/container-talks/understand-cmd-and-entrypoint-differences-in-docker-d11105cc5454",
+          "Understand CMD and ENTRYPOINT Differences in Docker"
+        ],
+        ["https://www.youtube.com/watch?v=NIB6nS5JEDw&t=28", "Dockerfile ENTRYPOINT vs CMD vs RUN"],
+        [
+          "https://kodekloud.com/blog/docker-entrypoint-cmd/",
+          "Docker Entrypoint vs. CMD: What Is the Difference and How to ..."
+        ],
+        ["https://www.youtube.com/watch?v=U1P7bqVM7xM&t=67", "Docker ENTRYPOINT vs CMD With Examples"],
+        ["https://devtron.ai/blog/cmd-and-entrypoint-differences/", "Docker CMD and ENTRYPOINT Differences - Devtron"],
+        [
+          "https://blog.devgenius.io/docker-cmd-vs-entrypoint-the-most-misunderstood-concept-explained-f7c9e9f4d45b",
+          "Docker CMD vs ENTRYPOINT - The Most Misunderstood Concept ..."
+        ],
+        [
+          "https://oneuptime.com/blog/post/2026-01-25-docker-entrypoint-vs-cmd/view",
+          "How to Use Docker Entrypoint vs CMD - OneUptime"
+        ],
+        [
+          "https://oneuptime.com/blog/post/2026-03-18-use-entrypoint-vs-cmd-containerfiles-podman/view",
+          "How to Use ENTRYPOINT vs CMD in Containerfiles for Podman"
+        ],
+        [
+          "https://www.cleanstart.com/guide/container-entrypoint",
+          "Container ENTRYPOINT vs CMD: Docker Guide - CleanStart"
+        ],
+        [
+          "https://oneuptime.com/blog/post/2026-01-16-docker-entrypoint-vs-cmd/view",
+          "How to Understand Docker Entrypoint vs CMD (and When to Use ..."
+        ],
+        [
+          "https://www.instagram.com/reel/DYFLj90FUO1/?hl=en",
+          "Docker: Master Your CMD & ENTRYPOINT! 🚀 #shorts Stop ..."
+        ]
+      ],
+      "fo": []
+    },
+    {
+      "id": "c1",
+      "p": "chat_gpt",
+      "q": "what is the purpose of a container registry?",
+      "v": 11,
+      "f": "2025-12-08",
+      "l": "2025-12-08",
+      "a": "Here’s what a container registry is for - and why it’s a core part of modern container-based development and deployment --- ✅ What is a container registry - A container registry is a centralized service (or server) that stores and manages container images - the packaged, ready-to-run form of applications + their dependencies.",
+      "s": [
+        [
+          "https://www.redhat.com/en/topics/cloud-native-apps/what-is-a-container-registry",
+          "What is a container registry?"
+        ],
+        ["https://www.geeksforgeeks.org/what-is-docker-registry/", "What is Docker Registry? - GeeksforGeeks"],
+        ["https://www.ibm.com/think/topics/container-registry", "What is a container registry? | IBM"],
+        [
+          "https://www.cleanstart.com/guide/container-registry",
+          "Container Registries: Meaning, Purpose, Benefits, Key Components, Differences, Types, Work"
+        ],
+        [
+          "https://www.mirantis.com/cloud-native-concepts/understanding-containers/what-is-a-container-registry/",
+          "What is a container registry? - Mirantis | Ship Code Faster"
+        ]
+      ],
+      "fo": [
+        "what is a container registry purpose container registry software definition and why do you need container registry",
+        "container registry explained what is container registry and its benefits Docker registry etc"
+      ]
+    },
+    {
+      "id": "c2",
+      "p": "chat_gpt",
+      "q": "what is cve vs cwe vs nvd?",
+      "v": 2,
+      "f": "2026-03-22",
+      "l": "2026-03-22",
+      "a": "These three terms are tightly related but serve different roles in vulnerability management. Here’s a clear way to think about them: --- 🔑 Quick mental model - CVE = “the specific bug” - CWE = “the type of bug” - NVD = “the database with full details about the bug” --- 🧩 1.",
+      "s": [
+        [
+          "https://www.automox.com/blog/vulnerabilities-software-weaknesses-acronym-breakdown",
+          "CVE, CWE, CVSS, and NVD: A Complete Guide to Vulnerability Acronyms | Automox"
+        ],
+        [
+          "https://www.cleanstart.com/guide/cve",
+          "What is Common Vulnerabilities and Exposures: How CNs Assign Them, CVSS, NVD, CWE, and New"
+        ],
+        [
+          "https://checkmarx.com/learn/appsec/understanding-the-differences-between-nvd-and-cve/",
+          "Understanding the Differences Between NVD and CVE"
+        ]
+      ],
+      "fo": []
+    },
+    {
+      "id": "c3",
+      "p": "chat_gpt",
+      "q": "what kind of company is cleanstart?",
+      "v": 2,
+      "f": "2025-11-04",
+      "l": "2026-02-22",
+      "a": "There are multiple companies called “CleanStart,” so the exact type depends on which one you mean. But the most prominent one today is: 📌 CleanStart This CleanStart is a privately held technology company focused on software supply chain security and secure software delivery.",
+      "s": [
+        ["https://www.cleanstart.com/about-us", "About CleanStart | Building Trusted Software Foundations"],
+        ["https://www.linkedin.com/company/cleanstart-official", "CleanStart | LinkedIn"],
+        ["https://cleanstart.org/about/", "About - CleanStart"],
+        [
+          "https://www.bbb.org/us/wa/fife/profile/janitor-service/cleanstart-llc-1296-90001993",
+          "Cleanstart LLC | BBB Business Profile | Better Business Bureau"
+        ],
+        ["https://www.linkedin.com/company/cleanstartenergy", "Cleanstart | LinkedIn"]
+      ],
+      "fo": [
+        "CleanStart company what kind of company is CleanStart",
+        "CleanStart what does CleanStart do CleanStart company"
+      ]
+    },
+    {
+      "id": "c4",
+      "p": "chat_gpt",
+      "q": "what is cleanstart used for?",
+      "v": 2,
+      "f": "2026-01-13",
+      "l": "2026-02-12",
+      "a": "“CleanStart” can refer to different things depending on the context, so its purpose depends on what you’re talking about. Here are the main uses people mean by CleanStart: --- ✅ 1. CleanStart - Secure Container Images & Software Supply Chain Security CleanStart is a software security platform used in cloud-native software development.",
+      "s": [
+        ["https://www.cleanstart.com/", "Verified & Secure Container Images | CleanStart"],
+        ["https://www.cleanstart.com/about-us", "About CleanStart | Building Trusted Software Foundations"],
+        ["https://www.rainsoft.com/detergentless-laundry/", "Detergentless Laundry System"],
+        ["https://rainsoftofwilmington.com/laundry-systems/", "how to improve water quality at home"],
+        [
+          "https://choosenaturalhealth.org/product/cleanstart-mild-cleanse/",
+          "CleanStart® Mild Cleanse - Choose Natural Health"
+        ],
+        ["https://www.cleanstart.com/knowledge-hub", "Knowledge Hub | CleanStart"],
+        [
+          "https://cxotoday.com/press-release/cleanstart-launches-industrys-most-comprehensive-sbom-analyzer-to-strengthen-container-security/",
+          "CleanStart Launches Industry’s Most Comprehensive SBOM Analyzer to Strengthen Container Se"
+        ],
+        [
+          "https://www.oemoffhighway.com/fluid-power/pumps-motors/hydraulic-motors/fluid-power-systems-components/product/11361646/poclain-hydraulics-inc-cleanstart-stop-start-hydraulic-system",
+          "CleanStart Stop & Start Hydraulic System From: Poclain Hydraulics Inc. | OEM Off-Highway"
+        ]
+      ],
+      "fo": ["what is CleanStart used for", "CleanStart meaning CleanStart technology or product CleanStart"]
+    }
+  ],
+  "coDomains": [],
+  "competitors": []
+}

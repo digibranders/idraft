@@ -83,6 +83,8 @@ export interface ClickPathsStageProps {
   panelOpen: boolean;
   label: string;
   onSelect: (id: string | null) => void;
+  /** A click of the empty canvas: the page closes the drawer of a page with it. */
+  onBackgroundClick?: (() => void) | undefined;
 }
 
 interface Moved {
@@ -361,6 +363,7 @@ export function ClickPathsStage(props: ClickPathsStageProps): ReactElement {
           view={view}
           onViewChange={setView}
           size={sized}
+          onBackgroundClick={props.onBackgroundClick}
           className="absolute inset-0"
           onKey={(event) => {
             if (event.key === '0' || event.key === 'Home') {

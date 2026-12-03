@@ -145,6 +145,8 @@ export interface ColumnPlace {
   limit: number;
   /** How much a page matters (more first). */
   rank: (id: string) => number;
+  /** How much the rows are spread out: 1 is the layout's own pitch. A zoom of the canvas turns into this. */
+  scale?: number | undefined;
 }
 
 /**
@@ -157,8 +159,9 @@ export function columnLayout(
   selected: string,
   sources: Iterable<string>,
   targets: Iterable<string>,
-  { x, y, gap, limit, rank }: ColumnPlace,
+  { x, y, gap, limit, rank, scale = 1 }: ColumnPlace,
 ): { spots: Map<string, Spot>; chips: ColumnChip[] } {
+  const row = ROW * scale;
   const order = (ids: Iterable<string>): string[] =>
     [...ids].sort((a, b) => rank(b) - rank(a) || (a < b ? -1 : a > b ? 1 : 0));
   const right = order(new Set(targets)).filter((id) => id !== selected);
@@ -168,20 +171,20 @@ export function columnLayout(
   const chips: ColumnChip[] = [];
   const column = (ids: readonly string[], side: -1 | 1): void => {
     const shown = ids.slice(0, Math.max(1, limit));
-    const top = y - ((shown.length - 1) * ROW) / 2;
-    const half = (Math.max(shown.length, 2) * ROW) / 2;
+    const top = y - ((shown.length - 1) * row) / 2;
+    const half = (Math.max(shown.length, 2) * row) / 2;
     shown.forEach((id, i) => {
-      const dy = top + i * ROW - y;
+      const dy = top + i * row - y;
       // On an ellipse: the middle of an arc is the farthest from the selected page, its ends curl in towards it
       const across = Math.sqrt(Math.max(0, 1 - (dy / (half * 1.12)) ** 2));
-      spots.set(id, [x + side * gap * across, top + i * ROW]);
+      spots.set(id, [x + side * gap * across, top + i * row]);
     });
     if (ids.length > shown.length) {
       chips.push({
         side: side < 0 ? 'left' : 'right',
         count: ids.length - shown.length,
         x: x + side * gap,
-        y: top + shown.length * ROW,
+        y: top + shown.length * row,
       });
     }
   };

@@ -130,6 +130,8 @@ export interface LinkCanvasProps<N extends JourneyNeighbor> {
   onMore: (key: string) => void;
   onRefocus: (urlId: string) => void;
   onDetails: (urlId: string) => void;
+  /** A click of the empty canvas, which the page uses to close the drawer of a page. */
+  onBackgroundClick?: (() => void) | undefined;
   onRetry: (request: ListRequest) => void;
   /** Opening was refused: the canvas holds 300 cards. */
   onFull: () => void;
@@ -433,6 +435,7 @@ export function LinkCanvas<N extends JourneyNeighbor>({
   onMore,
   onRefocus,
   onDetails,
+  onBackgroundClick,
   onRetry,
   onFull,
   onShowLinks,
@@ -1576,6 +1579,7 @@ export function LinkCanvas<N extends JourneyNeighbor>({
           size={size}
           onKey={onViewportKey}
           onBackgroundPointerDown={backgroundPress}
+          onBackgroundClick={onBackgroundClick}
           className="h-full"
         >
           <div

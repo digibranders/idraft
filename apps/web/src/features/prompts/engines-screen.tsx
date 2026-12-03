@@ -7,14 +7,11 @@ import { useRef, useState, type ReactElement, type ReactNode } from 'react';
 
 import { engineCostChange, isKeywordLevel, type EngineCostChange } from './engine-cost-model';
 import { enginesQuery, PUT_ENGINE, refreshPrompts, type PromptScope } from './prompt-queries';
-import { useMultiSelectHints } from '@/components/app/forms/use-multi-select-hints';
 import { Banner } from '@/components/app/status/banner';
 import { InlineError } from '@/components/app/status/inline-error';
 import { ConfirmDialog } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
-import { MultiSelect } from '@/components/ui/multi-select';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SettingRow } from '@/components/ui/setting-row';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -37,8 +34,6 @@ export interface EnginesScreenProps {
   projectId: string;
   workspaceSlug: string;
   projectSlug: string;
-  /** The country of the project's default location, which an engine never set up starts with. */
-  defaultCountryIso: string | null;
 }
 
 const SKELETON_ROWS = [0, 1, 2] as const;
@@ -59,13 +54,7 @@ const refusedCountry = (failure: unknown): boolean =>
  * cost, since it starts scheduled spend; turning one off saves at once and keeps its countries. The countries
  * of an engine that is on save as they change; those of one that is off wait for it to be turned on.
  */
-export function EnginesScreen({
-  workspaceId,
-  projectId,
-  workspaceSlug,
-  projectSlug,
-  defaultCountryIso,
-}: EnginesScreenProps): ReactNode {
+export function EnginesScreen({ workspaceId, projectId, workspaceSlug, projectSlug }: EnginesScreenProps): ReactNode {
   const t = useTranslations('aiEngines');
   const common = useTranslations('common');
   const scope: PromptScope = { workspaceId, projectId };
@@ -138,7 +127,6 @@ export function EnginesScreen({
                 engine={engine}
                 countries={countries.countries}
                 canWrite={canWrite}
-                defaultCountryIso={defaultCountryIso}
                 onSaveStart={() => setSwitched(null)}
                 onSwitched={(code, on) => setSwitched({ code, on })}
               />
@@ -217,35 +205,21 @@ interface EngineRowProps {
   engine: ProjectEngine;
   countries: readonly Country[];
   canWrite: boolean;
-  defaultCountryIso: string | null;
   /** A save starts: the cost summary of the one before is no longer the last word. */
   onSaveStart: () => void;
   /** A save turned the engine on or off (not one that only changed its countries). */
   onSwitched: (code: string, on: boolean) => void;
 }
 
-function EngineRow({
-  scope,
-  engine,
-  countries,
-  canWrite,
-  defaultCountryIso,
-  onSaveStart,
-  onSwitched,
-}: EngineRowProps): ReactElement {
+function EngineRow({ scope, engine, countries, canWrite, onSaveStart, onSwitched }: EngineRowProps): ReactElement {
   const t = useTranslations('aiEngines');
   const common = useTranslations('common');
-  const hints = useMultiSelectHints();
   const queryClient = useQueryClient();
   const put = useMutation(PUT_ENGINE);
   const code = engine.engine.engine_code;
   const label = engine.engine.label;
-  // The countries chosen here and not yet saved; `null` shows what the engine holds
-  const [draft, setDraft] = useState<readonly Country[] | null>(null);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // The field is only said to be missing a country once it was changed, or turning the engine on was tried
-  const [touched, setTouched] = useState(false);
   // The device chosen for an engine that is off: it waits for the switch and goes with the turn-on
   const [held, setHeld] = useState<Device | null>(null);
   // A save of this engine is under way, from its start until the list has been read again
@@ -253,20 +227,14 @@ function EngineRow({
   // A string is the API's signal that the engine takes a device (Google AI Mode); ChatGPT and Gemini send null
   const savedDevice = engine.provider_params?.device ?? null;
   const shownDevice = engine.is_enabled ? savedDevice : (held ?? savedDevice);
-  const byId = new Map(countries.map((country) => [country.location_id, country]));
-  const saved = engine.location_ids.flatMap((id) => byId.get(id) ?? []);
-  const projectCountry = countries.filter((country) => country.country_iso === defaultCountryIso).slice(0, 1);
-  const chosen = draft ?? (engine.is_configured ? saved : projectCountry);
-  // What a save sends: the engine's own countries until the person changes them, even while the list loads
-  const ids =
-    draft === null && engine.is_configured ? engine.location_ids : chosen.map((country) => country.location_id);
+  // A platform asks in every country: turning one on sends them all. A platform that reads the rank checks keeps
+  // the locations it holds, and the held ones stand in while the list of countries could not be read.
+  const allIds = countries.map((country) => country.location_id);
+  const ids = (isKeywordLevel(engine) && engine.is_configured) || allIds.length === 0 ? engine.location_ids : allIds;
   const cost = engine.estimated_monthly_cost_usd === null ? null : money(engine.estimated_monthly_cost_usd);
   const prompts = engine.active_prompts;
-  const missingCountry = touched && chosen.length === 0;
-  // Google AI Overview is read from rank checks: no price, no question before it starts, and no country picker
-  // unless the API has none to save it with (it follows the locations of the rank checks)
+  // Google AI Overview is read from rank checks: no price and no question before it starts
   const keywordLevel = isKeywordLevel(engine);
-  const showCountries = !keywordLevel || ids.length === 0;
 
   const fail = (message: string): void => {
     setError(message);
@@ -291,8 +259,6 @@ function EngineRow({
       else fail(t('saveFailed'));
       throw failure;
     }
-    setDraft(null);
-    setTouched(false);
     setHeld(null);
     // The first engine on makes the project's AI schedules. The key is the Schedules screen's (project-settings
     // keeps it, and features do not import each other), so it is spelled out here as the runs key is elsewhere
@@ -329,17 +295,6 @@ function EngineRow({
       () => undefined,
     );
   };
-  const changeCountries = (next: readonly Country[]): void => {
-    setDraft(next);
-    setTouched(true);
-    // An engine that is on saves its countries at once, like its switch; with none chosen nothing is sent
-    if (engine.is_enabled && next.length > 0) {
-      save(
-        true,
-        next.map((country) => country.location_id),
-      ).catch(() => undefined);
-    }
-  };
   const changeDevice = (next: Device): void => {
     if (saving.current) return;
     const device = t(next === 'mobile' ? 'deviceMobile' : 'deviceDesktop');
@@ -357,9 +312,8 @@ function EngineRow({
   };
   const turnOn = async (): Promise<void> => {
     if (ids.length === 0) {
-      setTouched(true);
-      fail(t('countriesRequired'));
-      throw new Error('An engine needs a country before it is turned on');
+      fail(t('countriesFailed'));
+      throw new Error('An engine needs the list of countries before it is turned on');
     }
     await save(true, ids, held ?? undefined);
     toast({
@@ -404,29 +358,6 @@ function EngineRow({
           <p className="type-meta">{t('deviceHint')}</p>
         </div>
       )}
-      {showCountries ? (
-        <Field invalid={missingCountry} disabled={!canWrite}>
-          <FieldLabel>{t('countriesLabel', { engine: label })}</FieldLabel>
-          <MultiSelect<Country>
-            value={chosen}
-            onValueChange={changeCountries}
-            items={countries}
-            itemToString={(country) => country.name}
-            itemKey={(country) => String(country.location_id)}
-            placeholder={t('countriesPlaceholder')}
-            emptyText={(query) => t('countriesEmpty', { query })}
-            chipsLabel={t('chips', { engine: label })}
-            removeLabel={(value) => t('remove', { value })}
-            disabled={!canWrite}
-            {...hints}
-          />
-          {missingCountry ? (
-            <FieldError message={t('countriesRequired')} />
-          ) : (
-            <FieldDescription>{t('countriesHint')}</FieldDescription>
-          )}
-        </Field>
-      ) : null}
       <ConfirmDialog
         open={asking}
         onOpenChange={(open) => {

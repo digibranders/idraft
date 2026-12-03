@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   asksIn,
-  countriesForEngines,
   countryChoices,
   countText,
   DEFAULT_PROMPT_SORT,
@@ -489,14 +488,6 @@ describe('engines', () => {
     const aiMode = engine('google_ai_mode', 700, [2276]);
     expect(fitsEngine(GRINNING.repeat(700), aiMode)).toBe(true);
     expect(fitsEngine('x'.repeat(701), aiMode)).toBe(false);
-  });
-
-  it('offers the countries every enabled engine runs in, or every country when none is on', () => {
-    const all = [GERMANY, INDIA, US];
-    expect(countriesForEngines([], all)).toEqual(all);
-    expect(
-      countriesForEngines([engine('chatgpt_web', 2000, [2276, 2356]), engine('gemini_web', 2000, [2356, 2840])], all),
-    ).toEqual([INDIA]);
   });
 
   it('knows whether an engine has a location in the country of a prompt, and takes a prompt without a country anywhere', () => {

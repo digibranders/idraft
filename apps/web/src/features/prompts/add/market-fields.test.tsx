@@ -20,8 +20,6 @@ const COUNTRIES = [
   { location_id: 1, country_iso: 'DE', name: 'Germany' },
   { location_id: 2, country_iso: 'IN', name: 'India' },
 ] as Country[];
-const ENGINE = { engine: { engine_code: 'chatgpt_web', label: 'ChatGPT' }, location_ids: [1, 2] } as ProjectEngine;
-
 function Fields({ engines }: { engines: readonly ProjectEngine[] }): ReactElement {
   const form = useForm<AddValues>({ defaultValues: initialValues({ languageCode: 'en', countryIso: 'DE' }) });
   return (
@@ -38,7 +36,7 @@ function Fields({ engines }: { engines: readonly ProjectEngine[] }): ReactElemen
 describe('the engine settings link', () => {
   it('opens the project’s engine settings in a new tab, and says so', () => {
     navigateTo('/digibranders/fynix/ai/prompts');
-    renderWithProviders(<Fields engines={[ENGINE]} />);
+    renderWithProviders(<Fields engines={[]} />);
     const link = screen.getByRole('link', { name: /Platform settings/ });
     expect(link).toHaveAttribute('href', '/digibranders/fynix/settings/engines');
     expect(link).toHaveAttribute('target', '_blank');
@@ -46,7 +44,7 @@ describe('the engine settings link', () => {
     expect(link).toHaveAccessibleName('Platform settings (opens in a new tab)');
   });
 
-  it('is in the no-engine warning too', () => {
+  it('is in the no-engine warning, which is the only place it is', () => {
     navigateTo('/digibranders/fynix/ai/prompts');
     renderWithProviders(<Fields engines={[]} />);
     expect(screen.getByText('No platform is on, so these prompts will not be asked until one is.')).toBeInTheDocument();

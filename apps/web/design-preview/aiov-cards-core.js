@@ -360,7 +360,7 @@ function entityLabel(entity) {
 export function sovCard(ctx) {
   const entities = entitiesFor(ctx.model);
   if (entities[0].sov === null) return cardFrame({ key: 'ai.share_of_voice', title: 'Share of voice', body: emptyBody('No rate yet', 'Too few answers on this platform.') });
-  // Every tracked brand ranked, you in `chart-1` and the others in their own color (`chart-other` past the palette), as cylinders
+  // Every tracked brand ranked, you in `chart-1` and the others in their own color (`chart-other` past the palette), as bars
   const rows = [...entities]
     .sort((a, b) => (b.sov ?? 0) - (a.sov ?? 0))
     .map((entity) => ({ label: entityLabel(entity), onClick: entity.own ? undefined : (opener) => ctx.openCompetitor?.(entity.name.toLowerCase(), opener), value: entity.sov, strong: entity.own, token: entity.token, barToken: entity.token, note: ctx.scope.platform === 'all' ? undefined : `${formatInteger(entity.answers)} of ${formatInteger(entity.answersOfTracked)}`, tip: ctx.scope.platform === 'all' ? `${entity.name}: ${pct0(entity.sov)}, average of ${entity.platforms} platforms, each counting once. Brand mentions: ${entity.platformCounts.map((entry) => `${engineName(entry.code)} ${formatInteger(entry.k)} of ${formatInteger(entry.n)}`).join(' and ')}` : `${entity.name}: ${formatInteger(entity.answers)} of ${formatInteger(entity.answersOfTracked)} brand mentions` }));
@@ -369,7 +369,7 @@ export function sovCard(ctx) {
     key: 'ai.share_of_voice',
     title: 'Share of voice',
     meta: ctx.scope.platform === 'all' ? `average of ${entities[0].platforms} platforms` : `of ${formatInteger(total)} brand mentions`,
-    body: barList(rows, { cylinder: true, always: true }),
+    body: barList(rows, { always: true }),
   });
 }
 

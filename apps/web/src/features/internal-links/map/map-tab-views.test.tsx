@@ -296,6 +296,37 @@ describe('the views of the Link map', () => {
     expect(graph.handle.save).toHaveBeenCalledWith('link-map-address-3d.png');
   });
 
+  it('folds the strip on the foot away and brings it back', async () => {
+    const { user } = open('?tab=map&mv=3d');
+    await drawn();
+    expect(screen.getByRole('button', { name: 'Zoom in' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Hide the zoom, legend and count' }));
+    expect(screen.queryByRole('button', { name: 'Zoom in' })).not.toBeInTheDocument();
+    expect(screen.queryByText('15 of 15 pages')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Show the zoom, legend and count' }));
+    expect(screen.getByRole('button', { name: 'Zoom in' })).toBeInTheDocument();
+  });
+
+  it('shows the problem chips on the whole map', async () => {
+    open('?tab=map&mv=3d');
+    await drawn();
+    expect(screen.getByRole('group', { name: 'Find pages with a problem' })).toBeInTheDocument();
+  });
+
+  it('hides the problem chips while a page is in focus', async () => {
+    open('?tab=map&mv=3d&mpage=4');
+    await drawn();
+    expect(screen.queryByRole('group', { name: 'Find pages with a problem' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the problem chips while a problem is lit, they are its switch', async () => {
+    open('?tab=map&mv=3d&mpage=4&mhl=deadEnd');
+    await drawn();
+    expect(screen.getByRole('group', { name: 'Find pages with a problem' })).toBeInTheDocument();
+  });
+
   it('explains a tree view in its key', async () => {
     const { user } = open();
     await drawn();

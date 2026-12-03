@@ -1,0 +1,262 @@
+"""Untracked brand discovery in one AI answer (docs/13-ai-extraction-engine.md stage 8, text rules).
+
+Pure: `shown` is the answer with its link targets already blanked (`blank_link_targets`), and
+`claimed` holds the half-open code point spans that tracked entities matched, so a tracked brand
+is never found a second time here.
+
+Two rules, the most precise first:
+
+- `list_lead`: the lead of a list item, as bold text, as link text, or as a short Title Case run
+  before a colon or a dash (`1. **HubSpot**: ...`, `- [Zoho CRM](...) - ...`, `* Pipedrive: ...`),
+  or the name in a numbered heading (`### 1. HubSpot`).
+- `proper_noun`: a run of capitalised words inside a sentence (`Salesforce`, `Monday.com`), not
+  the first word of a sentence. This is noisy (people and places look the same), so the reader
+  decides how much support a name needs before it counts.
+
+Nothing here knows a brand list: a name is a brand when the answer presents it like one, and the
+generic words in `_STOP`, `_GENERIC_HEAD` and `_GENERIC_TAIL` are data to tune against real answers.
+Known limits, on purpose for V1: a product and its brand are two names (`HubSpot CRM` and
+`HubSpot`), a plain list item with no colon or dash (`4. Basecamp`) is not found, and a name whose
+first letter is not Latin is not found.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from bisect import bisect_left
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Final, Literal, NamedTuple
+
+# 1: list lead and proper noun rules.
+DISCOVERY_VERSION: Final = 1
+MAX_BRANDS_PER_ANSWER: Final = 40
+_MIN_KEY: Final = 2
+_MAX_KEY: Final = 60
+# The longest display name `ai.observation_brands` keeps (migration 0053).
+_MAX_NAME: Final = 80
+
+DiscoveryRule = Literal["list_lead", "proper_noun"]
+_RANK: Final[dict[DiscoveryRule, int]] = {"list_lead": 0, "proper_noun": 1}
+
+_LEGAL: Final = frozenset(
+    {"inc", "llc", "ltd", "corp", "corporation", "co", "gmbh", "plc", "limited", "ag", "sa", "bv"}
+)
+# Words an answer puts at the head of a list item or a sentence that are not a brand.
+_STOP: Final = frozenset(
+    """
+    pros cons features feature pricing price prices overview summary note notes conclusion
+    introduction why how what when where which who step steps option options tip tips example
+    examples cost costs benefits benefit drawbacks advantages disadvantages considerations
+    consideration recommendation recommendations comparison comparisons alternatives alternative
+    key takeaways takeaway final thoughts bottom line top picks pick best better good great overall
+    verdict faq faqs usage use cases case integrations integration support security performance
+    reviews review rating ratings ease setup a an the and or but if so for to of in on at by with
+    from this that these those it its they their we you i your our my yes no not also however
+    therefore additionally finally first second third next then monday tuesday wednesday thursday
+    friday saturday sunday january february march april may june july august september october
+    november december
+    """.split()  # noqa: SIM905
+)
+# A name that starts with one of these is a label or a feature, whatever follows it.
+_GENERIC_HEAD: Final = frozenset(
+    """
+    pros cons why how what free key customer mobile choosing choose getting our your try use
+    """.split()  # noqa: SIM905
+)
+# A name that ends with one of these is a feature (`Customer Support`, `Mobile App`).
+_GENERIC_TAIL: Final = frozenset(
+    """
+    support trial available app apps access plan plans tier tiers features pricing integrations
+    reporting automation
+    """.split()  # noqa: SIM905
+)
+_DOMAIN = r"\.(?:com|io|ai|net|org|co|app|dev)\b"
+_TRANSLIT: Final = str.maketrans(
+    {"\u00f8": "o", "\u0111": "d", "\u0142": "l", "\u00e6": "ae", "\u00df": "ss"}
+)
+
+_INITIAL = r"[A-Z\u00c0-\u00d6\u00d8-\u00de]"
+_NAME = rf"{_INITIAL}[\w&.'+-]*(?:[ ][A-Z0-9\u00c0-\u00d6\u00d8-\u00de][\w&.'+-]*){{0,3}}"
+_BOLD = re.compile(r"(?:\*\*|__)(?P<name>[^*_\n]{2,70}?)(?:\*\*|__)")
+_LINK_TEXT = re.compile(r"\[(?P<name>[^\[\]\n]{2,70})\]\(\s*[^)]*\)")
+# A list item, or a numbered heading (`### 1. HubSpot`): the lead of an item names the brand.
+_ITEM = re.compile(
+    r"^[ \t]*(?P<marker>[-*\u2022+]|\d{1,2}[.)]|\#{1,6}[ \t]+\d{1,2}[.)])[ \t]+(?P<rest>\S.*)$",
+    re.MULTILINE,
+)
+_SPLIT_LEAD = re.compile(r"\s*[:\u2013\u2014]\s*|\s+-\s+")
+# A short Title Case run at the start of an item, ended by a colon or a dash.
+_PLAIN_LEAD = re.compile(rf"^(?P<name>{_NAME})[ ]*(?::|\u2013|\u2014|[ ]-[ ])")
+# The name of a numbered heading: the whole heading, or what comes before a colon or a dash.
+_HEADING_LEAD = re.compile(rf"^(?P<name>{_NAME})[ ]*(?::|\u2013|\u2014|[ ]-[ ]|$)")
+_WORD = rf"{_INITIAL}[\w&'+-]*(?:\.[A-Za-z][\w-]*)*"
+_PROPER = re.compile(rf"\b{_WORD}(?:[ ]{_WORD}){{0,3}}")
+# What ends a sentence or a label: a full stop, a colon, a dash, a bold or table mark, a symbol.
+_BOUNDARY = r"[.!?:;|*_>#\u2013\u2014\u2190-\u2bff\U0001f000-\U0001faff-]"
+_SENTENCE_END = re.compile(rf"{_BOUNDARY}[\"')\]]*\s+$|\n\s*(?:[-*\u2022+]|\d{{1,2}}[.)])?\s*$")
+_PAREN = re.compile(r"\s*[(\[].*$")
+
+
+@dataclass(frozen=True, slots=True)
+class BrandFact:
+    brand_key: str
+    display_name: str
+    mention_count: int
+    first_char_offset: int
+    rule: DiscoveryRule
+
+
+class _Candidate(NamedTuple):
+    rule: DiscoveryRule
+    raw: str
+    start: int
+    end: int
+
+
+def brand_key(name: str) -> str | None:
+    """The identity of a brand name across answers: case, accents, punctuation, a legal suffix and
+    a leading "the" do not matter. `None` when what is left cannot be a brand."""
+    folded = unicodedata.normalize("NFD", name)
+    folded = "".join(ch for ch in folded if not unicodedata.combining(ch)).casefold()
+    folded = re.sub("[\u2122\u00ae\u00a9'\u2019]", "", folded).translate(_TRANSLIT)
+    # `hubspot.com/pricing` is `hubspot`; `monday.com` is a brand though `monday` alone is a weekday
+    domain_form = re.search(_DOMAIN, folded) is not None
+    if domain_form:
+        folded = folded.split("/")[0]
+    tokens = [token for token in re.split(r"[^\w&+]+|_+", re.sub(_DOMAIN, "", folded)) if token]
+    while tokens and tokens[0] == "the":
+        tokens.pop(0)
+    while tokens and tokens[-1] in _LEGAL:
+        tokens.pop()
+    key = " ".join(tokens)
+    if not _MIN_KEY <= len(key) <= _MAX_KEY or key.isdigit():
+        return None
+    if not domain_form and all(token in _STOP for token in tokens):
+        return None
+    if tokens[0] in _GENERIC_HEAD or tokens[-1] in _GENERIC_TAIL:
+        return None
+    return key
+
+
+def _clean(name: str) -> str:
+    return _PAREN.sub("", name).strip(" \t:.-\u2013\u2014*_`\"'")
+
+
+def _usable(name: str) -> bool:
+    return brand_key(_clean(name)) is not None
+
+
+class _Spans:
+    """Half-open spans merged once, so asking whether a range touches any of them is a binary
+    search and not a scan of every span (an answer can hold thousands of list items)."""
+
+    def __init__(self, spans: Sequence[tuple[int, int]]) -> None:
+        merged: list[list[int]] = []
+        for start, end in sorted(spans):
+            if merged and start < merged[-1][1]:
+                merged[-1][1] = max(merged[-1][1], end)
+            else:
+                merged.append([start, end])
+        self._starts = [start for start, _ in merged]
+        self._ends = [end for _, end in merged]
+
+    def touches(self, start: int, end: int) -> bool:
+        # Only the last merged span that starts before `end` can reach back past `start`
+        index = bisect_left(self._starts, end) - 1
+        return index >= 0 and self._ends[index] > start
+
+
+def _bold_lead(group: str, start: int) -> _Candidate:
+    """`**Pipedrive: best for small teams**` leads with the part before the colon or a dash; when
+    that part is a label (`**Best Overall: Asana**`) the name after it leads instead."""
+    parts = _SPLIT_LEAD.split(group, maxsplit=1)
+    if len(parts) == 2 and parts[1].strip() and not _usable(parts[0]):
+        offset = start + group.index(parts[1], len(parts[0]))
+        return _Candidate("list_lead", parts[1], offset, offset + len(parts[1]))
+    return _Candidate("list_lead", parts[0], start, start + len(parts[0]))
+
+
+def _list_leads(text: str) -> list[_Candidate]:
+    found: list[_Candidate] = []
+    for item in _ITEM.finditer(text):
+        rest = item.group("rest")
+        base = item.start("rest")
+        lead = _BOLD.search(rest[:90]) or _LINK_TEXT.search(rest[:90])
+        if lead is not None:
+            found.append(_bold_lead(lead.group("name"), base + lead.start("name")))
+            continue
+        heading = item.group("marker").startswith("#")
+        plain = (_HEADING_LEAD if heading else _PLAIN_LEAD).match(rest)
+        if plain is not None:
+            start = base + plain.start("name")
+            found.append(
+                _Candidate("list_lead", plain.group("name"), start, base + plain.end("name"))
+            )
+    return found
+
+
+def _starts_sentence(text: str, start: int) -> bool:
+    return start == 0 or _SENTENCE_END.search(text[max(0, start - 4) : start]) is not None
+
+
+def _is_term(word: str) -> bool:
+    """`CRM`, `API`, `SEO`: a short all-capitals word in running text is a term, not a brand."""
+    return word.isupper() and len(word) <= 4
+
+
+def _proper_nouns(text: str) -> list[_Candidate]:
+    found: list[_Candidate] = []
+    for match in _PROPER.finditer(text):
+        run = match.group()
+        if _is_term(run):
+            continue
+        if not _starts_sentence(text, match.start()):
+            found.append(_Candidate("proper_noun", run, match.start(), match.end()))
+            continue
+        # The first word of a sentence or a line is capitalised anyway: it says nothing
+        first, _, rest = run.partition(" ")
+        if rest and not _is_term(rest):
+            found.append(
+                _Candidate("proper_noun", rest, match.start() + len(first) + 1, match.end())
+            )
+    return found
+
+
+def discover_brands(shown: str, claimed: Sequence[tuple[int, int]]) -> tuple[BrandFact, ...]:
+    """The brand names `shown` presents that no tracked entity claimed, one fact per brand, in
+    order of first appearance, at most `MAX_BRANDS_PER_ANSWER`. The list rule fills the cap first,
+    so noise in the running text cannot push a listed brand out."""
+    leads = _list_leads(shown)
+    lead_spans = _Spans([(lead.start, lead.end) for lead in leads])
+    claimed_spans = _Spans(claimed)
+    # A name the list rule found is not counted again by the proper noun rule
+    candidates = leads + [
+        noun for noun in _proper_nouns(shown) if not lead_spans.touches(noun.start, noun.end)
+    ]
+    found: dict[str, BrandFact] = {}
+    for candidate in sorted(candidates, key=lambda c: (_RANK[c.rule], c.start)):
+        name = _clean(candidate.raw)
+        key = brand_key(name)
+        # The key can be longer than the name shown (`Æ` is "ae"): the table keeps names of
+        # at least `_MIN_KEY` characters, so a shorter one is never a brand
+        if key is None or len(name) < _MIN_KEY:
+            continue
+        # The offset is where the name shown starts, after anything `_clean` trimmed
+        start = candidate.start + candidate.raw.index(name)
+        if claimed_spans.touches(start, start + len(name)):
+            continue
+        kept = found.get(key)
+        if kept is None:
+            if len(found) < MAX_BRANDS_PER_ANSWER:
+                found[key] = BrandFact(key, name[:_MAX_NAME], 1, start, candidate.rule)
+            continue
+        found[key] = BrandFact(
+            key,
+            kept.display_name,
+            kept.mention_count + 1,
+            min(kept.first_char_offset, start),
+            kept.rule,
+        )
+    return tuple(sorted(found.values(), key=lambda fact: fact.first_char_offset))

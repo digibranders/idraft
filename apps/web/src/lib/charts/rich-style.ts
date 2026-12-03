@@ -1,4 +1,4 @@
-import { color as zrColor } from 'echarts/core';
+import { color as zrColor, graphic } from 'echarts/core';
 
 /**
  * The chart style of docs/design-system/15-data-visualization.md section 1a: smooth lines, flat colours (no glow, no
@@ -61,3 +61,27 @@ export function flatPointer(color: string): {
  * reading a chart is. `crosshair` is the fallback where an image cursor is refused.
  */
 export const CHART_CURSOR = "url('/chart-cursor.svg') 14 14, crosshair";
+
+/** The fade of a column: its colour at the top, 70 percent of it at the base. */
+export const COLUMN_FADE_END = 0.7;
+const COLUMN_SHADOW_ALPHA = 0.35;
+
+/** The `itemStyle` of a column of `color` (a resolved colour: a canvas cannot read a custom property). */
+export function columnLook(color: string): {
+  color: unknown;
+  borderRadius: [number, number, number, number];
+  shadowColor: string;
+  shadowBlur: number;
+  shadowOffsetY: number;
+} {
+  return {
+    color: new graphic.LinearGradient(0, 0, 0, 1, [
+      { offset: 0, color: withAlpha(color, 1) },
+      { offset: 1, color: withAlpha(color, COLUMN_FADE_END) },
+    ]),
+    borderRadius: [6, 6, 2, 2],
+    shadowColor: withAlpha(color, COLUMN_SHADOW_ALPHA),
+    shadowBlur: 10,
+    shadowOffsetY: 4,
+  };
+}

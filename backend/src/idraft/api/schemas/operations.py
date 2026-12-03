@@ -417,10 +417,20 @@ class InternalLinksSettings(BaseModel):
     )
 
 
+class SiteFootprintSettings(BaseModel):
+    enabled: bool = Field(
+        default=False,
+        description="The project's whole-site footprint in AI answers is read every month "
+        "(DataForSEO LLM Mentions, paid per call, within the budget of the `llm_mentions` group). "
+        "Off until someone turns it on.",
+    )
+
+
 class ProjectSettings(BaseModel):
     version: Literal[1] = 1
     seo: SeoSettings = Field(default_factory=SeoSettings)
     internal_links: InternalLinksSettings = Field(default_factory=InternalLinksSettings)
+    site_footprint: SiteFootprintSettings = Field(default_factory=SiteFootprintSettings)
     entity_config_version: int = Field(description="Read-only: bumped by entity changes.")
 
 
@@ -489,17 +499,30 @@ class InternalLinksSettingsPatch(Patch):
         return self
 
 
+class SiteFootprintSettingsPatch(Patch):
+    enabled: bool | None = None
+
+    _not_null = field_validator("enabled")(refuse_null)
+
+    @model_validator(mode="after")
+    def _says_something(self) -> SiteFootprintSettingsPatch:
+        if not self.model_fields_set:
+            raise ValueError("give at least one setting to change")
+        return self
+
+
 class ProjectSettingsPatch(Patch):
     """A JSON merge patch (RFC 7396) of the settings: members left out keep their value. A part
     cannot be null: `null` would mean "delete" in a merge patch, and no part can be deleted."""
 
     seo: SeoSettingsPatch | None = None
     internal_links: InternalLinksSettingsPatch | None = None
+    site_footprint: SiteFootprintSettingsPatch | None = None
 
-    _not_null = field_validator("seo", "internal_links")(refuse_null)
+    _not_null = field_validator("seo", "internal_links", "site_footprint")(refuse_null)
 
     @model_validator(mode="after")
     def _says_something(self) -> ProjectSettingsPatch:
         if not self.model_fields_set:
-            raise ValueError("give `seo` or `internal_links`")
+            raise ValueError("give `seo`, `internal_links` or `site_footprint`")
         return self

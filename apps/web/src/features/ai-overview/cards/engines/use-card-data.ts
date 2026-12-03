@@ -37,6 +37,11 @@ export interface CardDataOptions {
    */
   withKeywordLevel?: boolean;
   /**
+   * The card compares the platforms, so the Platform of the page does not narrow it: its reads and its `asked` list
+   * take every platform that is on. `scope` stays the page's, so the card can mark the platform chosen.
+   */
+  everyPlatform?: boolean;
+  /**
    * The card passes the `live` of its `CardProps`. While `false` (customize mode) no read of the card asks anything:
    * it shows what it already has for the scope, and a card with nothing yet stays `loading`, as it is not "no engine".
    */
@@ -92,10 +97,24 @@ export function useCardData({
   sources = false,
   counts = false,
   withKeywordLevel = false,
+  everyPlatform = false,
   subscribed = true,
 }: CardDataOptions): CardData {
-  const { workspaceId, workspaceSlug, project, scope, engines, canManageEngines, canViewRuns, ...overview } =
-    useOverview();
+  const {
+    workspaceId,
+    workspaceSlug,
+    project,
+    scope: pageScope,
+    engines,
+    canManageEngines,
+    canViewRuns,
+    ...overview
+  } = useOverview();
+  // What the card reads: the page's scope, without its Platform for a card that compares the platforms
+  const scope = useMemo(
+    () => (everyPlatform ? { ...pageScope, engines: null } : pageScope),
+    [everyPlatform, pageScope],
+  );
   const enabledEngines = withKeywordLevel ? overview.answeredEngines : overview.enabledEngines;
   const ref = useMemo(() => ({ workspaceId, projectId: project.id }), [workspaceId, project.id]);
   // The comparison is not part of a summary's key, so a card that needs no previous window shares the page's read
@@ -171,7 +190,7 @@ export function useCardData({
     periods.current.errorId ??
     (need === 'required' ? (periods.previous?.errorId ?? null) : null);
   return {
-    scope,
+    scope: pageScope,
     project,
     workspaceSlug,
     asked,

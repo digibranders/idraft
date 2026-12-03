@@ -503,6 +503,7 @@ MATRIX: dict[str, tuple[Access, Access]] = {
     "ai.observations": (READ, access("SELECT, INSERT")),
     "ai.citations": (READ, access("SELECT, INSERT")),
     "ai.entity_mentions": (READ, access("SELECT, INSERT")),
+    "ai.observation_brands": (READ, access("SELECT, INSERT")),
     "ai.observation_facts": (READ, access("SELECT, INSERT")),
     # Migration 0033: the API stores a screenshot a person asked for; it is never replaced.
     "ai.observation_screenshots": (access("SELECT, INSERT"), NONE),
@@ -611,6 +612,13 @@ MATRIX: dict[str, tuple[Access, Access]] = {
     "fp.ai_referral_daily": (READ, access("SELECT, INSERT, DELETE")),
     # Migration 0051: GA4 traffic per channel and day, replaced a window at a time by the worker.
     "fp.ga4_traffic_daily": (READ, access("SELECT, INSERT, DELETE")),
+    # Migration 0052: the API queues a manual read and adds brands; the worker stores the read.
+    "ai.footprint_reads": (access("SELECT, INSERT"), access("SELECT, INSERT, UPDATE")),
+    "ai.footprint_totals": (READ, CRUD),
+    "ai.footprint_answers": (READ, CRUD),
+    "ai.footprint_history": (READ, CRUD),
+    "ai.footprint_competitors": (READ, CRUD),
+    "ai.footprint_brands": (access("SELECT, INSERT, UPDATE"), READ),
 }
 
 _TABLES = """
@@ -720,6 +728,8 @@ async def test_partitions_and_sequences_carry_no_grants(migrated: PostgresServer
 
 # function: the runtime roles that may call it, whether through their own grant or through PUBLIC.
 FUNCTIONS: dict[str, frozenset[str]] = {
+    # A trigger (migration 0052): fired by inserts, called by no role.
+    "ai.footprint_brands_limit()": frozenset(),
     "auth.current_workspace_id()": frozenset(ROLES),
     "auth.current_user_id()": frozenset(ROLES),
     "auth.invitation_by_token(bytea)": frozenset({"app_api"}),

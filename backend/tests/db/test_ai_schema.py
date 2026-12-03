@@ -19,7 +19,13 @@ from tests.db.test_rank_schema import refused
 
 type Db = asyncpg.Connection[asyncpg.Record]
 
-PARTITIONED = ("ai.observations", "ai.citations", "ai.entity_mentions", "ai.observation_facts")
+PARTITIONED = (
+    "ai.observations",
+    "ai.citations",
+    "ai.entity_mentions",
+    "ai.observation_facts",
+    "ai.observation_brands",
+)
 
 
 @pytest.fixture
@@ -487,3 +493,18 @@ async def test_another_workspace_cannot_change_the_provider_params_of_an_engine(
 
     assert changed == "UPDATE 0"
     assert stored == "{}"
+
+
+async def test_observation_brands_is_a_range_partitioned_and_registered_table(
+    migrated: PostgresServer,
+) -> None:
+    async with connection(migrated) as db:
+        strategy = await db.fetchval(
+            "SELECT partstrat::text FROM pg_partitioned_table "
+            "WHERE partrelid = 'ai.observation_brands'::regclass"
+        )
+        registered = await db.fetchval(
+            "SELECT count(*) FROM ops.partitioned_tables "
+            "WHERE parent = 'ai.observation_brands'::regclass"
+        )
+    assert (strategy, registered) == ("r", 1)

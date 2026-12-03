@@ -1,3 +1,4 @@
+import { fitChipLabels } from './chip-fit';
 import { bundleControls } from '@/lib/internal-links/map-bundle';
 import { overlaps, type Box } from '@/lib/internal-links/map-names';
 import type { ClusterGroup, ColumnChip, MotionPoint } from '@/lib/internal-links/map-cluster';
@@ -513,15 +514,21 @@ export function drawMap(ctx: CanvasRenderingContext2D, state: DrawState): void {
   }
   if (focused !== null) {
     ctx.font = `${NAME_SIZE}px ${state.fontFamily}`;
-    for (const chip of state.chips) {
-      const sx = (chip.world[0] - view.x) * view.k + width / 2;
-      const sy = (chip.world[1] - view.y) * view.k + height / 2;
+    // A button, not a caption: it is the only way to the pages the column does not show
+    const padX = 12;
+    const high = 26;
+    const spots = state.chips.map((chip) => ({
+      x: (chip.world[0] - view.x) * view.k + width / 2,
+      y: (chip.world[1] - view.y) * view.k + height / 2,
+      label: chip.label,
+    }));
+    // On a narrow canvas two chips on one line would run into each other: their words give way
+    const labels = fitChipLabels(spots, (text) => ctx.measureText(text).width, padX);
+    for (const [at, chip] of state.chips.entries()) {
+      const { x: sx, y: sy } = spots[at] ?? { x: 0, y: 0 };
       ctx.globalAlpha = 1;
-      const label = chip.label;
+      const label = labels[at] ?? chip.label;
       const wide = ctx.measureText(label).width;
-      // A button, not a caption: it is the only way to the pages the column does not show
-      const padX = 12;
-      const high = 26;
       chip.box = [sx - wide / 2 - padX, sy - high / 2, sx + wide / 2 + padX, sy + high / 2];
       const hot = state.hover?.chip === chip;
       ctx.fillStyle = colour(hot ? 'primary-subtle' : 'surface-elevated');

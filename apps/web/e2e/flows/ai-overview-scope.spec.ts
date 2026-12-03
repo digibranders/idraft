@@ -48,11 +48,12 @@ test.describe('the Overview scope and the competitor drawer', () => {
     await page.getByRole('option', { name: 'Gemini', exact: true }).click();
     await expect.poll(() => paramsOf(page).get('engine')).toBe('gemini_web');
     await expect(platformSelect(page, 'Gemini')).toBeVisible();
-    // One platform: the rate is of its own answers, and the outcome card draws that platform alone
+    // One platform: the rate is of its own answers; the outcome card keeps every platform and marks the one chosen
     await expect(heroOf(page)).toContainText(/\d+ of \d+ answers/);
     await expect(heroOf(page)).not.toContainText('Average of');
-    await expect(outcomes).not.toContainText('ChatGPT');
-    await expect(outcomes).toContainText('Gemini');
+    await expect(outcomes).toContainText('All platforms, Gemini marked');
+    await expect(outcomes).toContainText('ChatGPT');
+    await expect(outcomes.locator('li[aria-current="true"]')).toContainText('Gemini');
     await expect(resetScope(page)).toHaveCSS('visibility', 'visible');
 
     await resetScope(page).click();

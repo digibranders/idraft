@@ -540,3 +540,32 @@ def test_the_captured_ai_mode_sources_become_citations_with_their_roles() -> Non
     assert len(own_cited) == 2
     assert facts.fact.own_citation_count == 2
     assert facts.fact.total_citation_count == 12
+
+
+def test_brands_are_the_names_no_tracked_entity_claimed() -> None:
+    text = (
+        "Top picks:\n\n"
+        "1. **Acme SOC** - fast.\n"
+        "2. **Zeta Guard** - cheap.\n"
+        "3. **Rival Watch** - old.\n"
+    )
+
+    facts = _facts(text)
+
+    # Acme SOC and Rival Watch are tracked: their spans are claimed. Zeta Guard is nobody's.
+    assert [(b.brand_key, b.rule) for b in facts.brands] == [("zeta guard", "list_lead")]
+    assert facts.brands[0].first_char_offset == text.index("Zeta Guard")
+
+
+def test_an_answer_without_text_has_no_brands() -> None:
+    assert _facts(None).brands == ()
+
+
+def test_a_tracked_name_the_matcher_doubts_is_still_not_a_brand() -> None:
+    # Apex is a tracked competitor whose name is ambiguous: here the matcher discards the match
+    # (no hint nearby), and in the second answer it keeps one span and doubts another.
+    discarded = "Top:\n\n1. **Apex** - fast.\n"
+    mixed = "Note: **apex** and Apex Security: great\n- Apex: ok"
+
+    assert _facts(discarded).brands == ()
+    assert "apex" not in [b.brand_key for b in _facts(mixed).brands]

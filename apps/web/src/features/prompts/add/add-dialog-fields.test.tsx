@@ -133,17 +133,23 @@ describe('Add prompts: shell and fields', () => {
     expect(created.bodies).toHaveLength(1);
   });
 
-  it('puts Country before Language, names how many countries each engine asks in, and is axe clean', async () => {
+  it('puts Locations before Language, shows the project’s location as a chip, and is axe clean', async () => {
     const { user, container } = renderWithProviders(asEditor());
     const dialog = await openDialog(user);
-    const boxes = within(dialog)
-      .getAllByRole('combobox')
-      .map((box) => box.getAttribute('aria-label') ?? box.textContent);
-    expect(boxes.findIndex((name) => /Germany/.test(name ?? ''))).toBeLessThan(
-      boxes.findIndex((name) => /English/.test(name ?? '')),
-    );
-    expect(within(dialog).getByText(/ChatGPT asks in \d+ countries? and Gemini asks in \d+ countries?/)).toBeVisible();
+    const places = within(dialog).getByRole('combobox', { name: /Locations/ });
+    const language = within(dialog).getByRole('combobox', { name: /Language/ });
+    expect(places.compareDocumentPosition(language) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const chips = await within(dialog).findByRole('toolbar', { name: 'Chosen locations' });
+    expect(within(chips).getByText('Germany')).toBeVisible();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('offers every location, not only those a platform asks in', async () => {
+    const { user } = renderWithProviders(asEditor());
+    const dialog = await openDialog(user);
+    await user.click(within(dialog).getByRole('combobox', { name: /Locations/ }));
+    expect(await screen.findByRole('option', { name: 'India' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'United States' })).toBeInTheDocument();
   });
 
   it('shows an inline error under Country with a retry when the countries cannot be read', async () => {
@@ -164,9 +170,9 @@ describe('Add prompts: shell and fields', () => {
     failing = false;
     await user.click(within(dialog).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(within(dialog).queryByText('Locations could not be loaded.')).toBeNull());
-    await waitFor(() =>
-      expect(within(dialog).getByRole('combobox', { name: /Location/ })).toHaveTextContent('Germany'),
-    );
+    expect(
+      within(await within(dialog).findByRole('toolbar', { name: 'Chosen locations' })).getByText('Germany'),
+    ).toBeVisible();
   });
 
   it('sends no prompt_type for "Set from wording" and the type when one is chosen', async () => {

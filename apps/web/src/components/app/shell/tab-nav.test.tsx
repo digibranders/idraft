@@ -66,4 +66,26 @@ describe('TabNav', () => {
       expect(await axe(container)).toHaveNoViolations();
     });
   });
+
+  describe('underline variant with a badge', () => {
+    it('reads the badge as words, as the segmented variant does', () => {
+      renderWithProviders(
+        <TabNav
+          label="Citations views"
+          items={[
+            { href: '/digibranders/fynix/ai/citations' as Route, label: 'Cited pages', current: true },
+            {
+              href: '/digibranders/fynix/ai/citations/gaps' as Route,
+              label: 'Gap analysis',
+              current: false,
+              badge: { text: '61', spoken: ', 61 gaps' },
+            },
+          ]}
+        />,
+      );
+      const gaps = screen.getByRole('link', { name: /Gap analysis/ });
+      expect(gaps).toHaveAccessibleName('Gap analysis, 61 gaps');
+      expect(gaps.querySelector('.num')).toHaveTextContent('61');
+    });
+  });
 });

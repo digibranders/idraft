@@ -21,6 +21,7 @@ import { leavePagesHost, showPagesIn } from './il.js';
 import { closeInspector, crawlPageOf, openInspector, redrawInspector } from './il-drawer.js';
 import * as inventoryTab from './il-pages.js';
 import * as overviewTab from './pages-overview.js';
+import { TAB_BAR, tabClass } from './page-tabs.js';
 
 /**
  * A row of Monitoring opens the same page drawer as All pages, on its Search tab, and steps through the rows of this
@@ -439,7 +440,7 @@ function frame() {
   const toolbar = el('section', 'flex flex-wrap items-center gap-x-3 gap-y-2');
   toolbar.setAttribute('aria-label', 'Tabs and actions');
 
-  const nav = el('div', 'inline-flex shrink-0');
+  const nav = el('div', TAB_BAR);
   nav.setAttribute('role', 'tablist');
   nav.setAttribute('aria-label', 'Pages sections');
   // Overview is what the crawl says the site is made of (pages-overview.js) and the page Pages opens on. All pages is
@@ -477,23 +478,23 @@ function frame() {
   refs.add.querySelector('svg').setAttribute('class', 'size-icon');
   const actions = el('div', 'flex items-center gap-2 md:ml-auto');
   actions.append(review, refs.crawlReview, refs.export, refs.add, refs.crawlActions);
-  toolbar.append(el('h1', 'sr-only', 'Pages'), nav, context, actions);
+  toolbar.append(el('h1', 'sr-only', 'Pages'), context, actions);
 
   refs.banner = el('div', 'flex flex-col gap-2');
   filters = buildFilters({ get, set, scope: 'list' });
   // The body takes what the toolbar leaves; the panel inside it (All pages or Monitoring) scrolls its own table
   refs.body = el('div', 'flex min-h-0 flex-1 flex-col gap-3');
   refs.pageSlot = el('div', 'flex min-h-0 flex-1 flex-col overflow-auto');
-  view.append(toolbar, refs.banner, refs.pageSlot, filters.root, refs.body);
+  view.append(nav, toolbar, refs.banner, refs.pageSlot, filters.root, refs.body);
 }
 
-/** The tabs as the segmented group of Cannibalization and Internal links. */
+/** The tabs as the underlined row of Competitors. */
 function renderTabs() {
   const links = [...refs.tabs.querySelectorAll('a')];
-  links.forEach((link, index) => {
+  links.forEach((link) => {
     const on = link.dataset.pagesTab === tab;
     // One joined group of any length: the first is rounded on the left, the last on the right, the ones between are square
-    link.className = `inline-flex h-control-sm shrink-0 items-center justify-center border px-2.5 select-none focus-visible:relative focus-visible:focus-ring-inset ${index === 0 ? 'rounded-l-md' : '-ml-px'} ${index === links.length - 1 ? 'rounded-r-md' : ''} ${on ? 'relative border-primary bg-primary-subtle text-primary-text type-body-strong' : 'border-border bg-surface text-foreground-secondary type-body hover:bg-surface-hover hover:text-foreground'}`;
+    link.className = tabClass(on);
     link.setAttribute('aria-selected', String(on));
   });
 }

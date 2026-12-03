@@ -16,6 +16,7 @@
  */
 import { el } from './prompts-parts.js';
 import { icon } from './perf-ui.js';
+import { closeInspector } from './il-drawer.js';
 import { exportRatio, savePng } from './il-save-image.js';
 import { MAX_K, MIN_K, createMinimap, createViewport } from './il-canvas.js';
 
@@ -175,6 +176,8 @@ export function mountPaths({ host, ids, edges, home, selected, select, labelOf, 
     host: surface,
     content: world,
     canPan: (event) => event.button === 0 && !event.shiftKey && !event.target.closest('button'),
+    // A click of the empty canvas closes the drawer of a page
+    onBackgroundClick: closeInspector,
     onView: () => {
       minimap?.update();
       if (ready) syncControls();

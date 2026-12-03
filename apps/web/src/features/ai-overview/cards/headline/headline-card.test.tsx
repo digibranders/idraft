@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { engineCells, promptRow, summaryOf } from '../engines/engines.test-fixtures';
 import HeadlineCard from './headline-card';
+import type { Schemas } from '@/lib/api/types';
+import { integrationFactory } from '@/mocks/factories/integrations';
+import { problem } from '@/mocks/respond';
 import { axe } from '@/test/axe';
 import { cardInOverview } from '@/test/ai-overview-harness';
 import { stubViewport } from '@/test/customize-harness';
@@ -44,6 +47,49 @@ const summary = (prompts: typeof PROMPTS): { data: ReturnType<typeof summaryOf> 
 
 function serve(prompts: typeof PROMPTS = PROMPTS): void {
   server.use(http.get(SUMMARY, () => HttpResponse.json(summary(prompts))));
+}
+
+type Referrals = Schemas['AiReferralsResponse'];
+
+/** The project has a live GA4 property, as the integrations list says. */
+function linkGa4(): void {
+  server.use(
+    http.get('*/api/v1/workspaces/:w/projects/:p/integrations', () =>
+      HttpResponse.json({
+        data: [integrationFactory({ kind: 'ga4', external_property: 'properties/1' })],
+        page: { limit: 50, offset: 0, total: 1 },
+      }),
+    ),
+  );
+}
+
+/** A platform's row of the referrals answer: its visits by the GA4 channel (`null` when the channel has no row for it). */
+const referral = (key: string, sessions: number | null): Referrals['data'][number] => ({
+  key,
+  own_rules: null,
+  ga4_ai_assistant_channel:
+    sessions === null ? null : { sessions, engaged_sessions: null, key_events: null, previous: null },
+  difference: null,
+});
+
+function serveReferrals(data: Referrals['data'], meta: Partial<Referrals['meta']> = {}): void {
+  const answer: Referrals = {
+    data,
+    meta: {
+      connected: true,
+      collected_through: '2026-11-11',
+      collected_since: '2026-08-28',
+      last_success_at: '2026-11-12T06:00:00Z',
+      window: { from: '2026-10-16', to: '2026-11-12', timezone: 'Europe/Berlin' },
+      compare_window: null,
+      window_collected: true,
+      rules_version: 1,
+      lower_bound: true,
+      notes: [],
+      ...meta,
+    },
+  };
+  server.use(http.get('*/api/v1/workspaces/:w/projects/:p/fp/ai-referrals', () => HttpResponse.json(answer)));
 }
 
 const renderCard = (search = ''): ReturnType<typeof renderWithProviders> =>
@@ -134,6 +180,86 @@ describe('HeadlineCard', () => {
       expect(within(tile).getByText('Not collected yet')).toBeInTheDocument();
       expect(tile).not.toHaveTextContent(/\d%/);
     }
+  });
+
+  it('AI traffic is the visits from AI platforms that the referrals card counts by the GA4 channel', async () => {
+    serve();
+    linkGa4();
+    serveReferrals([referral('gemini', 300), referral('chatgpt', 120), referral('claude', null)]);
+    renderCard();
+    const tile = await tileOf('AI traffic');
+    expect(await within(tile).findByText('420')).toBeInTheDocument();
+    expect(tile).not.toHaveTextContent('n/a');
+  });
+
+  it('AI traffic is 0 when Google Analytics was read for the whole period and counted no AI visit', async () => {
+    serve();
+    linkGa4();
+    serveReferrals([]);
+    renderCard();
+    const tile = await tileOf('AI traffic');
+    expect(await within(tile).findByText('0')).toBeInTheDocument();
+    expect(tile).not.toHaveTextContent('n/a');
+  });
+
+  it('AI traffic says up to which day a period read in part is collected', async () => {
+    serve();
+    linkGa4();
+    serveReferrals([referral('gemini', 300)], { collected_through: '2026-11-05', window_collected: false });
+    renderCard();
+    const tile = await tileOf('AI traffic');
+    expect(await within(tile).findByText('300')).toBeInTheDocument();
+    expect(within(tile).getByText('Collected through Nov 5, 2026')).toBeInTheDocument();
+  });
+
+  it('AI traffic on one platform is the visits of that platform, as the rest of the strip is', async () => {
+    serve();
+    linkGa4();
+    serveReferrals([referral('gemini', 300), referral('chatgpt', 120)]);
+    renderCard('&engine=chatgpt_web');
+    expect(await within(await tileOf('AI traffic')).findByText('120')).toBeInTheDocument();
+  });
+
+  it('AI traffic on one platform with no visit in a period read in full is 0', async () => {
+    serve();
+    linkGa4();
+    serveReferrals([referral('gemini', 300)]);
+    renderCard('&engine=chatgpt_web');
+    expect(await within(await tileOf('AI traffic')).findByText('0')).toBeInTheDocument();
+  });
+
+  it('AI traffic says the visits are not collected yet while GA4 is connected and no sync has finished', async () => {
+    serve();
+    linkGa4();
+    serveReferrals([], { collected_through: null, collected_since: null, window_collected: false });
+    renderCard();
+    const tile = await tileOf('AI traffic');
+    expect(await within(tile).findByText('Not collected yet')).toBeInTheDocument();
+    expect(within(tile).getByText('n/a')).toHaveTextContent('GA4 is connected, visits are not collected yet');
+  });
+
+  it('AI traffic says the visits could not be loaded when the read fails, and is not a 0', async () => {
+    serve();
+    linkGa4();
+    server.use(
+      http.get('*/api/v1/workspaces/:w/projects/:p/fp/ai-referrals', ({ request }) =>
+        problem(request, 'internal_error'),
+      ),
+    );
+    renderCard();
+    const tile = await tileOf('AI traffic');
+    expect(await within(tile).findByText('Could not load AI referral visits')).toBeInTheDocument();
+    expect(within(tile).getByText('n/a')).toBeInTheDocument();
+  });
+
+  it('AI traffic offers the way to connect GA4 while it is not connected, and no n/a', async () => {
+    serve();
+    renderCard();
+    const tile = await tileOf('AI traffic');
+    const connect = await within(tile).findByRole('link', { name: 'Connect GA4' });
+    expect(connect.getAttribute('href')).toContain('/integrations');
+    expect(within(tile).getByText('GA4 is not connected')).toBeInTheDocument();
+    expect(tile).not.toHaveTextContent('n/a');
   });
 
   it('a group shows the project value beside its own, "All groups 53%"', async () => {

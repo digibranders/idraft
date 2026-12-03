@@ -32,6 +32,8 @@ from idraft.api.ai.prompt_service import PromptService
 from idraft.api.ai.retrieval_routes import router as ai_retrieval_router
 from idraft.api.ai.screenshot_routes import router as ai_screenshots_router
 from idraft.api.ai.screenshots import ScreenshotService
+from idraft.api.ai.site_footprint import SiteFootprintService
+from idraft.api.ai.site_footprint_routes import router as ai_site_footprint_router
 from idraft.api.ai.source_intel_routes import router as ai_source_intel_router
 from idraft.api.ai.source_routes import router as ai_sources_router
 from idraft.api.ai.sources import SourceService
@@ -147,6 +149,7 @@ from idraft.config.settings import Settings, load_settings
 from idraft.db.engine import create_engine, create_session_factory
 from idraft.db.migrate import migration_state
 from idraft.providers.dataforseo.client import ALL_CALLS, FAMILY_LIMITS, DataForSeoClient
+from idraft.providers.dataforseo.llm_mentions import LlmMentions
 from idraft.providers.dataforseo.provider import CODE as DATAFORSEO
 from idraft.providers.email import EmailSender, build_email_sender
 from idraft.providers.pauses import RedisPauses
@@ -197,6 +200,19 @@ def _screenshot_provider(
     login, password = credentials
     gate = RedisCallGate(redis, DATAFORSEO, all_calls=ALL_CALLS, families=FAMILY_LIMITS)
     return DataForSeoScreenshots(DataForSeoClient(http, gate, login=login, password=password))
+
+
+def _footprint_provider(
+    settings: Settings, http: httpx.AsyncClient, redis: Redis
+) -> LlmMentions | None:
+    """LLM Mentions on the account's client, its calls paced by the shared limiter; None without
+    an account, when a manual read answers `409 footprint_unavailable`."""
+    credentials = settings.dataforseo_credentials
+    if credentials is None:
+        return None
+    login, password = credentials
+    gate = RedisCallGate(redis, DATAFORSEO, all_calls=ALL_CALLS, families=FAMILY_LIMITS)
+    return LlmMentions(DataForSeoClient(http, gate, login=login, password=password))
 
 
 def _google_oauth(settings: Settings) -> GoogleOAuthConfig | None:
@@ -329,6 +345,11 @@ def create_app(
                 ai_summary=ai_summary,
                 ai_sources=ai_sources,
                 ai_citation_board=CitationBoardService(sessions=sessions),
+                ai_site_footprint=SiteFootprintService(
+                    sessions=sessions,
+                    enabled=settings.footprint_enabled,
+                    provider=_footprint_provider(settings, http, redis),
+                ),
                 tier_levels=TierLevelService(sessions=sessions),
                 page_tiers=page_tiers,
                 # No Issues catalogue on this branch: its session passes its checks here.
@@ -425,6 +446,7 @@ def create_app(
     app.include_router(ai_summary_router)
     app.include_router(ai_sources_router)
     app.include_router(ai_citation_board_router)
+    app.include_router(ai_site_footprint_router)
     app.include_router(keyword_groups_router)
     app.include_router(term_assignments_router)
     app.include_router(run_routes_router)

@@ -126,12 +126,11 @@ describe('SampleCoverageCard', () => {
     serve();
     renderCard();
     const chatgpt = await screen.findByRole('list', { name: 'Prompts by valid answers on ChatGPT' });
-    const frame = await section();
-    const fills = [...chatgpt.querySelectorAll('[data-slot="bar-list-bar"]')].map(
-      (bar) => /bg-[a-z0-9-]+/.exec(bar.className)?.[0],
+    const fills = [...chatgpt.querySelectorAll('[data-slot="bar-list-bar"]')].map((bar) =>
+      (bar as HTMLElement).style.getPropertyValue('--bar-color'),
     );
-    expect(fills).toEqual(['bg-seq-6', 'bg-insufficient', 'bg-rank-band-none']);
-    expect(frame.querySelectorAll('.bg-chart-1')).toHaveLength(0);
+    expect(fills).toEqual(['var(--seq-6)', 'var(--insufficient)', 'var(--rank-band-none)']);
+    expect(fills).not.toContain('var(--chart-1)');
   });
 
   it('counts the prompts without a topic from the prompt rows', async () => {

@@ -86,13 +86,9 @@ const value = (sessions: number, previous: number | null, engaged = Math.round(s
     previous === null ? null : { sessions: previous, engaged_sessions: Math.round(previous * 0.7), key_events: null },
 });
 
-function row(key: string, own: Value | null, ga4: Value | null): Answer['data'][number] {
-  return {
-    key,
-    own_rules: own,
-    ga4_ai_assistant_channel: ga4,
-    difference: own?.sessions == null || ga4?.sessions == null ? null : own.sessions - ga4.sessions,
-  };
+/** A row as the route sends it when only the GA4 channel is asked for. */
+function row(key: string, ga4: Value | null): Answer['data'][number] {
+  return { key, own_rules: null, ga4_ai_assistant_channel: ga4, difference: null };
 }
 
 function answer(data: Answer['data'], meta: Partial<Answer['meta']> = {}): Answer {
@@ -114,12 +110,12 @@ function answer(data: Answer['data'], meta: Partial<Answer['meta']> = {}): Answe
   };
 }
 
-/** The own rules order is Gemini, ChatGPT, Claude, Copilot; the GA4 channel order is Claude first. */
+/** Largest first: Claude, ChatGPT, Gemini, Copilot. */
 const DATA = [
-  row('gemini', value(300, 200), value(50, 40)),
-  row('chatgpt', value(120, 100), value(110, 90)),
-  row('claude', value(40, 50), value(160, 150)),
-  row('copilot', value(8, null), value(6, null)),
+  row('gemini', value(50, 40)),
+  row('chatgpt', value(110, 90)),
+  row('claude', value(160, 150)),
+  row('copilot', value(6, null)),
 ];
 
 function serve(response: Answer): void {
@@ -182,7 +178,7 @@ describe('the AI referral visits card', () => {
     expect(screen.queryByRole('button', { name: 'Sync Google Analytics now' })).toBeNull();
   });
 
-  it('asks for the period, both ways of counting and the platform grouping, with the comparison the scope has', async () => {
+  it('asks for the period, the GA4 channel and the platform grouping, with the comparison the scope has', async () => {
     linkGa4();
     const asked: URL[] = [];
     server.use(
@@ -194,7 +190,7 @@ describe('the AI referral visits card', () => {
     render('');
     await listOf();
     const query = asked[0]?.searchParams;
-    expect(query?.get('classifier')).toBe('both');
+    expect(query?.get('classifier')).toBe('ga4_ai_assistant_channel');
     expect(query?.get('group_by')).toBe('assistant');
     expect(query?.get('compare')).toBe('previous_period');
     expect(query?.get('from')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -206,19 +202,18 @@ describe('the AI referral visits card', () => {
     serve(answer(DATA));
     render('cmp=off');
     const list = await listOf();
-    expect(namesIn(list)).toEqual(['Gemini', 'ChatGPT', 'Claude', 'Copilot']);
-    const [gemini, chatgpt, claude] = within(list).getAllByRole('listitem');
-    expect(gemini?.textContent).toContain('300');
-    expect(gemini?.textContent).toContain('+100');
-    expect(chatgpt?.textContent).toContain('120');
+    expect(namesIn(list)).toEqual(['Claude', 'ChatGPT', 'Gemini', 'Copilot']);
+    const [claude, chatgpt, gemini] = within(list).getAllByRole('listitem');
+    expect(claude?.textContent).toContain('160');
+    expect(claude?.textContent).toContain('+10');
+    expect(chatgpt?.textContent).toContain('110');
     expect(chatgpt?.textContent).toContain('+20');
-    expect(claude?.textContent).toContain('−10');
-    // Flat bars in the neutral token: no glow, no shadow, no rainbow
+    expect(gemini?.textContent).toContain('50');
+    // Bars in the neutral token: no rainbow
     const bars = list.querySelectorAll('[data-slot="bar-list-bar"]');
     expect(bars).toHaveLength(4);
     for (const bar of bars) {
-      expect(bar.className).toContain('bg-chart-bar-neutral');
-      expect(bar.className).not.toMatch(/shadow|glow|gradient/);
+      expect((bar as HTMLElement).style.getPropertyValue('--bar-color')).toBe('var(--chart-bar-neutral)');
     }
   });
 
@@ -229,88 +224,74 @@ describe('the AI referral visits card', () => {
     const list = await listOf();
     const copilot = within(list).getAllByRole('listitem')[3];
     expect(copilot?.textContent).toContain('Copilot');
-    expect(copilot?.textContent).toContain('8');
+    expect(copilot?.textContent).toContain('6');
     expect(copilot?.textContent).not.toMatch(/[+−]\d|against the compared period/);
     expect(copilot?.querySelector('[data-slot="bar-list-trailing"]')?.textContent ?? '').toBe('');
   });
 
-  it('counts by our rules at first, and by the GA4 channel when it is chosen, keeping both in the Table view', async () => {
+  it('counts by the GA4 channel only: no way of counting to choose, and a Table view of that channel', async () => {
     linkGa4();
     serve(answer(DATA));
     const { user } = render('cmp=off');
-    const list = await listOf();
-    expect(screen.getByRole('radio', { name: 'Our rules' })).toBeChecked();
-    expect(namesIn(list)).toEqual(['Gemini', 'ChatGPT', 'Claude', 'Copilot']);
-    await user.click(screen.getByRole('radio', { name: 'GA4 channel' }));
-    const byChannel = await listOf();
-    expect(namesIn(byChannel)).toEqual(['Claude', 'ChatGPT', 'Gemini', 'Copilot']);
-    expect(within(byChannel).getAllByRole('listitem')[0]?.textContent).toContain('160');
+    await listOf();
+    expect(screen.queryByRole('radio', { name: 'Our rules' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'GA4 channel' })).not.toBeInTheDocument();
+    expect(screen.getAllByText(/counted by the GA4 channel/).length).toBeGreaterThan(0);
     await user.click(screen.getByRole('button', { name: 'Table' }));
     const table = await screen.findByRole('table', { name: 'AI referral visits by platform' });
     const headers = within(table)
       .getAllByRole('columnheader')
       .map((header) => header.textContent);
-    expect(headers).toEqual([
-      'Platform',
-      'Visits, our rules',
-      'Change, our rules',
-      'Visits, GA4 channel',
-      'Change, GA4 channel',
-      'Difference (our rules minus GA4 channel)',
-      'Engaged visits, our rules',
-      'Engaged visits, GA4 channel',
-    ]);
+    expect(headers).toEqual(['Platform', 'Visits', 'Change', 'Engaged visits']);
     const cells = (name: string): string[] =>
       within(within(table).getByRole('row', { name: new RegExp(name) }))
         .getAllByRole('cell')
         .map((cell) => cell.textContent ?? '');
-    // The change against the compared period is in the table for both ways of counting, as in the bars
-    expect(cells('Gemini')).toEqual(['300', '+100', '50', '+10', '+250', '210', '35']);
-    expect(cells('Claude')).toEqual(['40', '−10', '160', '+10', '−120', '28', '112']);
+    expect(cells('Gemini')).toEqual(['50', '+10', '35']);
+    // No compared figure: n/a in the table, never 0
+    expect(cells('Copilot')).toEqual(['6', 'n/a', '4']);
   });
 
-  it('says no platform is counted by the chosen way, keeps the toggle and the Table view, and draws no empty chart', async () => {
+  it('keeps the platform marks and names when the GA4 channel keys its rows by the visit source', async () => {
     linkGa4();
-    serve(answer([row('claude', null, value(40, null))]));
-    const { user } = render('cmp=off');
-    expect((await screen.findAllByText('No platform is counted by our rules here')).length).toBeGreaterThan(0);
+    serve(
+      answer([
+        row('chatgpt.com', value(65, 60)),
+        row('chat.openai.com', value(5, 4)),
+        row('gemini.google.com', value(5, null)),
+        row('perplexity.ai', value(2, null)),
+      ]),
+    );
+    render('cmp=off');
+    const list = await listOf();
+    // Two sources of ChatGPT are one bar, with the mark of the platform
+    expect(namesIn(list)).toEqual(['ChatGPT', 'Gemini', 'Perplexity']);
+    const [chatgpt, gemini, perplexity] = within(list).getAllByRole('listitem');
+    expect(chatgpt?.textContent).toContain('70');
+    expect(chatgpt?.querySelector('img, svg')).not.toBeNull();
+    expect(gemini?.querySelector('img, svg')).not.toBeNull();
+    // A platform with no mark of its own shows its name alone
+    expect(perplexity?.querySelector('img, svg')).toBeNull();
+  });
+
+  it('says the GA4 channel counts no platform, keeps the Table view, and draws no empty chart', async () => {
+    linkGa4();
+    serve(answer([row('claude', null)]));
+    render('cmp=off');
+    expect((await screen.findAllByText('No platform is counted by the GA4 channel here')).length).toBeGreaterThan(0);
     expect(screen.queryByRole('list', { name: 'AI referral visits by platform' })).not.toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Our rules' })).toBeChecked();
-    await user.click(screen.getByRole('button', { name: 'Table' }));
-    const table = await screen.findByRole('table', { name: 'AI referral visits by platform' });
-    expect(within(table).getByRole('row', { name: /Claude/ })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Table' }));
-    await user.click(screen.getByRole('radio', { name: 'GA4 channel' }));
-    expect(namesIn(await listOf())).toEqual(['Claude']);
-    await user.click(screen.getByRole('radio', { name: 'Our rules' }));
-    expect((await screen.findAllByText('No platform is counted by our rules here')).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('radio', { name: 'GA4 channel' })).not.toBeInTheDocument();
   });
 
-  it('writes n/a, never 0, in the table for a classifier that has no row for a platform', async () => {
-    linkGa4();
-    serve(answer([row('grok', value(9, null), null)]));
-    const { user } = render('cmp=off');
-    await listOf();
-    await user.click(screen.getByRole('button', { name: 'Table' }));
-    const table = await screen.findByRole('table', { name: 'AI referral visits by platform' });
-    const cells = within(within(table).getByRole('row', { name: /Grok/ }))
-      .getAllByRole('cell')
-      .map((cell) => cell.textContent ?? '');
-    expect(cells).toEqual(['9', 'n/a', 'n/a', 'n/a', 'n/a', '6', 'n/a']);
-  });
-
-  it('leaves a platform whose count is unknown out of the bars, and writes n/a for it in the table, never 0', async () => {
+  it('leaves a platform whose count is unknown out of the bars and the table, never drawing it as 0', async () => {
     linkGa4();
     const unknown: Value = { sessions: null, engaged_sessions: null, key_events: null, previous: null };
-    serve(answer([row('gemini', value(30, null), null), row('claude', unknown, null)]));
+    serve(answer([row('gemini', value(30, null)), row('claude', unknown)]));
     const { user } = render('cmp=off');
     expect(namesIn(await listOf())).toEqual(['Gemini']);
     await user.click(screen.getByRole('button', { name: 'Table' }));
     const table = await screen.findByRole('table', { name: 'AI referral visits by platform' });
-    const cells = within(within(table).getByRole('row', { name: /Claude/ }))
-      .getAllByRole('cell')
-      .map((cell) => cell.textContent ?? '');
-    expect(cells.slice(0, 2)).toEqual(['n/a', 'n/a']);
+    expect(within(table).queryByRole('row', { name: /Claude/ })).not.toBeInTheDocument();
   });
 
   it('says there were no visits when the whole period is collected and no platform has a row', async () => {
@@ -428,9 +409,7 @@ describe('the AI referral visits card', () => {
 
   it('draws five bars at most and says where the rest is', async () => {
     linkGa4();
-    const many = Array.from({ length: 8 }, (_, index) =>
-      row(`platform_${String(index)}`, value(80 - index, null), null),
-    );
+    const many = Array.from({ length: 8 }, (_, index) => row(`platform_${String(index)}`, value(80 - index, null)));
     serve(answer(many));
     render('cmp=off');
     const list = await listOf();

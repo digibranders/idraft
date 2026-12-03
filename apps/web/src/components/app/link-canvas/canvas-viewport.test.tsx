@@ -185,6 +185,35 @@ describe('CanvasViewport', () => {
       expect(onBackgroundPointerDown).toHaveBeenCalledTimes(1);
     });
 
+    it('tells the canvas of a click of the empty background, but not of a pan or a click on a card', () => {
+      const onBackgroundClick = vi.fn();
+      render(
+        <CanvasViewport
+          label="Journey"
+          view={{ x: 0, y: 0, scale: 1 }}
+          onViewChange={vi.fn()}
+          size={{ width: 1000, height: 600 }}
+          onBackgroundClick={onBackgroundClick}
+        >
+          <button type="button">card</button>
+        </CanvasViewport>,
+      );
+      const region = screen.getByRole('group', { name: 'Journey' });
+      fireEvent.pointerDown(region, { pointerId: 1, clientX: 100, clientY: 100, button: 0 });
+      fireEvent.pointerUp(region, { pointerId: 1, clientX: 101, clientY: 100 });
+      expect(onBackgroundClick).toHaveBeenCalledTimes(1);
+
+      fireEvent.pointerDown(region, { pointerId: 1, clientX: 100, clientY: 100, button: 0 });
+      fireEvent.pointerMove(region, { pointerId: 1, clientX: 160, clientY: 100 });
+      fireEvent.pointerUp(region, { pointerId: 1, clientX: 160, clientY: 100 });
+      expect(onBackgroundClick).toHaveBeenCalledTimes(1);
+
+      const card = screen.getByRole('button', { name: 'card' });
+      fireEvent.pointerDown(card, { pointerId: 2, clientX: 0, clientY: 0, button: 0 });
+      fireEvent.pointerUp(region, { pointerId: 2, clientX: 0, clientY: 0 });
+      expect(onBackgroundClick).toHaveBeenCalledTimes(1);
+    });
+
     it('keeps the first delta when a second move comes before the view has been rendered', () => {
       const { region, onViewChange } = setup();
       fireEvent.pointerDown(region, { pointerId: 1, clientX: 100, clientY: 100, button: 0 });

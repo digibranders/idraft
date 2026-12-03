@@ -40,7 +40,7 @@ function CheckHarness({ initialCountry = 'DE', onShow }: CheckHarnessProps): Rea
     scope: SCOPE,
     text,
     languageCode: 'en',
-    countryIso: country,
+    countryIsos: country === '' ? [] : [country],
     engines: engines.data?.data.filter((engine) => engine.is_enabled && engine.engine.max_prompt_chars > 0) ?? [],
     existing: list.rows,
     promptType: null,

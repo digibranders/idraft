@@ -63,6 +63,7 @@ function distribution(rows: readonly DistributionRow[]): BarListProps {
   return { ...HEADERS, mode: 'distribution', rows };
 }
 
+const barColor = (bar: HTMLElement | undefined): string => bar?.style.getPropertyValue('--bar-color') ?? '';
 const bars = (container: HTMLElement): HTMLElement[] =>
   Array.from(container.querySelectorAll<HTMLElement>('[data-slot="bar-list-bar"]'));
 
@@ -87,9 +88,9 @@ describe('BarList comparison', () => {
   it('colours the own row chart-1 and its label strong, every other row neutral', () => {
     const { container } = renderWithProviders(<BarList {...comparison()} />);
     const [own, zapier, g2] = bars(container);
-    expect(own).toHaveClass('bg-chart-1');
-    expect(zapier).toHaveClass('bg-chart-bar-neutral');
-    expect(g2).toHaveClass('bg-chart-bar-neutral');
+    expect(barColor(own)).toBe('var(--chart-1)');
+    expect(barColor(zapier)).toBe('var(--chart-bar-neutral)');
+    expect(barColor(g2)).toBe('var(--chart-bar-neutral)');
     expect(screen.getByText('HubSpot', { selector: '[data-slot="bar-list-label"]' })).toHaveClass('type-body-strong');
     expect(screen.getByText('Zapier', { selector: '[data-slot="bar-list-label"]' })).toHaveClass('type-body');
     expect(screen.getByText('Zapier', { selector: '[data-slot="bar-list-label"]' })).not.toHaveClass(
@@ -323,11 +324,9 @@ describe('BarList distribution', () => {
   it('keeps the order and draws each row in its scale colour, never chart-1', () => {
     const { container } = renderWithProviders(<BarList {...distribution(rows)} />);
     const [first, second, third] = bars(container);
-    expect(first).toHaveClass('bg-rank-band-2');
-    expect(second).toHaveClass('bg-chart-other');
-    expect(third).toHaveClass('bg-insufficient');
-    expect(container.querySelector('.bg-chart-1')).toBeNull();
-    expect(container.querySelector('.bg-chart-bar-neutral')).toBeNull();
+    expect(barColor(first)).toBe('var(--rank-band-2)');
+    expect(barColor(second)).toBe('var(--chart-other)');
+    expect(barColor(third)).toBe('var(--insufficient)');
     expect(screen.getAllByRole('listitem').map((item) => item.textContent?.split(':')[0])).toEqual([
       'Top 3',
       'Other',
@@ -335,20 +334,20 @@ describe('BarList distribution', () => {
     ]);
   });
 
-  it('draws a warning scale row with its bg-warning-solid utility', () => {
+  it('draws a warning scale row with its warning bar colour', () => {
     const warning: readonly DistributionRow[] = [
       { id: 'deep', label: 'Deep', scale: 'warning', value: value(0.4, '40%'), accessibleText: 'Deep: 40%' },
     ];
     const { container } = renderWithProviders(<BarList {...distribution(warning)} />);
-    expect(bars(container)[0]).toHaveClass('bg-warning-solid');
+    expect(barColor(bars(container)[0])).toBe('var(--warning-solid)');
   });
 
-  it('draws a sequential scale row with its bg-seq utility (CH-18)', () => {
+  it('draws a sequential scale row with its seq scale colour (CH-18)', () => {
     const seq: readonly DistributionRow[] = [
       { id: 'heat', label: 'Heat', scale: 'seq-3', value: value(0.4, '40%'), accessibleText: 'Heat: 40%' },
     ];
     const { container } = renderWithProviders(<BarList {...distribution(seq)} />);
-    expect(bars(container)[0]).toHaveClass('bg-seq-3');
+    expect(barColor(bars(container)[0])).toBe('var(--seq-3)');
   });
 });
 
@@ -489,15 +488,12 @@ describe('BarList limit and density', () => {
     expect(screen.queryByRole('link')).toBeNull();
   });
 
-  it('draws 24 px bars at Default and 16 px bars at Compact', () => {
+  it('draws the same 14 px column bar at Default and at Compact', () => {
     const normal = renderWithProviders(<BarList {...comparison()} />);
-    for (const bar of bars(normal.container)) expect(bar).toHaveClass('h-6');
+    for (const bar of bars(normal.container)) expect(bar).toHaveClass('bar-column');
     normal.unmount();
     const compact = renderWithProviders(<BarList {...comparison(ROWS, { density: 'compact' })} />);
-    for (const bar of bars(compact.container)) {
-      expect(bar).toHaveClass('h-4');
-      expect(bar).not.toHaveClass('h-6');
-    }
+    for (const bar of bars(compact.container)) expect(bar).toHaveClass('bar-column');
   });
 });
 

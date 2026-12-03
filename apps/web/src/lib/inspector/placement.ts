@@ -21,6 +21,9 @@ export const INSPECTOR_TYPES = [
   // The Citations page's drawers (WP-77): a cited page by its url_id, a prompt of the gap analysis
   'cited-page',
   'gap-prompt',
+  // The Site footprint page's drawers (WP-79): a page the answers cite and a prompt of the sample, by their API ids
+  'footprint-page',
+  'footprint-prompt',
   // The Cannibalization page's keyword drawer (docs/33 section 7.2), by tracked keyword id
   'cann-keyword',
   'run',

@@ -25,6 +25,7 @@ from idraft.db.tables import (
     ai_citations,
     ai_derivations,
     ai_entity_mentions,
+    ai_observation_brands,
     ai_observation_facts,
 )
 from idraft.extraction.ai_facts import (
@@ -202,6 +203,43 @@ async def insert_mentions(
                 "is_current": True,
             }
             for mention in facts.mentions
+        ],
+    )
+
+
+async def insert_brands(
+    db: AsyncSession,
+    *,
+    workspace_id: uuid.UUID,
+    project_id: uuid.UUID,
+    engine_code: str,
+    observation_id: int,
+    observed_at: datetime,
+    derivation_id: int,
+    facts: AnswerFacts,
+) -> None:
+    """The brand names no tracked entity claims in one answer under one derivation (also used to
+    derive them again)."""
+    if not facts.brands:
+        return
+    await db.execute(
+        insert(ai_observation_brands),
+        [
+            {
+                "observation_id": observation_id,
+                "observed_at": observed_at,
+                "brand_key": brand.brand_key,
+                "derivation_id": derivation_id,
+                "workspace_id": workspace_id,
+                "project_id": project_id,
+                "engine_code": engine_code,
+                "display_name": brand.display_name,
+                "mention_count": min(brand.mention_count, SMALLINT_MAX),
+                "first_char_offset": brand.first_char_offset,
+                "rule": brand.rule,
+                "is_current": True,
+            }
+            for brand in facts.brands
         ],
     )
 

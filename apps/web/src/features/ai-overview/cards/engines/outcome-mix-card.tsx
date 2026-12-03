@@ -4,7 +4,13 @@ import { useTranslations } from 'next-intl';
 import { useMemo, type ReactElement } from 'react';
 
 import { engineLabel } from './engine-role';
-import { OutcomeRings, type OutcomeRow, type OutcomeSegment, type OutcomeToken } from './outcome-rings';
+import {
+  OutcomeBars,
+  type OutcomeRow,
+  type OutcomeRowValue,
+  type OutcomeSegment,
+  type OutcomeToken,
+} from './outcome-bars';
 import { OUTCOME_PARTS, outcomeMix, type EngineOutcome, type OutcomePart } from './outcome-model';
 import { percentNumber } from './percent';
 import { useCardData } from './use-card-data';
@@ -38,15 +44,16 @@ const PART_TOKENS: Readonly<Record<OutcomePart, OutcomeToken>> = {
 type Ok = Extract<EngineOutcome, { state: 'ok' }>;
 
 /**
- * CH-03 and OV-OUT: how the answers of each platform of the page scope split between mentioned and cited, mentioned
- * only, cited only and neither, as 100% bars. Platforms are never pooled: a bar is one platform's own answers. A platform
- * with fewer than 4 valid answers has no bar and is left out; the shares are the mean of each prompt's own share, and
- * every tooltip says the pooled answers behind it.
+ * CH-03 and OV-OUT: how the answers of each platform split between mentioned and cited, mentioned only, cited only and
+ * neither, as 100% bars. Every platform that is on has a row whatever Platform the page is on (the headline ring is the
+ * page's own split, so this card is the comparison); the platform chosen is marked. Platforms are never pooled: a bar is
+ * one platform's own answers. A platform with fewer than 4 valid answers has no bar and says how many it has; the shares
+ * are the mean of each prompt's own share, and every tooltip says the pooled answers behind it.
  */
 export default function OutcomeMixCard({ item, live }: CardProps): ReactElement {
   const t = useTranslations('aiOverview.engines.outcomeSplit');
   const common = useTranslations('aiOverview.engines.common');
-  const data = useCardData({ previous: 'none', withKeywordLevel: true, subscribed: live });
+  const data = useCardData({ previous: 'none', withKeywordLevel: true, everyPlatform: true, subscribed: live });
   const title = t('title');
   const unavailable = useScopeUnavailable(title);
 
@@ -54,7 +61,9 @@ export default function OutcomeMixCard({ item, live }: CardProps): ReactElement 
   const mixes = useMemo(() => (prompts === undefined ? [] : outcomeMix(prompts, data.asked)), [prompts, data.asked]);
   const shown = mixes.filter((mix): mix is Ok => mix.state === 'ok');
   const nameOf = (code: string): string => engineLabel(code) ?? common('unknownEngine');
-  const single = singlePlatform(data.scope);
+  // The platform the page is on, when it is one of the rows: it is marked, and the card says it shows them all
+  const chosen = singlePlatform(data.scope);
+  const single = data.asked.find((code) => code === chosen) ?? null;
   // A platform read from the rank checks of linked keywords has one answer for each prompt: its caption says so
   const keywordLevel = useMemo(
     () =>
@@ -71,25 +80,46 @@ export default function OutcomeMixCard({ item, live }: CardProps): ReactElement 
     name: t(PART_WORDS[part]),
     token: PART_TOKENS[part],
   }));
-  const rows = shown.map((mix): OutcomeRow => ({
+  const partsOf = (mix: Ok): string =>
+    formatList(
+      mix.shares.map((entry) =>
+        t('summaryPart', { name: t(PART_WORDS[entry.part]), share: formatPercent(entry.share, { decimals: 0 }) }),
+      ),
+    );
+  const valueOf = (mix: EngineOutcome): OutcomeRowValue => {
+    if (mix.state === 'none') return { kind: 'missing', text: t('rowNone') };
+    if (mix.state === 'insufficient') return { kind: 'missing', text: t('rowTooFew', { count: mix.answers }) };
+    // Mentioned or cited: 100% minus the answers that did neither
+    const rate = formatPercent(1 - (mix.shares.find((entry) => entry.part === 'neither')?.share ?? 0), {
+      decimals: 0,
+    });
+    return {
+      kind: 'shares',
+      rate,
+      rateTip: t('rateTip', { share: rate }),
+      answersText: t('answers', { count: mix.answers }),
+      answersTip: keywordLevel.has(mix.engineCode) ? t('keywordAnswersTip') : undefined,
+      label: t('summaryPlatform', { platform: nameOf(mix.engineCode), parts: partsOf(mix) }),
+      shares: mix.shares.map((entry) => ({
+        segmentId: entry.part,
+        share: entry.share,
+        shareText: formatPercent(entry.share, { decimals: 0 }),
+        tip: t('segmentTip', {
+          label: t(PART_WORDS[entry.part]),
+          share: formatPercent(entry.share, { decimals: 0 }),
+          k: entry.k,
+          n: mix.answers,
+        }),
+      })),
+    };
+  };
+  // Every platform that is on has a row, whatever the page is narrowed to: one without a share says why
+  const rows = mixes.map((mix): OutcomeRow => ({
     id: mix.engineCode,
     label: nameOf(mix.engineCode),
     icon: <EngineLogo engine={mix.engineCode} name="" />,
-    answersText: t('answers', { count: mix.answers }),
-    answersTip: keywordLevel.has(mix.engineCode) ? t('keywordAnswersTip') : undefined,
-    // Mentioned or cited: 100% minus the answers that did neither
-    center: formatPercent(1 - (mix.shares.find((entry) => entry.part === 'neither')?.share ?? 0), { decimals: 0 }),
-    shares: mix.shares.map((entry) => ({
-      segmentId: entry.part,
-      share: entry.share,
-      shareText: formatPercent(entry.share, { decimals: 0 }),
-      tip: t('segmentTip', {
-        label: t(PART_WORDS[entry.part]),
-        share: formatPercent(entry.share, { decimals: 0 }),
-        k: entry.k,
-        n: mix.answers,
-      }),
-    })),
+    selected: mix.engineCode === single,
+    value: valueOf(mix),
   }));
 
   const ready = data.phase === 'ready' || data.phase === 'refetching';
@@ -162,16 +192,7 @@ export default function OutcomeMixCard({ item, live }: CardProps): ReactElement 
 
   const summary = [
     t('summary'),
-    ...shown.map((mix) =>
-      t('summaryPlatform', {
-        platform: nameOf(mix.engineCode),
-        parts: formatList(
-          mix.shares.map((entry) =>
-            t('summaryPart', { name: t(PART_WORDS[entry.part]), share: formatPercent(entry.share, { decimals: 0 }) }),
-          ),
-        ),
-      }),
-    ),
+    ...shown.map((mix) => t('summaryPlatform', { platform: nameOf(mix.engineCode), parts: partsOf(mix) })),
   ].join(' ');
 
   return (
@@ -180,12 +201,12 @@ export default function OutcomeMixCard({ item, live }: CardProps): ReactElement 
       keepHeaderWhenEmpty
       variant="panel"
       title={title}
-      meta={single === null ? null : nameOf(single)}
+      meta={single === null ? null : t('metaAll', { platform: nameOf(single) })}
       info={{ what: t('info.what'), how: t('info.how') }}
       footnote={t('footnote')}
       height={240}
       summary={ready && empty === null ? summary : ''}
-      body={<OutcomeRings segments={segments} rows={rows} caption={t('caption')} label={summary} />}
+      body={<OutcomeBars segments={segments} rows={rows} caption={t('caption')} selectedText={t('selected')} />}
       table={
         <PlainTable<Ok>
           caption={t('caption')}

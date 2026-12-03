@@ -152,7 +152,7 @@ function InternalLinksContent({
     setSearch,
     tiers: shell.tiers,
     // A page the address names that is no url id is a page that does not exist: the tab shows not found for `invalid`
-    inspect: { open: openPage, setOrder, ...inspected },
+    inspect: { open: openPage, close: inspector.close, setOrder, ...inspected },
     openJourney: (urlId) =>
       setSearch(
         { tab: 'journey', focus: urlId, open: null, grp: null, more: null, topen: null, inspect: null, itab: null },
@@ -252,7 +252,7 @@ function InternalLinksContent({
         <div className={PAGE_CLASS}>
           {ready ? (
             <Tabs
-              variant="segmented"
+              variant="underline"
               label={t('tabs.label')}
               value={tab?.id ?? 'journey'}
               // The tab is the one change of the page that makes a history entry

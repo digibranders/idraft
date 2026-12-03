@@ -1693,6 +1693,28 @@ ai_entity_mentions = Table(
     schema="ai",
 )
 
+ai_observation_brands = Table(
+    "observation_brands",
+    metadata,
+    Column("observation_id", BigInteger, primary_key=True),
+    Column("observed_at", DateTime(timezone=True), primary_key=True),
+    Column("brand_key", Text, primary_key=True),
+    Column("derivation_id", Integer, primary_key=True),
+    Column("workspace_id", Uuid, nullable=False),
+    Column("project_id", Uuid, nullable=False),
+    Column("engine_code", Text, nullable=False),
+    Column("display_name", Text, nullable=False),
+    Column("mention_count", SmallInteger, nullable=False),
+    Column("first_char_offset", Integer, nullable=False),
+    Column("rule", Text, nullable=False),
+    Column("is_current", Boolean, nullable=False, server_default=FetchedValue()),
+    _answer_key(),
+    ForeignKeyConstraint(
+        ["derivation_id", "workspace_id"], [ai_derivations.c.id, ai_derivations.c.workspace_id]
+    ),
+    schema="ai",
+)
+
 ai_observation_facts = Table(
     "observation_facts",
     metadata,
@@ -2570,4 +2592,128 @@ page_google_crawl = Table(
         ["project_id", "workspace_id"], [projects.c.id, projects.c.workspace_id], ondelete="CASCADE"
     ),
     schema="seo",
+)
+
+footprint_reads = Table(
+    "footprint_reads",
+    metadata,
+    _id(),
+    Column("workspace_id", Uuid, nullable=False),
+    Column("project_id", Uuid, nullable=False),
+    Column("source", Text, nullable=False, server_default=FetchedValue()),
+    Column("trigger", Text, nullable=False),
+    Column("state", Text, nullable=False, server_default=FetchedValue()),
+    Column("site_domain", Text, nullable=False),
+    Column("location_code", Integer, nullable=False),
+    Column("language_code", Text, nullable=False),
+    Column("requested_by", Uuid, ForeignKey(users.c.id)),
+    Column("estimate_usd", Numeric(14, 6), nullable=False),
+    Column("cost_usd", Numeric(14, 6)),
+    Column("failure_kind", Text),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=FetchedValue()),
+    Column("submitted_at", DateTime(timezone=True)),
+    Column("finished_at", DateTime(timezone=True)),
+    UniqueConstraint("id", "workspace_id"),
+    ForeignKeyConstraint(
+        ["project_id", "workspace_id"], [projects.c.id, projects.c.workspace_id], ondelete="CASCADE"
+    ),
+    schema="ai",
+)
+
+footprint_totals = Table(
+    "footprint_totals",
+    metadata,
+    Column("read_id", Uuid, primary_key=True),
+    Column("platform", Text, primary_key=True),
+    Column("workspace_id", Uuid, nullable=False),
+    Column("market_location", Integer, nullable=False),
+    Column("market_language", Text, nullable=False),
+    Column("answers_total", Integer, nullable=False),
+    Column("volume_total", BigInteger, nullable=False),
+    Column("responses_in_market", BigInteger),
+    Column("domains_total", Integer),
+    Column("answers_stored", Integer, nullable=False),
+    ForeignKeyConstraint(
+        ["read_id", "workspace_id"],
+        [footprint_reads.c.id, footprint_reads.c.workspace_id],
+        ondelete="CASCADE",
+    ),
+    schema="ai",
+)
+
+footprint_answers = Table(
+    "footprint_answers",
+    metadata,
+    _id(),
+    Column("read_id", Uuid, nullable=False),
+    Column("workspace_id", Uuid, nullable=False),
+    Column("platform", Text, nullable=False),
+    Column("provider_key", Text, nullable=False),
+    Column("question", Text, nullable=False),
+    Column("answer_excerpt", Text, nullable=False, server_default=FetchedValue()),
+    Column("ai_search_volume", Integer, nullable=False, server_default=FetchedValue()),
+    Column("first_seen", Date),
+    Column("last_seen", Date),
+    Column("sources", JSONB, nullable=False, server_default=FetchedValue()),
+    # None is SQL NULL, never the JSON value null.
+    Column("fan_out", JSONB(none_as_null=True)),
+    UniqueConstraint("read_id", "platform", "provider_key"),
+    ForeignKeyConstraint(
+        ["read_id", "workspace_id"],
+        [footprint_reads.c.id, footprint_reads.c.workspace_id],
+        ondelete="CASCADE",
+    ),
+    schema="ai",
+)
+
+footprint_history = Table(
+    "footprint_history",
+    metadata,
+    Column("read_id", Uuid, primary_key=True),
+    Column("platform", Text, primary_key=True),
+    Column("year", SmallInteger, primary_key=True),
+    Column("month", SmallInteger, primary_key=True),
+    Column("workspace_id", Uuid, nullable=False),
+    Column("answers", Integer, nullable=False),
+    Column("volume", BigInteger, nullable=False),
+    ForeignKeyConstraint(
+        ["read_id", "workspace_id"],
+        [footprint_reads.c.id, footprint_reads.c.workspace_id],
+        ondelete="CASCADE",
+    ),
+    schema="ai",
+)
+
+footprint_competitors = Table(
+    "footprint_competitors",
+    metadata,
+    Column("read_id", Uuid, primary_key=True),
+    Column("platform", Text, primary_key=True),
+    Column("domain", Text, primary_key=True),
+    Column("workspace_id", Uuid, nullable=False),
+    Column("answers", Integer, nullable=False),
+    Column("volume", BigInteger, nullable=False),
+    ForeignKeyConstraint(
+        ["read_id", "workspace_id"],
+        [footprint_reads.c.id, footprint_reads.c.workspace_id],
+        ondelete="CASCADE",
+    ),
+    schema="ai",
+)
+
+footprint_brands = Table(
+    "footprint_brands",
+    metadata,
+    _id(),
+    Column("workspace_id", Uuid, nullable=False),
+    Column("project_id", Uuid, nullable=False),
+    Column("domain", Text, nullable=False),
+    Column("added_by", Uuid, ForeignKey(users.c.id)),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=FetchedValue()),
+    Column("removed_at", DateTime(timezone=True)),
+    UniqueConstraint("project_id", "domain"),
+    ForeignKeyConstraint(
+        ["project_id", "workspace_id"], [projects.c.id, projects.c.workspace_id], ondelete="CASCADE"
+    ),
+    schema="ai",
 )

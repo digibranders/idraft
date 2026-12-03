@@ -1,6 +1,18 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, CircleHelp, Download, Globe, Maximize2, X, ZoomIn, ZoomOut } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  CircleHelp,
+  Download,
+  Globe,
+  Maximize2,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
   useCallback,
@@ -129,6 +141,8 @@ export function GraphStage(props: GraphStageProps): ReactElement {
   const [overlay, setOverlay] = useState<GraphOverlay | null>(null);
   const [menu, setMenu] = useState<GraphMenuAt | null>(null);
   const [zoom, setZoom] = useState(100);
+  // The strip on the foot of the canvas (zoom, legend, count) folds away to give the map its whole height
+  const [footOpen, setFootOpen] = useState(true);
 
   const nav = navs[treeId] ?? WHOLE;
   const asked = nav.stack[nav.at] ?? null;
@@ -469,76 +483,89 @@ export function GraphStage(props: GraphStageProps): ReactElement {
         }
         items={menu === null ? [] : menuItems()}
       />
-      <div className={cn('absolute bottom-3 left-3 flex items-center gap-3 p-0.5 pr-3', FLOAT)} style={{ width: room }}>
-        <div role="group" aria-label={t('viewLabel')} className="flex shrink-0 items-center gap-0.5">
-          <IconButton icon={ZoomOut} label={controls('zoomOut')} onClick={() => canvas?.zoomBy(1 / 1.4)} />
-          <Tooltip content={controls('fit')} purpose="description">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="w-12 px-0 num text-foreground-secondary"
-              aria-label={t('zoomNow', { percent: zoom })}
-              onClick={fit}
+      <div
+        className={cn('absolute bottom-3 left-3 flex items-center gap-3 p-0.5', footOpen && 'pr-3', FLOAT)}
+        style={footOpen ? { width: room } : undefined}
+      >
+        <IconButton
+          icon={footOpen ? ChevronDown : ChevronUp}
+          label={footOpen ? t('footHide') : t('footShow')}
+          aria-expanded={footOpen}
+          onClick={() => setFootOpen((open) => !open)}
+        />
+        {footOpen ? (
+          <>
+            <div role="group" aria-label={t('viewLabel')} className="flex shrink-0 items-center gap-0.5">
+              <IconButton icon={ZoomOut} label={controls('zoomOut')} onClick={() => canvas?.zoomBy(1 / 1.4)} />
+              <Tooltip content={controls('fit')} purpose="description">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-12 px-0 num text-foreground-secondary"
+                  aria-label={t('zoomNow', { percent: zoom })}
+                  onClick={fit}
+                >
+                  {controls('percent', { percent: zoom })}
+                </Button>
+              </Tooltip>
+              <IconButton icon={ZoomIn} label={controls('zoomIn')} onClick={() => canvas?.zoomBy(1.4)} />
+              <IconButton icon={Maximize2} label={controls('fit')} onClick={fit} />
+              <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-border" />
+              <IconButton icon={Download} label={t('saveImage')} onClick={save} />
+              <IconButton
+                icon={CircleHelp}
+                label={t('help')}
+                aria-expanded={props.helpOpen}
+                aria-controls={props.helpOpen ? props.helpId : undefined}
+                onClick={props.onToggleHelp}
+              />
+            </div>
+            <ul
+              aria-label={t('legend')}
+              // One line: an item that does not fit wraps to a second line, which is out of sight, so no name is cut
+              className="flex h-7 min-w-0 flex-1 flex-wrap gap-x-3 overflow-hidden type-meta text-foreground-secondary"
             >
-              {controls('percent', { percent: zoom })}
-            </Button>
-          </Tooltip>
-          <IconButton icon={ZoomIn} label={controls('zoomIn')} onClick={() => canvas?.zoomBy(1.4)} />
-          <IconButton icon={Maximize2} label={controls('fit')} onClick={fit} />
-          <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-border" />
-          <IconButton icon={Download} label={t('saveImage')} onClick={save} />
-          <IconButton
-            icon={CircleHelp}
-            label={t('help')}
-            aria-expanded={props.helpOpen}
-            aria-controls={props.helpOpen ? props.helpId : undefined}
-            onClick={props.onToggleHelp}
-          />
-        </div>
-        <ul
-          aria-label={t('legend')}
-          // One line: an item that does not fit wraps to a second line, which is out of sight, so no name is cut
-          className="flex h-7 min-w-0 flex-1 flex-wrap gap-x-3 overflow-hidden type-meta text-foreground-secondary"
-        >
-          {settings.byLevel ? (
-            <li className="flex h-7 items-center gap-1.5 whitespace-nowrap">
-              <span aria-hidden="true" className="flex items-center gap-0.5">
-                <span className="inline-block size-2.5 rounded-full bg-chart-1" />
-                <span className="inline-block size-2.5 rounded-full bg-chart-1 opacity-60" />
-                <span className="inline-block size-2.5 rounded-full bg-chart-1 opacity-30" />
-              </span>
-              {t('legendLevel')}
-            </li>
-          ) : (
-            props.legend.map((group) => (
-              <li key={group.key} className="flex h-7 items-center gap-1.5 whitespace-nowrap">
-                <MapSwatch colour={group.colour} />
-                {group.label}
-              </li>
-            ))
-          )}
-          {hasSections ? (
-            <li className="flex h-7 items-center gap-1.5 whitespace-nowrap">
-              <Mark />
-              {t('legendSection')}
-            </li>
-          ) : null}
-          {shownIds.has(UNREACHED) ? (
-            <li className="flex h-7 items-center gap-1.5 whitespace-nowrap">
-              <Mark dashed />
-              {t('graphUnreached')}
-            </li>
-          ) : null}
-          {shown.hidden.size > 0 ? (
-            <li className="flex h-7 items-center gap-1.5 whitespace-nowrap">
-              <Mark folded />
-              {t('legendFolded')}
-            </li>
-          ) : null}
-        </ul>
-        <p role="status" className="shrink-0 type-meta text-foreground-secondary">
-          {t('graphCount', { shown: formatInteger(pagesShown), total: formatInteger(graph.nodes.length) })}
-        </p>
+              {settings.byLevel ? (
+                <li className="flex h-7 items-center gap-1.5 whitespace-nowrap">
+                  <span aria-hidden="true" className="flex items-center gap-0.5">
+                    <span className="inline-block size-2.5 rounded-full bg-chart-1" />
+                    <span className="inline-block size-2.5 rounded-full bg-chart-1 opacity-60" />
+                    <span className="inline-block size-2.5 rounded-full bg-chart-1 opacity-30" />
+                  </span>
+                  {t('legendLevel')}
+                </li>
+              ) : (
+                props.legend.map((group) => (
+                  <li key={group.key} className="flex h-7 items-center gap-1.5 whitespace-nowrap">
+                    <MapSwatch colour={group.colour} />
+                    {group.label}
+                  </li>
+                ))
+              )}
+              {hasSections ? (
+                <li className="flex h-7 items-center gap-1.5 whitespace-nowrap">
+                  <Mark />
+                  {t('legendSection')}
+                </li>
+              ) : null}
+              {shownIds.has(UNREACHED) ? (
+                <li className="flex h-7 items-center gap-1.5 whitespace-nowrap">
+                  <Mark dashed />
+                  {t('graphUnreached')}
+                </li>
+              ) : null}
+              {shown.hidden.size > 0 ? (
+                <li className="flex h-7 items-center gap-1.5 whitespace-nowrap">
+                  <Mark folded />
+                  {t('legendFolded')}
+                </li>
+              ) : null}
+            </ul>
+            <p role="status" className="shrink-0 type-meta text-foreground-secondary">
+              {t('graphCount', { shown: formatInteger(pagesShown), total: formatInteger(graph.nodes.length) })}
+            </p>
+          </>
+        ) : null}
       </div>
     </div>
   );

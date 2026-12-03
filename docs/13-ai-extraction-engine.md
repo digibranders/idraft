@@ -257,6 +257,8 @@ CREATE TABLE ai.entity_candidates (
 
 The Competitor Intelligence screen lists candidates by `prompt_count` with one-click "track as competitor" (creates the entity with the display name as alias and linked domains).
 
+**Built in V1 (2026-12):** the per-project aggregate above is not built. What is built is its source: `ai.observation_brands`, one row per answer, derivation and brand name (`brand_key`, `display_name`, `mention_count`, `first_char_offset`, `rule`), written by `idraft.extraction.brand_discovery` next to the entity mentions and derived again by `rederive-facts`. Only candidate sources 1 and 3 run (list leads and proper nouns); source 2 needs the citations, which a rederive does not read. A product and its brand are two names. A span the matcher found for any entity the project tracks in AI answers, accepted, doubted or discarded, is never a brand. A reader decides how much support a name needs (answers and prompts naming it) before it counts as a brand; the Overview market share of voice is the first reader. `ai.entity_candidates`, with the accepted and ignored states, stays for the "track as competitor" action.
+
 ### Stage 9: Recommendation classification
 
 **Definition.** Entity E is *recommended* in an answer if the answer presents E as a suggested choice for the user's stated need: it appears as an item in a list of suggested options, or the text explicitly endorses it for the user's situation, and the endorsement is not negated or conditional-negative. Being mentioned as a baseline, a comparison point, a warning, or in passing is **not** a recommendation.

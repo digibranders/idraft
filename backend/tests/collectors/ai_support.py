@@ -331,5 +331,19 @@ async def seed_extraction(
         observation["prompt_id"],
         observation["prompt_version_id"],
     )
+    # A brand nobody tracks, named in the answer (the discovery rows of ai.observation_brands).
+    await execute(
+        pg,
+        "INSERT INTO ai.observation_brands (observation_id, observed_at, brand_key, "
+        "derivation_id, workspace_id, project_id, engine_code, display_name, mention_count, "
+        "first_char_offset, rule) VALUES ($1, $2, 'seed brand', $3, $4, $5, $6, 'Seed Brand', "
+        "1, 0, 'list_lead')",
+        observation_id,
+        observation["observed_at"],
+        derivation["id"],
+        project.workspace_id,
+        project.id,
+        observation["engine_code"],
+    )
     derivation_id: int = derivation["id"]
     return derivation_id

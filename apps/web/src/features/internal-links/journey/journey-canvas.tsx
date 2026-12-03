@@ -200,6 +200,8 @@ export function JourneyCanvas({
         onMore={showMore}
         onRefocus={onRefocus}
         onDetails={inspect.open}
+        // A click of the empty canvas closes the drawer of a page, as it lets go of a page on the map
+        onBackgroundClick={inspect.urlId === null ? undefined : inspect.close}
         onRetry={retry}
         // A toast is announced by the toast region; the canvas keeps focus on the card
         onFull={() => toast({ type: 'info', title: t('full'), description: t('fullText') })}

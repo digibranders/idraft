@@ -62,9 +62,9 @@ Commands (in `apps/web`): `pnpm dev` (development server), `pnpm lint`, `pnpm ty
 2. Geist Sans 14 px base, 13 px in table cells, 24 px page titles; Geist Mono only for technical values; tabular figures for numbers.
 3. 4 px spacing scale; 36 px controls and 40 px table rows by default; Compact density (32 px rows) per table; embedded tables always 32 px.
 4. Sidebar 208 px, top bar 52 px, 20 px gutters, 12 px between page blocks, a one-row header (title, meta, summary, filters, actions) on every page that has them, full-width analytics, and one overlay inspector drawer (640 px by default, 480 px to 60% of the viewport, 960 px at most, one saved width per user) that lays over the page and never resizes it.
-5. Borders and tonal layers; shadows only for overlays; radius 2 to 10 px (2 px only for bar-list bars and engine presence squares).
+5. Borders and tonal layers; shadows only for overlays and the bar and column look (item 9); radius 2 to 10 px (2 px only for engine presence squares).
 6. Tables for records; one 76 px metric strip panel for summaries, never KPI cards; cards only when justified.
 7. One `FilterBar` with neutral chips for screen scope and filters; the date range and location sit in the top bar as project-wide scope; all view state in the URL.
 8. Ranks use arrows (`↑5`), metrics use signs (`+5.3 pts`); color only when the change is real.
-9. ECharts in the rich style (section 1a of doc 15): smooth gradient lines, plain rings, cylinder bars, entrance motion that stops for reduced motion, a ring cursor over charts; own brand is `chart-1`; no pie charts; ranks plotted inverted with depth bands.
+9. ECharts in the rich style (section 1a of doc 15): smooth flat lines, plain rings, column bars (14 px, radius 3 px 8 px 8 px 3 px, fill fading to 70 percent, shadow `0 4px 10px` at 35 percent, 700 ms width transition) and columns with the same fade and shadow, entrance motion that stops for reduced motion, a ring cursor over charts; own brand is `chart-1`; no pie charts; ranks plotted inverted with depth bands.
 10. Every number honest: units, denominators, sample sizes, estimates labeled, unknown shown as unknown.

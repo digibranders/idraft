@@ -1574,6 +1574,13 @@ from every response until their owner builds them. Shapes, error codes and choic
 docs/ai-visibility/contracts/README.md (one note per group) and plan
 `docs/superpowers/plans/2026-11-13-ai-wp-03-contract-pack.md`.
 
+#### Site footprint (WP-78, as built)
+
+Twelve routes under `/workspaces/{w}/projects/{p}/ai/site-footprint`: overview, pages, page detail, prompts, prompt
+detail, competition, first-party, brands (list, add, remove), refresh estimate and refresh. Reads need `data:read`,
+refresh needs `runs:trigger`, brand changes need `projects:write`. Routes, states, error codes and spend gates are in
+[docs/ai-visibility/site-footprint-as-built.md](ai-visibility/site-footprint-as-built.md).
+
 ### 3.8 Cross-channel (links Phase 6; matrix and pages 10a; 10b; diagnostics 15)
 
 Keywords and prompts stay separate objects joined by `core.keyword_prompt_links` (doc 15 section 1). Only `active` links feed the matrix.

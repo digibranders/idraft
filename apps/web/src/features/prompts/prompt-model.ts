@@ -383,28 +383,6 @@ export const asksIn = (engine: ProjectEngine, countries: readonly Country[], cou
   countryIso === null ||
   countries.some((country) => country.country_iso === countryIso && engine.location_ids.includes(country.location_id));
 
-/**
- * The countries a prompt may stand for: those every enabled engine has a location in (plan A decision A5), or
- * every country while no engine is on.
- */
-export function countriesForEngines(
-  engines: readonly ProjectEngine[],
-  countries: readonly Country[],
-): readonly Country[] {
-  if (engines.length === 0) return countries;
-  const isoOf = new Map(countries.map((country) => [country.location_id, country.country_iso]));
-  const reach = engines.map(
-    (engine) =>
-      new Set(
-        engine.location_ids.flatMap((id) => {
-          const iso = isoOf.get(id);
-          return iso === undefined ? [] : [iso];
-        }),
-      ),
-  );
-  return countries.filter((country) => reach.every((isos) => isos.has(country.country_iso)));
-}
-
 /** The catalog key of each outcome: the API's values are snake case, catalog keys camel case. */
 const OUTCOME_KEYS = {
   mentioned_and_cited: 'mentionedAndCited',

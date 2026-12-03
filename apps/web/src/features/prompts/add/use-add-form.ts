@@ -17,7 +17,7 @@ import { markJustAdded } from './just-added-store';
 import { CONFIRM_ABOVE, useAfterAdd, type AskEstimate } from './use-after-add';
 import { useAddCheck, type AddCheck } from './use-add-check';
 import { useAddPlan, type AddPlan } from './use-add-plan';
-import { BULK_MAX, countriesForEngines, PROMPT_TEXT_MAX } from '../prompt-model';
+import { BULK_MAX, PROMPT_TEXT_MAX } from '../prompt-model';
 import { BULK_CREATE_PROMPTS, bulkArchive, refreshPrompts, type PromptScope } from '../prompt-queries';
 import type { TopicSelection } from '../topic-picker/topic-picker-model';
 import { EnsureTopicsFailure, useEnsureTopics, useTopicLeftover } from '../topic-picker/use-ensure-topics';
@@ -153,9 +153,10 @@ export function useAddForm({ scope, open, onOpenChange, engines, existing, defau
   // The add asked the prompts already, so the result view does not offer it again
   const [asked, setAsked] = useState(false);
 
+  // Every country is a choice: an engine asks in all of them (Settings > Platforms has no country list)
   const offeredCountries = useMemo(
-    () => countriesForEngines(engines, countries.countries).map((country) => country.country_iso),
-    [engines, countries.countries],
+    () => countries.countries.map((country) => country.country_iso),
+    [countries.countries],
   );
   const schema = addSchema({
     offeredCountries,
@@ -173,7 +174,7 @@ export function useAddForm({ scope, open, onOpenChange, engines, existing, defau
   });
   const text = useWatch({ control: form.control, name: 'text' });
   const language = useWatch({ control: form.control, name: 'language_code' });
-  const country = useWatch({ control: form.control, name: 'country_iso' });
+  const countryIsos = useWatch({ control: form.control, name: 'country_isos' });
   const promptType = useWatch({ control: form.control, name: 'prompt_type' });
   const branded = useWatch({ control: form.control, name: 'branded' });
 
@@ -181,7 +182,7 @@ export function useAddForm({ scope, open, onOpenChange, engines, existing, defau
     scope,
     text,
     languageCode: language,
-    countryIso: country,
+    countryIsos,
     engines,
     existing,
     promptType: promptType === 'auto' ? null : promptType,
@@ -189,7 +190,7 @@ export function useAddForm({ scope, open, onOpenChange, engines, existing, defau
   });
   const restoreCount = restoreOn ? check.counts.archived : 0;
   const plan = useAddPlan({ scope, open, check, engines, restore: restoreCount });
-  const sendCount = check.counts.new + check.counts.refused + restoreCount;
+  const sendCount = check.counts.new * Math.max(1, countryIsos.length) + check.counts.refused + restoreCount;
   const hasErrors = check.counts.refused > 0;
   // Only while the plan says asking is possible: a box ticked before the day's runs ran out asks nothing
   const askTicked = askOn && plan.ask !== null && plan.askReason === null;
@@ -256,12 +257,13 @@ export function useAddForm({ scope, open, onOpenChange, engines, existing, defau
       }
       const lines = linesToSend(check.lines);
       const bringBack = restoreIds(check.lines, restoreOn);
-      if (lines.length > BULK_MAX) {
+      const copies = lines.length * values.country_isos.length;
+      if (copies > BULK_MAX) {
         form.setError(
           'text',
           {
             type: 'server',
-            message: t('tooMany', { max: formatInteger(BULK_MAX), count: formatInteger(lines.length) }),
+            message: t('tooMany', { max: formatInteger(BULK_MAX), count: formatInteger(copies) }),
           },
           { shouldFocus: true },
         );
@@ -355,7 +357,8 @@ export function useAddForm({ scope, open, onOpenChange, engines, existing, defau
       const done = outcomeOf({
         language: values.language_code,
         lines: check.lines,
-        sent: lines,
+        // The API's `index` counts the items: a copy of each line for each country, country by country
+        sent: values.country_isos.flatMap(() => lines),
         result,
         reasonOf: (entry) =>
           // The API's own words name the engine that asks in no location of the country (PD-ERR-04)

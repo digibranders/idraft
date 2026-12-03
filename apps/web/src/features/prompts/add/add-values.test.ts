@@ -24,7 +24,7 @@ describe('the starting values', () => {
     expect(initialValues({ languageCode: 'de', countryIso: 'DE' })).toEqual({
       text: '',
       language_code: 'de',
-      country_iso: 'DE',
+      country_isos: ['DE'],
       topics: [],
       prompt_type: 'auto',
       intent: 'unknown',
@@ -37,7 +37,7 @@ describe('the starting values', () => {
   it('fall back to English and no country, and choose the topic the dialog was opened from', () => {
     expect(initialValues({ languageCode: null, countryIso: null, termId: 'term-1' })).toMatchObject({
       language_code: 'en',
-      country_iso: '',
+      country_isos: [],
       topics: [{ kind: 'existing', termId: 'term-1' }],
     });
   });
@@ -60,7 +60,7 @@ describe('what the values send', () => {
       payloadValuesOf(values({ intent: 'commercial', funnel_stage: 'bofu', importance: '1' }), ['term-1']),
     ).toEqual({
       languageCode: 'en',
-      countryIso: 'DE',
+      countryIsos: ['DE'],
       termIds: ['term-1'],
       promptType: null,
       intent: 'commercial',
@@ -82,7 +82,8 @@ describe('the schema', () => {
 
   it('asks for a language, and for a country that is offered', () => {
     expect(issuesOf(values({ language_code: '' }))).toEqual(['language_code: Choose a language.']);
-    expect(issuesOf(values({ country_iso: 'FR' }))).toEqual(['country_iso: Choose a country.']);
-    expect(issuesOf(values({ country_iso: '' }))).toEqual(['country_iso: Choose a country.']);
+    expect(issuesOf(values({ country_isos: ['FR'] }))).toEqual(['country_isos: Choose a country.']);
+    expect(issuesOf(values({ country_isos: [] }))).toEqual(['country_isos: Choose a country.']);
+    expect(issuesOf(values({ country_isos: ['DE', 'FR'] }))).toEqual(['country_isos: Choose a country.']);
   });
 });

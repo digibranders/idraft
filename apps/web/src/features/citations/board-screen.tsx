@@ -223,7 +223,7 @@ function BoardContent({ workspaceId, workspaceSlug, project, tab, promptDrawer }
   const gapCount = state.competitors.length > 0 ? gaps.data?.meta.gaps : undefined;
   const tabs = (
     <TabNav
-      variant="segmented"
+      variant="underline"
       label={t('board.tabsLabel')}
       items={[
         { href: hrefOf('/ai/citations'), label: t('board.pagesTab'), current: tab === 'pages' },

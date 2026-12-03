@@ -487,7 +487,9 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
     setSearch({ mcol: mode === 'section' ? 'section' : null });
   };
   // A highlight starts from the whole map: the page selected before is let go
-  const onLens = (next: MapLens): void => setSearch({ mhl: next === 'none' ? null : next, mpage: null });
+  // A problem starts from the whole map: the page selected before is let go, and so is a search that would hide its pages
+  const onLens = (next: MapLens): void =>
+    setSearch({ mhl: next === 'none' ? null : next, mpage: null, ...(next === 'none' ? {} : { mq: null }) });
   // The Diagram by address is what an address without a view opens. A path and the changes stay behind with Hubs
   const onView = (next: MapViewId): void =>
     setSearch({
@@ -503,6 +505,20 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
     forgetGraphPlaces();
     setResets((count) => count + 1);
   };
+  // A click of the empty canvas lets go of the page and closes the drawer of a page, which does not cover the canvas
+  const { close: closeDrawer, urlId: drawerPage } = context.inspect;
+  const closeDrawerIfOpen = (): void => {
+    if (drawerPage !== null) closeDrawer();
+  };
+  const pick = (id: string | null): void => {
+    if (id === null) closeDrawerIfOpen();
+    select(id);
+  };
+  // The problem chips stand aside while a page is in focus; a lit problem keeps them, they are its switch
+  const problems =
+    selected === null || lens !== 'none' ? (
+      <MapProblems counts={counts} lens={lens} onToggle={(key) => onLens(lens === key ? 'none' : key)} />
+    ) : null;
   const canvasLabel = t('canvas', { summary: sentence });
   const blocked = (): boolean => helpOpen || context.inspect.urlId !== null;
   const countLine = t('count', { pages: summary.pages, links: summary.links, kind, unlinked: summary.unlinked });
@@ -587,7 +603,7 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
             styleOf={picture.styleOf}
             nameOf={picture.nameOf}
             focus={focus}
-            select={select}
+            select={pick}
             panelOpen={panelOpen}
             host={host}
             label={canvasLabel}
@@ -597,7 +613,7 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
             onDetails={context.inspect.open}
             onJourney={context.openJourney}
             legend={colour.list.map((group) => ({ key: group.key, label: groupName(group), colour: group.colour }))}
-            top={<MapProblems counts={counts} lens={lens} onToggle={(key) => onLens(lens === key ? 'none' : key)} />}
+            top={problems}
             helpOpen={helpOpen}
             helpId={HELP_ID}
             onToggleHelp={() => setHelpOpen((on) => !on)}
@@ -611,7 +627,8 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
             legend={colour.list.map((group) => ({ key: group.key, label: groupName(group), colour: group.colour }))}
             panelOpen={panelOpen}
             label={canvasLabel}
-            onSelect={select}
+            onSelect={pick}
+            onBackgroundClick={closeDrawerIfOpen}
           />
         ) : null}
         {hubs ? (
@@ -639,14 +656,14 @@ export function MapTab({ context }: { context: LinksTabContext }): ReactElement 
               reducedMotion={prefersReducedMotion()}
               label={canvasLabel}
               viewKey={`${String(crawl.run)}|${colourMode}`}
-              onSelect={select}
+              onSelect={pick}
               blocked={blocked}
             />
             <div
               className="absolute top-3 left-3 z-(--z-pinned-cell) flex flex-col items-start gap-2"
               style={{ maxWidth: panelOpen ? `calc(100% - ${String(MAP_PANEL)}px - 1.5rem)` : 'calc(100% - 1.5rem)' }}
             >
-              <MapProblems counts={counts} lens={lens} onToggle={(key) => onLens(lens === key ? 'none' : key)} />
+              {problems}
             </div>
             <MapHint dismissed={pressed || helpOpen} panelOpen={panelOpen} />
           </>

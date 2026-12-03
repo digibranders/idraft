@@ -61,6 +61,9 @@ FAMILY_LIMITS: Final = {
     # On-Page: a crawl's summary every minute, then its pages and one raw HTML call per page
     # (internal links plan 02); kept well under the account's limit for the other calls.
     "on_page": Limit(per_minute=600, burst=50),
+    # LLM Mentions (site footprint): a read is a handful of calls a month; the provider takes 30 at
+    # once, and the footprint worker has at most 2 in flight.
+    "llm_mentions": Limit(per_minute=60, burst=5),
 }
 # How long a call waits for its turn before it is given up without being made.
 TURN_WAIT: Final = timedelta(seconds=30)

@@ -488,6 +488,7 @@
       "aiOverview": "AI visibility",
       "prompts": "Prompts",
       "citations": "Citations",
+      "siteFootprint": "Site footprint",
       "competitors": "Competitors",
       "discover": "Discover",
       "reports": "Reports",
@@ -2098,7 +2099,8 @@
     "extractionLlm": "Extraction LLM",
     "keywordResearch": "Keyword research",
     "firstParty": "First-party data",
-    "siteCrawl": "Site crawl"
+    "siteCrawl": "Site crawl",
+    "llmMentions": "Site footprint"
   },
   "runReasons": {
     "missedWindow": "The scheduled window passed before the run could be planned, so nothing was collected for it",
@@ -4049,15 +4051,8 @@
     "loadFailedReason": "The server did not answer. Try again in a moment.",
     "estimate": "About {cost} a month for {prompts, plural, one {# active prompt} other {# active prompts}}, twice a week",
     "noPrice": "No price is on record for this platform yet.",
-    "countriesLabel": "Locations of {engine}",
-    "countriesHint": "The platform asks each prompt in the country the prompt stands for.",
-    "countriesPlaceholder": "Add a country",
-    "countriesEmpty": "No country matches “{query}”",
-    "countriesRequired": "Choose at least one country.",
     "countriesFailed": "The list of countries could not be loaded.",
     "countriesRefused": "One of the countries cannot be used. Choose another.",
-    "chips": "Locations of {engine}",
-    "remove": "Remove {value}",
     "forbidden": "You do not have permission to change the platforms of this project.",
     "saveFailed": "The change was not saved. Try again in a moment.",
     "confirmTitle": "Turn on {engine}?",
@@ -4526,9 +4521,13 @@
       "language": "Language",
       "languageRequired": "Choose a language.",
       "country": "Location",
-      "countryRequired": "Choose a location.",
-      "countryHintEngines": "Only countries every enabled platform asks in. {reach}.",
-      "engineReach": "{engine} asks in {count, plural, one {# country} other {# countries}}",
+      "countries": "Locations",
+      "countriesHint": "Each prompt is added once in every location you choose.",
+      "countriesPlaceholder": "Add a location",
+      "countriesEmpty": "No location matches “{query}”",
+      "countriesChips": "Chosen locations",
+      "countriesRemove": "Remove {value}",
+      "countryRequired": "Choose at least one location.",
       "engineSettings": "Platform settings",
       "newTab": "(opens in a new tab)",
       "noEngineWarning": "No platform is on, so these prompts will not be asked until one is.",
@@ -6087,7 +6086,12 @@
         "summary": "Share of valid answers by outcome, each prompt counting once.",
         "summaryPlatform": "{platform}: {parts}.",
         "summaryPart": "{name} {share}",
-        "footnote": "Each prompt counts once: a share is the mean of the shares of the prompts. A platform with fewer than 4 valid answers is left out. Answers that were not valid are left out.",
+        "footnote": "Each prompt counts once: a share is the mean of the shares of the prompts. A platform with fewer than 4 valid answers has no bar. Answers that were not valid are left out.",
+        "rowTooFew": "{count, plural, one {# answer} other {# answers}}, too few for a share",
+        "rowNone": "No valid answers",
+        "rateTip": "AI visibility rate: {share} of valid answers mention or cite you",
+        "selected": "selected on this page",
+        "metaAll": "All platforms, {platform} marked",
         "fileName": "outcome-split-by-platform",
         "info": {
           "what": "What happens to your brand in each platform's answers.",
@@ -7414,7 +7418,8 @@
         "promptsCoreAndBranded": "core and branded prompts",
         "promptsBranded": "branded prompts",
         "promptsIn": "{kind}, in {group}",
-        "promptsAnswered": "{where}. {count, number} with answers on {platform}"
+        "promptsAnswered": "{where}. {count, number} with answers on {platform}",
+        "traffic": "Visits from AI platforms in this period, counted by the GA4 channel. A lower bound: a visit with no referrer is not counted"
       },
       "spark": "{name} over the last {count} weeks, latest {value}",
       "info": {
@@ -7646,12 +7651,9 @@
         "summary": "AI referral visits are not shown: Google Analytics 4 is not connected to this project.",
         "footnote": "A visit is a session as Google Analytics counts it. Nothing is shown until GA4 is connected, and no visit is estimated.",
         "infoWhat": "Visits to your site that come from AI platforms.",
-        "infoHow": "A visit is a session as Google Analytics counts it. Each visit is counted twice, by the AI Assistant channel of Google Analytics (GA4 channel) and by our own list of AI platform referrers (Our rules), and neither is called the right one. Google AI Mode and Google AI Overview visits cannot be told apart from Google organic.",
-        "classifierLabel": "How visits are counted",
-        "classifierOwnRules": "Our rules",
-        "classifierGa4": "GA4 channel",
-        "meta": "{period}, {classifier, select, own_rules {counted by our rules} other {counted by the GA4 channel}}",
-        "summaryRows": "AI referral visits by platform, {classifier, select, own_rules {counted by our rules} other {counted by the GA4 channel}}: {list}.",
+        "infoHow": "A visit is a session as Google Analytics counts it. Visits are those that Google Analytics files under its AI Assistant channel (GA4 channel). Google AI Mode and Google AI Overview visits cannot be told apart from Google organic.",
+        "meta": "{period}, counted by the GA4 channel",
+        "summaryRows": "AI referral visits by platform, counted by the GA4 channel: {list}.",
         "caption": "AI referral visits by platform",
         "rowText": "{name}: {count, plural, one {# visit} other {# visits}}",
         "rowTextChange": "{name}: {count, plural, one {# visit} other {# visits}}, {change} against the compared period",
@@ -7666,9 +7668,9 @@
         "fromThroughReason": "Google Analytics visits are collected only for those days. The rest of this period is not in the figures.",
         "partialNotice": "Collected through {date}",
         "partialFromNotice": "Collected from {since} to {through}",
-        "noneCountedTitle": "{classifier, select, own_rules {No platform is counted by our rules here} other {No platform is counted by the GA4 channel here}}",
-        "noneCountedReason": "Choose the other way of counting, or open the Table view to see every platform.",
-        "summaryNoneCounted": "AI referral visits by platform: {classifier, select, own_rules {our rules count no platform} other {the GA4 channel counts no platform}} in this period.",
+        "noneCountedTitle": "No platform is counted by the GA4 channel here",
+        "noneCountedReason": "Google Analytics filed no visit under its AI Assistant channel in this period.",
+        "summaryNoneCounted": "AI referral visits by platform: the GA4 channel counts no platform in this period.",
         "stale": "These are the last figures read",
         "errorTitle": "Could not load AI referral visits",
         "errorReason": "The server did not answer. Your scope is unchanged.",
@@ -7677,13 +7679,9 @@
         "summaryZero": "No visits from AI platforms in this period.",
         "headers": {
           "platform": "Platform",
-          "ownVisits": "Visits, our rules",
-          "ownChange": "Change, our rules",
-          "ga4Visits": "Visits, GA4 channel",
-          "ga4Change": "Change, GA4 channel",
-          "difference": "Difference (our rules minus GA4 channel)",
-          "ownEngaged": "Engaged visits, our rules",
-          "ga4Engaged": "Engaged visits, GA4 channel"
+          "visits": "Visits",
+          "change": "Change",
+          "engaged": "Engaged visits"
         },
         "fileName": "ai-referral-visits"
       },
@@ -7888,6 +7886,548 @@
         },
         "firstSeenUnknown": "The first answer that cited this domain was not recorded."
       }
+    }
+  },
+  "siteFootprint": {
+    "title": "Site footprint",
+    "tabs": {
+      "label": "Site footprint views",
+      "overview": "Overview",
+      "pages": "Pages",
+      "prompts": "Prompts",
+      "competition": "Competition",
+      "firstParty": "First-party reports"
+    },
+    "noAccessTitle": "You cannot open this page",
+    "noAccessReason": "Your role does not include reading project data.",
+    "loadFailedTitle": "Could not load the site footprint",
+    "loadFailedReason": "The server returned an error. Your scope is unchanged.",
+    "retry": "Try again",
+    "subject": {
+      "own": "you",
+      "domain": "{domain}"
+    },
+    "sample": "Showing {stored, number} of {total, number} {total, plural, one {answer} other {answers}}",
+    "sampleTrimmed": "Showing the {stored, number} answers with the most AI search volume, of {total, number}",
+    "modeledNote": "AI search volume is modeled by the data provider. It is an estimate, not a count of searches.",
+    "states": {
+      "disabled": {
+        "title": "Site footprint is off for this project",
+        "reason": "It reads a paid data set, so nothing is read until someone turns it on.",
+        "settings": "Open project settings"
+      },
+      "marketUnavailable": {
+        "title": "No data for this location",
+        "reason": "The data provider has no answers for this project's location and language, so nothing is read."
+      },
+      "noRead": {
+        "title": "{own, select, true {Your site has} other {{domain} has}} not been read yet",
+        "reason": "It is read every month, and Read now reads {own, select, true {your site} other {this site}} earlier. The cost is shown before anything is spent.",
+        "known": "Already known from the competitor comparison: cited in {answers, plural, one {# answer} other {# answers}}."
+      },
+      "noMarket": {
+        "title": "This project has no data location",
+        "reason": "Set the project's website and its default location and language in the project settings. Nothing is read until then."
+      },
+      "reading": {
+        "title": "A read is under way",
+        "reason": "The answers that cite {own, select, true {your site} other {this site}} are being read. This page fills in when the read has finished."
+      },
+      "noData": {
+        "title": "No data for this platform",
+        "reason": "The data provider holds Google AI Overview and ChatGPT answers only. {platform} is not in it."
+      }
+    },
+    "platforms": {
+      "all": "All platforms",
+      "chatgptWeb": "ChatGPT",
+      "googleAiOverview": "Google AI Overview",
+      "geminiWeb": "Gemini",
+      "googleAiMode": "Google AI Mode"
+    },
+    "siteOf": {
+      "own": "your site",
+      "domain": "{domain}"
+    },
+    "toolbar": {
+      "label": "Site footprint scope",
+      "brand": "Brand",
+      "platform": "Platform",
+      "trigger": "{name}: {value}",
+      "export": "Export",
+      "exportFailed": "Could not export the table",
+      "exportDone": "{count, plural, one {# row exported} other {# rows exported}}",
+      "kind": {
+        "own": "Your site",
+        "competitor": "Competitor",
+        "added": "Added"
+      },
+      "addBrand": "Add a brand by domain..."
+    },
+    "market": {
+      "label": "Location",
+      "chip": "{location}, {language}",
+      "spoken": "Location: {location}, {language}. {why}",
+      "title": "Data location",
+      "open": "About the data location"
+    },
+    "addBrand": {
+      "title": "Add a brand",
+      "description": "Check another site's footprint without a new project. It is read every month, and Read now reads it earlier.",
+      "field": "Domain",
+      "help": "A domain such as example.com. A web address is cut to its domain.",
+      "will": "Adds {domain}",
+      "count": "{added, number} of {limit, number} brands added",
+      "cost": "Each monthly read costs up to {amount}, and so does Read now, which you confirm first.",
+      "submit": "Add brand",
+      "cancel": "Cancel",
+      "close": "Close",
+      "errors": {
+        "empty": "Enter a domain.",
+        "invalid": "Enter a domain such as example.com.",
+        "own": "This is your site, which is already on the list.",
+        "duplicate": "This brand is already on the list.",
+        "limit": "You can add up to {limit, number} brands. Remove one first.",
+        "failed": "The brand could not be added. Nothing changed."
+      }
+    },
+    "measures": {
+      "label": "Footprint measures",
+      "answers": {
+        "label": "Answers citing {subject}",
+        "what": "How many AI answers in the sample cite a page of {site}.",
+        "how": "One answer that cites {site} counts once, however many pages it cites.",
+        "context": "in the {platform} sample for {location}",
+        "contextAll": "{parts}",
+        "part": "{platform} {count}"
+      },
+      "volume": {
+        "label": "AI search volume",
+        "what": "The modeled search volume behind those answers. It is an estimate, not a count of people.",
+        "how": "The two platforms model it differently, so they are never added.",
+        "context": "modeled, summed over those answers",
+        "contextAll": "modeled, {parts}. The two are never added"
+      },
+      "pages": {
+        "label": "Cited pages",
+        "what": "How many different pages of {site} those answers cite.",
+        "how": "A link that jumps to a text fragment counts as its page.",
+        "context": "pages of {site}",
+        "contextAll": "distinct pages of {site} across both platforms"
+      },
+      "top": {
+        "label": "Top two pages",
+        "what": "The share of those answers that cite one of the two most cited pages.",
+        "how": "A high share means the footprint depends on two pages.",
+        "none": "No answers cite {site}, so there is no share.",
+        "context": "{first} and {second}"
+      },
+      "domains": {
+        "label": "Other cited domains",
+        "what": "How many other domains AI cites in the same answers: the field your pages compete in.",
+        "how": "{site} is left out.",
+        "context": "in the same answers"
+      },
+      "recent": {
+        "label": "Seen in 30 days",
+        "what": "How many of those answers the sample saw again in the last 30 days.",
+        "how": "An answer is recorded again when the provider asks the prompt again.",
+        "context": "of {count, plural, one {# answer} other {# answers}}"
+      },
+      "na": "n/a"
+    },
+    "export": {
+      "pagesFile": "site-footprint-pages",
+      "promptsFile": "site-footprint-prompts",
+      "competitionFile": "site-footprint-competitors",
+      "page": "Page",
+      "title": "Title",
+      "domain": "Domain",
+      "answers": "Answers",
+      "volume": "AI search volume (modeled)",
+      "firstSeen": "First seen",
+      "lastSeen": "Last seen",
+      "platforms": "Platforms",
+      "prompt": "Prompt",
+      "platform": "Platform",
+      "pagesCited": "Pages cited",
+      "citations": "Citations",
+      "fanout": "Fan-out queries",
+      "competitor": "Competitor",
+      "type": "Type"
+    },
+    "overview": {
+      "label": "Overview cards",
+      "month": "Month",
+      "noMonthsTitle": "No months to show",
+      "noMonthsReason": "The sample holds no answers for this location.",
+      "noRowsTitle": "Nothing to list",
+      "noRowsReason": "No answer of the sample cites {site}.",
+      "thinMonths": "Months are noisy: the sample is not even from month to month, so read the direction over several months.",
+      "trend": {
+        "title": "Answers citing {subject} by month",
+        "what": "How many answers the sample recorded each month that cite {site}.",
+        "summary": "Answers citing {site} by month, from {first} to {last}."
+      },
+      "volume": {
+        "title": "AI search volume by month, {platform}",
+        "what": "The modeled search volume behind the answers of each month.",
+        "how": "The provider models it, and the two platforms model it differently, so each is drawn on its own scale and the two are never added.",
+        "summary": "Modeled AI search volume by month on {platform}, from {first} to {last}."
+      },
+      "volumeAll": {
+        "title": "AI search volume by month",
+        "summary": "Modeled AI search volume by month, one chart for each platform on its own scale ({platforms}), from {first} to {last}."
+      },
+      "owner": {
+        "title": "Whose pages these answers cite",
+        "what": "The links in the sampled answers by whose page they lead to.",
+        "how": "Every link of every sampled answer counts once. The same page cited in two answers counts twice.",
+        "yours": "{own, select, true {Your pages} other {Pages of {domain}}}",
+        "competitor": "A competitor's pages",
+        "other": "Other sites' pages",
+        "center": "{share} yours",
+        "centerOther": "{share} of {domain}",
+        "tip": "{name}: {share}, {count, plural, one {# link} other {# links}}",
+        "caption": "Links in the sampled answers by whose page they lead to",
+        "none": "No links",
+        "column": "Links",
+        "summary": "{counts}"
+      },
+      "platformMix": {
+        "title": "Answers by platform",
+        "what": "How many of the answers each platform contributes to the sample.",
+        "how": "Answers add up across platforms.",
+        "caption": "Answers by platform",
+        "column": "Answers citing you",
+        "tip": "{name}: {share}, {count, plural, one {# answer} other {# answers}}"
+      },
+      "sections": {
+        "title": "Parts of {site} that AI cites",
+        "what": "The parts of {site}, by folder, whose pages the answers cite.",
+        "how": "A part counts an answer once, however many of its pages the answer cites. A page two or more folders deep belongs to its first two folders.",
+        "label": "Part of the site",
+        "answers": "Answers",
+        "pages": "{count, plural, one {# page} other {# pages}}",
+        "row": "{label}: {answers, plural, one {# answer} other {# answers}}, {pages, plural, one {# page} other {# pages}}"
+      },
+      "bands": {
+        "title": "Answers by AI search volume",
+        "what": "How many answers fall in each band of modeled AI search volume.",
+        "how": "The band is the volume of the prompt behind the answer. Each platform is counted on its own.",
+        "header": "AI search volume",
+        "under100": "Under 100",
+        "to999": "100 to 999",
+        "to9999": "1,000 to 9,999",
+        "from10000": "10,000 or more",
+        "summary": "Answers by band of AI search volume."
+      },
+      "lastSeen": {
+        "title": "When the sample last saw these answers",
+        "what": "How many answers were last recorded in each month.",
+        "how": "An answer is recorded again when the provider asks the prompt again. Months with none count 0.",
+        "summary": "Answers by the month they were last seen, from {first} to {last}."
+      },
+      "topPages": {
+        "title": "{own, select, true {Your pages AI cites most} other {Pages of {domain} that AI cites most}}",
+        "what": "The pages the answers cite most often.",
+        "how": "One answer counts once for a page. Open the Pages tab for the full list.",
+        "label": "Page",
+        "answers": "Answers",
+        "value": "Answers",
+        "context": "{volume} AI search volume",
+        "row": "{label}: cited in {answers, plural, one {# answer} other {# answers}}, {share} of the answers that cite {site}",
+        "all": "All {count, plural, one {# page} other {# pages}}"
+      },
+      "domains": {
+        "title": "Cited in the same answers",
+        "what": "The other sites AI cites in the answers that cite {site}: the field the pages compete in.",
+        "how": "A site counts an answer once, however many of its pages the answer cites.",
+        "label": "Site",
+        "answers": "Answers",
+        "competitor": "Competitor",
+        "row": "{label}: in {answers, plural, one {# answer} other {# answers}}, {share} of the answers that cite {site}",
+        "all": "All {count, plural, one {# domain} other {# domains}}"
+      },
+      "coverage": {
+        "title": "What each data set covers",
+        "what": "Which data set reports on which platform, and whether you track its prompts.",
+        "how": "The footprint sample is the one this page reads. Search Console and Bing report on the pages of your site only.",
+        "platform": "Platform",
+        "sample": "Footprint sample",
+        "searchConsole": "Search Console",
+        "bing": "Bing",
+        "tracked": "Tracked prompts",
+        "notCovered": "Not covered",
+        "caption": "Which data set covers which platform"
+      },
+      "topPrompts": {
+        "title": "Prompts with the most AI search volume that cite {site}",
+        "what": "The prompts behind the answers that cite {site}, by modeled volume.",
+        "how": "Open the Prompts tab for every prompt and its answer.",
+        "prompt": "Prompt",
+        "platform": "Platform",
+        "volume": "AI search volume",
+        "pagesCited": "Pages cited",
+        "volumeNone": "n/a",
+        "volumeNoneReason": "The modeled volume of two platforms is not added, so a prompt has none under All platforms. Choose one platform to see it.",
+        "caption": "Prompts that cite {site}, by AI search volume"
+      }
+    },
+    "panel": {
+      "search": "Search this table",
+      "footer": "{count, plural, one {# row} other {# rows}}"
+    },
+    "pages": {
+      "searchPlaceholder": "Search pages",
+      "ownerLabel": "Whose pages",
+      "owners": {
+        "own": "{own, select, true {Your pages} other {Pages of {domain}}}",
+        "citedWith": "Cited with {subject}"
+      },
+      "caption": "Pages the answers cite",
+      "captionOwn": "{own, select, true {Your pages the answers cite} other {Pages of {domain} the answers cite}}",
+      "captionCitedWith": "Pages of other sites cited in the same answers",
+      "columns": {
+        "page": "Page",
+        "platform": "Platform",
+        "owner": "Site",
+        "answers": "Answers",
+        "share": "Share",
+        "volume": "AI search volume",
+        "firstSeen": "First seen",
+        "lastSeen": "Last seen"
+      },
+      "tips": {
+        "answers": "How many answers cite the page.",
+        "shareOwn": "The share of the answers that cite this brand that cite the page. The bar is scaled to the page cited most.",
+        "shareCitedWith": "The share of the answers that cite this brand that also cite the page. The bar is scaled to the page cited most.",
+        "volume": "The modeled volume of the prompts behind those answers.",
+        "volumeNone": "The modeled volume of two platforms is not added, so a page has none under All platforms. Choose one platform to see it.",
+        "platform": "The platforms whose answers cite the page."
+      },
+      "open": "Open {path}",
+      "competitor": "Competitor",
+      "other": "Other site",
+      "yours": "{own, select, true {Your site} other {{domain}}}",
+      "emptyTitle": "No pages cited",
+      "emptyReason": "No answer of the sample cites a page of {site}.",
+      "emptyCitedWithReason": "No other site is cited in the answers that cite {site}.",
+      "noMatchTitle": "No page matches",
+      "noMatchReason": "No page matches “{query}”.",
+      "clearSearch": "Clear search",
+      "loadFailedTitle": "Could not load the pages",
+      "loadFailedReason": "The server returned an error. Your search and sort are unchanged.",
+      "barLabel": "{answers, plural, one {# answer} other {# answers}}, {share} of the page cited most"
+    },
+    "pageDrawer": {
+      "type": "Page",
+      "noun": "page",
+      "back": "Back to Site footprint",
+      "tabsLabel": "Page views",
+      "promptsTab": "Prompts",
+      "detailsTab": "Details",
+      "promptsTitle": "Prompts that cite this page",
+      "promptsMeta": "{count, plural, one {# answer} other {# answers}}",
+      "promptsEmptyTitle": "No prompts",
+      "promptsEmptyReason": "No answer of the sample cites this page on this platform.",
+      "detailsTitle": "Details",
+      "url": "Address",
+      "open": "Open the page",
+      "title": "Title",
+      "site": "Site",
+      "answers": "Answers",
+      "volume": "AI search volume",
+      "platforms": "Platforms",
+      "firstSeen": "First seen",
+      "lastSeen": "Last seen",
+      "prompt": "Prompt",
+      "platform": "Platform",
+      "openPrompt": "Open prompt {query}",
+      "notFoundTitle": "Not cited here",
+      "notFoundReason": "No answer cites this page for this brand and platform.",
+      "loadFailedTitle": "Could not load the page",
+      "loadFailedReason": "The server returned an error. The table behind it is unchanged."
+    },
+    "prompts": {
+      "searchPlaceholder": "Search prompts",
+      "caption": "{own, select, true {Prompts whose answers cite your site} other {Prompts whose answers cite {domain}}}",
+      "columns": {
+        "prompt": "Prompt",
+        "platform": "Platform",
+        "volume": "AI search volume",
+        "pagesCited": "Pages cited",
+        "sources": "Sites cited",
+        "fanout": "Fan-out queries"
+      },
+      "tips": {
+        "volume": "The modeled search volume of the prompt.",
+        "volumeNone": "The modeled volume of two platforms is not added, so a prompt has none under All platforms. Choose one platform to see it.",
+        "pagesCited": "How many pages of the brand the answer cites.",
+        "sources": "How many links the answer lists.",
+        "fanout": "The searches ChatGPT ran to build the answer. Google AI Overview data has none."
+      },
+      "none": "None",
+      "open": "Open {query}",
+      "emptyTitle": "No prompts",
+      "emptyReason": "No answer of the sample cites {site}.",
+      "noMatchTitle": "No prompt matches",
+      "noMatchReason": "No prompt matches “{query}”.",
+      "clearSearch": "Clear search",
+      "loadFailedTitle": "Could not load the prompts",
+      "loadFailedReason": "The server returned an error. Your search and sort are unchanged."
+    },
+    "promptDrawer": {
+      "type": "Prompt",
+      "noun": "prompt",
+      "back": "Back to Site footprint",
+      "tabsLabel": "Prompt views",
+      "answerTab": "Answer",
+      "sourcesTab": "Sites cited",
+      "answerTitle": "Answer",
+      "excerptNote": "The data provider keeps an excerpt of the answer, not all of it.",
+      "showFull": "Show full excerpt",
+      "showLess": "Show less",
+      "fanoutTitle": "Fan-out queries",
+      "fanoutMeta": "{count, plural, one {# search} other {# searches}}",
+      "fanoutEmptyTitle": "No fan-out queries",
+      "fanoutEmptyReason": "ChatGPT ran no extra search for this answer.",
+      "sourcesTitle": "Links in the answer",
+      "sourcesMeta": "{count, plural, one {# link} other {# links}}",
+      "sourcesEmptyTitle": "No links",
+      "sourcesEmptyReason": "The answer lists no link.",
+      "link": "Page",
+      "site": "Site",
+      "yourPage": "Yours",
+      "competitor": "Competitor",
+      "other": "Other",
+      "volume": "{volume} AI search volume",
+      "firstSeen": "First seen {date}",
+      "lastSeen": "Last seen {date}",
+      "notFoundTitle": "No such answer",
+      "notFoundReason": "The sample holds no answer with this id for this brand and platform.",
+      "loadFailedTitle": "Could not load the answer",
+      "loadFailedReason": "The server returned an error. The table behind it is unchanged."
+    },
+    "competition": {
+      "competitorsLabel": "Competitors",
+      "competitorsCaption": "Competitors the project tracks, with the answers that cite each",
+      "competitorsTitle": "Competitors",
+      "competitorsMeta": "Counted in Google AI Overview for {location}",
+      "competitorColumns": {
+        "site": "Site",
+        "type": "Type",
+        "answers": "Answers",
+        "volume": "AI search volume"
+      },
+      "you": "{own, select, true {Your site} other {{domain}}}",
+      "competitor": "Competitor",
+      "volumeNone": "n/a",
+      "competitorsEmptyTitle": "No competitor counts",
+      "competitorsEmptyChatGpt": "Competitor counts are read for Google AI Overview only, so there are none for this platform.",
+      "competitorsEmptyBrand": "Competitors are tracked for your site only, so a brand you added has none.",
+      "coDomainsTitle": "Sites cited in the same answers",
+      "coDomainsCaption": "Sites the answers cite besides {site}, by the answers they are in",
+      "coDomainsMeta": "{shown, number} of {total, number} sites",
+      "coDomainColumns": {
+        "site": "Site",
+        "type": "Type",
+        "answers": "Answers",
+        "share": "Share",
+        "volume": "AI search volume"
+      },
+      "coDomainsEmpty": "No other site is cited in the answers that cite {site}.",
+      "other": "Third-party",
+      "loadFailedTitle": "Could not load the competition",
+      "loadFailedReason": "The server returned an error. Your scope is unchanged."
+    },
+    "firstParty": {
+      "ownSiteOnlyTitle": "First-party reports cover your site only",
+      "ownSiteOnlyReason": "Search Console and Bing report on the site of your project, so there is nothing to show for {domain}.",
+      "intro": "What your own reports from Search Console and Bing say about AI answers. Only figures the data provider returns are shown.",
+      "searchConsole": "Search Console",
+      "bing": "Bing",
+      "states": {
+        "notAvailableThroughApi": "Not available through the API",
+        "unknown": "Not known",
+        "ownSiteOnly": "Your site only"
+      },
+      "noFigures": "No rows to show.",
+      "loadFailedTitle": "Could not load the first-party reports",
+      "loadFailedReason": "The server returned an error. Your scope is unchanged.",
+      "sample": "Sample data",
+      "sampleNote": "These figures are examples, not read from your reports.",
+      "gsc": {
+        "meta": "impressions in Google AI Overview and Google AI Mode, last 28 days",
+        "impressions": "Impressions",
+        "previous": "Previous 28 days",
+        "change": "{change} on the 28 days before",
+        "countries": "Countries",
+        "devices": "Devices",
+        "note": "Google AI Overview and Google AI Mode together, by page, country, device and day. No queries and no split between the two. Data starts {since}; Google does not backfill.",
+        "share": "{label}: {share} of the impressions"
+      },
+      "bingReport": {
+        "meta": "citations in Copilot and Bing AI answers",
+        "citations": "Citations",
+        "previous": "Previous period",
+        "queries": "Sample queries",
+        "queriesCaption": "A sample of the queries the AI used, with the citations each led to",
+        "query": "Query",
+        "pages": "Pages cited",
+        "pagesCaption": "The pages of your site cited most in Copilot and Bing AI answers",
+        "page": "Page",
+        "citedIn": "Citations",
+        "note": "Bing reports citations for about 3 months and has no clicks."
+      }
+    },
+    "read": {
+      "refresh": "Refresh now",
+      "readNow": "Read now",
+      "title": "{kind, select, read {Read {site}} other {Refresh {site}}}",
+      "description": "This asks the data provider for the answers that cite {site}. It is paid, and nothing is spent until you confirm.",
+      "cost": "Costs up to {amount}",
+      "costNote": "That is the most one read can cost. The provider's own price is used, and the cost of what was read is recorded.",
+      "budgetLeft": "{amount} left of this month's budget",
+      "changed": "The estimate changed to {amount}. Check it and confirm again.",
+      "active": "A read of {site} is already under way.",
+      "unavailable": "A read cannot start now.",
+      "overBudget": "This month's budget has {left} left, which is less than this read can cost.",
+      "budgets": "Open Budgets",
+      "confirm": "Confirm {amount}",
+      "cancel": "Cancel",
+      "close": "Close",
+      "queued": "Read queued for {site}",
+      "failed": "The read could not be queued. Nothing was spent.",
+      "estimateFailed": "The cost could not be loaded. Nothing was spent.",
+      "retry": "Try again"
+    },
+    "lastRead": {
+      "label": "Last read",
+      "line": "Last read {date}, {trigger}, {cost}, {rows}",
+      "never": "Not read yet",
+      "rows": "{platform}: {stored, number} of {total, number} {total, plural, one {answer} other {answers}} stored",
+      "triggers": {
+        "monthly": "monthly read",
+        "manual": "Read now"
+      }
+    },
+    "brandActions": {
+      "remove": "Remove brand",
+      "back": "Back to your site",
+      "removed": "{domain} removed",
+      "removeFailed": "The brand could not be removed. Nothing changed."
+    },
+    "settings": {
+      "title": "Site footprint",
+      "description": "Reads the answers that cite your whole site from a paid data set, once a month, and when someone asks.",
+      "switch": "Read the site footprint",
+      "switchHelp": "While it is off, nothing is read and nothing is spent.",
+      "budgets": "Open Budgets",
+      "saveFailed": "The setting could not be saved. It is unchanged.",
+      "loadFailed": "Could not load the site footprint setting",
+      "loadFailedReason": "The server returned an error.",
+      "retry": "Try again"
     }
   },
   "citations": {
@@ -11228,6 +11768,8 @@
       "litBranchOut": "Links out of the branch of {where}: {count, plural, one {# page} other {# pages}}",
       "zoomNow": "Zoom {percent}%",
       "saveImage": "Save as an image",
+      "footHide": "Hide the zoom, legend and count",
+      "footShow": "Show the zoom, legend and count",
       "legend": "What the colours stand for",
       "legendLevel": "Paler: further from the home page",
       "legendSection": "Section, not a page",
@@ -12578,7 +13120,7 @@
       },
       "trafficAiReferrals": {
         "what": "Visits to your site that come from AI platforms.",
-        "how": "A visit is a session as Google Analytics counts it. Each visit is counted twice, by the AI Assistant channel of Google Analytics (GA4 channel) and by our own list of AI platform referrers (Our rules), and neither is called the right one. Google AI Mode and Google AI Overview visits cannot be told apart from Google organic."
+        "how": "A visit is a session as Google Analytics counts it. Visits are those that Google Analytics files under its AI Assistant channel (GA4 channel). Google AI Mode and Google AI Overview visits cannot be told apart from Google organic."
       },
       "aiFanoutTop": {
         "what": "The extra searches ChatGPT runs to build its answers.",

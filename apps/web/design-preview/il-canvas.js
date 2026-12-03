@@ -18,10 +18,10 @@ const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').ma
 const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
 /**
- * @param {{host: HTMLElement, content: HTMLElement, canPan: (event: PointerEvent) => boolean, onView?: (view: {x: number, y: number, k: number}) => void}} options
+ * @param {{host: HTMLElement, content: HTMLElement, canPan: (event: PointerEvent) => boolean, onView?: (view: {x: number, y: number, k: number}) => void, onBackgroundClick?: () => void}} options
  * `host` is the clipping surface, `content` the element that is moved and scaled (transform-origin 0 0).
  */
-export function createViewport({ host, content, canPan, onView }) {
+export function createViewport({ host, content, canPan, onView, onBackgroundClick }) {
   const v = { x: 0, y: 0, k: 1 };
   const pointers = new Map();
   let frame = 0;
@@ -219,6 +219,8 @@ export function createViewport({ host, content, canPan, onView }) {
     const g = gesture;
     gesture = null;
     host.style.cursor = 'grab';
+    // A press and release of the empty background, without a pan: the page may close what stands over the canvas
+    if (g?.mode === 'pan' && !g.moving && event.type === 'pointerup') onBackgroundClick?.();
     if (g?.mode === 'pan' && g.moving && event.type === 'pointerup' && performance.now() - g.lastT < 80) glide(g.vx, g.vy);
   }
   host.addEventListener('pointerup', release);

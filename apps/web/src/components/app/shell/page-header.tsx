@@ -64,8 +64,9 @@ export function PageHeader({
           </h1>
           {toolbar === undefined ? null : <div className="order-1 min-w-0 flex-1 basis-96">{toolbar}</div>}
           {meta === undefined && actions === undefined ? null : (
-            <div className="order-2 ml-auto flex h-control-sm items-center gap-3">
-              {meta === undefined ? null : <p className="type-meta whitespace-nowrap">{meta}</p>}
+            <div className="order-2 ml-auto flex h-control-sm max-w-full min-w-0 items-center gap-3">
+              {/* One line from md up; on a phone a long note wraps instead of widening the page */}
+              {meta === undefined ? null : <p className="min-w-0 type-meta md:whitespace-nowrap">{meta}</p>}
               {actions}
             </div>
           )}

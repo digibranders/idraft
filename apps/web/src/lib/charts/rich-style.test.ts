@@ -1,7 +1,7 @@
 import { color as zrColor } from 'echarts/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { CHART_CURSOR, chartMotion, flatPointer, shade, withAlpha } from './rich-style';
+import { CHART_CURSOR, chartMotion, columnLook, flatPointer, shade, withAlpha } from './rich-style';
 
 /** A 7-character hex colour from its channels, so no colour literal sits in the test. */
 const hex = (red: number, green: number, blue: number): string =>
@@ -68,5 +68,17 @@ describe('chartMotion', () => {
 describe('CHART_CURSOR', () => {
   it('is an image cursor with a hotspot at its middle and a fallback', () => {
     expect(CHART_CURSOR).toBe("url('/chart-cursor.svg') 14 14, crosshair");
+  });
+});
+
+describe('columnLook', () => {
+  it('fades from the colour to 70 percent of it and casts a 35 percent shadow of 10 px blur and 4 px offset', () => {
+    const look = columnLook(BLUE);
+    const stops = (look.color as { colorStops: { offset: number; color: string }[] }).colorStops;
+    expect(stops.map((stop) => stop.offset)).toEqual([0, 1]);
+    expect(read(stops[0]?.color)).toEqual([30, 101, 227, 1]);
+    expect(read(stops[1]?.color)).toEqual([30, 101, 227, 0.7]);
+    expect(read(look.shadowColor)).toEqual([30, 101, 227, 0.35]);
+    expect(look).toMatchObject({ borderRadius: [6, 6, 2, 2], shadowBlur: 10, shadowOffsetY: 4 });
   });
 });

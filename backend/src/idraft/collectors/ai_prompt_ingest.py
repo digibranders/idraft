@@ -26,6 +26,7 @@ from idraft.collectors.ai_answer_rows import (
     SMALLINT_MAX,
     answer_facts,
     current_derivation,
+    insert_brands,
     insert_citations,
     insert_fact,
     insert_mentions,
@@ -190,6 +191,16 @@ async def _keep(db: AsyncSession, task: FetchedTask, body: bytes, contexts: AiCo
         db, task.workspace_id, task.project_id, context.entity_config_version
     )
     await insert_mentions(
+        db,
+        workspace_id=task.workspace_id,
+        project_id=task.project_id,
+        engine_code=subject.engine_code,
+        observation_id=observation_id,
+        observed_at=observed_at,
+        derivation_id=derivation_id,
+        facts=facts,
+    )
+    await insert_brands(
         db,
         workspace_id=task.workspace_id,
         project_id=task.project_id,

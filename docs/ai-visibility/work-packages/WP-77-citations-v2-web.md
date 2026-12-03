@@ -40,7 +40,7 @@ Line references are to `apps/web/design-preview/cit.js` (C) and `cit-inspector.j
 
 | Item | Preview | App |
 |---|---|---|
-| Layout | Toolbar row, metric strip, one table panel that fills the page and scrolls inside (C 183 to 332) | Same; no page header row; `<h1 class="sr-only">Citations</h1>` |
+| Layout | Toolbar row, metric strip, one table panel that fills the page and scrolls inside, the tab row above the panel (C 183 to 332) | Same; no page header row; `<h1 class="sr-only">Citations</h1>` |
 | Tabs in the route | `#/citations` (Cited pages), `#/citations/gaps` (Gap analysis) | `/ai/citations` and `/ai/citations/gaps` (a sibling route segment) |
 | Query keys | `platform`, `group`, `runs`, `comp`, `owner`, `gaps`, `q`, `inspect` (C 40 to 66); defaults are not written | Same keys and defaults: `platform=all`, `group=all`, `runs=4`, `comp`=first three, `owner=own`, `gaps` absent means only gaps (`gaps=all` shows all), `q` up to 200 characters; unknown values fall back to the default. Old keys (`tab`, `role`, `kind`, `engine`, `win`, `from`, `to`, `min`, `sort`, `domain`, `cols`, `density`, `country`, `cmp`, `topic`, `branded`) are read once: `tab=pages` or `tab=domains` opens Cited pages, `tab=new-lost` opens Cited pages, `role=own|competitor|third_party` becomes `owner`, `topic` becomes `group`, the rest are dropped, and the address is rewritten without them |
 | Leaving the page | Its query does not follow to the next page (C 720 to 724) | Same |
@@ -76,8 +76,8 @@ The what and how texts are the `INFO` table (C 210 to 217), word for word, with 
 
 ### 3.4 Tabs and table toolbar (C 259 to 330)
 
-- A segmented tablist "Citations views" at the start of the table toolbar: "Cited pages" and "Gap analysis"; the active one `border-primary-border bg-primary-subtle type-body-strong text-primary-text`; the gap tab shows a neutral count badge of `meta.gaps` (screen readers: ", N gaps"), absent when no competitor is chosen.
-- Then a hairline divider (`md` and up), search (placeholder "Search pages" / "Search prompts and groups", `aria-label` "Search in table", `aria-keyshortcuts` "/", `/` focuses it, 200 characters), the tab's controls, and the tab's summary at the right.
+- Changed by WP-80 (2026-12-03, as the preview does): an underline `TabNav` "Citations views" in a row of its own between the metric strip and the table panel (the default `underline` variant, the Competitors look): "Cited pages" and "Gap analysis"; the active one is underlined in `primary` with `type-body-strong text-primary-text`; the gap tab shows a neutral count badge of `meta.gaps` (screen readers: ", N gaps"), absent when no competitor is chosen.
+- The table toolbar starts with the search (no hairline divider now): search (placeholder "Search pages" / "Search prompts and groups", `aria-label` "Search in table", `aria-keyshortcuts` "/", `/` focuses it, 200 characters), the tab's controls, and the tab's summary at the right.
 - Counted nouns use the preview's `plural()` everywhere: "1 citation", "2 citations", "1 answer", "to 1 competitor".
 - The panel is at least 384 px tall (`min-h-96`). Footer, 48 px: the tab's count text at the left, "Updated <latest answer, MMM d, HH:mm> · run <latest_run_number>" at the right.
 - Empty states replace the table: title, `max-w-reading` text, one button (C 381 to 394).

@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('engines') };
 }
 
-/** Project settings > Platforms: which AI platforms ask the project's prompts, and in which countries. */
+/** Project settings > Platforms: which AI platforms ask the project's prompts. */
 export default async function EnginesPage({
   params,
 }: PageProps<'/[workspace]/[project]/settings/engines'>): Promise<ReactNode> {
@@ -26,7 +26,6 @@ export default async function EnginesPage({
       projectId={current.project_id}
       workspaceSlug={membership.workspace.slug}
       projectSlug={current.slug}
-      defaultCountryIso={current.default_location?.country_iso ?? null}
     />
   );
 }

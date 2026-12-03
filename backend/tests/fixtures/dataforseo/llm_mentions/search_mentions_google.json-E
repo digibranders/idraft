@@ -1,0 +1,371 @@
+{
+ "version": "0.1.20261103",
+ "status_code": 20000,
+ "status_message": "Ok.",
+ "time": "0.2100 sec.",
+ "cost": 0.10400000000000001,
+ "tasks_count": 1,
+ "tasks_error": 0,
+ "tasks": [
+  {
+   "id": "12030000-0000-0000-0000-000000000001",
+   "status_code": 20000,
+   "status_message": "Ok.",
+   "time": "0.2000 sec.",
+   "cost": 0.10400000000000001,
+   "result_count": 1,
+   "path": [
+    "v3",
+    "ai_optimization",
+    "llm_mentions",
+    "search_mentions",
+    "live"
+   ],
+   "data": {
+    "target": [
+     {
+      "domain": "eventussecurity.com",
+      "search_scope": "sources",
+      "include_subdomains": true
+     }
+    ],
+    "platform": "google",
+    "limit": 1000
+   },
+   "result": [
+    {
+     "total_count": 82,
+     "offset": 0,
+     "search_after_token": null,
+     "items_count": 4,
+     "items": [
+      {
+       "platform": "google",
+       "model_name": "google_ai_overview",
+       "location_code": 2356,
+       "language_code": "en",
+       "question": "cyber act 2000",
+       "answer": "The Information Technology Act, 2000 (IT Act) is India's primary legislation for regulating cybercrime, electronic commerce, and digital records. It officially came into force on October 17,...",
+       "sources": [
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 1,
+         "title": "THE INFORMATION TECHNOLOGY ACT, 2000 ––––––––– ARRANGEMENT OF SECTIONS –––––––––",
+         "domain": "www.indiacode.nic.in",
+         "url": "https://www.indiacode.nic.in/bitstream/123456789/13116/1/it_act_2000_updated.pdf",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 2,
+         "title": "Information Technology Act, 2000 (21 of 2000)",
+         "domain": "www.meity.gov.in",
+         "url": "https://www.meity.gov.in/static/uploads/2024/03/IT-Act-Rules_2000_0.pdf",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 3,
+         "title": "Information Technology Act, 2000 - Wikipedia",
+         "domain": "en.wikipedia.org",
+         "url": "https://en.wikipedia.org/wiki/Information_Technology_Act,_2000",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 4,
+         "title": "Understanding the Information Technology Act, 2000 in E-commerce",
+         "domain": "www.lloydlawcollege.edu.in",
+         "url": "https://www.lloydlawcollege.edu.in/blog/it-act-2000-ecommerce-legal-framework.html",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 5,
+         "title": "Cybersecurity Laws in India: IT Act 2000 and DPDP Act 2023 Explained",
+         "domain": "eventussecurity.com",
+         "url": "https://eventussecurity.com/cybersecurity/cybersecurity-laws-india/",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 6,
+         "title": "Information Technology Act 2000, Objectives, Features, Importance",
+         "domain": "vajiramandravi.com",
+         "url": "https://vajiramandravi.com/upsc-exam/information-technology-act-2000/",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 7,
+         "title": "Information Technology Act, 2000 (IT Act) - GeeksforGeeks",
+         "domain": "www.geeksforgeeks.org",
+         "url": "https://www.geeksforgeeks.org/cybersecurity/information-technology-act-2000-india/",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 8,
+         "title": "Important provisions of the IT Act 2000: Safeguarding Digital Spaces",
+         "domain": "finologylegal.in",
+         "url": "https://finologylegal.in/blog/legal-news/it-act-2000",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 9,
+         "title": "Legal Framework Governing Information & Communication Technology in India",
+         "domain": "cert-in.org.in",
+         "url": "https://cert-in.org.in/Downloader?pageid=5&type=2&fileName=CIPS-2010-0163.pdf",
+         "publication_date": null
+        }
+       ],
+       "search_results": null,
+       "brand_entities": null,
+       "ai_search_volume": 33100,
+       "monthly_searches": [],
+       "first_response_at": "2026-05-09 00:00:00 +00:00",
+       "last_response_at": "2026-11-06 00:00:00 +00:00",
+       "fan_out_queries": null,
+       "is_web_search_based": true
+      },
+      {
+       "platform": "google",
+       "model_name": "google_ai_overview",
+       "location_code": 2356,
+       "language_code": "en",
+       "question": "computing security salary",
+       "answer": "In 2026, computing security (cybersecurity) professionals in India earn an average of ₹6 LPA to ₹15 LPA , with experienced professionals and senior-level roles (7+ years) often exceeding ₹20 LPA to ₹40 LPA. Top roles such as Security Architects can reach ₹50 LPA to ₹2 crores, while entry-level positions generally begin at ₹4 LPA to ₹8 LPA.",
+       "sources": [
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 1,
+         "title": "Cyber Security Career in 2026: Scope, Salary & Best Course",
+         "domain": "www.csit.edu.in",
+         "url": "https://www.csit.edu.in/blog/cyber-security-scope-salary/",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 2,
+         "title": "Cyber Security Salary in India | PayScale",
+         "domain": "www.payscale.com",
+         "url": "https://www.payscale.com/research/IN/Skill=Cyber_Security/Salary",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 3,
+         "title": "Cyber Security Salaries 2026 in India, Average salary ₹26 lakhs",
+         "domain": "6figr.com",
+         "url": "https://6figr.com/in/salary/cyber-security--s",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 4,
+         "title": "What is the Cybersecurity Average Salary in India in 2026?",
+         "domain": "futurense.com",
+         "url": "https://futurense.com/blog/what-is-the-cybersecurity-average-salary-in-india",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 5,
+         "title": "Cyber Security Engineer salaries in India (Updated 2026)",
+         "domain": "www.ambitionbox.com",
+         "url": "https://www.ambitionbox.com/profile/cyber-security-engineer-salary",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 6,
+         "title": "Top Highest Paying Cyber Security Salary Jobs in India [2026]",
+         "domain": "eventussecurity.com",
+         "url": "https://eventussecurity.com/cybersecurity/india/cyber-security-salary-jobs/",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 7,
+         "title": "Cybersecurity Salary in India 2026 - Amity Online",
+         "domain": "amityonline.com",
+         "url": "https://amityonline.com/blog/cybersecurity-salary-in-india",
+         "publication_date": null
+        }
+       ],
+       "search_results": null,
+       "brand_entities": null,
+       "ai_search_volume": 12100,
+       "monthly_searches": [],
+       "first_response_at": "2026-05-09 00:00:00 +00:00",
+       "last_response_at": "2026-05-09 00:00:00 +00:00",
+       "fan_out_queries": null,
+       "is_web_search_based": true
+      },
+      {
+       "platform": "google",
+       "model_name": "google_ai_overview",
+       "location_code": 2356,
+       "language_code": "en",
+       "question": "cyber security salaries in india",
+       "answer": "Cyber Security Analyst Salary For Freshers | Cyber Security ... Cyber security salaries in India generally range from ₹4 LPA for entry-level roles to over ₹40 LPA for senior leadership and specialized positions .",
+       "sources": [
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 1,
+         "title": "Cyber Security salaries in India (Updated 2026) - AmbitionBox",
+         "domain": "www.ambitionbox.com",
+         "url": "https://www.ambitionbox.com/profile/cyber-security-salary",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 2,
+         "title": "Cyber Security Salaries 2026 in India, Average ... - 6figr.com",
+         "domain": "6figr.com",
+         "url": "https://6figr.com/in/salary/cyber-security--s",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 3,
+         "title": "Cybersecurity Salary in India: 2026 Insights - Amity Online",
+         "domain": "amityonline.com",
+         "url": "https://amityonline.com/blog/cybersecurity-salary-in-india",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 4,
+         "title": "Cybersecurity Analyst Salary in India - Levels.fyi",
+         "domain": "www.levels.fyi",
+         "url": "https://www.levels.fyi/t/security-analyst/locations/india",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 5,
+         "title": "What is the Cybersecurity Average Salary in India in 2026? - Futurense",
+         "domain": "futurense.com",
+         "url": "https://futurense.com/blog/what-is-the-cybersecurity-average-salary-in-india",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 6,
+         "title": "Cybersecurity Salary India 2026 — ₹4-50 LPA by Experience",
+         "domain": "www.networkershome.com",
+         "url": "https://www.networkershome.com/cybersecurity-salary-india-by-experience-2026/",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 7,
+         "title": "Cybersecurity Salary in India 2026 (Average Pay, Freshers to Experts)",
+         "domain": "www.craw.in",
+         "url": "https://www.craw.in/cybersecurity-jobs-salary-in-india?srsltid=AfmBOopLXgBPH_WTrnwoxd-RMztzIBWvo2yfbf9-k7frcLNUJ2kYOTZb",
+         "publication_date": null
+        },
+        {
+         "snippet": null,
+         "source_name": null,
+         "thumbnail": null,
+         "markdown": null,
+         "rank": 8,
+         "title": "Top Highest Paying Cyber Security Salary Jobs in India [2026]",
+         "domain": "eventussecurity.com",
+         "url": "https://eventussecurity.com/cybersecurity/india/cyber-security-salary-jobs/",
+         "publication_date": null
+        }
+       ],
+       "search_results": null,
+       "brand_entities": null,
+       "ai_search_volume": 5400,
+       "monthly_searches": [],
+       "first_response_at": "2025-12-14 00:00:00 +00:00",
+       "last_response_at": "2026-05-28 00:00:00 +00:00",
+       "fan_out_queries": null,
+       "is_web_search_based": true
+      },
+      {
+       "platform": "google",
+       "question": null,
+       "answer": "malformed row: no question",
+       "sources": null
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

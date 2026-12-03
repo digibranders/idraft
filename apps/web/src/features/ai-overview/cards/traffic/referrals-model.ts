@@ -10,10 +10,19 @@ import type { Schemas } from '@/lib/api/types';
 export type ReferralsResponse = Schemas['AiReferralsResponse'];
 export type ReferralRow = Schemas['AiReferralRow'];
 
-/** The two ways a visit is counted as coming from an AI platform; the card shows both and calls neither right. */
-export const CLASSIFIERS = ['own_rules', 'ga4_ai_assistant_channel'] as const;
-export type Classifier = (typeof CLASSIFIERS)[number];
-export const DEFAULT_CLASSIFIER: Classifier = 'own_rules';
+/**
+ * The two ways the API counts a visit as coming from an AI platform. The page shows the GA4 channel only (owner's
+ * decision, 2026-12-03); the model keeps both so the route's answer is read as it is sent.
+ */
+export type Classifier = 'own_rules' | 'ga4_ai_assistant_channel';
+export const DEFAULT_CLASSIFIER: Classifier = 'ga4_ai_assistant_channel';
+
+/** The platforms whose visits Google Analytics cannot tell apart from Google organic (the info text says so). */
+const NOT_MEASURED: readonly string[] = ['google_ai_mode', 'google_ai_overview'];
+
+/** Whether the visits are measured for the one platform the page is on (`null` for more than one): the card's own gate. */
+export const referralsMeasured = (platform: string | null): boolean =>
+  platform === null || !NOT_MEASURED.includes(platform);
 
 /** The numbers of one classifier; a count the API leaves null is unknown, never 0. */
 interface CountsLike {
@@ -76,6 +85,33 @@ const NAMES: Readonly<Record<string, string>> = {
 /** The engine code whose mark the platform shows; a platform without one shows its name alone. */
 const MARKS: Readonly<Record<string, string>> = { chatgpt: 'chatgpt_web', gemini: 'gemini_web' };
 
+/**
+ * The GA4 channel rows are keyed by the lowercased visit source (`chatgpt.com`), not by the platform code: the sources
+ * Google Analytics files under its AI Assistant channel, by the platform they belong to. A source not listed keeps its
+ * own key, so it is drawn as the source it is.
+ */
+const SOURCES: Readonly<Record<string, string>> = {
+  'chatgpt.com': 'chatgpt',
+  'chat.openai.com': 'chatgpt',
+  'gemini.google.com': 'gemini',
+  'bard.google.com': 'gemini',
+  'perplexity.ai': 'perplexity',
+  'claude.ai': 'claude',
+  'copilot.microsoft.com': 'copilot',
+  'chat.deepseek.com': 'deepseek',
+  'grok.com': 'grok',
+  'meta.ai': 'meta_ai',
+  'chat.mistral.ai': 'mistral',
+  'you.com': 'you',
+  'duckduckgo.com': 'duckassist',
+};
+
+/** The platform code of a row key: a visit source maps to its platform, a platform code is itself. */
+const assistantCode = (key: string): string => {
+  const source = key.replace(/^www\./, '');
+  return Object.hasOwn(SOURCES, source) ? (SOURCES[source] ?? key) : key;
+};
+
 const titleCase = (code: string): string =>
   code
     .split(/[_\s]+/)
@@ -84,36 +120,74 @@ const titleCase = (code: string): string =>
     .join(' ');
 
 /** The name of a platform code; a code the map does not know is its words in title case. */
-export const assistantName = (code: string): string =>
-  Object.hasOwn(NAMES, code) ? (NAMES[code] ?? code) : titleCase(code);
+export const assistantName = (key: string): string => {
+  const code = assistantCode(key);
+  return Object.hasOwn(NAMES, code) ? (NAMES[code] ?? code) : titleCase(code);
+};
 
 /** The engine code of the mark a platform shows, or `null`. */
-export const assistantMark = (code: string): string | null =>
-  Object.hasOwn(MARKS, code) ? (MARKS[code] ?? null) : null;
+export const assistantMark = (key: string): string | null => {
+  const code = assistantCode(key);
+  return Object.hasOwn(MARKS, code) ? (MARKS[code] ?? null) : null;
+};
 
 /** One bar: a platform with its visits under the chosen classifier, and the change against the compared period. */
 export interface ReferralBar {
   key: string;
   name: string;
   sessions: number;
+  /** The engaged visits; `null` when the API gives no count for them (never 0). */
+  engaged: number | null;
   /** The same count over the compared period; `null` when it is not known (never 0). */
   previous: number | null;
 }
+
+/** A sum of counts that is unknown as soon as one of them is, so a joined bar never shows a partial figure as whole. */
+const sumKnown = (first: number | null, second: number | null): number | null =>
+  first === null || second === null ? null : first + second;
 
 /** The count of a value, `null` when the classifier has no row or the count is unknown. */
 export const sessionsOf = (value: CountsLike | null): number | null => (value === null ? null : value.sessions);
 
 const valueOf = (row: ReferralRow, classifier: Classifier): ValueLike | null => row[classifier];
 
-/** Largest first, then by name, so equal counts keep a steady order. */
+/** Largest first, then by name, so equal counts keep a steady order. Sources of one platform are one bar. */
 export function referralBars(rows: readonly ReferralRow[], classifier: Classifier): ReferralBar[] {
-  const bars = rows.flatMap((row): ReferralBar[] => {
+  const joined = new Map<string, ReferralBar>();
+  for (const row of rows) {
     const value = valueOf(row, classifier);
     const sessions = sessionsOf(value);
-    if (value === null || sessions === null) return [];
-    return [{ key: row.key, name: assistantName(row.key), sessions, previous: sessionsOf(value.previous) }];
-  });
-  return bars.sort((first, second) => second.sessions - first.sessions || first.name.localeCompare(second.name));
+    if (value === null || sessions === null) continue;
+    const key = assistantCode(row.key);
+    const bar: ReferralBar = {
+      key,
+      name: assistantName(key),
+      sessions,
+      engaged: value.engaged_sessions,
+      previous: sessionsOf(value.previous),
+    };
+    const same = joined.get(key);
+    joined.set(
+      key,
+      same === undefined
+        ? bar
+        : {
+            ...bar,
+            sessions: same.sessions + sessions,
+            engaged: sumKnown(same.engaged, bar.engaged),
+            previous: sumKnown(same.previous, bar.previous),
+          },
+    );
+  }
+  return [...joined.values()].sort(
+    (first, second) => second.sessions - first.sessions || first.name.localeCompare(second.name),
+  );
+}
+
+/** The visits of every platform one classifier counts: the sum of its bars. `null` when it counts no platform, never 0. */
+export function referralsTotal(rows: readonly ReferralRow[], classifier: Classifier): number | null {
+  const bars = referralBars(rows, classifier);
+  return bars.length === 0 ? null : bars.reduce((sum, bar) => sum + bar.sessions, 0);
 }
 
 /** The change in visits of one classifier's value against the compared period; `null` when either count is unknown. */

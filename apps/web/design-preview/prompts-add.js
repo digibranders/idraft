@@ -29,7 +29,6 @@ import {
   count,
   counterText,
   dollars,
-  engineReach,
   formatList,
   groupRows,
   lineCounts,
@@ -175,6 +174,7 @@ export function initAddPrompts({ update, showPrompt }) {
   let fieldError = null;
   let alertText = null;
   let topicProblem = null;
+  let countryProblem = null;
   let checkChosen = null;
   let detailsOpen = false;
   let draftKept = false;
@@ -185,7 +185,7 @@ export function initAddPrompts({ update, showPrompt }) {
 
   const freshForm = (topicName) => {
     const term = topicName ? termOfTopic(topicName) : null;
-    return { text: '', country: DEFAULT_COUNTRY, language: DEFAULT_LANGUAGE, topics: term ? [{ kind: 'existing', key: term.key, label: term.label, topic: term.topic, parent: term.parent }] : [], type: 'auto', intent: 'unknown', stage: 'unknown', importance: '3', branded: 'auto' };
+    return { text: '', countries: [DEFAULT_COUNTRY], language: DEFAULT_LANGUAGE, topics: term ? [{ kind: 'existing', key: term.key, label: term.label, topic: term.topic, parent: term.parent }] : [], type: 'auto', intent: 'unknown', stage: 'unknown', importance: '3', branded: 'auto' };
   };
   const snapshot = () => JSON.stringify({ ...form, topics: form.topics.map((topic) => topic.key ?? topic.path) });
   const isDirty = () => outcome === null && snapshot() !== initial;
@@ -259,13 +259,29 @@ export function initAddPrompts({ update, showPrompt }) {
     selects[key] = trigger;
     return h('div', 'flex min-w-0 w-full flex-col gap-1.5', labelNode, trigger);
   }
-  const marketHint = h('p', 'type-meta text-foreground-secondary');
-  const settingsLink = h('a', 'rounded-xs underline-offset-2 focus-visible:focus-ring underline text-link', 'Platform settings ', el('span', 'sr-only', '(opens in a new tab)'));
-  settingsLink.href = '#/settings/engines';
-  settingsLink.target = '_blank';
-  settingsLink.rel = 'noopener noreferrer';
-  marketHint.append(`Only countries every enabled platform asks in. ${formatList(engineReach().map((entry) => `${entry.label} asks in ${count(entry.count, 'country', 'countries')}`))}. `, settingsLink);
-  const market = h('div', 'flex flex-col gap-2', h('div', 'grid grid-cols-1 gap-4 sm:grid-cols-2', selectField('country', 'Location', COUNTRIES.map((c) => [c.value, c.label]), DEFAULT_COUNTRY), selectField('language', 'Language', LANGUAGES.map((l) => [l.value, l.label]), DEFAULT_LANGUAGE)), marketHint);
+  // Locations: any number, as chips; each prompt is added once in each of them
+  const countryInput = el('input', 'h-badge min-w-24 flex-1 bg-transparent px-1.5 type-body text-foreground outline-none placeholder:text-foreground-tertiary');
+  countryInput.type = 'text';
+  countryInput.autocomplete = 'off';
+  countryInput.spellcheck = false;
+  countryInput.setAttribute('role', 'combobox');
+  countryInput.setAttribute('aria-expanded', 'false');
+  countryInput.setAttribute('aria-autocomplete', 'list');
+  countryInput.setAttribute('aria-controls', 'add-country-list');
+  const countryList = h('div', LISTBOX.replace('max-h-72', 'max-h-100'));
+  Object.entries({ id: 'add-country-list', role: 'listbox', 'aria-label': 'Locations', 'aria-multiselectable': 'true' }).forEach(([name, v]) => countryList.setAttribute(name, v));
+  dialog.append(countryList);
+  const countryChips = h('div', 'flex w-full min-w-0 flex-wrap items-center gap-1');
+  countryChips.setAttribute('role', 'toolbar');
+  countryChips.setAttribute('aria-label', 'Chosen locations');
+  const countryBox = h('div', 'flex max-h-24 min-h-control w-full min-w-0 cursor-text items-center overflow-y-auto rounded-md border border-border bg-surface px-1.5 py-1 has-[input:focus-visible]:focus-ring', countryChips);
+  countryBox.setAttribute('role', 'group');
+  const countryLabel = h('label', 'type-label', 'Locations');
+  countryLabel.htmlFor = countryInput.id = nextId('countries');
+  const countryMessage = el('p', 'type-meta text-negative-text');
+  countryMessage.hidden = true;
+  const countryField = h('div', 'flex min-w-0 w-full flex-col gap-1.5', countryLabel, h('div', 'flex flex-col gap-1.5', countryBox, countryMessage, el('p', 'type-meta text-foreground-secondary', 'Each prompt is added once in every location you choose.')));
+  const market = h('div', 'flex flex-col gap-4', countryField, h('div', 'grid grid-cols-1 gap-4 sm:grid-cols-2', selectField('language', 'Language', LANGUAGES.map((l) => [l.value, l.label]), DEFAULT_LANGUAGE)));
 
   // Topics
   const topicInput = el('input', 'h-badge min-w-24 flex-1 bg-transparent px-1.5 type-body text-foreground outline-none placeholder:text-foreground-tertiary');
@@ -401,12 +417,13 @@ export function initAddPrompts({ update, showPrompt }) {
   }
 
   function render() {
-    const rows = checkList({ text: form.text, country: form.country, language: form.language, type: form.type, branded: form.branded, archived: state.archived });
+    const rows = checkList({ text: form.text, country: form.countries[0] ?? '', language: form.language, type: form.type, branded: form.branded, archived: state.archived });
     const counts = lineCounts(rows);
     lastCounts = counts;
+    const markets = Math.max(1, form.countries.length);
     const restore = restoreOn ? counts.archived : 0;
     const used = PROMPTS.filter((prompt) => !state.archived.has(prompt.id)).length;
-    const plan = planOf({ rows, counts, checking, restore, used });
+    const plan = planOf({ rows, counts, checking, restore, used, markets });
     const askTicked = askOn && plan.ask !== null && plan.askReason === null;
 
     // The counter, the hint and the error of the field
@@ -451,7 +468,7 @@ export function initAddPrompts({ update, showPrompt }) {
     // The footer
     summaryNode.textContent = plan.summary ?? '';
     summaryNode.hidden = plan.summary === null;
-    const sendCount = counts.new + counts.refused + restore;
+    const sendCount = counts.new * markets + counts.refused + restore;
     submitButton.textContent = submitLabel(sendCount);
     submitButton.setAttribute('aria-disabled', String(plan.blocked !== null));
     if (plan.reason) submitButton.dataset.tip = plan.reason;
@@ -558,6 +575,67 @@ export function initAddPrompts({ update, showPrompt }) {
     form.topics = [...form.topics, topic];
     afterTopicsChange();
   }
+  // Locations: the chips, the list of those not chosen that match what is typed, and the choosing
+  function renderCountryChips() {
+    countryChips.replaceChildren(
+      ...form.countries.map((iso) => {
+        const name = COUNTRIES.find((entry) => entry.value === iso)?.label ?? iso;
+        const remove = button('inline-flex size-icon-sm shrink-0 items-center justify-center rounded-xs text-neutral-text hover:bg-neutral-hover focus-visible:focus-ring', '', () => {
+          form.countries = form.countries.filter((entry) => entry !== iso);
+          afterCountriesChange();
+        }, { 'aria-label': `Remove ${name}` });
+        remove.append(icon('x', 'size-icon-xs'));
+        return h('div', 'inline-flex h-badge max-w-full min-w-0 shrink-0 items-center gap-1 rounded-sm border border-neutral-border bg-neutral-subtle px-2 pr-1 type-micro text-neutral-text', el('span', 'truncate', name), remove);
+      }),
+      countryInput,
+    );
+    countryInput.placeholder = form.countries.length === 0 ? 'Add a location' : '';
+    countryBox.toggleAttribute('data-invalid', countryProblem !== null);
+    countryMessage.hidden = countryProblem === null;
+    countryMessage.textContent = countryProblem ?? '';
+  }
+  const countryMatches = () => {
+    const query = countryInput.value.trim().toLowerCase();
+    return COUNTRIES.filter((entry) => !form.countries.includes(entry.value) && entry.label.toLowerCase().includes(query));
+  };
+  function renderCountryList() {
+    const matches = countryMatches();
+    if (matches.length === 0) {
+      countryList.replaceChildren(el('p', 'px-2 py-1.5 type-meta text-foreground-secondary', `No location matches “${countryInput.value.trim()}”`));
+      return;
+    }
+    countryList.replaceChildren(...matches.map((entry) => topicOption(entry.label, () => addCountry(entry.value))));
+  }
+  let countriesOpen = false;
+  let skipCountryOpen = false;
+  function openCountries() {
+    if (skipCountryOpen) return;
+    renderCountryList();
+    countryList.style.minWidth = `${countryBox.getBoundingClientRect().width}px`;
+    if (countriesOpen) return;
+    openPopup(countryList, countryInput, { anchor: countryBox, focus: countryInput, onClose: closedCountries });
+    countriesOpen = true;
+    countryInput.setAttribute('aria-expanded', 'true');
+  }
+  function closedCountries() {
+    countriesOpen = false;
+    countryInput.setAttribute('aria-expanded', 'false');
+    skipCountryOpen = true;
+    setTimeout(() => (skipCountryOpen = false), 0);
+  }
+  function afterCountriesChange() {
+    countryInput.value = '';
+    renderCountryChips();
+    if (countriesOpen) renderCountryList();
+    countryInput.focus();
+    alertText = null;
+    refresh();
+  }
+  function addCountry(iso) {
+    countryProblem = null;
+    form.countries = [...form.countries, iso];
+    afterCountriesChange();
+  }
   const chooseTerm = (term) => addTopic({ kind: 'existing', key: term.key, label: term.label, topic: term.topic, parent: term.parent, path: term.path });
   function chooseNew(text) {
     const problem = pathProblem(text);
@@ -593,7 +671,7 @@ export function initAddPrompts({ update, showPrompt }) {
   textarea.addEventListener('input', () => {
     form.text = textarea.value;
     // The field's own error goes once there is something to add
-    if (fieldError !== null && lineCounts(checkList({ text: form.text, country: form.country, language: form.language, type: form.type, branded: form.branded, archived: state.archived })).lines > 0) fieldError = null;
+    if (fieldError !== null && lineCounts(checkList({ text: form.text, country: form.countries[0] ?? '', language: form.language, type: form.type, branded: form.branded, archived: state.archived })).lines > 0) fieldError = null;
     alertText = null;
     checking = true;
     clearTimeout(checkTimer);
@@ -615,6 +693,27 @@ export function initAddPrompts({ update, showPrompt }) {
     form[field] = event.target.closest('[data-add-field]').dataset.value;
     alertText = null;
     refresh();
+  });
+  countryBox.addEventListener('click', (event) => {
+    if (event.target.closest('button')) return;
+    countryInput.focus();
+    openCountries();
+  });
+  countryInput.addEventListener('focus', openCountries);
+  countryInput.addEventListener('input', openCountries);
+  countryInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      // Never submits the form: Enter chooses the one match, or the first
+      event.preventDefault();
+      const [first] = countryMatches();
+      if (first) addCountry(first.value);
+    } else if (event.key === 'Backspace' && countryInput.value === '' && form.countries.length > 0) {
+      form.countries = form.countries.slice(0, -1);
+      afterCountriesChange();
+    }
+  });
+  countryList.addEventListener('keydown', (event) => {
+    if ((event.key.length === 1 && !event.metaKey && !event.ctrlKey) || event.key === 'Backspace') countryInput.focus();
   });
   topicBox.addEventListener('click', (event) => {
     if (event.target.closest('button')) return;
@@ -685,6 +784,7 @@ export function initAddPrompts({ update, showPrompt }) {
     fieldError = null;
     alertText = null;
     topicProblem = null;
+    countryProblem = null;
     checkChosen = null;
     detailsOpen = false;
     moreLines = new Set();
@@ -694,6 +794,7 @@ export function initAddPrompts({ update, showPrompt }) {
     draftKept = false;
     textarea.value = '';
     topicInput.value = '';
+    countryInput.value = '';
     for (const [key, trigger] of Object.entries(selects)) setSelectValue(trigger, form[key]);
     $$('input[name="add-branded"]', brandedGroup).forEach((input) => (input.checked = input.value === 'auto'));
     resultView.classList.add('hidden');
@@ -701,6 +802,7 @@ export function initAddPrompts({ update, showPrompt }) {
     formView.classList.add('contents');
     formView.classList.remove('hidden');
     renderChips();
+    renderCountryChips();
     refresh();
   }
 
@@ -749,6 +851,12 @@ export function initAddPrompts({ update, showPrompt }) {
       refresh();
       return;
     }
+    if (form.countries.length === 0) {
+      countryProblem = 'Choose at least one location.';
+      renderCountryChips();
+      countryInput.focus();
+      return;
+    }
     if (counts.lines === 0) {
       fieldError = 'Enter at least one prompt.';
       refresh();
@@ -756,7 +864,7 @@ export function initAddPrompts({ update, showPrompt }) {
       return;
     }
     if (plan.tooMany) {
-      fieldError = `Add at most ${formatInteger(BULK_MAX)} prompts at once. This list has ${formatInteger(counts.new)}.`;
+      fieldError = `Add at most ${formatInteger(BULK_MAX)} prompts at once. This list makes ${formatInteger(counts.new * form.countries.length)}.`;
       refresh();
       textarea.focus();
       return;
@@ -781,7 +889,10 @@ export function initAddPrompts({ update, showPrompt }) {
         // Someone else added it first: it is theirs, and this line is skipped as already tracked
         const theirs = createPrompt(row.text, random, { type: 'auto', branded: 'auto' }, topic);
         skipped.push({ line: row.line, text: row.text, target: theirs.id });
-      } else created.push(createPrompt(row.text, random, form, topic).id);
+      } else {
+        // shortcut: the fixture's prompts carry no country, so each copy is a row like the others; the app holds one per country
+        for (let copy = 0; copy < form.countries.length; copy += 1) created.push(createPrompt(row.text, random, form, topic).id);
+      }
     }
     let restored = 0;
     if (restoreOn) {

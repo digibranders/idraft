@@ -11,7 +11,7 @@ const ARCHIVED = '00000000-0000-4000-8000-0000000000b1';
 
 const values = (extra: Partial<PayloadValues> = {}): PayloadValues => ({
   languageCode: 'en',
-  countryIso: 'DE',
+  countryIsos: ['DE'],
   termIds: [],
   promptType: null,
   intent: 'unknown',
@@ -131,5 +131,19 @@ describe('the prompts to bring back', () => {
 
   it('lists none when no line is archived', () => {
     expect(restoreIds([], true)).toEqual([]);
+  });
+});
+
+describe('adding in several countries', () => {
+  it('makes a copy of each line for each country, country by country, and counts them all against the limit', () => {
+    const items = buildItems(values({ countryIsos: ['DE', 'IN'] }), [{ text: 'One?' }, { text: 'Two?' }]);
+    expect(items.map((item) => [item.country_iso, item.text])).toEqual([
+      ['DE', 'One?'],
+      ['DE', 'Two?'],
+      ['IN', 'One?'],
+      ['IN', 'Two?'],
+    ]);
+    const lines = Array.from({ length: 501 }, (_, index) => ({ text: `Prompt ${String(index)}?` }));
+    expect(() => buildCreateBody(values({ countryIsos: ['DE', 'IN'] }), lines)).toThrow(RangeError);
   });
 });

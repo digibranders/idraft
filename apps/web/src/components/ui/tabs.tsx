@@ -16,11 +16,11 @@ export interface TabItem<TValue extends string> {
   label: string;
   /** A count after the label, already formatted. Underline tabs only. */
   count?: string | undefined;
-  /** Segmented tabs only. A glyph before the label, shown from `xl` up where the row has room. */
+  /** A glyph before the label, shown from `xl` up where the row has room. */
   icon?: LucideIcon | undefined;
   /**
-   * Segmented tabs only. A badge after the label. It names itself for assistive technology (visible count hidden,
-   * the same words as hidden text), so the tab reads "Changes, 3 alerts".
+   * A badge after the label (segmented and underline tabs). It names itself for assistive technology (visible count
+   * hidden, the same words as hidden text), so the tab reads "Changes, 3 alerts".
    */
   badge?: ReactNode | undefined;
   disabled?: boolean | undefined;
@@ -69,14 +69,16 @@ const UNDERLINE_TAB =
 /** The space between underline tabs, and between the last one and the More tabs button: `gap-6`. */
 const TAB_GAP_PX = 24;
 
-/** What an underline tab holds: the label, and a count after it. */
+/** What an underline tab holds: an icon (from `xl` up), the label, a count and a badge after it. */
 function UnderlineTabContent<TValue extends string>({ item }: { item: TabItem<TValue> }): ReactElement {
   return (
     <>
+      {item.icon === undefined ? null : <Icon icon={item.icon} size="sm" className="hidden shrink-0 xl:block" />}
       <ReservedLabel label={item.label} />
       {/* A flex container ignores the space for layout; it keeps label and count apart in the name */}
       {item.count !== undefined ? ' ' : null}
       {item.count !== undefined ? <span className="num type-micro text-foreground-tertiary">{item.count}</span> : null}
+      {item.badge}
     </>
   );
 }
@@ -184,7 +186,7 @@ export function Tabs<TValue extends string>({
         'relative flex',
         underline ? 'gap-6' : 'w-fit',
         // With the More tabs button the row carries the rule and the padding, so the rule runs under the button too
-        underline && !overflowing && 'border-b border-border',
+        underline && !overflowing && 'scrollbar-none max-w-full overflow-x-auto border-b border-border',
         overflowing ? 'shrink-0' : listClassName,
       )}
     >

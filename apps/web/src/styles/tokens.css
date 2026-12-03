@@ -229,7 +229,7 @@
   --chart-6: oklch(0.740 0.141 352); /* #ED83B4 */
   --chart-other: oklch(0.664 0.014 256);    /* #8E949C */
   --chart-reference: oklch(0.50 0.015 255);
-  --chart-bar-neutral: oklch(0.362 0.012 258); /* #3A3E44 */
+  --chart-bar-neutral: oklch(0.500 0.012 258); /* #5F646A, 3.05:1 against --surface */
   --chart-grid: oklch(0.255 0.006 260);
   --chart-axis: oklch(0.300 0.007 260);
   --chart-band: oklch(0.235 0.007 260);

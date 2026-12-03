@@ -85,7 +85,7 @@ export function CostBreakdown({
   const t = useTranslations('costs');
   return (
     <Tabs<CostTab>
-      variant="segmented"
+      variant="underline"
       label={t('tabs.label')}
       value={tab}
       onValueChange={onTabChange}

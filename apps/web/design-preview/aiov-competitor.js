@@ -198,10 +198,10 @@ function promptRow(row, rival) {
   bars.setAttribute('role', 'img');
   bars.setAttribute('aria-label', `You ${pct0(row.own / row.answers)}, ${rival.name} ${pct0(row.rival / row.answers)}`);
   [[row.own, 'chart-1'], [row.rival, rival.token]].forEach(([count, token]) => {
-    const track = el('span', 'block h-1.5 rounded-full bg-neutral-subtle overflow-hidden');
-    const fill = el('span', 'block h-full rounded-full');
+    const track = el('span', 'block h-1.5 rounded-full bg-neutral-subtle');
+    const fill = el('span', 'block bar-column bar-column-slim');
     fill.style.width = `${Math.max(2, (count / row.answers) * 100)}%`;
-    fill.style.background = `var(--${token})`;
+    fill.style.setProperty('--bar-color', `var(--${token})`);
     track.append(fill);
     bars.append(track);
   });
@@ -263,11 +263,11 @@ function fillPrompts(model, index) {
       row.setAttribute('aria-pressed', String(view.group === name));
       row.dataset.compGroup = name;
       const label = el('span', `w-32 shrink-0 truncate type-body ${view.group === name ? 'text-primary-text type-body-strong' : 'text-foreground'}`, name);
-      const track = el('span', 'flex-1 h-2 rounded-full bg-neutral-subtle overflow-hidden');
+      const track = el('span', 'flex-1 h-2 rounded-full bg-neutral-subtle');
       track.setAttribute('aria-hidden', 'true');
-      const fill = el('span', 'block h-full rounded-full');
+      const fill = el('span', 'block bar-column bar-column-slim');
       fill.style.width = `${(count / top) * 100}%`;
-      fill.style.background = view.lead === 'you' ? 'var(--chart-1)' : `var(--${COMPETITORS[index].token})`;
+      fill.style.setProperty('--bar-color', view.lead === 'you' ? 'var(--chart-1)' : `var(--${COMPETITORS[index].token})`);
       track.append(fill);
       row.append(label, track, el('span', 'w-8 shrink-0 text-right type-table num', String(count)));
       row.addEventListener('click', () => {
@@ -323,11 +323,11 @@ function sourceList(title, rows, token) {
     name.scope = 'row';
     name.append(row.domain);
     const barCell = el('td', 'pr-3 w-full');
-    const track = el('div', 'h-2 rounded-full bg-neutral-subtle overflow-hidden');
+    const track = el('div', 'h-2 rounded-full bg-neutral-subtle');
     track.setAttribute('aria-hidden', 'true');
-    const fill = el('div', 'h-full rounded-full');
+    const fill = el('div', 'bar-column bar-column-slim');
     fill.style.width = `${(row.share / top) * 100}%`;
-    fill.style.background = `var(--${token})`;
+    fill.style.setProperty('--bar-color', `var(--${token})`);
     track.append(fill);
     barCell.append(track);
     tr.append(name, barCell, el('td', 'pr-4 text-right num whitespace-nowrap', pct1(row.share)));

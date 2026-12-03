@@ -29,17 +29,15 @@ const WEEKS_PER_MONTH = 52 / 12;
 const LIMITS = { chatgpt_web: { maxChars: 2000, priced: true }, gemini_web: { maxChars: 2000, priced: true }, google_ai_mode: { maxChars: 700, priced: false }, google_ai_overview: { maxChars: 2000, priced: true } };
 export const ADD_ENGINES = ENGINES.map((engine) => ({ code: engine.code, label: engine.label, ...LIMITS[engine.code] }));
 
-/** Fixture: the countries each engine asks in. A prompt may stand for the countries every enabled engine asks in. */
-const NAMES = { US: 'United States', GB: 'United Kingdom', CA: 'Canada', IN: 'India', AU: 'Australia' };
-const REACH = { chatgpt_web: ['US', 'GB', 'CA', 'IN', 'AU'], gemini_web: ['US', 'GB', 'CA', 'IN'], google_ai_mode: ['US', 'GB', 'CA', 'IN'], google_ai_overview: ['US', 'GB', 'CA', 'IN', 'AU'] };
+/** Fixture: a platform asks in every country, so every country is a choice (the app lists all it has). */
+const NAMES = { US: 'United States', GB: 'United Kingdom', CA: 'Canada', IN: 'India', AU: 'Australia', DE: 'Germany', FR: 'France', ES: 'Spain', IT: 'Italy', NL: 'Netherlands', SE: 'Sweden', NO: 'Norway', DK: 'Denmark', FI: 'Finland', PL: 'Poland', IE: 'Ireland', CH: 'Switzerland', AT: 'Austria', BE: 'Belgium', PT: 'Portugal', BR: 'Brazil', MX: 'Mexico', AR: 'Argentina', ZA: 'South Africa', NG: 'Nigeria', KE: 'Kenya', EG: 'Egypt', AE: 'United Arab Emirates', SA: 'Saudi Arabia', TR: 'Turkey', SG: 'Singapore', MY: 'Malaysia', ID: 'Indonesia', PH: 'Philippines', TH: 'Thailand', VN: 'Vietnam', JP: 'Japan', KR: 'South Korea', NZ: 'New Zealand', PK: 'Pakistan', BD: 'Bangladesh', LK: 'Sri Lanka' };
 export const COUNTRIES = Object.keys(NAMES)
-  .filter((iso) => ADD_ENGINES.every((engine) => REACH[engine.code].includes(iso)))
-  .map((iso) => ({ value: iso, label: NAMES[iso] }));
+  .map((iso) => ({ value: iso, label: NAMES[iso] }))
+  .sort((a, b) => a.label.localeCompare(b.label));
 /** The market of every prompt of the fixture: it is what "already tracked" is read against. */
 export const FIXTURE_MARKET = { country: 'US', language: 'en' };
 export const DEFAULT_COUNTRY = 'US';
 export const DEFAULT_LANGUAGE = 'en';
-export const engineReach = () => ADD_ENGINES.map((engine) => ({ label: engine.label, count: REACH[engine.code].length }));
 
 const LANGUAGE_CODES = ['en', 'de', 'fr', 'es', 'it', 'nl', 'pt', 'sv', 'da', 'no', 'fi', 'pl', 'cs', 'tr', 'ru', 'ar', 'hi', 'ja', 'ko', 'zh'];
 const languageNames = new Intl.DisplayNames(['en-US'], { type: 'language' });
@@ -358,12 +356,14 @@ const overText = (quota) => `This add needs ${formatInteger(quota.needs)} places
  * order (`{ slot: 'ask' }` marks where the "Ask them now" box goes); `reason` is why the add is off.
  * @param {{rows: object[], counts: object, checking: boolean, restore: number, used: number}} input
  */
-export function planOf({ rows, counts, checking, restore, used }) {
+/** `markets`: how many countries the list is added in; each prompt is made once in each. */
+export function planOf({ rows, counts, checking, restore, used, markets = 1 }) {
   const hasLines = counts.lines > 0;
   // A list longer than one add takes, or one of lines the API refuses, is not sent to the lint: there are no numbers
-  const tooMany = counts.lines - counts.repeats > BULK_MAX;
+  const tooMany = (counts.lines - counts.repeats) * markets > BULK_MAX;
   const asked = counts.lines - counts.repeats - counts.refused > 0 && !tooMany;
-  const creating = rows.filter((row) => row.group === 'new').map((row) => row.text);
+  const newTexts = rows.filter((row) => row.group === 'new').map((row) => row.text);
+  const creating = Array.from({ length: markets }, () => newTexts).flat();
   const prompts = creating.length;
   const plan = asked ? planNumbers(creating) : null;
   const quota = asked ? quotaState(used, prompts, restore) : null;

@@ -22,6 +22,7 @@ import {
 import { describeReading, type Described, type Say, type Words } from './headline-words';
 import { HeroRing, Sparkline, Tile } from './parts';
 import { useInfoOf } from './use-card-info';
+import { useTrafficTile, type TrafficTile } from './use-traffic-tile';
 import { useOverviewSummary as readSummary } from '../../data/use-overview-reads';
 import type { ExportBlock } from '../../export/export-model';
 import { useOverview } from '../../overview-context';
@@ -98,6 +99,7 @@ export default function HeadlineCard({ item, live }: CardProps): ReactElement {
   const infoOf = useInfoOf();
   const unavailable = useScopeUnavailable(t('label'));
   const { tree } = useTopicTree();
+  const traffic = useTrafficTile(live);
 
   // The project value of a chosen group is the same read without the group; with no group no engine is named, so no read
   const baselineInput = useMemo(
@@ -202,9 +204,6 @@ export default function HeadlineCard({ item, live }: CardProps): ReactElement {
       ? t('allGroups', { value: percent(model.baselineHero.value) })
       : '';
 
-  // The API has no route for AI visits yet (backend request 5): the tile says so and never draws a sample (OV-NOPORT-06)
-  const trafficFace: Described = describeReading({ state: 'notCollected' }, words);
-
   const groupName = chosenGroup(groupChoices(tree, shell('allGroups')), scope.topic, shell('groupUnknown')).label;
   const promptsFace = (): Described => {
     const kind = t(
@@ -229,7 +228,13 @@ export default function HeadlineCard({ item, live }: CardProps): ReactElement {
 
   const faceOf = (
     key: TileKey,
-  ): { face: Described; baseline: Reading | null; spark: ReactElement | null; loading: boolean } => {
+  ): {
+    face: Described;
+    baseline: Reading | null;
+    spark: ReactElement | null;
+    loading: boolean;
+    action?: TrafficTile['action'];
+  } => {
     if (isCellTile(key)) {
       const entry = model.tiles[key];
       const spark = entry.spark === null ? null : <Sparkline points={entry.spark} height={22} />;
@@ -243,7 +248,7 @@ export default function HeadlineCard({ item, live }: CardProps): ReactElement {
       const spark = entry.spark === null ? null : <Sparkline points={entry.spark} height={22} />;
       return { face: describeReading(entry.reading, factWords), baseline: null, spark, loading: false };
     }
-    if (key === 'traffic') return { face: trafficFace, baseline: null, spark: null, loading: false };
+    if (key === 'traffic') return { ...traffic, baseline: null, spark: null };
     return { face: promptsFace(), baseline: null, spark: null, loading: false };
   };
 
@@ -304,7 +309,7 @@ export default function HeadlineCard({ item, live }: CardProps): ReactElement {
         className="grid min-w-0 grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-4 xl:col-span-8"
       >
         {TILES.map((key) => {
-          const { face, baseline, spark, loading } = faceOf(key);
+          const { face, baseline, spark, loading, action } = faceOf(key);
           const base =
             baseline?.state === 'ok' && face.known ? t('allGroups', { value: percent(baseline.value) }) : null;
           return (
@@ -318,6 +323,7 @@ export default function HeadlineCard({ item, live }: CardProps): ReactElement {
               note={[face.note, base].filter((part): part is string => part !== null).join(' · ')}
               spark={spark}
               loading={loading}
+              action={action ?? null}
             />
           );
         })}

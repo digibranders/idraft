@@ -33,7 +33,8 @@ export function PanelFrame({ label, children }: { label: string; children: React
   return (
     <aside
       aria-label={label}
-      className="absolute inset-y-0 right-0 z-(--z-pinned-cell) flex min-h-0 max-w-full flex-col gap-3 overflow-hidden border-l border-border bg-surface-elevated p-3"
+      // On a short screen the two lists cannot both keep their rows: the panel scrolls, so the second is not cut off
+      className="absolute inset-y-0 right-0 z-(--z-pinned-cell) flex min-h-0 max-w-full flex-col gap-3 overflow-x-hidden overflow-y-auto border-l border-border bg-surface-elevated p-3"
       style={{ width: MAP_PANEL }}
     >
       {children}

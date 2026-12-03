@@ -58,6 +58,7 @@ async def test_a_new_project_has_the_default_settings(
             "allowed_subdomains": [],
             "alerts": {"enabled": True, "max_position": 2, "threshold": 1, "channel": "app"},
         },
+        "site_footprint": {"enabled": False},
         "entity_config_version": 1,
     }
 
@@ -145,3 +146,64 @@ async def test_only_writers_change_settings(
 
     assert problem(refused) == (403, "forbidden")
     assert problem(missing)[0] == 404
+
+
+async def test_the_footprint_setting_is_off_until_a_writer_turns_it_on_and_the_change_is_audited(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
+) -> None:
+    workspace, project, owner = await _owner(resources, migrated)
+
+    response = await _patch(api, workspace, project, owner, {"site_footprint": {"enabled": True}})
+
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["site_footprint"] == {"enabled": True}
+    row = await fetchrow(migrated, "SELECT settings FROM core.projects WHERE id = $1", project)
+    assert json.loads(row["settings"])["site_footprint"] == {"enabled": True}
+    (entry,) = await fetch(
+        migrated,
+        "SELECT before, after FROM ops.audit_logs WHERE workspace_id = $1 "
+        "AND action = 'project.settings_updated'",
+        workspace.id,
+    )
+    assert json.loads(entry["before"])["site_footprint.enabled"] is False
+    assert json.loads(entry["after"])["site_footprint.enabled"] is True
+
+
+async def test_the_collector_reads_the_footprint_setting_the_api_writes(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
+) -> None:
+    from idraft.collectors.footprint_runs import footprint_settings
+
+    workspace, project, owner = await _owner(resources, migrated)
+    await _patch(api, workspace, project, owner, {"site_footprint": {"enabled": True}})
+    row = await fetchrow(migrated, "SELECT settings FROM core.projects WHERE id = $1", project)
+    assert footprint_settings(json.loads(row["settings"])).enabled is True
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"site_footprint": {}},
+        {"site_footprint": None},
+        {"site_footprint": {"enabled": None}},
+        {"site_footprint": {"enabled": "yes please"}},
+        {"site_footprint": {"daily": True}},
+    ],
+)
+async def test_a_footprint_patch_the_setting_cannot_hold_is_refused(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer, body: dict[str, Any]
+) -> None:
+    workspace, project, owner = await _owner(resources, migrated)
+    assert problem(await _patch(api, workspace, project, owner, body)) == (422, "validation_failed")
+
+
+async def test_a_member_without_the_permission_cannot_turn_the_footprint_on(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
+) -> None:
+    workspace, project, _owner_caller = await _owner(resources, migrated)
+    for role in ("viewer", "analyst"):
+        caller = await member(resources, migrated, workspace, role)
+        response = await _patch(
+            api, workspace, project, caller, {"site_footprint": {"enabled": True}}
+        )
+        assert response.status_code == 403, role

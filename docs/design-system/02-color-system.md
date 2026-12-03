@@ -189,7 +189,7 @@ Fixed order. Series 1 is always the project's own brand (or the primary series o
 | `--chart-6` | `oklch(0.559 0.160 355)` `#B84379` | `oklch(0.740 0.141 352)` `#ED83B4` | Rose |
 | `--chart-other` | `oklch(0.551 0.023 264)` `#6B7280` | `oklch(0.664 0.014 256)` `#8E949C` | "All" and "Other" aggregates; "Other" lines are dashed |
 | `--chart-reference` | `oklch(0.66 0.02 255)` `#8A939F` | `oklch(0.50 0.015 255)` `#5E646C` | Previous period, averages, baselines; dashed |
-| `--chart-bar-neutral` | `oklch(0.882 0.009 265)` `#D5D8DE` | `oklch(0.362 0.012 258)` `#3A3E44` | Competitor bars in bar lists (share of voice); the own bar uses `--chart-1` |
+| `--chart-bar-neutral` | `oklch(0.882 0.009 265)` `#D5D8DE` | `oklch(0.500 0.012 258)` `#5F646A` | Competitor bars in bar lists (share of voice); the own bar uses `--chart-1` |
 | `--chart-grid` | `oklch(0.948 0.005 258)` `#ECEEF1` | `oklch(0.255 0.006 260)` `#212326` | Gridlines (1 px dashed) |
 | `--chart-axis` | `oklch(0.924 0.006 255)` `#E3E6EA` | `oklch(0.300 0.007 260)` `#2C2E31` | Axis lines |
 | `--chart-band` | `oklch(0.955 0.004 255)` `#EEF0F3` | `oklch(0.235 0.007 260)` `#1C1E21` | Depth and confidence bands (with opacity in the chart theme) |
