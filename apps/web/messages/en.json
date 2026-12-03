@@ -8186,12 +8186,15 @@
         "platform": "Platform",
         "owner": "Site",
         "answers": "Answers",
+        "share": "Share",
         "volume": "AI search volume",
         "firstSeen": "First seen",
         "lastSeen": "Last seen"
       },
       "tips": {
-        "answers": "How many answers cite the page. The bar is scaled to the page cited most.",
+        "answers": "How many answers cite the page.",
+        "shareOwn": "The share of the answers that cite this brand that cite the page. The bar is scaled to the page cited most.",
+        "shareCitedWith": "The share of the answers that cite this brand that also cite the page. The bar is scaled to the page cited most.",
         "volume": "The modeled volume of the prompts behind those answers.",
         "volumeNone": "The modeled volume of two platforms is not added, so a page has none under All platforms. Choose one platform to see it.",
         "platform": "The platforms whose answers cite the page."

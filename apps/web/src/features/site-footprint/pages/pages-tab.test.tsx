@@ -88,6 +88,17 @@ describe('the Pages tab', () => {
     );
   });
 
+  it('gives each page its share of the answers that cite the site, next to the answers', async () => {
+    renderFootprint('viewer', { searchParams: GOOGLE }, { tab: 'pages' });
+    const table = await screen.findByRole('table', { name: TABLE });
+    expect(within(table).getByRole('columnheader', { name: /Share/ })).toBeVisible();
+    // The first page: 20 of the 82 answers of Google AI Overview
+    const first = within(table).getAllByRole('row')[1];
+    if (first === undefined) throw new Error('The table has no row');
+    expect(within(first).getByText('20')).toBeVisible();
+    expect(within(first).getByText('24%')).toBeVisible();
+  });
+
   it('passes axe', async () => {
     const { container } = renderFootprint('viewer', { searchParams: GOOGLE }, { tab: 'pages' });
     await screen.findByRole('table', { name: TABLE });

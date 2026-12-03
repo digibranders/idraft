@@ -51,9 +51,10 @@ export function PagesTab({ context }: { context: TabContext }): ReactElement {
   );
 
   const top = useMemo(() => read.rows.reduce((most, row) => Math.max(most, row.answers), 0), [read.rows]);
+  const total = context.overview.strip?.answers ?? 0;
   const columns = useMemo(
-    () => pageColumns({ t, scope: state.owner, allPlatforms, top }),
-    [t, state.owner, allPlatforms, top],
+    () => pageColumns({ t, scope: state.owner, allPlatforms, top, total }),
+    [t, state.owner, allPlatforms, top, total],
   );
   const site = siteOf(context.brand, context.ownSite, t);
 
