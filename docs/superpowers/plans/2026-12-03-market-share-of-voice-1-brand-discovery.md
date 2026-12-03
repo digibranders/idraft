@@ -235,7 +235,7 @@ _STOP: Final = frozenset(
     therefore additionally finally first second third next then monday tuesday wednesday thursday
     friday saturday sunday january february march april may june july august september october
     november december
-    """.split()
+    """.split()  # noqa: SIM905 (one word per token keeps a long list readable)
 )
 _DOMAIN = r"\.(?:com|io|ai|net|org|co|app|dev)\b"
 
