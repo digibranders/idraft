@@ -246,3 +246,18 @@ export interface RefreshBody {
 export interface AddBrandBody {
   domain: string;
 }
+
+/**
+ * The project setting of the paid read (WP-79 D-7). The cap and the spend are the budget row's, read here so the switch can say
+ * what it allows. Interim route `GET` and `PATCH site-footprint/settings`: the API's plan puts the switch in `ProjectSettings`
+ * (`site_footprint.enabled`), and the web moves to that when WP-78 is merged.
+ */
+export interface SiteFootprintSettings {
+  enabled: boolean;
+  /** The monthly cap of the budget row; `null` when none is set. */
+  monthly_cap_usd: number | null;
+  spent_usd: number;
+}
+export interface SiteFootprintSettingsPatch {
+  enabled: boolean;
+}

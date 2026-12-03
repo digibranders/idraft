@@ -17,6 +17,8 @@ import type {
   PlatformChoice,
   RefreshBody,
   RefreshEstimate,
+  SiteFootprintSettings,
+  SiteFootprintSettingsPatch,
 } from './types';
 
 /**
@@ -38,6 +40,7 @@ export const FIRST_PARTY = `${P}/first-party` as const;
 export const REFRESH_ESTIMATE = `${P}/refresh-estimate` as const;
 export const REFRESH = `${P}/refresh` as const;
 export const BRANDS = `${P}/brands` as const;
+export const SETTINGS = `${P}/settings` as const;
 
 type ProjectPath = { workspace_id: string; project_id: string };
 type Reply<Body, Status extends number = 200> = {
@@ -62,6 +65,14 @@ interface Paths {
       parameters: { query?: never; header?: never; path: ProjectPath; cookie?: never };
       requestBody: { content: { 'application/json': RefreshBody } };
       responses: Reply<{ brand: string; state: 'queued' }, 202>;
+    };
+  };
+  [SETTINGS]: {
+    get: Get<never, SiteFootprintSettings>;
+    patch: {
+      parameters: { query?: never; header?: never; path: ProjectPath; cookie?: never };
+      requestBody: { content: { 'application/json': SiteFootprintSettingsPatch } };
+      responses: Reply<SiteFootprintSettings>;
     };
   };
   [BRANDS]: {
@@ -257,4 +268,18 @@ export const removeBrandMutation = (project: FootprintProject, queryClient: Quer
     mutationFn: (domain: string) =>
       unwrap(client.DELETE(BRANDS, { params: { path: pathOf(project), query: { domain } } })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKey(BRANDS, pathOf(project)) }),
+  });
+
+export const settingsQuery = (project: FootprintProject) =>
+  queryOptions({
+    queryKey: queryKey(SETTINGS, pathOf(project)),
+    queryFn: ({ signal }) => unwrap(client.GET(SETTINGS, { params: { path: pathOf(project) }, signal })),
+  });
+
+/** Switches the paid read on or off. The page is read again: its state is `disabled` while the switch is off. */
+export const updateSettingsMutation = (project: FootprintProject, queryClient: QueryClient) =>
+  mutationOptions({
+    mutationFn: (body: SiteFootprintSettingsPatch) =>
+      unwrap(client.PATCH(SETTINGS, { params: { path: pathOf(project) }, body })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: footprintKey(project) }),
   });

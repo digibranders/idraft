@@ -7,8 +7,11 @@ import { useSearchParams } from 'next/navigation';
 import { useMemo, type ReactElement, type ReactNode } from 'react';
 
 import { useDrawers } from './drawers/use-drawers';
+import { BrandActions } from './brand-actions';
+import { LastRead } from './last-read';
 import { MeasuresStrip } from './measures-strip';
 import { pageStateOf } from './page-state';
+import { RefreshControl } from './refresh-control';
 import { PageStateView } from './page-state-view';
 import { useFootprintRead } from './reads';
 import { useFootprintState } from './state';
@@ -18,7 +21,7 @@ import { useFootprintExport } from './use-export';
 import { MarketChip } from './market-chip';
 import type { TabContext } from './tab-context';
 import { tabPath, type FootprintTab } from './tabs';
-import { isOwnSite, subjectOf } from './text';
+import { isOwnSite, siteOf, subjectOf } from './text';
 import { TabNav, type TabNavItem } from '@/components/app/shell/tab-nav';
 import { InspectorLayout } from '@/components/app/inspector/inspector-layout';
 import { TopBarPortal } from '@/components/app/shell/top-bar-slot';
@@ -32,7 +35,8 @@ import { brandsQuery, overviewQuery } from '@/lib/site-footprint/queries';
 export interface SiteFootprintScreenProps {
   workspaceId: string;
   workspaceSlug: string;
-  project: { id: string; slug: string; name: string };
+  /** `timeZone` is the project's: the last read's time is written in it. */
+  project: { id: string; slug: string; name: string; timeZone: string };
   tab: FootprintTab;
 }
 
@@ -144,7 +148,27 @@ function ScreenContent({ workspaceId, workspaceSlug, project, tab }: SiteFootpri
           domain={brand}
           knownAnswers={data.known_answers}
           settingsHref={settingsHref}
-          readAction={null}
+          readAction={
+            <RefreshControl
+              project={source}
+              workspaceSlug={workspaceSlug}
+              projectSlug={project.slug}
+              brand={brand}
+              site={siteOf(brand, ownSite, t)}
+              kind="read"
+            />
+          }
+          brandActions={
+            own ? null : (
+              <BrandActions
+                project={source}
+                domain={brand}
+                removable={brands.data?.data.find((entry) => entry.domain === brand)?.kind === 'added'}
+                canRemove={canChangeSettings}
+                onBack={() => set({ brand: null })}
+              />
+            )
+          }
           errorId={overview.errorId}
           onRetry={overview.retry}
           retrying={overview.retrying}
@@ -192,10 +216,26 @@ function ScreenContent({ workspaceId, workspaceSlug, project, tab }: SiteFootpri
           firstParty={firstParty}
           onExport={exported.run}
           exporting={exported.exporting}
+          refresh={
+            data !== undefined &&
+            ownSite !== null &&
+            !firstParty &&
+            (data.state === 'ready' || data.state === 'failed') ? (
+              <RefreshControl
+                project={source}
+                workspaceSlug={workspaceSlug}
+                projectSlug={project.slug}
+                brand={data.brand}
+                site={siteOf(data.brand, ownSite, t)}
+                kind="refresh"
+              />
+            ) : null
+          }
         />
         {firstParty || data?.strip === null ? null : (
           <MeasuresStrip overview={data} status={overview.refetching ? 'refetching' : 'ready'} ownSite={ownSite} />
         )}
+        {firstParty || data?.last_read == null ? null : <LastRead read={data.last_read} timeZone={project.timeZone} />}
         <div className="relative">
           <div className="border-b border-border-subtle">{tabs}</div>
           <RefetchBar active={overview.refetching} position="under-section-heading" />

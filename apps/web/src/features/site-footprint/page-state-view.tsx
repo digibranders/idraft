@@ -26,8 +26,10 @@ export interface PageStateViewProps {
   knownAnswers: number | null;
   /** Where the project setting is, for a person who can change it; `null` otherwise. */
   settingsHref: Route | null;
-  /** The paid-read button of task 10, for a person who may run one; `null` otherwise. */
+  /** The paid-read button, for a person who may run one; `null` otherwise. */
   readAction: ReactNode;
+  /** Remove the brand and go back, for a brand with no read; `null` for the own site. */
+  brandActions: ReactNode;
   /** The error id of a failed read. */
   errorId: ErrorIdWords | null;
   onRetry: () => void;
@@ -104,6 +106,7 @@ export function PageStateView(props: PageStateViewProps): ReactElement {
           : `${t('states.noRead.reason', { own: String(props.own) })} ${t('states.noRead.known', { answers: props.knownAnswers })}`
       }
       primaryAction={props.readAction}
+      secondaryAction={props.brandActions}
     />
   );
 }

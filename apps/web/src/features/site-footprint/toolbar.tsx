@@ -2,7 +2,7 @@
 
 import { Download } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useMemo, useState, type ReactElement } from 'react';
+import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
 
 import { AddBrandDialog } from './add-brand-dialog';
 import { MarketChip } from './market-chip';
@@ -36,6 +36,8 @@ export interface ToolbarProps {
   firstParty: boolean;
   onExport: () => void;
   exporting: boolean;
+  /** The paid-read button (`RefreshControl`), or nothing when the page has no read to refresh. */
+  refresh?: ReactNode;
 }
 
 /** The value of the "Add a brand" row of the brand select: never a domain, so it cannot collide with one. */
@@ -112,6 +114,7 @@ export function Toolbar(props: ToolbarProps): ReactElement {
         {!props.firstParty && overview?.sample != null ? (
           <p className="num type-meta text-foreground-secondary">{sampleText(overview.sample, t)}</p>
         ) : null}
+        {props.refresh}
         <Button variant="secondary" loading={props.exporting} disabled={props.firstParty} onClick={props.onExport}>
           <Icon icon={Download} size="sm" />
           {t('toolbar.export')}

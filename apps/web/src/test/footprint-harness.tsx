@@ -16,7 +16,7 @@ if (fynix === undefined) throw new Error('The fixture projects are missing');
 export const FOOTPRINT_PROPS: SiteFootprintScreenProps = {
   workspaceId: MOCK_WORKSPACE.workspace_id,
   workspaceSlug: 'digibranders',
-  project: { id: fynix.project_id, slug: 'fynix', name: 'Fynix' },
+  project: { id: fynix.project_id, slug: 'fynix', name: 'Fynix', timeZone: fynix.timezone },
   tab: 'overview',
 };
 

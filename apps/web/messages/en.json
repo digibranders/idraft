@@ -8347,6 +8347,56 @@
       "noFigures": "No figures to show: the data provider returns none for this report yet.",
       "loadFailedTitle": "Could not load the first-party reports",
       "loadFailedReason": "The server returned an error. Your scope is unchanged."
+    },
+    "read": {
+      "refresh": "Refresh now",
+      "readNow": "Read now",
+      "title": "{kind, select, read {Read {site}} other {Refresh {site}}}",
+      "description": "This asks the data provider for the answers that cite {site}. It is paid, and nothing is spent until you confirm.",
+      "cost": "Costs up to {amount}",
+      "costNote": "That is the most one read can cost. The provider's own price is used, and the cost of what was read is recorded.",
+      "budgetLeft": "{amount} left of this month's budget",
+      "changed": "The estimate changed to {amount}. Check it and confirm again.",
+      "active": "A read of {site} is already under way.",
+      "overBudget": "This month's budget has {left} left, which is less than this read can cost.",
+      "budgets": "Open Budgets",
+      "confirm": "Confirm {amount}",
+      "cancel": "Cancel",
+      "close": "Close",
+      "queued": "Read queued for {site}",
+      "failed": "The read could not be queued. Nothing was spent.",
+      "estimateFailed": "The cost could not be loaded. Nothing was spent.",
+      "retry": "Try again"
+    },
+    "lastRead": {
+      "label": "Last read",
+      "line": "Last read {date}, {state}, {cost}, {rows}",
+      "never": "Not read yet",
+      "rows": "{platform}: {stored, number} of {total, number} {total, plural, one {answer} other {answers}} stored",
+      "states": {
+        "succeeded": "succeeded",
+        "failed": "failed",
+        "running": "running"
+      }
+    },
+    "brandActions": {
+      "remove": "Remove brand",
+      "back": "Back to your site",
+      "removed": "{domain} removed",
+      "removeFailed": "The brand could not be removed. Nothing changed."
+    },
+    "settings": {
+      "title": "Site footprint",
+      "description": "Reads the answers that cite your whole site from a paid data set, once a month, and when someone asks.",
+      "switch": "Read the site footprint",
+      "switchHelp": "While it is off, nothing is read and nothing is spent.",
+      "cap": "Monthly cap {cap}, {spent} spent this month.",
+      "noCap": "No monthly cap is set for this job type, so a read is refused until one is.",
+      "budgets": "Open Budgets",
+      "saveFailed": "The setting could not be saved. It is unchanged.",
+      "loadFailed": "Could not load the site footprint setting",
+      "loadFailedReason": "The server returned an error.",
+      "retry": "Try again"
     }
   },
   "citations": {

@@ -63,7 +63,12 @@ describe('Site footprint of a project', () => {
       props: {
         workspaceId: 'w1',
         workspaceSlug: 'digibranders',
-        project: { id: cleanstart.project_id, slug: 'cleanstart', name: 'Cleanstart' },
+        project: {
+          id: cleanstart.project_id,
+          slug: 'cleanstart',
+          name: 'Cleanstart',
+          timeZone: cleanstart.timezone,
+        },
         tab,
       },
     });

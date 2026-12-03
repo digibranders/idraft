@@ -25,7 +25,7 @@ export async function SiteFootprintRoute({
     <SiteFootprintScreen
       workspaceId={membership.workspace.workspace_id}
       workspaceSlug={membership.workspace.slug}
-      project={{ id: current.project_id, slug: current.slug, name: current.name }}
+      project={{ id: current.project_id, slug: current.slug, name: current.name, timeZone: current.timezone }}
       tab={tab}
     />
   );

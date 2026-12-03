@@ -66,3 +66,5 @@ export const ADDED_LIMIT = 5;
 /** The worst-case cost of one read and the budget left, in US dollars (WP-78 D-4: $0.10 a call plus $0.001 a row requested). */
 export const ESTIMATE_USD = 1.9;
 export const BUDGET_LEFT_USD = 24.1;
+/** The monthly cap of the budget row of this job type, in US dollars. */
+export const BUDGET_CAP_USD = 25;

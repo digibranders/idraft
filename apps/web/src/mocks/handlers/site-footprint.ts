@@ -4,6 +4,7 @@ import { projectCaller } from './access';
 import { canonicalHost, offsetPaging, queryError } from './rules';
 import {
   ADDED_LIMIT,
+  BUDGET_CAP_USD,
   BUDGET_LEFT_USD,
   ESTIMATE_USD,
   OWN_SITE,
@@ -56,10 +57,13 @@ const MAX_QUERY = 200;
 let brands: SeedBrand[] = [...SEED_BRANDS];
 /** Brands with a read queued or running. */
 let active = new Set<string>();
+/** The project setting of the paid read (WP-79 D-7); on, so the page shows data. */
+let enabled = true;
 
 export function resetFootprintMock(): void {
   brands = [...SEED_BRANDS];
   active = new Set();
+  enabled = true;
 }
 
 type Params = Readonly<Partial<Record<string, string | readonly string[]>>>;
@@ -98,7 +102,7 @@ const reason = (state: FootprintState): string | null =>
 
 /** The state of a brand's page: a forced one, else `no_read` for a brand without a read. */
 const stateOf = (scope: Scope): FootprintState =>
-  scope.forced ?? (READS[scope.brand] === undefined ? 'no_read' : 'ready');
+  scope.forced ?? (!enabled ? 'disabled' : READS[scope.brand] === undefined ? 'no_read' : 'ready');
 
 /** The count the own site's competitor comparison already holds for a tracked competitor without a read. */
 const knownAnswers = (brand: string): number | null => {
@@ -327,6 +331,25 @@ export const siteFootprintHandlers: HttpHandler[] = [
       return problem(request, 'crawl_in_progress', { detail: 'A read of this brand is under way.' });
     active.add(brand);
     return HttpResponse.json({ brand, state: 'queued' }, { status: 202 });
+  }),
+
+  http.get(mswPath(`${P}/settings`), ({ request, cookies, params }) => {
+    const caller = start(request, cookies, params, 'data:read', []);
+    if (caller instanceof Response) return caller;
+    return HttpResponse.json({ enabled, monthly_cap_usd: BUDGET_CAP_USD, spent_usd: BUDGET_CAP_USD - BUDGET_LEFT_USD });
+  }),
+
+  http.patch(mswPath(`${P}/settings`), async ({ request, cookies, params }) => {
+    const caller = start(request, cookies, params, 'projects:write', []);
+    if (caller instanceof Response) return caller;
+    const body: unknown = await request.json().catch(() => null);
+    if (typeof body !== 'object' || body === null || !('enabled' in body) || typeof body.enabled !== 'boolean') {
+      return invalid(request, [
+        { location: 'body', path: 'enabled', code: 'bool_type', message: 'Input should be a valid boolean' },
+      ]);
+    }
+    enabled = body.enabled;
+    return HttpResponse.json({ enabled, monthly_cap_usd: BUDGET_CAP_USD, spent_usd: BUDGET_CAP_USD - BUDGET_LEFT_USD });
   }),
 
   http.get(mswPath(`${P}/brands`), ({ request, cookies, params }) => {
