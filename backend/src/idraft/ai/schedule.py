@@ -3,8 +3,10 @@ section 2; plan decision A4).
 
 The base plan asks every active prompt `BASE_PLAN.runs_per_week` times a week. A schedule has one
 rule, and `ops.schedules` reserves a `cron` cadence that no rule computes yet
-(`idraft.domain.schedules`): the planner passes a cron schedule over. So twice a week is two
-weekly schedules, Monday and Thursday, three and four days apart. Each opens at 01:00 project
+(`idraft.domain.schedules`): the planner passes a cron schedule over. So four times a week is
+four weekly schedules on Sunday, Monday, Wednesday and Friday: a run every other day, with the
+one day of a week that has seven. (Strictly every second day would need a cadence of its own
+and an anchor date; four weekly rules need nothing new.) Each opens at 01:00 project
 time for eight hours (doc 21 section 2; doc 07 section 4.3 keeps eight hours after the spike), on
 the plan's queue, for every active prompt of the project.
 """
@@ -42,7 +44,12 @@ class AiScheduleRule:
 AI_SCHEDULE: Final = AiScheduleRule(
     window_start_local=time(1, 0),
     window_hours=8,
-    runs=(AiRun(1, "AI answers, Monday"), AiRun(4, "AI answers, Thursday")),
+    runs=(
+        AiRun(0, "AI answers, Sunday"),
+        AiRun(1, "AI answers, Monday"),
+        AiRun(3, "AI answers, Wednesday"),
+        AiRun(5, "AI answers, Friday"),
+    ),
 )
 
 

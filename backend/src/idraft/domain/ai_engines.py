@@ -164,7 +164,7 @@ class BasePlan:
 
 
 BASE_PLAN: Final = BasePlan(
-    max_prompts=150, runs_per_week=2, queue="standard", answers_per_engine=1
+    max_prompts=150, runs_per_week=4, queue="standard", answers_per_engine=1
 )
 
 _WEEKS_PER_YEAR: Final = 52
