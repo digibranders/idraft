@@ -7900,6 +7900,50 @@
       "prompts": "Prompts",
       "competition": "Competition",
       "firstParty": "First-party reports"
+    },
+    "noAccessTitle": "You cannot open this page",
+    "noAccessReason": "Your role does not include reading project data.",
+    "loadFailedTitle": "Could not load the site footprint",
+    "loadFailedReason": "The server returned an error. Your scope is unchanged.",
+    "retry": "Try again",
+    "subject": {
+      "own": "you",
+      "domain": "{domain}"
+    },
+    "sample": "Showing {stored, number} of {total, number} {total, plural, one {answer} other {answers}}",
+    "sampleTrimmed": "Showing the {stored, number} answers with the most AI search volume, of {total, number}",
+    "modeledNote": "AI search volume is modeled by the data provider. It is an estimate, not a count of searches.",
+    "states": {
+      "disabled": {
+        "title": "Site footprint is off for this project",
+        "reason": "It reads a paid data set, so nothing is read until someone turns it on.",
+        "settings": "Open project settings"
+      },
+      "marketUnavailable": {
+        "title": "No data for this location",
+        "reason": "The data source has no answers for this project's location and language, so nothing is read."
+      },
+      "noRead": {
+        "title": "{own, select, true {Your site has} other {{domain} has}} not been read yet",
+        "reason": "Read it once to see where AI answers cite {own, select, true {your site} other {this site}}. The cost is shown before anything is spent.",
+        "known": "Already known from the competitor comparison: cited in {answers, plural, one {# answer} other {# answers}}."
+      },
+      "failed": {
+        "title": "The last read failed",
+        "reason": "{reason}",
+        "reasonFallback": "The data provider did not answer. Nothing was stored from that read."
+      },
+      "noData": {
+        "title": "No data for this platform",
+        "reason": "The data source holds Google AI Overview and ChatGPT answers only. {platform} is not in it."
+      }
+    },
+    "platforms": {
+      "all": "All platforms",
+      "chatgpt_web": "ChatGPT",
+      "google_ai_overview": "Google AI Overview",
+      "gemini_web": "Gemini",
+      "google_ai_mode": "Google AI Mode"
     }
   },
   "citations": {

@@ -282,7 +282,7 @@ export function sections(read: RawRead, choice: PlatformChoice): SectionRow[] {
 const BAND_BELOW = [100, 1000, 10_000, Infinity] as const;
 export function demandBands(read: RawRead, choice: PlatformChoice): DemandBand[] {
   return platformsOf(choice).map((platform) => {
-    const counts: [number, number, number, number] = [0, 0, 0, 0];
+    const counts: number[] = [0, 0, 0, 0];
     for (const answer of answersOfPlatform(read, platform)) {
       const at = BAND_BELOW.findIndex((below) => answer.v < below);
       counts[at] = (counts[at] ?? 0) + 1;

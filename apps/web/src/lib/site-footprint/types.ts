@@ -88,7 +88,7 @@ export interface SectionRow {
 export interface DemandBand {
   platform: DataPlatform;
   /** Answers in each band: under 100, 100 to 999, 1,000 to 9,999, 10,000 or more. */
-  counts: [number, number, number, number];
+  counts: number[];
 }
 
 export interface LastSeenMonth {

@@ -1,6 +1,26 @@
-import type { ReactNode } from 'react';
+'use client';
 
-import type { FootprintTab } from './tabs';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Ban } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
+import { useMemo, type ReactElement, type ReactNode } from 'react';
+
+import { pageStateOf } from './page-state';
+import { PageStateView } from './page-state-view';
+import { useFootprintRead } from './reads';
+import { useFootprintState } from './state';
+import { TabBody } from './tab-body';
+import type { TabContext } from './tab-context';
+import { tabPath, type FootprintTab } from './tabs';
+import { isOwnSite, subjectOf } from './text';
+import { TabNav, type TabNavItem } from '@/components/app/shell/tab-nav';
+import { EmptyState } from '@/components/app/status/empty-state';
+import { InlineError } from '@/components/app/status/inline-error';
+import { RefetchBar } from '@/components/app/status/refetch-bar';
+import { useCan } from '@/lib/permissions';
+import { projectPath, withQuery } from '@/lib/routes/paths';
+import { brandsQuery, overviewQuery } from '@/lib/site-footprint/queries';
 
 export interface SiteFootprintScreenProps {
   workspaceId: string;
@@ -9,7 +29,139 @@ export interface SiteFootprintScreenProps {
   tab: FootprintTab;
 }
 
-/** The Site footprint page; the shell, toolbar and tabs are built in the tasks that follow. */
-export function SiteFootprintScreen({ tab }: SiteFootprintScreenProps): ReactNode {
-  return <div data-tab={tab} />;
+/** The sort keys of the tabs that sort, as the routes take them (WP-78 section 3). */
+const SORTS: Readonly<Record<FootprintTab, readonly string[]>> = {
+  overview: [],
+  pages: ['answers', 'volume', 'path', 'domain', 'first_seen', 'last_seen'],
+  prompts: ['query', 'volume', 'pages_cited', 'sources', 'last_seen', 'fanout'],
+  competition: [],
+  'first-party': [],
+};
+/** The project settings screen, where the paid read is switched on (WP-79 D-7). */
+const SETTINGS_PATH = '/settings';
+/** The tabs of the page, in order: each is a route. */
+const TAB_ORDER: readonly FootprintTab[] = ['overview', 'pages', 'prompts', 'competition', 'first-party'];
+const TAB_LABEL = {
+  overview: 'overview',
+  pages: 'pages',
+  prompts: 'prompts',
+  competition: 'competition',
+  'first-party': 'firstParty',
+} as const;
+
+/** AI > Site footprint (WP-79, the design preview's #/footprint): toolbar, measures, the five tabs and their drawers. */
+export function SiteFootprintScreen(props: SiteFootprintScreenProps): ReactNode {
+  const t = useTranslations('siteFootprint');
+  const canRead = useCan('data:read');
+  if (!canRead) {
+    return (
+      <div className="flex flex-col gap-3 px-3 pt-3 pb-5 md:px-4 lg:px-5">
+        <h1 className="sr-only">{t('title')}</h1>
+        <EmptyState icon={Ban} title={t('noAccessTitle')} reason={t('noAccessReason')} headingLevel={2} />
+      </div>
+    );
+  }
+  return <ScreenContent {...props} />;
+}
+
+function ScreenContent({ workspaceId, workspaceSlug, project, tab }: SiteFootprintScreenProps): ReactElement {
+  const t = useTranslations('siteFootprint');
+  const canChangeSettings = useCan('projects:write');
+  const settingsHref = canChangeSettings ? projectPath(workspaceSlug, project.slug, SETTINGS_PATH) : null;
+  const source = useMemo(() => ({ workspaceId, projectId: project.id }), [workspaceId, project.id]);
+  const brands = useFootprintRead(useQuery(brandsQuery(source)));
+  const brandDomains = useMemo(
+    () => (brands.data === undefined ? null : brands.data.data.map((brand) => brand.domain)),
+    [brands.data],
+  );
+  const ownSite = brands.data?.data.find((brand) => brand.kind === 'own')?.domain ?? null;
+  const { state, set } = useFootprintState({ brands: brandDomains, sorts: SORTS[tab] });
+  const scope = useMemo(
+    () => ({ ...(state.brand === null ? {} : { brand: state.brand }), platform: state.platform }),
+    [state.brand, state.platform],
+  );
+  const overview = useFootprintRead(useQuery({ ...overviewQuery(source, scope), placeholderData: keepPreviousData }));
+  const data = overview.data;
+
+  // The tabs are routes; the brand and the platform go with them, the search, sort and drawer do not
+  const address = useSearchParams().toString();
+  const hrefOf = (target: FootprintTab): TabNavItem['href'] => {
+    const query = new URLSearchParams(address);
+    for (const key of ['inspect', 'itab', 'q', 'sort', 'owner']) query.delete(key);
+    return withQuery(
+      projectPath(workspaceSlug, project.slug, `/ai/site-footprint${tabPath(target)}`),
+      query.toString(),
+    );
+  };
+  const tabs = (
+    <TabNav
+      label={t('tabs.label')}
+      items={TAB_ORDER.map((target) => ({
+        href: hrefOf(target),
+        label: t(`tabs.${TAB_LABEL[target]}`),
+        current: tab === target,
+      }))}
+    />
+  );
+
+  let main: ReactNode = null;
+  if (overview.status === 'error') {
+    main = (
+      <InlineError
+        title={t('loadFailedTitle')}
+        reason={t('loadFailedReason')}
+        errorId={overview.errorId}
+        onRetry={overview.retry}
+        retrying={overview.retrying}
+        retryLabel={t('retry')}
+      />
+    );
+  } else if (data !== undefined && ownSite !== null) {
+    const brand = data.brand;
+    const own = isOwnSite(brand, ownSite);
+    const pageState = tab === 'first-party' ? null : pageStateOf(data, state.platform);
+    if (pageState !== null) {
+      main = (
+        <PageStateView
+          state={pageState}
+          reason={data.state_reason}
+          platform={state.platform}
+          own={own}
+          domain={brand}
+          knownAnswers={data.known_answers}
+          settingsHref={settingsHref}
+          readAction={null}
+          errorId={overview.errorId}
+          onRetry={overview.retry}
+          retrying={overview.retrying}
+        />
+      );
+    } else {
+      const context: TabContext = {
+        project: source,
+        workspaceSlug,
+        projectSlug: project.slug,
+        state,
+        set,
+        overview: data,
+        scope,
+        ownSite,
+        subject: subjectOf(brand, ownSite, t),
+        own,
+        brand,
+      };
+      main = <TabBody tab={tab} context={context} />;
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3 px-3 pt-3 pb-5 md:px-4 lg:px-5">
+      <h1 className="sr-only">{t('title')}</h1>
+      <div className="relative">
+        <div className="border-b border-border-subtle">{tabs}</div>
+        <RefetchBar active={overview.refetching} position="under-section-heading" />
+      </div>
+      {main}
+    </div>
+  );
 }
