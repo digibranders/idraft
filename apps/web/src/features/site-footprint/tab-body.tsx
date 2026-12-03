@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 
 import { PagesTab } from './pages/pages-tab';
+import { PromptsTab } from './prompts/prompts-tab';
 import { OverviewTab } from './overview/overview-tab';
 import type { TabContext } from './tab-context';
 import type { FootprintTab } from './tabs';
@@ -23,6 +24,7 @@ export function TabBody({
     case 'pages':
       return <PagesTab context={context} />;
     case 'prompts':
+      return <PromptsTab context={context} />;
     case 'competition':
     case 'first-party':
       return null;

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 
 import type { DrawerLink, DrawerType } from '../tab-context';
 import { PageDrawer } from './page-drawer';
+import { PromptDrawer } from './prompt-drawer';
 import { DEFAULT_INSPECTOR_TAB, useInspector } from '@/components/app/inspector/use-inspector';
 import { useFocusReturn } from '@/lib/inspector/use-focus-return';
 import { useInspectorStepping } from '@/lib/inspector/use-inspector-stepping';
@@ -26,7 +27,7 @@ export function useDrawers({ project, scope, scopeParts }: UseDrawersInput): { l
   const t = useTranslations('siteFootprint');
   const inspector = useInspector();
   const [pageOrder, setPageOrder] = useState<readonly string[]>([]);
-  const [, setPromptOrder] = useState<readonly string[]>([]);
+  const [promptOrder, setPromptOrder] = useState<readonly string[]>([]);
   const rememberOpener = useFocusReturn(inspector.target !== null);
   const { open, target } = inspector;
 
@@ -36,6 +37,14 @@ export function useDrawers({ project, scope, scopeParts }: UseDrawersInput): { l
     order: pageOrder,
     typeLabel: t('pageDrawer.type'),
     typeNoun: t('pageDrawer.noun'),
+  });
+
+  const promptStepping = useInspectorStepping({
+    inspector,
+    type: 'footprint-prompt',
+    order: promptOrder,
+    typeLabel: t('promptDrawer.type'),
+    typeNoun: t('promptDrawer.noun'),
   });
 
   // `open` is a new function each render; the link must not be, or a table that sets its order from an effect would loop
@@ -87,6 +96,21 @@ export function useDrawers({ project, scope, scopeParts }: UseDrawersInput): { l
         onTabChange={inspector.setTab}
         onClose={inspector.close}
         onOpenPrompt={openPrompt}
+      />
+    );
+  }
+  if (target?.type === 'footprint-prompt') {
+    node = (
+      <PromptDrawer
+        key={`${project.projectId}:${scope.brand ?? ''}:${scope.platform ?? ''}`}
+        project={project}
+        scope={scope}
+        answerId={target.id}
+        scopeParts={scopeParts}
+        stepping={promptStepping}
+        tab={inspector.tab}
+        onTabChange={inspector.setTab}
+        onClose={inspector.close}
       />
     );
   }
