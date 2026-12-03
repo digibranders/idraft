@@ -1101,3 +1101,14 @@ async def seed_ai(
         project_id,
         f"screenshots/v1/{workspace_id}/{project_id}/{observation_id}.png.zst",
     )
+    await db.execute(
+        "INSERT INTO ai.observation_brands (observation_id, observed_at, brand_key, "
+        "derivation_id, workspace_id, project_id, engine_code, display_name, mention_count, "
+        "first_char_offset, rule) VALUES ($1, $2, 'seed brand', $3, $4, $5, 'chatgpt_web', "
+        "'Seed Brand', 1, 0, 'list_lead')",
+        observation_id,
+        observed_at,
+        derivation_id,
+        workspace_id,
+        project_id,
+    )
