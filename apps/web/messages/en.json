@@ -8072,6 +8072,10 @@
         "how": "The provider models it, and the two platforms model it differently, so each is drawn on its own scale and the two are never added.",
         "summary": "Modeled AI search volume by month on {platform}, from {first} to {last}."
       },
+      "volumeAll": {
+        "title": "AI search volume by month",
+        "summary": "Modeled AI search volume by month, one chart for each platform on its own scale ({platforms}), from {first} to {last}."
+      },
       "owner": {
         "title": "Whose pages these answers cite",
         "what": "The links in the sampled answers by whose page they lead to.",

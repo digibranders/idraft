@@ -41,11 +41,28 @@ describe('the Overview tab', () => {
     expect(screen.queryByRole('heading', { name: 'Answers by platform' })).not.toBeInTheDocument();
   });
 
-  it('under All platforms adds Answers by platform and draws one volume chart per platform, each on its own scale', async () => {
+  it('under All platforms adds Answers by platform and draws both volume charts in one card, each on its own scale', async () => {
     renderFootprint('viewer');
     expect(await card('Answers by platform')).toBeVisible();
-    expect(await card('AI search volume by month, Google AI Overview')).toBeVisible();
-    expect(await card('AI search volume by month, ChatGPT')).toBeVisible();
+    const frame = await card('AI search volume by month');
+    expect(within(frame).getByRole('img', { name: 'Google AI Overview' })).toBeVisible();
+    expect(within(frame).getByRole('img', { name: 'ChatGPT' })).toBeVisible();
+    // One card for both platforms, never a second one
+    expect(screen.queryByRole('heading', { name: /AI search volume by month, / })).not.toBeInTheDocument();
+  });
+
+  it('gives the volume card a table with both platforms, a platform by column and never a sum', async () => {
+    const { user } = renderFootprint('viewer');
+    const frame = await card('AI search volume by month');
+    await user.click(within(frame).getByRole('button', { name: 'Table' }));
+    const table = await within(frame).findByRole('table');
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent),
+    ).toEqual(['Month', 'Google AI Overview', 'ChatGPT']);
+    const first = within(table).getAllByRole('row')[1] as HTMLElement;
+    expect(first).toHaveTextContent('Aug 2025');
   });
 
   it('gives every chart a table version that equals its series', async () => {
