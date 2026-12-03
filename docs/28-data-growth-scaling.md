@@ -97,6 +97,10 @@ The 20 GB column fires step 1 and the 60 GB column is the hard stop on the share
 
 **If raw payloads stayed on local disk** (they do not, ADR-004), they would share the same 60 GB. At the steady states of section 3, scenario A holds about 12 GB of raw after 13 months, so PostgreSQL plus raw reaches 60 GB after about 60 / (5 + 10.8) = 3.8 years (before raw rolls off at 400 days, which flattens it); scenario B holds about 52 GB of raw, so PostgreSQL plus raw grows by about 15 + 48 = 63 GB in the first year and hits 60 GB after about 11 months; at the largest load of section 3 (20 GB raw per month) the budget is gone in about 3 months. Keeping raw in R2 is what makes the shared disk workable.
 
+Site footprint (WP-78): one read holds at most about 300 answers per platform plus 36 history points per platform
+and a few competitor rows. With the own site and 5 added brands read monthly, a project adds under 4,000 answer rows
+a month, kept per read.
+
 ## 3. R2 raw payload growth
 
 Assumptions (replace with S-02 and S-04 measurements): zstd level 6 compressed advanced SERP JSON is 20 KB at depth 20 and 60 KB at depth 100; a consumer AI raw payload is 8 KB compressed.

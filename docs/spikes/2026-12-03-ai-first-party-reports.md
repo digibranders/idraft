@@ -26,9 +26,26 @@ How it can be read:
 - Field set to expect from an export: date, page, country, device, clicks, impressions, CTR.
 
 Outcome: **available only in the product UI, with an export**. The `first-party` route returns
-`not_available_through_api`. For WP-81, the owner chooses: a customer uploads the export (the format must be seen on a
-real file first), or someone re-checks the API reference and the `searchAppearance` list for an AI value before any
-build.
+`not_available_through_api`.
+
+Recheck of the API, 2026-12-03 (owner decision: recheck the API only, no customer upload): **checked 2026-12-03, not
+available.** Pages read, none dated on the page unless stated:
+- Search Analytics `query` reference: the `type` values are `discover`, `googleNews`, `news`, `image`, `video`, `web`
+  and `webMultimodal`; no AI value. The page does not list `searchAppearance` values: "To see a list of available
+  values, run a query grouped by "searchAppearance"." That live query needs a connected property and was not run.
+- "Get all your data" guide and the API reference index: no AI dimension, filter or endpoint. The index lists
+  `searchanalytics.query`, the sitemaps and sites methods and URL Inspection only.
+- Search Central blog, 2026-11-16 "Search Analytics API update": it brings branded queries, `webMultimodal` and
+  multi value filters to the API: "Today, we're bringing all three capabilities to the Search Analytics API". It does
+  not mention AI Overviews, AI Mode or generative AI.
+- Search Central blog, 2026-06-03 (generative AI performance reports) and 2026-12-01 (AI query groups, impression
+  share): both describe the report in the product and neither mentions the API.
+- Help article answer/16984139 and the AI features guide: the report is described as a product report only.
+- The API release notes URLs tried (`/webmaster-tools/release-notes`, `/release_notes`, `/v1/revision-history`)
+  returned 404, so there is no changelog page I could read. The blog posts above are the only change record found.
+
+Limit: this is absence from the pages above, not proof that no undocumented route exists, and the `searchAppearance`
+value list was not queried. Nothing else is planned for Search Console.
 
 ## Bing Webmaster Tools: AI Performance
 

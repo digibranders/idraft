@@ -1566,6 +1566,12 @@ CREATE TABLE fp.metric_observations (
 
 First-party rows are **replaced per (integration, date)** when the source restates data (GSC data for the last 3 days changes from `all` to `final`). This is the only observation family where replacement is correct, because the source itself revises; we keep `data_state` so reports can show which days are provisional.
 
+### 10.x Site footprint tables (WP-78, as built)
+
+Six tables in the `ai` schema (`footprint_reads`, `footprint_totals`, `footprint_answers`, `footprint_history`,
+`footprint_competitors`, `footprint_brands`), all under row level security. Columns, indexes and the 5 brand
+trigger: [site-footprint-as-built.md](ai-visibility/site-footprint-as-built.md).
+
 ## 11. Operations tables
 
 ### 11.1 Providers, price book, secrets

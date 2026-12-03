@@ -239,6 +239,10 @@ Official API benchmarks through LLM Responses cost roughly 5x to 50x more per ob
 - Never used for: our Mention Rate, Citation Rate, SOV or trends. The prompts are not ours, the sample design is not ours, and the refresh cycle is 60 days.
 - Storage: `ai.external_mention_snapshots` (Phase 13; shape: request params, fetched_at, rows as JSONB, cost), labeled `source = 'dataforseo_llm_mentions'`.
 
+**As built (WP-78, 2026-12-03):** the Site footprint feature uses this dataset. It is stored in the `ai.footprint_*`
+tables, not in `ai.external_mention_snapshots`, and is read monthly for the own site and each added brand. Details:
+[site-footprint-as-built.md](ai-visibility/site-footprint-as-built.md).
+
 ## 10. How close is this to what users see?
 
 | Factor | Status | Consequence and UI wording |

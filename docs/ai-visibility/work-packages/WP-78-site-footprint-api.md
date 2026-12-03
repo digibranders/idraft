@@ -115,3 +115,4 @@ One commit per task. Rebase on `origin/develop`, then `git push origin HEAD:deve
 2. The First-party tab is built in full (D-6). After task 2 the coordinator writes WP-81 (Search Console and Bing report reads, storage, routes and the tab's real figures) from the spike's outcome.
 3. Ahrefs: not for now (D-9).
 4. The chart style is confirmed and the other segmented tabs move to underline: [WP-80](WP-80-chart-and-tab-style-port.md) is unblocked.
+5. Search Console generative AI report (owner decision, 2026-12-03: recheck the API only, no customer upload): checked 2026-12-03, not available. Evidence in `docs/spikes/2026-12-03-ai-first-party-reports.md`. Bing waits for the owner to open the AI Performance report in a real account. As built: [site-footprint-as-built.md](../site-footprint-as-built.md).
