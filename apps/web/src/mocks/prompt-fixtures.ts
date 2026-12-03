@@ -78,7 +78,7 @@ export const ENGINE_FACTS: Readonly<Record<EngineCode, ProjectEngine['engine']>>
   },
 };
 
-/** The base plan (spec section 4.7): 150 active prompts a workspace, asked twice a week. */
+/** The base plan (spec section 4.7): 150 active prompts a workspace, asked four times a week. */
 export const PROMPT_QUOTA = 150;
 /** The longest prompt any engine takes (plan A `PROMPT_TEXT_MAX`). */
 export const PROMPT_TEXT_MAX = 2000;

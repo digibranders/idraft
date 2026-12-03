@@ -280,7 +280,7 @@ export function checkSummary(rows, counts, checking) {
 // -------------------------------------------------------------------------------------------------
 // The plan: what the add takes and costs
 
-/** The answers and cost on each engine for the prompts to create: those the engine takes, asked twice a week. */
+/** The answers and cost on each engine for the prompts to create: those the engine takes, asked four times a week. */
 export function planNumbers(creating) {
   const engines = ADD_ENGINES.map((engine) => {
     const fit = creating.filter((text) => [...text].length <= engine.maxChars).length;

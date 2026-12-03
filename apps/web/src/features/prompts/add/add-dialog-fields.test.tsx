@@ -115,7 +115,7 @@ describe('Add prompts: shell and fields', () => {
     const dialog = await openDialog(user);
     expect(within(dialog).getByRole('textbox', { name: 'Prompts' })).toHaveFocus();
     expect(
-      within(dialog).getByText('Asked on ChatGPT and Gemini twice a week (Monday and Thursday).'),
+      within(dialog).getByText('Asked on ChatGPT and Gemini four times a week (Sunday, Monday, Wednesday and Friday).'),
     ).toBeInTheDocument();
   });
 

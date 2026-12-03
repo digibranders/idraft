@@ -312,7 +312,7 @@ describe('the states of the answers section', () => {
   it('says there are no answers to read, with the reason', () => {
     renderSection({ answers: readOf(observationPage([])), citations: readOf(citationPage([])) });
     expect(screen.getByText('No answers to read')).toBeInTheDocument();
-    expect(screen.getByText(/Each prompt is asked twice a week/)).toBeInTheDocument();
+    expect(screen.getByText(/Each prompt is asked four times a week/)).toBeInTheDocument();
   });
 
   it('says the same for a window with answers that are none valid', () => {

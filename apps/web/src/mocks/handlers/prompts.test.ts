@@ -120,7 +120,7 @@ describe('engines', () => {
       estimated_monthly_cost_usd: '0.00',
       engine: { max_prompt_chars: 0 },
     });
-    // 24 prompts, twice a week, at $0.0012: 24 x 2 x 0.0012 x 52 / 12 = $0.25
+    // 24 prompts, four times a week, at $0.0012: 24 x 2 x 0.0012 x 52 / 12 = $0.25
     expect(engines[0]).toMatchObject({ active_prompts: 24, estimated_monthly_cost_usd: '0.250000' });
   });
 

@@ -427,7 +427,7 @@ const centsText = (cents: number): string =>
 
 /**
  * What the texts to be created cost on each engine of `codes` on the standard queue: the texts the engine takes,
- * asked twice a week. Answers a month are rounded down, money to the cent, the run now values are not rounded; an
+ * asked four times a week. Answers a month are rounded down, money to the cent, the run now values are not rounded; an
  * engine with no price has no cost.
  */
 export function estimateCost(creating: readonly string[], codes: readonly EngineCode[]): Schemas['LintEstimate'] {

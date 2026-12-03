@@ -13,7 +13,7 @@ import { rateState, wilsonInterval, type Interval } from '@/lib/stats';
 
 /**
  * One point of one engine, as the API gives it: a prompt row's point already pools the valid answers of its week and
- * the weeks before it (a prompt is asked twice a week, so one week alone never holds the answers a rate needs).
+ * the weeks before it (a prompt is asked four times a week, so one week alone never holds the answers a rate needs).
  */
 export interface WeekPoint {
   /** The Monday of the week the point is dated by, a project day. */
