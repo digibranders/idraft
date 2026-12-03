@@ -65,7 +65,7 @@ const RAW_OF: Record<DataPlatform, RawPlatform> = { google_ai_overview: 'google'
 export const DATA_PLATFORMS: readonly DataPlatform[] = ['google_ai_overview', 'chatgpt_web'];
 
 const CHOICE_REASON =
-  'The data source holds Google AI Overview and ChatGPT answers only. Gemini and Google AI Mode are not in it.';
+  'The data provider holds Google AI Overview and ChatGPT answers only. Gemini and Google AI Mode are not in it.';
 export const availabilityOf = (): PlatformAvailability[] => [
   { platform: 'all', in_source: true, reason: null },
   { platform: 'chatgpt_web', in_source: true, reason: null },
@@ -345,7 +345,7 @@ export const marketOf = (choice: PlatformChoice): { location: string; language: 
     ? {
         location: 'United States',
         language: 'English',
-        why: 'The data source holds ChatGPT answers for the United States in English only.',
+        why: 'The data provider holds ChatGPT answers for the United States in English only.',
       }
     : choice === 'google_ai_overview'
       ? {

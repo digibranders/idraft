@@ -91,7 +91,7 @@ const reason = (state: FootprintState): string | null =>
   ({
     ready: null,
     disabled: 'Site footprint is switched off for this project.',
-    market_unavailable: 'The data source has no answers for this project market.',
+    market_unavailable: 'The data provider has no answers for this project market.',
     no_read: 'This brand has not been read yet.',
     failed: 'The last read failed: the provider did not answer in time.',
   })[state];

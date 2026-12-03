@@ -7921,7 +7921,7 @@
       },
       "marketUnavailable": {
         "title": "No data for this location",
-        "reason": "The data source has no answers for this project's location and language, so nothing is read."
+        "reason": "The data provider has no answers for this project's location and language, so nothing is read."
       },
       "noRead": {
         "title": "{own, select, true {Your site has} other {{domain} has}} not been read yet",
@@ -7935,7 +7935,7 @@
       },
       "noData": {
         "title": "No data for this platform",
-        "reason": "The data source holds Google AI Overview and ChatGPT answers only. {platform} is not in it."
+        "reason": "The data provider holds Google AI Overview and ChatGPT answers only. {platform} is not in it."
       }
     },
     "platforms": {
