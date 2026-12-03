@@ -183,8 +183,9 @@ class Settings(_DatabaseSettings):
     crawls_enabled: bool = False
     # Site footprint reads (LLM Mentions, paid per call): the monthly tick queues and posts them,
     # and the API queues a manual read. Off, nothing is queued, posted or spent, whatever else is
-    # configured. Off until the price and the provider's fields are confirmed on a first real read.
-    footprint_enabled: bool = False
+    # configured. On by default since 2026-12-03 (owner): a read still needs the project's own
+    # `site_footprint.enabled` (off by default), the budget headroom and a confirmed estimate.
+    footprint_enabled: bool = True
     # Names this installation in every task it sends a provider. Two installations sharing a
     # provider account (production and a restore rehearsal, say) then never take each other's
     # answers. Production is `prod`; a copy of its database must be started with another.

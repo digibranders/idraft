@@ -50,7 +50,7 @@ def _configured(
     return replace(context, settings=settings, http=http)
 
 
-async def test_the_footprint_tick_is_off_by_default_even_with_credentials(
+async def test_the_footprint_tick_is_off_when_the_flag_is_off_even_with_credentials(
     context: WorkerContext,
 ) -> None:
     asked: list[httpx.Request] = []
@@ -60,7 +60,9 @@ async def test_the_footprint_tick_is_off_by_default_even_with_credentials(
         return httpx.Response(500)
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(nothing_may_be_asked)) as http:
-        ticks = {tick.name for tick in assemble(_configured(context, http))}
+        ticks = {
+            tick.name for tick in assemble(_configured(context, http, footprint_enabled=False))
+        }
     assert "footprint" not in ticks
     assert asked == []
 
