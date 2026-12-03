@@ -440,24 +440,32 @@ describe('Add prompts', () => {
     ).toBeInTheDocument();
   });
 
-  it('sends the topic, language and country the person chose', async () => {
+  it('sends the topic, the language and a copy of the prompt for each location the person chose', async () => {
     const created = recordBodies('/prompts/bulk-create');
     const { user } = renderWithProviders(asEditor());
     const dialog = await openDialog(user);
-    // The country the project works in, among those every enabled engine asks in
-    expect(within(dialog).getByRole('combobox', { name: /Location/ })).toHaveTextContent('Germany');
+    // The country the project works in starts as a chip
+    expect(
+      within(await within(dialog).findByRole('toolbar', { name: 'Chosen locations' })).getByText('Germany'),
+    ).toBeVisible();
     await user.click(within(dialog).getByRole('textbox', { name: 'Prompts' }));
     await user.paste('One more question?');
-    await user.click(within(dialog).getByRole('combobox', { name: /Location/ }));
+    await user.click(within(dialog).getByRole('combobox', { name: /Locations/ }));
     await user.click(await screen.findByRole('option', { name: 'India' }));
+    await user.keyboard('{Escape}');
     await user.click(within(dialog).getByRole('combobox', { name: /Group/ }));
     await user.click(await screen.findByRole('option', { name: 'Content Marketing' }));
     // The topic list stays open after a pick, so that several can be chosen in a row: Escape closes it
     await user.keyboard('{Escape}');
-    await user.click(await within(dialog).findByRole('button', { name: 'Add 1 prompt' }));
-    expect(await screen.findByText('1 prompt added')).toBeInTheDocument();
+    await user.click(await within(dialog).findByRole('button', { name: 'Add 2 prompts' }));
+    expect(await screen.findByText('2 prompts added')).toBeInTheDocument();
     expect(created).toMatchObject([
-      { items: [{ country_iso: 'IN', language_code: 'en', term_ids: [CONTENT_MARKETING] }] },
+      {
+        items: [
+          { country_iso: 'DE', language_code: 'en', term_ids: [CONTENT_MARKETING] },
+          { country_iso: 'IN', language_code: 'en', term_ids: [CONTENT_MARKETING] },
+        ],
+      },
     ]);
   });
 

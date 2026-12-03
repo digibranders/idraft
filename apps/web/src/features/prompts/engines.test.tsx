@@ -9,6 +9,7 @@ import { LIVE_REGION_ID } from '@/lib/a11y/announcer';
 import type { EngineCode, ProjectEngine, Role } from '@/lib/api/types';
 import { PermissionProvider } from '@/lib/permissions';
 import { membershipFactory } from '@/mocks/factories/identity';
+import { mockLocations } from '@/mocks/entity-fixtures';
 import { MOCK_PROJECTS, MOCK_WORKSPACE, mockUser } from '@/mocks/fixtures';
 import { ENGINE_FACTS, monthlyCostUsd } from '@/mocks/prompt-fixtures';
 import { invalidField, mswPath, problem } from '@/mocks/respond';
@@ -26,7 +27,7 @@ afterEach(() => {
   server.events.removeAllListeners();
 });
 
-function enginesAs(role: Role, project: MockProject, country: string | null): ReactElement {
+function enginesAs(role: Role, project: MockProject): ReactElement {
   document.cookie = `${SESSION_COOKIE}=mock.active.${mockUser(role).user_id}.${String(Date.now() + 600_000)}; Path=/; Secure`;
   return (
     <PermissionProvider membership={membershipFactory(role)}>
@@ -35,7 +36,6 @@ function enginesAs(role: Role, project: MockProject, country: string | null): Re
         projectId={project.project_id}
         workspaceSlug="digibranders"
         projectSlug={project.slug}
-        defaultCountryIso={country}
       />
     </PermissionProvider>
   );
@@ -62,6 +62,12 @@ const enginesPath = (project: MockProject): string =>
   mswPath(`/api/v1/workspaces/${MOCK_WORKSPACE.workspace_id}/projects/${project.project_id}/engines`);
 
 const PRICE_150 = monthlyCostUsd(150);
+
+/** What turning a platform on sends: every country the list holds, by name as the API sorts them. */
+const ALL_COUNTRY_IDS = [...mockLocations()]
+  .filter((location) => location.location_type === 'Country' && location.supports.includes('serp'))
+  .sort((a, b) => a.name.localeCompare(b.name) || a.location_id - b.location_id)
+  .map((location) => location.location_id);
 
 interface StubEngine {
   code: EngineCode;
@@ -125,25 +131,21 @@ const costSummary = (): HTMLElement | null => {
 };
 
 describe('Project settings > Platforms', () => {
-  it('shows each engine with its switch, its monthly cost and its countries, and says it starts spend', async () => {
-    const { container } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
+  it('shows each engine with its switch and its monthly cost, with no list of countries, and says it starts spend', async () => {
+    const { container } = renderWithProviders(enginesAs('editor', fynix));
     expect(await screen.findByRole('switch', { name: 'ChatGPT' })).toBeChecked();
     expect(screen.getByRole('switch', { name: 'Gemini' })).toBeChecked();
     expect(screen.getByRole('switch', { name: 'Google AI Mode' })).not.toBeChecked();
     expect(screen.getAllByText('About $0.25 a month for 24 active prompts, twice a week')).toHaveLength(3);
     expect(screen.getByText(/Turning a platform on starts scheduled spend/)).toBeInTheDocument();
-    const chatgptCountries = await screen.findByRole('toolbar', { name: 'Locations of ChatGPT' });
-    expect(await within(chatgptCountries).findByText('Germany')).toBeInTheDocument();
-    expect(within(chatgptCountries).getByText('India')).toBeInTheDocument();
-    // Each field of countries is named for its engine
-    for (const engine of ['ChatGPT', 'Gemini', 'Google AI Mode']) {
-      expect(screen.getByText(`Locations of ${engine}`, { selector: 'label' })).toBeInTheDocument();
-    }
+    // A platform asks in every country, so no row has a field of countries
+    expect(screen.queryByRole('toolbar')).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Locations of /)).not.toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 
   it('says where the two weekly runs are paused and resumed: the Schedules section of the project', async () => {
-    renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    renderWithProviders(enginesAs('editor', fynix));
     await screen.findByRole('switch', { name: 'ChatGPT' });
     expect(screen.getByRole('link', { name: 'Schedules' })).toHaveAttribute(
       'href',
@@ -168,27 +170,27 @@ describe('Project settings > Platforms', () => {
         () => HttpResponse.json({ data: [gemini] }),
       ),
     );
-    const { user } = renderWithProviders(enginesAs('editor', cleanstart, 'US'));
+    const { user } = renderWithProviders(enginesAs('editor', cleanstart));
     expect(await screen.findByText('About $0.01 a month for 1 active prompt, twice a week')).toBeInTheDocument();
     await user.click(screen.getByRole('switch', { name: 'Gemini' }));
     const confirm = await screen.findByRole('alertdialog', { name: 'Turn on Gemini?' });
     expect(within(confirm).getByText(/will ask your 1 active prompt twice a week/)).toBeInTheDocument();
   });
 
-  it('asks before an engine is turned on, with the cost, then saves it with the country of the project', async () => {
+  it('asks before an engine is turned on, with the cost, then saves it with every country', async () => {
     const puts = recordPuts();
-    const { user } = renderWithProviders(enginesAs('editor', cleanstart, 'US'));
+    const { user } = renderWithProviders(enginesAs('editor', cleanstart));
     await user.click(await screen.findByRole('switch', { name: 'Gemini' }));
     const confirm = await screen.findByRole('alertdialog', { name: 'Turn on Gemini?' });
     expect(within(confirm).getByText(/starts scheduled spend from the next run/)).toBeInTheDocument();
     await user.click(within(confirm).getByRole('button', { name: 'Turn on Gemini' }));
     expect(await screen.findByText('Gemini is on')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Gemini' })).toBeChecked());
-    expect(puts).toEqual([{ location_ids: [2840], is_enabled: true }]);
+    expect(puts).toEqual([{ location_ids: ALL_COUNTRY_IDS, is_enabled: true }]);
   });
 
   it('reads the schedules of the project again after an engine is switched, since the first engine makes its schedules', async () => {
-    const { user, queryClient } = renderWithProviders(enginesAs('editor', cleanstart, 'US'));
+    const { user, queryClient } = renderWithProviders(enginesAs('editor', cleanstart));
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
     await user.click(await screen.findByRole('switch', { name: 'Gemini' }));
     await user.click(await screen.findByRole('button', { name: 'Turn on Gemini' }));
@@ -201,7 +203,7 @@ describe('Project settings > Platforms', () => {
 
   it('sends nothing when the question is cancelled', async () => {
     const puts = recordPuts();
-    const { user } = renderWithProviders(enginesAs('editor', cleanstart, 'US'));
+    const { user } = renderWithProviders(enginesAs('editor', cleanstart));
     await user.click(await screen.findByRole('switch', { name: 'ChatGPT' }));
     await user.click(await screen.findByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('switch', { name: 'ChatGPT' })).not.toBeChecked();
@@ -210,9 +212,8 @@ describe('Project settings > Platforms', () => {
 
   it('turns an engine off at once, keeping its countries', async () => {
     const puts = recordPuts();
-    const { user } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    const { user } = renderWithProviders(enginesAs('editor', fynix));
     const chatgpt = await screen.findByRole('switch', { name: 'ChatGPT' });
-    await screen.findAllByText('Germany');
     await user.click(chatgpt);
     expect(await screen.findByText('ChatGPT is off')).toBeInTheDocument();
     expect(puts).toEqual([{ location_ids: [2276, 2356], is_enabled: false }]);
@@ -224,7 +225,7 @@ describe('Project settings > Platforms', () => {
         invalidField(request, 'location_ids', 'location_not_supported', 'Gemini runs in active countries only.'),
       ),
     );
-    const { user } = renderWithProviders(enginesAs('editor', cleanstart, 'US'));
+    const { user } = renderWithProviders(enginesAs('editor', cleanstart));
     await user.click(await screen.findByRole('switch', { name: 'Gemini' }));
     const confirm = await screen.findByRole('alertdialog', { name: 'Turn on Gemini?' });
     await user.click(within(confirm).getByRole('button', { name: 'Turn on Gemini' }));
@@ -240,77 +241,23 @@ describe('Project settings > Platforms', () => {
     );
   });
 
-  it('saves the countries of an engine that is on as they change', async () => {
+  it('turns an engine off with the countries it was turned on with', async () => {
     const puts = recordPuts();
-    const { user } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
-    const chatgpt = await screen.findByRole('toolbar', { name: 'Locations of ChatGPT' });
-    await user.click(await within(chatgpt).findByRole('button', { name: 'Remove Germany' }));
-    await waitFor(() => expect(puts).toEqual([{ location_ids: [2356], is_enabled: true }]));
-  });
-
-  it('turns an engine off with the countries it holds, not with a field the person emptied', async () => {
-    const puts = recordPuts();
-    const { user } = renderWithProviders(enginesAs('editor', cleanstart, 'US'));
+    const { user } = renderWithProviders(enginesAs('editor', cleanstart));
     await user.click(await screen.findByRole('switch', { name: 'Gemini' }));
     await user.click(await screen.findByRole('button', { name: 'Turn on Gemini' }));
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Gemini' })).toBeChecked());
-    const countries = await screen.findByRole('toolbar', { name: 'Locations of Gemini' });
-    await user.click(within(countries).getByRole('button', { name: 'Remove United States' }));
-    // Nothing is sent for an empty field, which says what is missing
-    expect(await screen.findByText('Choose at least one country.')).toBeInTheDocument();
-    expect(puts).toEqual([{ location_ids: [2840], is_enabled: true }]);
     await user.click(screen.getByRole('switch', { name: 'Gemini' }));
     expect(await screen.findByText('Gemini is off')).toBeInTheDocument();
     expect(puts).toEqual([
-      { location_ids: [2840], is_enabled: true },
-      { location_ids: [2840], is_enabled: false },
+      { location_ids: ALL_COUNTRY_IDS, is_enabled: true },
+      { location_ids: ALL_COUNTRY_IDS, is_enabled: false },
     ]);
-  });
-
-  it('turns an engine off with its saved countries after a country change was refused', async () => {
-    const puts = recordPuts();
-    server.use(
-      http.put(
-        enginePath(fynix),
-        ({ request }) =>
-          invalidField(request, 'location_ids', 'location_not_supported', 'ChatGPT runs in active countries only.'),
-        { once: true },
-      ),
-    );
-    const { user } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
-    const chatgpt = await screen.findByRole('toolbar', { name: 'Locations of ChatGPT' });
-    await user.click(await within(chatgpt).findByRole('button', { name: 'Remove Germany' }));
-    expect(await screen.findByText('One of the countries cannot be used. Choose another.')).toBeInTheDocument();
-    await user.click(screen.getByRole('switch', { name: 'ChatGPT' }));
-    expect(await screen.findByText('ChatGPT is off')).toBeInTheDocument();
-    expect(puts).toEqual([
-      { location_ids: [2356], is_enabled: true },
-      { location_ids: [2276, 2356], is_enabled: false },
-    ]);
-  });
-
-  it('asks for a country only once the field was changed or turning on was tried', async () => {
-    const { user } = renderWithProviders(enginesAs('editor', cleanstart, null));
-    const gemini = await screen.findByRole('switch', { name: 'Gemini' });
-    // Opening the list of a field shows the countries have loaded; nothing was changed in it
-    const [field] = screen.getAllByRole('combobox');
-    if (field === undefined) throw new Error('No field of countries');
-    await user.click(field);
-    expect(await screen.findByRole('option', { name: 'Germany' })).toBeInTheDocument();
-    await user.keyboard('{Escape}');
-    await user.click(gemini);
-    const confirm = await screen.findByRole('alertdialog', { name: 'Turn on Gemini?' });
-    expect(screen.queryByText('Choose at least one country.')).not.toBeInTheDocument();
-    await user.click(within(confirm).getByRole('button', { name: 'Turn on Gemini' }));
-    expect(await within(confirm).findByText('Choose at least one country.')).toBeInTheDocument();
-    await user.click(within(confirm).getByRole('button', { name: 'Cancel' }));
-    // The question is closed; the field itself now says what is missing, once per engine row
-    await waitFor(() => expect(screen.getAllByText('Choose at least one country.')).toHaveLength(1));
   });
 
   it('says why when turning an engine off is refused, and leaves the switch where it was', async () => {
     server.use(http.put(enginePath(fynix), ({ request }) => problem(request, 'forbidden')));
-    const { user } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    const { user } = renderWithProviders(enginesAs('editor', fynix));
     await user.click(await screen.findByRole('switch', { name: 'ChatGPT' }));
     expect(
       await screen.findByText('You do not have permission to change the platforms of this project.'),
@@ -319,7 +266,7 @@ describe('Project settings > Platforms', () => {
   });
 
   it('is read-only without projects:write', async () => {
-    renderWithProviders(enginesAs('viewer', fynix, 'DE'));
+    renderWithProviders(enginesAs('viewer', fynix));
     // The switch is a span with `aria-disabled`, not a form control
     expect(await screen.findByRole('switch', { name: 'ChatGPT' })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('Owners, admins and editors can turn platforms on and off.')).toBeInTheDocument();
@@ -327,7 +274,7 @@ describe('Project settings > Platforms', () => {
 
   // WB-SET-03: the schedule the runs follow is said on the page
   it('says the runs are twice a week, on Monday and Thursday', async () => {
-    renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    renderWithProviders(enginesAs('editor', fynix));
     await screen.findByRole('switch', { name: 'ChatGPT' });
     expect(screen.getByText(/twice a week, on Monday and Thursday/)).toBeInTheDocument();
   });
@@ -348,7 +295,7 @@ const rowOf = (switchName: string): HTMLElement => {
  */
 describe('Project settings > Platforms: class, Perplexity row and cost change summary', () => {
   it('names the class of each engine beside its name, with a hidden prefix', async () => {
-    renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    renderWithProviders(enginesAs('editor', fynix));
     await screen.findByRole('switch', { name: 'ChatGPT' });
     for (const [engine, label] of [
       ['ChatGPT', 'Consumer UI'],
@@ -369,13 +316,13 @@ describe('Project settings > Platforms: class, Perplexity row and cost change su
         HttpResponse.json({ data: [{ ...gemini, engine: { ...gemini.engine, observation_class: 'agent_api' } }] }),
       ),
     );
-    renderWithProviders(enginesAs('editor', cleanstart, 'US'));
+    renderWithProviders(enginesAs('editor', cleanstart));
     await screen.findByRole('switch', { name: 'Gemini' });
     expect(within(rowOf('Gemini')).getByText('agent_api')).toBeInTheDocument();
   });
 
   it('lists Google AI Overview after Google AI Mode as read from rank checks: no price, no prompt wording, no countries, no device', async () => {
-    renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    renderWithProviders(enginesAs('editor', fynix));
     const overview = await screen.findByRole('switch', { name: 'Google AI Overview' });
     expect(overview).toBeChecked();
     const row = rowOf('Google AI Overview');
@@ -392,7 +339,7 @@ describe('Project settings > Platforms: class, Perplexity row and cost change su
 
   it('turns Google AI Overview on without a question or a price, and leaves the cost estimate alone', async () => {
     const puts = recordPuts();
-    const { user } = renderWithProviders(enginesAs('editor', cleanstart, 'US'));
+    const { user } = renderWithProviders(enginesAs('editor', cleanstart));
     const overview = await screen.findByRole('switch', { name: 'Google AI Overview' });
     expect(overview).not.toBeChecked();
     await user.click(overview);
@@ -400,22 +347,23 @@ describe('Project settings > Platforms: class, Perplexity row and cost change su
     expect(screen.getByText('It is read from the next rank checks of your linked keywords.')).toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Google AI Overview' })).toBeChecked());
-    expect(puts).toEqual([{ location_ids: [2840], is_enabled: true }]);
+    expect(puts).toEqual([{ location_ids: ALL_COUNTRY_IDS, is_enabled: true }]);
     expect(costSummary()).toBeNull();
   });
 
-  it('asks for a country for Google AI Overview only when the project has none to save it with', async () => {
+  it('says the list of countries could not be read, and sends nothing, when turning a platform on without it', async () => {
+    server.use(http.get(mswPath('/api/v1/locations'), ({ request }) => problem(request, 'internal_error')));
     const puts = recordPuts();
-    const { user } = renderWithProviders(enginesAs('editor', cleanstart, null));
-    const overview = await screen.findByRole('switch', { name: 'Google AI Overview' });
-    expect(screen.getByText('Locations of Google AI Overview', { selector: 'label' })).toBeInTheDocument();
-    await user.click(overview);
-    expect((await screen.findAllByText('Choose at least one country.')).length).toBeGreaterThan(0);
+    const { user } = renderWithProviders(enginesAs('editor', cleanstart));
+    await user.click(await screen.findByRole('switch', { name: 'Gemini' }));
+    const confirm = await screen.findByRole('alertdialog', { name: 'Turn on Gemini?' });
+    await user.click(within(confirm).getByRole('button', { name: 'Turn on Gemini' }));
+    expect(await within(confirm).findByText('The list of countries could not be loaded.')).toBeInTheDocument();
     expect(puts).toEqual([]);
   });
 
   it('lists the Perplexity API after the platforms: official API, not available yet, switch disabled', async () => {
-    renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    renderWithProviders(enginesAs('editor', fynix));
     await screen.findByRole('switch', { name: 'ChatGPT' });
     const perplexity = screen.getByRole('switch', { name: 'Perplexity API' });
     expect(perplexity).toHaveAttribute('aria-disabled', 'true');
@@ -431,9 +379,8 @@ describe('Project settings > Platforms: class, Perplexity row and cost change su
 
   it('sends nothing when the Perplexity switch is clicked or used from the keyboard', async () => {
     const requests: string[] = [];
-    const { user } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    const { user } = renderWithProviders(enginesAs('editor', fynix));
     const perplexity = await screen.findByRole('switch', { name: 'Perplexity API' });
-    await screen.findAllByText('Germany');
     server.events.on('request:start', ({ request }) => requests.push(`${request.method} ${request.url}`));
     await user.click(perplexity);
     perplexity.focus();
@@ -450,7 +397,7 @@ describe('Project settings > Platforms: class, Perplexity row and cost change su
       { code: 'gemini_web', on: false },
       { code: 'google_ai_mode', on: false },
     ]);
-    const { user } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    const { user } = renderWithProviders(enginesAs('editor', fynix));
     await user.click(await screen.findByRole('switch', { name: 'ChatGPT' }));
     await user.click(await screen.findByRole('button', { name: 'Turn on ChatGPT' }));
     const summary = await waitFor(() => {
@@ -471,7 +418,7 @@ describe('Project settings > Platforms: class, Perplexity row and cost change su
       { code: 'gemini_web', on: true },
       { code: 'google_ai_mode', on: false },
     ]);
-    const { user } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    const { user } = renderWithProviders(enginesAs('editor', fynix));
     await user.click(await screen.findByRole('switch', { name: 'ChatGPT' }));
     await waitFor(() => expect(costSummary()).not.toBeNull());
     expect(costSummary()).toHaveTextContent(
@@ -490,7 +437,7 @@ describe('Project settings > Platforms: class, Perplexity row and cost change su
       { code: 'gemini_web', on: false },
       { code: 'google_ai_mode', on: false },
     ]);
-    const { user } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    const { user } = renderWithProviders(enginesAs('editor', fynix));
     await user.click(await screen.findByRole('switch', { name: 'Gemini' }));
     await user.click(await screen.findByRole('button', { name: 'Turn on Gemini' }));
     await waitFor(() => expect(costSummary()).not.toBeNull());
@@ -503,7 +450,7 @@ describe('Project settings > Platforms: class, Perplexity row and cost change su
       { code: 'gemini_web', on: false },
       { code: 'google_ai_mode', on: false },
     ]);
-    const { user } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    const { user } = renderWithProviders(enginesAs('editor', fynix));
     await user.click(await screen.findByRole('switch', { name: 'ChatGPT' }));
     const confirm = await screen.findByRole('alertdialog', { name: 'Turn on ChatGPT?' });
     await user.click(within(confirm).getByRole('button', { name: 'Turn on ChatGPT' }));
@@ -519,7 +466,7 @@ describe('Project settings > Platforms: class, Perplexity row and cost change su
       { code: 'gemini_web', on: false },
       { code: 'google_ai_mode', on: false },
     ]);
-    const { user } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    const { user } = renderWithProviders(enginesAs('editor', fynix));
     await user.click(await screen.findByRole('switch', { name: 'Gemini' }));
     await user.click(await screen.findByRole('button', { name: 'Turn on Gemini' }));
     await waitFor(() => expect(costSummary()).not.toBeNull());
@@ -529,17 +476,6 @@ describe('Project settings > Platforms: class, Perplexity row and cost change su
       'The total is not estimated because a platform that is on has no price on record.',
     );
     expect(summary).not.toHaveTextContent('Estimated total for');
-  });
-
-  it('shows no summary for a change of countries, and none before any save', async () => {
-    const puts = recordPuts();
-    const { user } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
-    const chatgpt = await screen.findByRole('toolbar', { name: 'Locations of ChatGPT' });
-    expect(costSummary()).toBeNull();
-    await user.click(await within(chatgpt).findByRole('button', { name: 'Remove Germany' }));
-    await waitFor(() => expect(puts).toEqual([{ location_ids: [2356], is_enabled: true }]));
-    await waitFor(() => expect(screen.getByRole('switch', { name: 'ChatGPT' })).not.toHaveAttribute('aria-busy'));
-    expect(costSummary()).toBeNull();
   });
 
   it('removes the summary as the next save starts', async () => {
@@ -552,7 +488,7 @@ describe('Project settings > Platforms: class, Perplexity row and cost change su
       { code: 'gemini_web', on: true },
       { code: 'google_ai_mode', on: false },
     ]);
-    const { user } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    const { user } = renderWithProviders(enginesAs('editor', fynix));
     // The first save is not held: it is the one that makes the summary
     await user.click(await screen.findByRole('switch', { name: 'ChatGPT' }));
     await user.click(await screen.findByRole('button', { name: 'Turn on ChatGPT' }));
@@ -579,7 +515,7 @@ describe('Project settings > Platforms: class, Perplexity row and cost change su
       { code: 'gemini_web', on: false },
       { code: 'google_ai_mode', on: false },
     ]);
-    const { user } = renderWithProviders(enginesAs('viewer', fynix, 'DE'));
+    const { user } = renderWithProviders(enginesAs('viewer', fynix));
     await screen.findByRole('switch', { name: 'ChatGPT' });
     for (const item of screen.getAllByRole('switch')) {
       expect(item).toHaveAttribute('aria-disabled', 'true');
@@ -594,7 +530,7 @@ describe('Project settings > Platforms: class, Perplexity row and cost change su
       { code: 'gemini_web', on: true },
       { code: 'google_ai_mode', on: false },
     ]);
-    const { user, container } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    const { user, container } = renderWithProviders(enginesAs('editor', fynix));
     await user.click(await screen.findByRole('switch', { name: 'ChatGPT' }));
     await user.click(await screen.findByRole('button', { name: 'Turn on ChatGPT' }));
     await waitFor(() => expect(costSummary()).not.toBeNull());
@@ -650,7 +586,7 @@ function held(): { hold: Promise<void>; release: () => void } {
 describe('Project settings > Platforms: device of Google AI Mode', () => {
   it('shows the control on Google AI Mode only, with the device it holds and what the choice changes', async () => {
     stubAiMode(true, 'mobile');
-    renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    renderWithProviders(enginesAs('editor', fynix));
     await screen.findByRole('switch', { name: 'Google AI Mode' });
     expect(await screen.findByRole('group', { name: DEVICE_LABEL })).toBeInTheDocument();
     expect(screen.getAllByRole('group', { name: /^Device of / })).toHaveLength(1);
@@ -663,7 +599,7 @@ describe('Project settings > Platforms: device of Google AI Mode', () => {
   });
 
   it('shows desktop for an engine that was never set up, and also while it is off', async () => {
-    renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    renderWithProviders(enginesAs('editor', fynix));
     await screen.findByRole('group', { name: DEVICE_LABEL });
     expect(screen.getByRole('switch', { name: 'Google AI Mode' })).not.toBeChecked();
     expectDevice('Desktop');
@@ -676,7 +612,7 @@ describe('Project settings > Platforms: device of Google AI Mode', () => {
         HttpResponse.json({ data: [{ ...gemini, provider_params: { device: null } }] }),
       ),
     );
-    renderWithProviders(enginesAs('editor', cleanstart, 'US'));
+    renderWithProviders(enginesAs('editor', cleanstart));
     await screen.findByRole('switch', { name: 'Gemini' });
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
   });
@@ -684,7 +620,7 @@ describe('Project settings > Platforms: device of Google AI Mode', () => {
   it('saves a change of an engine that is on at once, once, with its countries and the switch on', async () => {
     stubAiMode(true, 'desktop', [2276, 2356]);
     const puts = recordPuts();
-    const { user } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    const { user } = renderWithProviders(enginesAs('editor', fynix));
     const group = await screen.findByRole('group', { name: DEVICE_LABEL });
     await user.click(within(group).getByRole('radio', { name: 'Mobile' }));
     await waitFor(() => expectDevice('Mobile'));
@@ -702,7 +638,7 @@ describe('Project settings > Platforms: device of Google AI Mode', () => {
 
   it('holds the choice of an engine that is off and sends nothing until it is turned on, then sends it once', async () => {
     const puts = recordPuts();
-    const { user } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    const { user } = renderWithProviders(enginesAs('editor', fynix));
     const group = await screen.findByRole('group', { name: DEVICE_LABEL });
     await user.click(within(group).getByRole('radio', { name: 'Mobile' }));
     expectDevice('Mobile');
@@ -714,36 +650,27 @@ describe('Project settings > Platforms: device of Google AI Mode', () => {
     await user.click(await screen.findByRole('button', { name: 'Turn on Google AI Mode' }));
     expect(await screen.findByText('Google AI Mode is on')).toBeInTheDocument();
     await waitFor(() => expectDevice('Mobile'));
-    expect(puts).toEqual([{ location_ids: [2276], is_enabled: true, provider_params: { device: 'mobile' } }]);
+    expect(puts).toEqual([{ location_ids: ALL_COUNTRY_IDS, is_enabled: true, provider_params: { device: 'mobile' } }]);
   });
 
   it('turns an engine on without provider_params when the device was not touched', async () => {
     const puts = recordPuts();
-    const { user } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    const { user } = renderWithProviders(enginesAs('editor', fynix));
     await screen.findByRole('group', { name: DEVICE_LABEL });
     await user.click(screen.getByRole('switch', { name: 'Google AI Mode' }));
     await user.click(await screen.findByRole('button', { name: 'Turn on Google AI Mode' }));
     expect(await screen.findByText('Google AI Mode is on')).toBeInTheDocument();
-    expect(puts).toEqual([{ location_ids: [2276], is_enabled: true }]);
+    expect(puts).toEqual([{ location_ids: ALL_COUNTRY_IDS, is_enabled: true }]);
   });
 
-  it('sends no provider_params when the countries change or the engine is turned off, and keeps the device', async () => {
+  it('sends no provider_params when the engine is turned off, and keeps the device', async () => {
     stubAiMode(true, 'mobile', [2276, 2356]);
     const puts = recordPuts();
-    const { user } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
-    const countries = await screen.findByRole('toolbar', { name: 'Locations of Google AI Mode' });
-    await user.click(await within(countries).findByRole('button', { name: 'Remove Germany' }));
-    await waitFor(() => expect(puts).toEqual([{ location_ids: [2356], is_enabled: true }]));
-    await waitFor(() =>
-      expect(screen.getByRole('switch', { name: 'Google AI Mode' })).not.toHaveAttribute('aria-busy'),
-    );
-    expectDevice('Mobile');
+    const { user } = renderWithProviders(enginesAs('editor', fynix));
+    await screen.findByRole('group', { name: DEVICE_LABEL });
     await user.click(screen.getByRole('switch', { name: 'Google AI Mode' }));
     expect(await screen.findByText('Google AI Mode is off')).toBeInTheDocument();
-    expect(puts).toEqual([
-      { location_ids: [2356], is_enabled: true },
-      { location_ids: [2356], is_enabled: false },
-    ]);
+    expect(puts).toEqual([{ location_ids: [2276, 2356], is_enabled: false }]);
     expectDevice('Mobile');
   });
 
@@ -754,7 +681,7 @@ describe('Project settings > Platforms: device of Google AI Mode', () => {
         invalidField(request, 'provider_params.device', 'device_not_supported', 'Google AI Mode takes no device.'),
       ),
     );
-    const { user } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    const { user } = renderWithProviders(enginesAs('editor', fynix));
     const group = await screen.findByRole('group', { name: DEVICE_LABEL });
     await user.click(within(group).getByRole('radio', { name: 'Mobile' }));
     expect(await screen.findByText('The change was not saved. Try again in a moment.')).toBeInTheDocument();
@@ -765,7 +692,7 @@ describe('Project settings > Platforms: device of Google AI Mode', () => {
   it('is disabled without projects:write and sends nothing when it is clicked', async () => {
     stubAiMode(true, 'desktop');
     const puts = recordPuts();
-    const { user } = renderWithProviders(enginesAs('viewer', fynix, 'DE'));
+    const { user } = renderWithProviders(enginesAs('viewer', fynix));
     const group = await screen.findByRole('group', { name: DEVICE_LABEL });
     for (const radio of within(group).getAllByRole('radio')) {
       expect(radio).toHaveAttribute('aria-disabled', 'true');
@@ -778,7 +705,7 @@ describe('Project settings > Platforms: device of Google AI Mode', () => {
   it('moves with the arrow keys, saves once for the change and announces it', async () => {
     stubAiMode(true, 'desktop');
     const puts = recordPuts();
-    const { user } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    const { user } = renderWithProviders(enginesAs('editor', fynix));
     const group = await screen.findByRole('group', { name: DEVICE_LABEL });
     within(group).getByRole('radio', { name: 'Desktop' }).focus();
     await user.keyboard('{ArrowRight}');
@@ -799,7 +726,7 @@ describe('Project settings > Platforms: device of Google AI Mode', () => {
     const { hold, release } = held();
     stubAiMode(true, 'desktop', undefined, hold);
     const puts = recordPuts();
-    const { user } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    const { user } = renderWithProviders(enginesAs('editor', fynix));
     const group = await screen.findByRole('group', { name: DEVICE_LABEL });
     await user.click(screen.getByRole('switch', { name: 'Google AI Mode' }));
     await waitFor(() => expect(puts).toHaveLength(1));
@@ -814,42 +741,38 @@ describe('Project settings > Platforms: device of Google AI Mode', () => {
     expect(puts).toEqual([{ location_ids: [2840], is_enabled: false }]);
   });
 
-  it('ignores a device click while a change of countries is still being saved, and keeps those countries', async () => {
+  it('ignores a device click while another change is still being saved, and keeps what that one sent', async () => {
     const { hold, release } = held();
     stubAiMode(true, 'desktop', [2276, 2356], hold);
     const puts = recordPuts();
-    const { user } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
-    const countries = await screen.findByRole('toolbar', { name: 'Locations of Google AI Mode' });
-    const group = screen.getByRole('group', { name: DEVICE_LABEL });
-    await user.click(await within(countries).findByRole('button', { name: 'Remove Germany' }));
-    await waitFor(() => expect(puts).toHaveLength(1));
+    const { user } = renderWithProviders(enginesAs('editor', fynix));
+    const group = await screen.findByRole('group', { name: DEVICE_LABEL });
     await user.click(within(group).getByRole('radio', { name: 'Mobile' }));
+    await waitFor(() => expect(puts).toHaveLength(1));
+    await user.click(within(group).getByRole('radio', { name: 'Desktop' }));
     expectDevice('Desktop');
     release();
-    await waitFor(() =>
-      expect(screen.getByRole('switch', { name: 'Google AI Mode' })).not.toHaveAttribute('aria-busy'),
-    );
-    expect(puts).toEqual([{ location_ids: [2356], is_enabled: true }]);
-    expectDevice('Desktop');
-    // Once the save has landed the control works again, from the countries it saved
-    await user.click(within(group).getByRole('radio', { name: 'Mobile' }));
     await waitFor(() => expectDevice('Mobile'));
+    expect(puts).toEqual([{ location_ids: [2276, 2356], is_enabled: true, provider_params: { device: 'mobile' } }]);
+    // Once the save has landed the control works again, from the countries it saved
+    await user.click(within(group).getByRole('radio', { name: 'Desktop' }));
+    await waitFor(() => expectDevice('Desktop'));
     expect(puts).toEqual([
-      { location_ids: [2356], is_enabled: true },
-      { location_ids: [2356], is_enabled: true, provider_params: { device: 'mobile' } },
+      { location_ids: [2276, 2356], is_enabled: true, provider_params: { device: 'mobile' } },
+      { location_ids: [2276, 2356], is_enabled: true, provider_params: { device: 'desktop' } },
     ]);
   });
 
   it('has no axe violations with the device control on screen, the engine off', async () => {
     stubAiMode(false);
-    const { container } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    const { container } = renderWithProviders(enginesAs('editor', fynix));
     await screen.findByRole('group', { name: DEVICE_LABEL });
     expect(await axe(container)).toHaveNoViolations();
   });
 
   it('has no axe violations with the device control on screen, the engine on', async () => {
     stubAiMode(true, 'mobile');
-    const { container } = renderWithProviders(enginesAs('editor', fynix, 'DE'));
+    const { container } = renderWithProviders(enginesAs('editor', fynix));
     await screen.findByRole('group', { name: DEVICE_LABEL });
     expect(await axe(container)).toHaveNoViolations();
   });

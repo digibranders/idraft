@@ -24,22 +24,25 @@ export interface AddLintInput {
   /** The lines to check, as the field read them: distinct, and none the API would refuse. */
   texts: readonly string[];
   languageCode: string;
-  countryIso: string;
+  /** Every text is checked in each of these countries; the answer lists the first country's rows first. */
+  countryIsos: readonly string[];
   /** The project's enabled engines, whose length limits apply; none given, every engine's limit applies. */
   engineCodes: readonly EngineCode[];
 }
 
 /**
- * The lint body. With a language and a country chosen it is the `items` shape, which also answers what the project
- * tracks, the places the add takes and what it costs. Before a country is chosen it is the `texts` shape, with the
- * language when there is one: the warnings only.
+ * The lint body. With a language and countries chosen it is the `items` shape (a row for each text in each country,
+ * country by country), which also answers what the project tracks, the places the add takes and what it costs.
+ * Before a country is chosen it is the `texts` shape, with the language when there is one: the warnings only.
  */
 export function lintBodyOf(input: AddLintInput): Schemas['PromptLintItems'] | Schemas['PromptLintRequest'] {
   const engines = input.engineCodes.length === 0 ? {} : { engine_codes: [...input.engineCodes] };
   const language = LANGUAGE.test(input.languageCode);
-  if (language && COUNTRY.test(input.countryIso)) {
+  if (language && input.countryIsos.length > 0 && input.countryIsos.every((iso) => COUNTRY.test(iso))) {
     return {
-      items: input.texts.map((text) => ({ text, language_code: input.languageCode, country_iso: input.countryIso })),
+      items: input.countryIsos.flatMap((countryIso) =>
+        input.texts.map((text) => ({ text, language_code: input.languageCode, country_iso: countryIso })),
+      ),
       ...engines,
     };
   }
@@ -51,7 +54,7 @@ export function lintBodyOf(input: AddLintInput): Schemas['PromptLintItems'] | Sc
  * what is tracked and what it costs for these, so it is no stand-in for a request that differs in any of them.
  */
 const marketOf = (input: AddLintInput, body: ReturnType<typeof lintBodyOf>): string =>
-  JSON.stringify(['items' in body ? 'items' : 'texts', input.languageCode, input.countryIso, input.engineCodes]);
+  JSON.stringify(['items' in body ? 'items' : 'texts', input.languageCode, input.countryIsos, input.engineCodes]);
 
 /**
  * `POST {P}/prompts/lint` for the lines of the field: nothing is stored. The key sits under the project's prompts,

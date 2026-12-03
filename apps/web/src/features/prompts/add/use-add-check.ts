@@ -20,7 +20,8 @@ export interface AddCheckInput {
   /** The field as typed. */
   text: string;
   languageCode: string;
-  countryIso: string;
+  /** The countries the list is added in. */
+  countryIsos: readonly string[];
   /** The project's enabled engines: their length limits apply. */
   engines: readonly ProjectEngine[];
   /** The loaded active prompts: what decides while the lint cannot say what the project tracks. */
@@ -59,7 +60,7 @@ export function useAddCheck({
   scope,
   text,
   languageCode,
-  countryIso,
+  countryIsos,
   engines,
   existing,
   promptType,
@@ -77,34 +78,43 @@ export function useAddCheck({
       ),
     [existing],
   );
-  // A line the API would refuse fails the whole request, and so does a list longer than one add takes: those are
-  // named here without it
+  // The lines and rows are shown for the first country: they are the same text in every country, and the server
+  // skips what a country tracks already (`on_duplicate: skip`)
+  const countryIso = countryIsos[0] ?? '';
+  const markets = Math.max(1, countryIsos.length);
+  // A line the API would refuse fails the whole request, and so does a list longer than one add takes (a copy of
+  // each line in each country): those are named here without it
   const texts = useMemo(
     () =>
-      read.lines.length > BULK_MAX
+      read.lines.length * markets > BULK_MAX
         ? []
         : read.lines.filter((line) => refusalOf(line.text) === null).map((line) => line.text),
-    [read],
+    [read, markets],
   );
   const settled = useDebouncedValue(texts, LINT_DELAY_MS);
   const engineCodes = useMemo(() => engines.map((engine) => engine.engine.engine_code), [engines]);
-  const input = { texts: settled, languageCode, countryIso, engineCodes };
+  const input = { texts: settled, languageCode, countryIsos, engineCodes };
   const query = useAddLint(scope, input);
 
   const answer = query.isError ? null : (query.data ?? null);
+  // The first country's rows: the answer holds a block of rows for each country, in order
+  const firstRows = useMemo(
+    () => answer?.data.slice(0, Math.floor(answer.data.length / markets)) ?? null,
+    [answer, markets],
+  );
   // Only the items shape says what is tracked: its row of "not tracked" outranks the loaded page
   const itemsShape = 'items' in lintBodyOf(input);
   const lines = useMemo(
     () =>
       classifyLines({
         read,
-        lint: answer?.data ?? null,
+        lint: firstRows,
         existingKeys,
         languageCode,
         countryIso,
         authoritative: answer !== null && itemsShape,
       }),
-    [read, answer, existingKeys, languageCode, countryIso, itemsShape],
+    [read, answer, firstRows, existingKeys, languageCode, countryIso, itemsShape],
   );
   const counts = useMemo(() => lineCounts(lines), [lines]);
   const engineLabels = useMemo(
@@ -112,8 +122,8 @@ export function useAddCheck({
     [engines],
   );
   const rows = useMemo(
-    () => checkRowsOf(lines, answer?.data ?? null, { languageCode, engineLabels, promptType, branded }, t),
-    [lines, answer, languageCode, engineLabels, promptType, branded, t],
+    () => checkRowsOf(lines, firstRows, { languageCode, engineLabels, promptType, branded }, t),
+    [lines, firstRows, languageCode, engineLabels, promptType, branded, t],
   );
   const asking = texts.length > 0;
   return {
@@ -122,7 +132,7 @@ export function useAddCheck({
     rows,
     counter: counterText(t, locale, counts),
     answer,
-    wouldCreate: wouldCreateOf(answer?.quota, counts),
+    wouldCreate: wouldCreateOf(answer?.quota, { ...counts, new: counts.new * markets }),
     checking: asking && (settled !== texts || query.isFetching),
     failed: asking && query.isError && !query.isFetching,
     needsCountry: asking && !itemsShape,

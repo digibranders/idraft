@@ -9,7 +9,7 @@ import type { Schemas } from '@/lib/api/types';
 
 export interface PayloadValues {
   languageCode: string;
-  countryIso: string;
+  countryIsos: readonly string[];
   termIds: readonly string[];
   /** `null`: "Set from wording", sends nothing. */
   promptType: NonNullable<Schemas['PromptCreate']['prompt_type']> | null;
@@ -20,19 +20,24 @@ export interface PayloadValues {
   branded: boolean | null;
 }
 
-/** One item for each line: the market and the shared details, `prompt_type` and `is_branded` only when chosen. */
+/**
+ * One item for each line in each country (country by country, lines in order inside each): the market and the
+ * shared details, `prompt_type` and `is_branded` only when chosen.
+ */
 export function buildItems(values: PayloadValues, lines: readonly { text: string }[]): Schemas['PromptCreate'][] {
-  return lines.map((line): Schemas['PromptCreate'] => ({
-    text: line.text,
-    language_code: values.languageCode,
-    country_iso: values.countryIso,
-    term_ids: [...values.termIds],
-    intent: values.intent,
-    funnel_stage: values.funnelStage,
-    importance: values.importance,
-    ...(values.promptType === null ? {} : { prompt_type: values.promptType }),
-    ...(values.branded === null ? {} : { is_branded: values.branded }),
-  }));
+  return values.countryIsos.flatMap((countryIso) =>
+    lines.map((line): Schemas['PromptCreate'] => ({
+      text: line.text,
+      language_code: values.languageCode,
+      country_iso: countryIso,
+      term_ids: [...values.termIds],
+      intent: values.intent,
+      funnel_stage: values.funnelStage,
+      importance: values.importance,
+      ...(values.promptType === null ? {} : { prompt_type: values.promptType }),
+      ...(values.branded === null ? {} : { is_branded: values.branded }),
+    })),
+  );
 }
 
 /** The body of one `bulk-create`: what the project already has is skipped, never an error. */
@@ -41,12 +46,13 @@ export function buildCreateBody(
   lines: readonly { text: string }[],
 ): Schemas['PromptBulkCreate'] {
   if (lines.length === 0) throw new RangeError('A create needs at least one line to send.');
-  if (lines.length > BULK_MAX) {
+  const items = buildItems(values, lines);
+  if (items.length > BULK_MAX) {
     throw new RangeError(
-      `A create takes at most 1,000 prompts in one request, and ${String(lines.length)} were given.`,
+      `A create takes at most 1,000 prompts in one request, and ${String(items.length)} were given.`,
     );
   }
-  return { items: buildItems(values, lines), on_duplicate: 'skip' };
+  return { items, on_duplicate: 'skip' };
 }
 
 /** The archived prompts the lines name, once each, in line order; none while the restore is off. */
