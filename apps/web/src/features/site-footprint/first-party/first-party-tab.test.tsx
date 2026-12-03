@@ -55,7 +55,7 @@ describe('the First-party tab', () => {
     renderFootprint('viewer', {}, { tab: 'first-party' });
     expect(await screen.findByRole('link', { name: 'Open Integrations' })).toHaveAttribute(
       'href',
-      '/digibranders/fynix/integrations',
+      '/digibranders/fynix/integrations/google',
     );
     expect(screen.getAllByText(/returns none for this report yet/)).toHaveLength(2);
   });
