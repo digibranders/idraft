@@ -63,11 +63,12 @@ function linkGa4(): void {
   );
 }
 
-/** A platform's row of the referrals answer: its visits by our rules (`null` when our rules have no row for it). */
+/** A platform's row of the referrals answer: its visits by the GA4 channel (`null` when the channel has no row for it). */
 const referral = (key: string, sessions: number | null): Referrals['data'][number] => ({
   key,
-  own_rules: sessions === null ? null : { sessions, engaged_sessions: null, key_events: null, previous: null },
-  ga4_ai_assistant_channel: null,
+  own_rules: null,
+  ga4_ai_assistant_channel:
+    sessions === null ? null : { sessions, engaged_sessions: null, key_events: null, previous: null },
   difference: null,
 });
 
@@ -181,7 +182,7 @@ describe('HeadlineCard', () => {
     }
   });
 
-  it('AI traffic is the visits from AI platforms that the referrals card counts by our rules', async () => {
+  it('AI traffic is the visits from AI platforms that the referrals card counts by the GA4 channel', async () => {
     serve();
     linkGa4();
     serveReferrals([referral('gemini', 300), referral('chatgpt', 120), referral('claude', null)]);

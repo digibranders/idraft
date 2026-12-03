@@ -12,7 +12,7 @@ import { compareParams } from '@/lib/compare/compare-model';
 const REFERRALS = '/api/v1/workspaces/{workspace_id}/projects/{project_id}/fp/ai-referrals' as const;
 
 /**
- * `GET {P}/fp/ai-referrals` for the period of the scope: one row per AI platform with both classifiers side by side,
+ * `GET {P}/fp/ai-referrals` for the period of the scope: one row per visit source of the GA4 AI Assistant channel,
  * and the compared period while the comparison is on (`previous_period` or `previous_year`, as the scope says). The
  * route reads the project's whole GA4 property, so the platform, country, group and brand choices of the scope do not
  * apply. `enabled` is false until the project has a live GA4 property: the read is then `idle` and asks nothing. A scope
@@ -29,7 +29,7 @@ export function useAiReferrals(enabled: boolean): Read<ReferralsResponse> {
           from: scope.range.from,
           to: scope.range.to,
           group_by: 'assistant',
-          classifier: 'both',
+          classifier: 'ga4_ai_assistant_channel',
           ...compareParams(compared, scope.compareKind),
         },
       },

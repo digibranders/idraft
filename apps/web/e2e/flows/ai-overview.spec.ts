@@ -43,7 +43,7 @@ import {
 
 /**
  * The AI visibility Overview shell (WP-33, plan tasks T12 and T13), part 1: the sidebar entry, the header, the
- * headline and the eleven cards of the Default layout, the scope in the address, the headline against the Prompts strip, the project
+ * headline and the ten cards of the Default layout, the scope in the address, the headline against the Prompts strip, the project
  * with no engine by role, the notice that paused schedules make, the loading and failed states of the headline, and
  * the axe checks at four widths in both themes and both densities. The AI cards are the card packages' (WP-34 to
  * 37), so a card is asserted by its title and by a finished, non-error state, never by its contents.
@@ -113,7 +113,7 @@ test.describe('the AI visibility Overview', () => {
     await expect(overviewLink(page)).toHaveAttribute('aria-current', 'page');
   });
 
-  test('Fynix: header, freshness, the headline with its eight tiles, notice region empty, eleven cards in the Default order', async ({
+  test('Fynix: header, freshness, the headline with its eight tiles, notice region empty, ten cards in the Default order', async ({
     page,
   }) => {
     await signIn(page, EDITOR);
@@ -154,7 +154,7 @@ test.describe('the AI visibility Overview', () => {
       await expect(headlineError(page)).toHaveCount(0);
     });
 
-    await test.step('the eleven cards are in the order of the Default layout, each with its title and a finished state', async () => {
+    await test.step('the ten cards are in the order of the Default layout, each with its title and a finished state', async () => {
       const grid = cardGrid(page);
       await expect(grid.locator('[data-layout-card]')).toHaveCount(BUILTIN_CARD_IDS.length);
       expect(

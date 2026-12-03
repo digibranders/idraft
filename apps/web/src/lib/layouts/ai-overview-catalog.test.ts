@@ -423,7 +423,7 @@ describe('the numbers of inventory 9.3, wave 1', () => {
 describe('the built-in layout of ai_overview', () => {
   const { builtin } = SCREENS.ai_overview;
 
-  it('is the Default of the redesign: eleven cards in order, every option written out', () => {
+  it('is the Default of the redesign: ten cards in order, every option written out', () => {
     // The headline card replaced the numbers strip: the screen has no numbers zone and the Default no numbers
     expect(SCREENS.ai_overview.zones.numbers).toBe(false);
     expect(builtin.numbers).toBeUndefined();
@@ -432,17 +432,21 @@ describe('the built-in layout of ai_overview', () => {
       ['ai.rate_trend_by_engine', 'two_thirds'],
       ['ai.outcome_mix', 'third'],
       ['ai.share_of_voice', 'half'],
-      ['ai.lost_to_competitor', 'half'],
+      ['sources.top_domains', 'half'],
       ['ai.topic_heatmap', 'full'],
-      ['sources.top_domains', 'third'],
       ['ai.position_distribution', 'third'],
       ['ai.sentiment_by_engine', 'third'],
-      ['traffic.ai_referrals', 'two_thirds'],
       ['ai.fanout_top', 'third'],
+      ['traffic.ai_referrals', 'full'],
     ]);
     // The trend and the heat map open on AI Visibility
     expect(builtin.cards?.[1]?.options).toEqual({ metric: 'visibility' });
     expect(builtin.cards?.[5]?.options).toEqual({ metric: 'visibility', rows: '10', level: 'top', sort: 'prompts' });
+  });
+
+  it('leaves Lost to competitor out of the Default, and still offers it in the catalog', () => {
+    expect(builtin.cards?.some((card) => card.type === 'ai.lost_to_competitor')).toBe(false);
+    expect(cardType('ai.lost_to_competitor')?.screens).toContain('ai_overview');
   });
 
   it('sanitizes unchanged', () => {

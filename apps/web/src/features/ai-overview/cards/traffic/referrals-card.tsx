@@ -4,7 +4,7 @@ import { Plug } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useState, type ReactElement, type ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 import {
   assistantMark,
@@ -13,7 +13,6 @@ import {
   referralChange,
   referralsMeasured,
   referralsStanding,
-  type Classifier,
   type ReferralBar,
   type ReferralsStanding,
 } from './referrals-model';
@@ -29,7 +28,6 @@ import { EmptyState } from '@/components/app/status/empty-state';
 import { SyncStatus } from '@/components/app/status/sync-status';
 import { Icon } from '@/components/ui/icon';
 import { LinkButton } from '@/components/ui/link-button';
-import { SegmentedControl } from '@/components/ui/segmented-control';
 import { formatBusinessDate, formatDateRange, formatInteger, formatList, formatMetricDelta } from '@/lib/format';
 import { integrationsQuery } from '@/lib/integrations/queries';
 import { useProductSync } from '@/lib/integrations/use-product-sync';
@@ -45,25 +43,18 @@ type FrameState = (
   | { status: 'error'; error: ChartError; empty?: undefined }
 ) & { notice?: ChartNotice | undefined };
 
-/** The body when the chosen way of counting has no platform: what is missing, and the way to see the rest. */
-function NoneCounted({ classifier }: { classifier: Classifier }): ReactElement {
+/** The body when rows exist and the GA4 channel counts none of them. */
+function NoneCounted(): ReactElement {
   const t = useTranslations('aiOverview.sourcesTracking.referrals');
-  return (
-    <EmptyState
-      variant="card"
-      title={t('noneCountedTitle', { classifier })}
-      reason={t('noneCountedReason')}
-      headingLevel={3}
-    />
-  );
+  return <EmptyState variant="card" title={t('noneCountedTitle')} reason={t('noneCountedReason')} headingLevel={3} />;
 }
 
 /**
  * OV-TRF-01 and OV-NOPORT-06: the visits that come from AI platforms, from Google Analytics (WP-69, route
  * `fp/ai-referrals`). Until the project has a live GA4 property the card says GA4 is not connected, with the way to
  * connect it; with one and nothing collected it says the visits are not collected yet. Collected, it draws one flat
- * bar per platform, largest first, with the change against the compared period, counted either by our rules or by the
- * GA4 channel (the person chooses; the Table view lists both, with their difference). A period collected in full with
+ * bar per platform, largest first, with the change against the compared period, counted by the GA4 channel only (owner's
+ * decision, 2026-12-03: no choice of way of counting). A period collected in full with
  * no row is a real zero and is said so; a period collected only in part says up to which day, and is never a zero.
  * On Google AI Mode and Google AI Overview it says the visits are not measured there. Nothing is estimated.
  */
@@ -72,7 +63,6 @@ export default function ReferralsCard(): ReactElement {
   const status = useTranslations('status.error');
   const common = useTranslations('common');
   const { workspaceId, workspaceSlug, project, scope } = useOverview();
-  const [classifier, setClassifier] = useState<Classifier>(DEFAULT_CLASSIFIER);
   const headers = useReferralHeaders();
   const integrations = useQuery(integrationsQuery({ workspaceId, projectId: project.id }));
   // A switched off property is history, not state
@@ -187,9 +177,9 @@ export default function ReferralsCard(): ReactElement {
     ) : undefined;
 
   const shown = frame.status === 'ready' || frame.status === 'refetching';
-  const bars = shown ? referralBars(rows, classifier) : [];
+  const bars = shown ? referralBars(rows, DEFAULT_CLASSIFIER) : [];
   const drawn = bars.slice(0, MAX_BARS);
-  // Rows exist, and none has a count under the chosen way of counting: the Table view still has them all
+  // Rows exist, and the GA4 channel has no count for any of them
   const noneCounted = shown && bars.length === 0;
   const rowOf = (bar: ReferralBar): ComparisonRow => {
     const input = referralChange(bar);
@@ -215,23 +205,10 @@ export default function ReferralsCard(): ReactElement {
     rows: drawn.map(rowOf),
     caption: t('caption'),
     labelHeader: headers.platform,
-    valueHeader: classifier === 'own_rules' ? headers.ownVisits : headers.ga4Visits,
+    valueHeader: headers.visits,
     contextHeader: '',
     limit: MAX_BARS,
   };
-  const classifierControl = (
-    <SegmentedControl<Classifier>
-      semantics="view"
-      label={t('classifierLabel')}
-      size="sm"
-      value={classifier}
-      onValueChange={setClassifier}
-      items={[
-        { value: 'own_rules', label: t('classifierOwnRules') },
-        { value: 'ga4_ai_assistant_channel', label: t('classifierGa4') },
-      ]}
-    />
-  );
   const notes = response?.meta.notes ?? [];
   const footnote: ReactNode = shown ? (
     <div className="flex flex-col gap-1">
@@ -253,29 +230,14 @@ export default function ReferralsCard(): ReactElement {
       {...frame}
       title={title}
       info={{ what: t('infoWhat'), how: t('infoHow') }}
-      meta={shown && period !== null ? t('meta', { period, classifier }) : null}
+      meta={shown && period !== null ? t('meta', { period }) : null}
       footnote={footnote}
-      controls={
-        shown ? (
-          <>
-            {classifierControl}
-            {ga4Sync === null ? null : <SyncStatus {...ga4Sync} />}
-          </>
-        ) : (
-          connect
-        )
-      }
+      controls={shown ? ga4Sync === null ? null : <SyncStatus {...ga4Sync} /> : connect}
       height={180}
-      summary={
-        !shown
-          ? summary
-          : noneCounted
-            ? t('summaryNoneCounted', { classifier })
-            : t('summaryRows', { classifier, list: leaders })
-      }
-      body={shown ? noneCounted ? <NoneCounted classifier={classifier} /> : <BarList {...list} /> : null}
-      table={shown ? <ReferralsTable rows={rows} caption={t('caption')} /> : null}
-      menu={shown ? { fileName: t('fileName'), csv: referralsCsv(rows, headers) } : undefined}
+      summary={!shown ? summary : noneCounted ? t('summaryNoneCounted') : t('summaryRows', { list: leaders })}
+      body={shown ? noneCounted ? <NoneCounted /> : <BarList {...list} /> : null}
+      table={shown ? <ReferralsTable bars={bars} caption={t('caption')} /> : null}
+      menu={shown ? { fileName: t('fileName'), csv: referralsCsv(bars, headers) } : undefined}
     />
   );
 }

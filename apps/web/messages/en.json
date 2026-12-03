@@ -7418,7 +7418,7 @@
         "promptsBranded": "branded prompts",
         "promptsIn": "{kind}, in {group}",
         "promptsAnswered": "{where}. {count, number} with answers on {platform}",
-        "traffic": "Visits from AI platforms in this period, counted by our rules. A lower bound: a visit with no referrer is not counted"
+        "traffic": "Visits from AI platforms in this period, counted by the GA4 channel. A lower bound: a visit with no referrer is not counted"
       },
       "spark": "{name} over the last {count} weeks, latest {value}",
       "info": {
@@ -7650,12 +7650,9 @@
         "summary": "AI referral visits are not shown: Google Analytics 4 is not connected to this project.",
         "footnote": "A visit is a session as Google Analytics counts it. Nothing is shown until GA4 is connected, and no visit is estimated.",
         "infoWhat": "Visits to your site that come from AI platforms.",
-        "infoHow": "A visit is a session as Google Analytics counts it. Each visit is counted twice, by the AI Assistant channel of Google Analytics (GA4 channel) and by our own list of AI platform referrers (Our rules), and neither is called the right one. Google AI Mode and Google AI Overview visits cannot be told apart from Google organic.",
-        "classifierLabel": "How visits are counted",
-        "classifierOwnRules": "Our rules",
-        "classifierGa4": "GA4 channel",
-        "meta": "{period}, {classifier, select, own_rules {counted by our rules} other {counted by the GA4 channel}}",
-        "summaryRows": "AI referral visits by platform, {classifier, select, own_rules {counted by our rules} other {counted by the GA4 channel}}: {list}.",
+        "infoHow": "A visit is a session as Google Analytics counts it. Visits are those that Google Analytics files under its AI Assistant channel (GA4 channel). Google AI Mode and Google AI Overview visits cannot be told apart from Google organic.",
+        "meta": "{period}, counted by the GA4 channel",
+        "summaryRows": "AI referral visits by platform, counted by the GA4 channel: {list}.",
         "caption": "AI referral visits by platform",
         "rowText": "{name}: {count, plural, one {# visit} other {# visits}}",
         "rowTextChange": "{name}: {count, plural, one {# visit} other {# visits}}, {change} against the compared period",
@@ -7670,9 +7667,9 @@
         "fromThroughReason": "Google Analytics visits are collected only for those days. The rest of this period is not in the figures.",
         "partialNotice": "Collected through {date}",
         "partialFromNotice": "Collected from {since} to {through}",
-        "noneCountedTitle": "{classifier, select, own_rules {No platform is counted by our rules here} other {No platform is counted by the GA4 channel here}}",
-        "noneCountedReason": "Choose the other way of counting, or open the Table view to see every platform.",
-        "summaryNoneCounted": "AI referral visits by platform: {classifier, select, own_rules {our rules count no platform} other {the GA4 channel counts no platform}} in this period.",
+        "noneCountedTitle": "No platform is counted by the GA4 channel here",
+        "noneCountedReason": "Google Analytics filed no visit under its AI Assistant channel in this period.",
+        "summaryNoneCounted": "AI referral visits by platform: the GA4 channel counts no platform in this period.",
         "stale": "These are the last figures read",
         "errorTitle": "Could not load AI referral visits",
         "errorReason": "The server did not answer. Your scope is unchanged.",
@@ -7681,13 +7678,9 @@
         "summaryZero": "No visits from AI platforms in this period.",
         "headers": {
           "platform": "Platform",
-          "ownVisits": "Visits, our rules",
-          "ownChange": "Change, our rules",
-          "ga4Visits": "Visits, GA4 channel",
-          "ga4Change": "Change, GA4 channel",
-          "difference": "Difference (our rules minus GA4 channel)",
-          "ownEngaged": "Engaged visits, our rules",
-          "ga4Engaged": "Engaged visits, GA4 channel"
+          "visits": "Visits",
+          "change": "Change",
+          "engaged": "Engaged visits"
         },
         "fileName": "ai-referral-visits"
       },
@@ -13118,7 +13111,7 @@
       },
       "trafficAiReferrals": {
         "what": "Visits to your site that come from AI platforms.",
-        "how": "A visit is a session as Google Analytics counts it. Each visit is counted twice, by the AI Assistant channel of Google Analytics (GA4 channel) and by our own list of AI platform referrers (Our rules), and neither is called the right one. Google AI Mode and Google AI Overview visits cannot be told apart from Google organic."
+        "how": "A visit is a session as Google Analytics counts it. Visits are those that Google Analytics files under its AI Assistant channel (GA4 channel). Google AI Mode and Google AI Overview visits cannot be told apart from Google organic."
       },
       "aiFanoutTop": {
         "what": "The extra searches ChatGPT runs to build its answers.",
