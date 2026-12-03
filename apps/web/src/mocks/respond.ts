@@ -145,6 +145,9 @@ const PROBLEMS = {
   property_not_accessible: [422, 'The account cannot read this property'],
   integration_not_configured: [503, 'The integration is not set up'],
   google_unavailable: [503, 'Service unavailable'],
+  // Site footprint (WP-78): the confirmed estimate is stale; the list of added brands is full
+  estimate_changed: [409, 'The estimate changed'],
+  brand_limit: [422, 'Brand limit reached'],
   // Page search (backend api/fp/live.py): the API's own budget for live Search Console calls, or Google's quota, is spent
   gsc_busy: [429, 'Search Console is busy'],
 } as const satisfies Record<string, readonly [number, string]>;
