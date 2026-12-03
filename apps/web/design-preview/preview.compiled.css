@@ -4,6 +4,7 @@
 @layer theme {
   :root, :host {
     --spacing: 0.25rem;
+    --container-xs: 20rem;
     --container-md: 28rem;
     --font-weight-normal: 400;
     --font-weight-medium: 500;
@@ -693,10 +694,6 @@
     width: var(--size-control-sm);
     height: var(--size-control-sm);
   }
-  .size-full {
-    width: 100%;
-    height: 100%;
-  }
   .size-icon {
     width: var(--size-icon);
     height: var(--size-icon);
@@ -713,14 +710,12 @@
     width: var(--size-icon-xs);
     height: var(--size-icon-xs);
   }
-  .bar-cylinder {
-    height: 0.875rem;
-    border-radius: 9999px;
-    background: var(--bar-color);
-    transition: width 700ms cubic-bezier(0.16, 1, 0.3, 1);
-    @media (prefers-reduced-motion: reduce) {
-      transition: none;
-    }
+  .size-px {
+    width: 1px;
+    height: 1px;
+  }
+  .h-0 {
+    height: 0px;
   }
   .h-0\.5 {
     height: calc(var(--spacing) * 0.5);
@@ -965,6 +960,9 @@
   .w-3 {
     width: calc(var(--spacing) * 3);
   }
+  .w-4 {
+    width: calc(var(--spacing) * 4);
+  }
   .w-5 {
     width: calc(var(--spacing) * 5);
   }
@@ -1193,6 +1191,9 @@
   .max-w-tooltip-max {
     max-width: var(--size-tooltip-max);
   }
+  .max-w-xs {
+    max-width: var(--container-xs);
+  }
   .min-w-\(--size-popover-min\) {
     min-width: var(--size-popover-min);
   }
@@ -1234,6 +1235,9 @@
   }
   .min-w-60 {
     min-width: calc(var(--spacing) * 60);
+  }
+  .min-w-64 {
+    min-width: calc(var(--spacing) * 64);
   }
   .min-w-72 {
     min-width: calc(var(--spacing) * 72);
@@ -1302,6 +1306,9 @@
     --tw-border-spacing-x: 0px;
     --tw-border-spacing-y: 0px;
     border-spacing: var(--tw-border-spacing-x) var(--tw-border-spacing-y);
+  }
+  .origin-top-left {
+    transform-origin: 0 0;
   }
   .-translate-x-1\/2 {
     --tw-translate-x: calc(calc(1 / 2 * 100%) * -1);
@@ -1466,9 +1473,6 @@
   }
   .gap-6 {
     gap: calc(var(--spacing) * 6);
-  }
-  .gap-10 {
-    gap: calc(var(--spacing) * 10);
   }
   .gap-28 {
     gap: calc(var(--spacing) * 28);
@@ -1949,8 +1953,17 @@
   .fill-current {
     fill: currentcolor;
   }
+  .fill-foreground-tertiary {
+    fill: var(--foreground-tertiary);
+  }
+  .fill-info-text {
+    fill: var(--info-text);
+  }
   .stroke-border-strong {
     stroke: var(--border-strong);
+  }
+  .stroke-foreground-secondary {
+    stroke: var(--foreground-secondary);
   }
   .stroke-info-text {
     stroke: var(--info-text);
@@ -2297,6 +2310,12 @@
     font-size: 0.75rem;
     line-height: 1rem;
     font-weight: 500;
+    letter-spacing: 0;
+  }
+  .type-prose {
+    font-size: 0.875rem;
+    line-height: 1.375rem;
+    font-weight: 400;
     letter-spacing: 0;
   }
   .type-table {
@@ -2791,6 +2810,9 @@
     outline: 2px solid var(--ring);
     outline-offset: -2px;
   }
+  .active\:cursor-grabbing:active {
+    cursor: grabbing;
+  }
   .active\:bg-primary:active {
     background-color: var(--primary);
   }
@@ -3240,6 +3262,11 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
+  @container (width >= 32rem) {
+    .\@lg\:grid-cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
   @container (width >= 36rem) {
     .\@xl\:col-span-3 {
       grid-column: span 3 / span 3;
@@ -3276,8 +3303,14 @@
     .\@2xl\:col-span-1 {
       grid-column: span 1 / span 1;
     }
+    .\@2xl\:col-span-5 {
+      grid-column: span 5 / span 5;
+    }
     .\@2xl\:col-span-6 {
       grid-column: span 6 / span 6;
+    }
+    .\@2xl\:col-span-7 {
+      grid-column: span 7 / span 7;
     }
     .\@2xl\:col-span-12 {
       grid-column: span 12 / span 12;
@@ -3326,6 +3359,9 @@
     }
     .\@2xl\:min-h-\[585px\] {
       min-height: 585px;
+    }
+    .\@2xl\:grid-cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .\@2xl\:grid-cols-4 {
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -3979,14 +4015,21 @@ table thead th[data-keep-case], table thead th [data-keep-case] {
   text-transform: none;
   letter-spacing: normal;
 }
-.bar-cylinder {
+.bar-column {
   height: 14px;
-  border-radius: 9999px;
-  background: var(--bar-color);
+  border-radius: 3px 8px 8px 3px;
+  background: linear-gradient(to bottom, var(--bar-color), var(--bar-color));
+  @supports (color: color-mix(in lab, red, red)) {
+    background: linear-gradient(to bottom, var(--bar-color), color-mix(in oklch, var(--bar-color) 70%, transparent));
+  }
+  box-shadow: 0 4px 10px var(--bar-color);
+  @supports (color: color-mix(in lab, red, red)) {
+    box-shadow: 0 4px 10px color-mix(in oklch, var(--bar-color) 35%, transparent);
+  }
   transition: width 700ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 @media (prefers-reduced-motion: reduce) {
-  .bar-cylinder {
+  .bar-column {
     transition: none;
   }
 }

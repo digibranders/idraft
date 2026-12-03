@@ -124,7 +124,7 @@ export function createSelect({ name, options, get, set, searchable = false, widt
     ui.openPopup(panel, trigger, { align: 'start', focus: search ?? buttons.find(({ button }) => button.getAttribute('aria-selected') === 'true')?.button });
   });
   refresh();
-  return { trigger, refresh };
+  return { trigger, refresh, panel };
 }
 
 export const platformOptions = [{ id: 'all', label: 'All platforms' }, ...PLATFORMS.map((platform) => ({ id: platform.code, label: platform.name, logo: platform.name }))];

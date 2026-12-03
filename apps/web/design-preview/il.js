@@ -20,6 +20,7 @@ import * as oppsTab from './il-opps.js';
 import { closeInspector, redrawInspector } from './il-drawer.js';
 import { openAddWebsite, openCrawlSettings, openImportTiers, openRules } from './il-dialogs.js';
 import { mountSettings } from './il-settings.js';
+import { TAB_BAR, tabClass } from './page-tabs.js';
 
 const view = document.querySelector('[data-view="internal-links"]');
 // A fixed-height page like Pages, Keywords and Cannibalization (template T2): the header row stays put and the tab
@@ -217,12 +218,12 @@ function exportMenu(trigger) {
 function tabs() {
   // Six tabs are wider than a phone: the group scrolls inside itself instead of widening the page
   // `relative` keeps the screen-reader-only badge text inside this scroller instead of widening the page
-  const group = el('div', 'relative inline-flex min-w-0 max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden');
+  const group = el('div', TAB_BAR);
   group.setAttribute('role', 'tablist');
   group.setAttribute('aria-label', 'Internal links views');
   TABS.forEach(([key, label, iconName], index) => {
     const selected = state.tab === key;
-    const node = el('a', `inline-flex h-control-sm shrink-0 items-center justify-center gap-1.5 border px-2.5 type-body select-none ${index === 0 ? 'rounded-l-md' : '-ml-px'} ${index === TABS.length - 1 ? 'rounded-r-md' : ''} ${selected ? 'relative border-primary-border bg-primary-subtle type-body-strong text-primary-text' : 'border-border bg-surface text-foreground-secondary hover:bg-surface-hover hover:text-foreground'}`);
+    const node = el('a', tabClass(selected));
     node.href = index === 0 ? '#/internal-links' : `#/internal-links/${key}`;
     node.setAttribute('role', 'tab');
     node.setAttribute('aria-selected', String(selected));
@@ -299,7 +300,7 @@ function pageRow() {
   const ready = state.review !== 'nowebsite' && state.review !== 'first';
   const wrap = el('div', 'flex flex-col gap-2');
   const row = el('div', 'flex flex-wrap items-center gap-x-3 gap-y-2 md:flex-nowrap');
-  if (!outside) row.append(tabs());
+  if (!outside) wrap.append(tabs());
   const context = el('div', 'flex min-w-0 items-center gap-3');
   const scroller = el('div', 'flex min-h-control-sm min-w-0 flex-1 items-center gap-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden');
   if (ready) {

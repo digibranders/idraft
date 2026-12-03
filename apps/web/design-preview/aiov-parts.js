@@ -267,7 +267,7 @@ export function sparkline(points, { token = 'chart-1', height = 28, label } = {}
 // -------------------------------------------------------------------------------------------------
 // Bar list: one row per entity, the value as a bar
 
-export function barList(rows, { max, valueText: text = pct0, always = false, cylinder = false } = {}) {
+export function barList(rows, { max, valueText: text = pct0, always = false } = {}) {
   const top = max ?? Math.max(...rows.map((row) => row.value ?? 0), 0.0001);
   const table = el('table', 'w-full');
   const body = el('tbody');
@@ -293,17 +293,16 @@ export function barList(rows, { max, valueText: text = pct0, always = false, cyl
     if (row.badge) name.append(row.badge);
     label.append(name);
     const barCell = el('td', `w-full pr-2 ${always ? '' : 'hidden @sm:table-cell'}`);
-    // A cylinder lying down: lit along its top edge, shaded underneath, rounded at both ends, in the brand's color
-    const bar = el('div', cylinder ? 'bar-cylinder' : 'h-5 rounded-2xs');
+    // The style of the rich column charts: flat, solid at the top and fading toward the bottom, a soft shadow in its own color
+    const bar = el('div', 'bar-column');
     bar.setAttribute('aria-hidden', 'true');
     bar.style.width = `${Math.max(1, Math.round(((row.value ?? 0) / top) * 100))}%`;
     const color = `var(--${row.barToken ?? (row.strong ? 'chart-1' : 'chart-bar-neutral')})`;
-    // A share too small to show as a cylinder is still a round dot, never a sliver; no share or 0% draws nothing
-    if (cylinder && row.value) bar.style.minWidth = '14px';
-    if (cylinder && !row.value) bar.style.visibility = 'hidden';
-    if (row.value === null) bar.style.background = 'transparent';
-    else if (cylinder) bar.style.setProperty('--bar-color', color);
-    else bar.style.background = color;
+    // A share too small to show is still a small block, never a sliver; no share or 0% draws nothing
+    if (row.value) bar.style.minWidth = '14px';
+    else bar.style.visibility = 'hidden';
+    if (row.value === null) bar.style.boxShadow = 'none';
+    else bar.style.setProperty('--bar-color', color);
     barCell.append(bar);
     const value = el('td', 'w-24 text-right type-label num whitespace-nowrap');
     value.append(row.value === null ? el('span', 'text-foreground-tertiary', 'n/a') : el('span', '', text(row.value)));

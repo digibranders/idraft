@@ -19,6 +19,7 @@ import { NEUTRAL_BADGE, el, icon } from './aiov-parts.js';
 import { chartHost, mountChart } from './aiov-charts.js';
 import { checkbox, trendIcon } from './prompts-parts.js';
 import { initCannibalizationInspector, openCannibalizationKeyword, refreshCannibalizationInspector } from './canni-inspector.js';
+import { TAB_BAR, tabClass } from './page-tabs.js';
 
 const ui = window.PreviewUI;
 const charts = window.PreviewCharts;
@@ -256,7 +257,7 @@ function renderSwitchingStrip(headline) {
 // -------------------------------------------------------------------------------------------------
 // Tabs, in the route; they sit at the start of the panel's toolbar
 
-const tabs = el('div', 'inline-flex shrink-0');
+const tabs = el('div', TAB_BAR);
 tabs.setAttribute('role', 'tablist');
 tabs.setAttribute('aria-label', 'Cannibalization views');
 const tabLinks = {
@@ -266,9 +267,9 @@ const tabLinks = {
 tabs.append(tabLinks.cannibalization, tabLinks.switching);
 
 function renderTabs(counts) {
-  Object.entries(tabLinks).forEach(([key, link], index) => {
+  Object.entries(tabLinks).forEach(([key, link]) => {
     const on = state.tab === key;
-    link.className = `inline-flex h-control-sm shrink-0 items-center justify-center gap-1.5 border px-2.5 select-none focus-visible:relative focus-visible:focus-ring-inset ${index === 0 ? 'rounded-l-md' : '-ml-px rounded-r-md'} ${on ? 'border-primary bg-primary-subtle text-primary-text type-body-strong' : 'border-border bg-surface text-foreground-secondary type-body hover:bg-surface-hover hover:text-foreground'}`;
+    link.className = tabClass(on);
     link.setAttribute('role', 'tab');
     link.setAttribute('aria-selected', String(on));
     link.replaceChildren(el('span', '', key === 'cannibalization' ? 'Cannibalization' : 'Switching'));
@@ -303,9 +304,7 @@ document.addEventListener('keydown', (event) => {
 });
 const barControls = el('div', 'flex flex-wrap items-center gap-3');
 const barRight = el('div', 'ml-auto flex items-center gap-3');
-const barDivider = el('span', 'hidden h-5 border-l border-border md:block');
-barDivider.setAttribute('aria-hidden', 'true');
-panelBar.append(tabs, barDivider, searchWrap, barControls, barRight);
+panelBar.append(searchWrap, barControls, barRight);
 
 const chartSlot = el('div', 'hidden shrink-0 border-b border-border-subtle');
 const scroller = el('div', 'relative isolate min-h-0 flex-1 overflow-auto');
@@ -322,7 +321,7 @@ const footText = el('span', 'type-meta num');
 const updated = el('span', 'ml-auto type-meta whitespace-nowrap', `Updated ${dateOf(89)} · daily checks`);
 footer.append(footText, updated);
 panel.append(panelBar, chartSlot, scroller, footer);
-view.replaceChildren(toolbar, stripGroup, panel);
+view.replaceChildren(toolbar, stripGroup, tabs, panel);
 
 const headerLayer = (className) => (className.includes('left-0') ? 'z-(--z-sticky)' : 'z-(--z-table-header)');
 

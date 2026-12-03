@@ -16,6 +16,7 @@ import { createSelect, groupOptions, platformOptions } from './aiov-controls.js'
 import { NEUTRAL_BADGE, el, engineName, icon, plural, sparkline } from './aiov-parts.js';
 import { checkbox, trendIcon } from './prompts-parts.js';
 import { initCitationInspector, openGapPrompt, openCitedPage, refreshCitationInspector } from './cit-inspector.js';
+import { TAB_BAR, tabClass } from './page-tabs.js';
 
 const ui = window.PreviewUI;
 const view = ui.$('[data-view="citations"]');
@@ -260,7 +261,7 @@ function renderStrip(data) {
 // Tabs: Cited pages and Gap analysis, in the route. They sit at the start of the table's toolbar, as the views of
 // Prompts and Internal links do, so they cost no row of their own above the table.
 
-const tabs = el('div', 'inline-flex shrink-0');
+const tabs = el('div', TAB_BAR);
 tabs.setAttribute('role', 'tablist');
 tabs.setAttribute('aria-label', 'Citations views');
 const tabLinks = {
@@ -270,9 +271,9 @@ const tabLinks = {
 tabs.append(tabLinks.pages, tabLinks.gaps);
 
 function renderTabs(gapCount) {
-  Object.entries(tabLinks).forEach(([key, link], index) => {
+  Object.entries(tabLinks).forEach(([key, link]) => {
     const on = state.tab === key;
-    link.className = `inline-flex h-control-sm shrink-0 items-center justify-center gap-1.5 border px-2.5 select-none focus-visible:relative focus-visible:focus-ring-inset ${index === 0 ? 'rounded-l-md' : '-ml-px rounded-r-md'} ${on ? 'relative border-primary-border bg-primary-subtle type-body-strong text-primary-text' : 'border-border bg-surface type-body text-foreground-secondary hover:bg-surface-hover hover:text-foreground'}`;
+    link.className = tabClass(on);
     link.setAttribute('role', 'tab');
     link.setAttribute('aria-selected', String(on));
     link.replaceChildren(el('span', '', key === 'pages' ? 'Cited pages' : 'Gap analysis'));
@@ -310,10 +311,7 @@ document.addEventListener('keydown', (event) => {
 });
 const barControls = el('div', 'flex flex-wrap items-center gap-3');
 const barRight = el('div', 'ml-auto flex items-center gap-3');
-// A hairline keeps the views (what the table is) apart from the filters (what it shows)
-const barDivider = el('span', 'hidden h-5 border-l border-border md:block');
-barDivider.setAttribute('aria-hidden', 'true');
-panelBar.append(tabs, barDivider, searchWrap, barControls, barRight);
+panelBar.append(searchWrap, barControls, barRight);
 
 const scroller = el('div', 'relative isolate min-h-0 flex-1 overflow-auto');
 const table = el('table', 'table-fixed border-separate border-spacing-0 type-table');
@@ -329,7 +327,7 @@ const footText = el('span', 'type-meta num');
 footer.append(footText, updated);
 panel.append(panelBar, scroller, footer);
 
-view.replaceChildren(toolbar, stripGroup, panel);
+view.replaceChildren(toolbar, stripGroup, tabs, panel);
 
 /**
  * The layer of a header cell. The pinned corner sits above the other headers and the pinned cells, so a table scrolled

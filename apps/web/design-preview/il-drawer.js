@@ -25,6 +25,7 @@ import { historyOf } from './history-data.js';
 import { listPages, searchPageOf } from './perf-data.js';
 import { createDetail } from './perf-detail.js';
 import { pageModel, rangesOf, readState } from './perf-model.js';
+import { TAB_BAR, tabClass } from './page-tabs.js';
 
 const HOST_URL = 'https://eventussecurity.com';
 const LIST_LIMIT = 8;
@@ -643,13 +644,13 @@ const TAB_BODY = {
 };
 
 function tabStrip(page) {
-  const strip = el('div', 'inline-flex max-w-full overflow-x-auto');
+  const strip = el('div', TAB_BAR);
   strip.setAttribute('role', 'tablist');
   strip.setAttribute('aria-label', 'Page sections');
   const count = issuesOf(page.id).total;
-  TABS.forEach(([key, label], index) => {
+  TABS.forEach(([key, label]) => {
     const on = key === activeTab;
-    const tab = el('button', `inline-flex h-control-sm shrink-0 items-center justify-center gap-1.5 border px-2.5 select-none focus-visible:relative focus-visible:focus-ring-inset ${index === 0 ? 'rounded-l-md' : '-ml-px'} ${index === TABS.length - 1 ? 'rounded-r-md' : ''} ${on ? 'relative border-primary bg-primary-subtle text-primary-text type-body-strong' : 'border-border bg-surface text-foreground-secondary type-body hover:bg-surface-hover hover:text-foreground'}`);
+    const tab = el('button', tabClass(on));
     tab.type = 'button';
     tab.setAttribute('role', 'tab');
     tab.setAttribute('aria-selected', String(on));

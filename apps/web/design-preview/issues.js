@@ -27,6 +27,7 @@ import { isConflict, keywordRows } from './canni-data.js';
 import { el, icon } from './aiov-parts.js';
 import { checkbox } from './prompts-parts.js';
 import { na } from './tables.js';
+import { TAB_BAR, tabClass } from './page-tabs.js';
 
 const ui = window.PreviewUI;
 const view = ui.$('[data-view="issues"]');
@@ -160,17 +161,17 @@ function renderStrip(totals) {
 // -------------------------------------------------------------------------------------------------
 // Tabs, in the route; they sit at the start of the panel's toolbar
 
-const tabs = el('div', 'inline-flex shrink-0');
+const tabs = el('div', TAB_BAR);
 tabs.setAttribute('role', 'tablist');
 tabs.setAttribute('aria-label', 'Issue types');
 const tabLinks = Object.fromEntries(TABS.map((tab, index) => [tab.id, Object.assign(el('a', ''), { href: index === 0 ? '#/issues' : `#/issues/${tab.id}` })]));
 tabs.append(...Object.values(tabLinks));
 
 function renderTabs(found) {
-  TABS.forEach((tab, index) => {
+  TABS.forEach((tab) => {
     const link = tabLinks[tab.id];
     const on = state.tab === tab.id;
-    link.className = `inline-flex h-control-sm shrink-0 items-center justify-center gap-1.5 border px-2.5 select-none focus-visible:relative focus-visible:focus-ring-inset ${index === 0 ? 'rounded-l-md' : '-ml-px rounded-r-md'} ${on ? 'relative border-primary bg-primary-subtle text-primary-text type-body-strong' : 'border-border bg-surface text-foreground-secondary type-body hover:bg-surface-hover hover:text-foreground'}`;
+    link.className = tabClass(on);
     link.setAttribute('role', 'tab');
     link.setAttribute('aria-selected', String(on));
     const badge = el('span', 'inline-flex h-5 min-w-5 items-center justify-center rounded-sm bg-neutral-subtle px-1 type-label num text-neutral-text', formatInteger(found[tab.id]));
@@ -185,8 +186,6 @@ function renderTabs(found) {
 const panel = el('section', 'flex min-h-96 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-surface');
 const panelBar = el('div', 'flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border-subtle px-3 py-2');
 const barLead = el('div', 'flex min-w-0 items-center gap-3');
-const barDivider = el('span', 'hidden h-5 border-l border-border md:block');
-barDivider.setAttribute('aria-hidden', 'true');
 const searchWrap = el('div', 'flex h-control-sm w-64 max-w-full min-w-0 items-center gap-2 rounded-md border border-border bg-surface px-2 has-[input:focus-visible]:focus-ring');
 const search = el('input', 'h-full min-w-0 flex-1 bg-transparent type-input-touch text-foreground outline-none placeholder:text-foreground-tertiary md:type-body');
 search.type = 'search';
@@ -196,7 +195,7 @@ searchWrap.append(icon('search', 'size-icon shrink-0 text-foreground-tertiary'),
 // The text is kept as typed (a trimmed copy would be written back over the box and eat the space between two words)
 search.addEventListener('input', () => set({ search: search.value }));
 const barControls = el('div', 'flex flex-wrap items-center gap-3');
-panelBar.append(barLead, barDivider, searchWrap, barControls);
+panelBar.append(barLead, searchWrap, barControls);
 
 const about = el('div', 'hidden shrink-0 border-b border-border-subtle px-3 py-2');
 const scroller = el('div', 'relative isolate min-h-0 flex-1 overflow-auto');
@@ -213,7 +212,7 @@ const footNote = el('span', 'ml-auto type-meta');
 footer.append(footText, footNote);
 panel.append(panelBar, about, scroller, footer);
 // The page title is outside the toolbar: the toolbar and the strip are hidden while one check is open
-view.replaceChildren(title, toolbar, stripGroup, panel);
+view.replaceChildren(title, toolbar, stripGroup, tabs, panel);
 
 function setColumns(specs) {
   colgroup.replaceChildren(...specs.map((spec) => {
@@ -302,7 +301,8 @@ function renderList({ results, totals }) {
   const inTab = results.filter((result) => result.tab === state.tab);
   const visible = inTab.filter((result) => (state.severity === 'all' || result.severity === state.severity) && (state.source === 'all' || result.source === state.source) && (state.passed || countOf(result) > 0) && (needle === '' || `${result.name} ${result.category}`.toLowerCase().includes(needle)));
 
-  barLead.replaceChildren(tabs);
+  tabs.hidden = false;
+  barLead.hidden = true;
   const passed = el('label', 'flex items-center gap-2 type-body text-foreground cursor-pointer select-none');
   const box = checkbox('Show passed checks');
   box.input.checked = state.passed;
@@ -412,6 +412,8 @@ function renderDetail({ site }, result) {
   const source = sourceOf(result.source);
   const where = flagBadge({ label: `Found by: ${source.label}`, tone: 'neutral' });
   where.dataset.tip = source.what;
+  tabs.hidden = true;
+  barLead.hidden = false;
   barLead.replaceChildren(back, name, severityBadge(result.severity), where);
   if (result.kind === 'sample') barLead.append(sampleBadge());
   // The page's own toolbar is hidden here, so the export of this check's pages sits at the end of the bar
