@@ -109,12 +109,11 @@ describe('EngineAgreementCard', () => {
     serve();
     renderCard();
     const list = await screen.findByRole('list', { name: LIST });
-    const frame = await section();
-    const fills = [...list.querySelectorAll('[data-slot="bar-list-bar"]')].map(
-      (bar) => /bg-[a-z0-9-]+/.exec(bar.className)?.[0],
+    const fills = [...list.querySelectorAll('[data-slot="bar-list-bar"]')].map((bar) =>
+      (bar as HTMLElement).style.getPropertyValue('--bar-color'),
     );
-    expect(fills).toEqual(['bg-seq-3', 'bg-seq-5', 'bg-seq-6']);
-    expect(frame.querySelectorAll('.bg-chart-1')).toHaveLength(0);
+    expect(fills).toEqual(['var(--seq-3)', 'var(--seq-5)', 'var(--seq-6)']);
+    expect(fills).not.toContain('var(--chart-1)');
   });
 
   it('scales the bars to the compared prompts, not to all of them: 1 of 4 compared is 25% of the track', async () => {

@@ -3,7 +3,7 @@
 import type { Route } from 'next';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import type { MouseEvent, ReactElement, ReactNode } from 'react';
+import type { CSSProperties, MouseEvent, ReactElement, ReactNode } from 'react';
 
 import { SmallSampleMarker } from './small-sample-marker';
 import { Delta, type DeltaTest } from '@/components/app/metric/delta';
@@ -97,25 +97,25 @@ export type BarListProps =
 
 const MAX_ROWS = 15;
 
-const FILL_OWN = cn('bg-chart-1');
-const FILL_NEUTRAL = cn('bg-chart-bar-neutral');
+const FILL_OWN = 'var(--chart-1)';
+const FILL_NEUTRAL = 'var(--chart-bar-neutral)';
 const SCALE_FILL: Record<BarScaleColor, string> = {
-  'rank-band-1': cn('bg-rank-band-1'),
-  'rank-band-2': cn('bg-rank-band-2'),
-  'rank-band-3': cn('bg-rank-band-3'),
-  'rank-band-4': cn('bg-rank-band-4'),
-  'rank-band-5': cn('bg-rank-band-5'),
-  'rank-band-none': cn('bg-rank-band-none'),
-  'seq-1': cn('bg-seq-1'),
-  'seq-2': cn('bg-seq-2'),
-  'seq-3': cn('bg-seq-3'),
-  'seq-4': cn('bg-seq-4'),
-  'seq-5': cn('bg-seq-5'),
-  'seq-6': cn('bg-seq-6'),
-  'seq-7': cn('bg-seq-7'),
-  'chart-other': cn('bg-chart-other'),
-  insufficient: cn('bg-insufficient'),
-  warning: cn('bg-warning-solid'),
+  'rank-band-1': 'var(--rank-band-1)',
+  'rank-band-2': 'var(--rank-band-2)',
+  'rank-band-3': 'var(--rank-band-3)',
+  'rank-band-4': 'var(--rank-band-4)',
+  'rank-band-5': 'var(--rank-band-5)',
+  'rank-band-none': 'var(--rank-band-none)',
+  'seq-1': 'var(--seq-1)',
+  'seq-2': 'var(--seq-2)',
+  'seq-3': 'var(--seq-3)',
+  'seq-4': 'var(--seq-4)',
+  'seq-5': 'var(--seq-5)',
+  'seq-6': 'var(--seq-6)',
+  'seq-7': 'var(--seq-7)',
+  'chart-other': 'var(--chart-other)',
+  insufficient: 'var(--insufficient)',
+  warning: 'var(--warning-solid)',
 };
 
 interface BarItem {
@@ -225,8 +225,14 @@ function BarRow({ item, max, density, trailing, deltaIcon }: BarRowProps): React
             <div className="min-w-0 flex-1">
               <div
                 data-slot="bar-list-bar"
-                className={cn('rounded-2xs', compact ? 'h-4' : 'h-6', fill)}
-                style={{ width: `${String(pct)}%` }}
+                className="bar-column"
+                style={
+                  {
+                    '--bar-color': fill,
+                    width: `${String(pct)}%`,
+                    minWidth: pct > 0 ? '0.875rem' : undefined,
+                  } as CSSProperties
+                }
               />
             </div>
             <div data-slot="bar-list-value" className="hidden w-28 shrink-0 @md:block">

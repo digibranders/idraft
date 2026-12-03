@@ -275,7 +275,7 @@ describe('TopicContributionCard change view', () => {
     const bars = [...document.querySelectorAll('[data-slot="bar-list-bar"]')];
     expect(bars).toHaveLength(2);
     for (const bar of bars) {
-      expect(bar.className).toContain('bg-chart-bar-neutral');
+      expect((bar as HTMLElement).style.getPropertyValue('--bar-color')).toBe('var(--chart-bar-neutral)');
       expect(bar.className).not.toMatch(/positive|negative/);
     }
     expect(within(await frameOf()).getByText(/no test for this split/i)).toBeInTheDocument();

@@ -207,9 +207,14 @@ describe('the new and lost sources card (CH-22, WB-OV-12)', () => {
     expect(within(at(items, 0)).getByText('Third party')).toBeInTheDocument();
     expect(within(at(items, 1)).getByText('Your site')).toBeInTheDocument();
     expect(within(at(items, 2)).getByText('Competitor')).toBeInTheDocument();
-    const fills = items.map((item) => item.querySelector('[data-slot="bar-list-bar"]')?.className ?? '');
-    expect(at(fills, 1)).toContain('bg-chart-1');
-    expect(at(fills, 0)).not.toContain('bg-chart-1');
+    const fills = items.map(
+      (item) =>
+        (item.querySelector('[data-slot="bar-list-bar"]') as HTMLElement | null)?.style.getPropertyValue(
+          '--bar-color',
+        ) ?? '',
+    );
+    expect(at(fills, 1)).toBe('var(--chart-1)');
+    expect(at(fills, 0)).not.toBe('var(--chart-1)');
     expect(
       within(list).getByText(/^reddit\.com, Third party: new, 14 citation units now, 0 citation units before$/),
     ).toBeInTheDocument();

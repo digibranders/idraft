@@ -213,12 +213,11 @@ describe('the AI referral visits card', () => {
     expect(chatgpt?.textContent).toContain('120');
     expect(chatgpt?.textContent).toContain('+20');
     expect(claude?.textContent).toContain('−10');
-    // Flat bars in the neutral token: no glow, no shadow, no rainbow
+    // Bars in the neutral token: no rainbow
     const bars = list.querySelectorAll('[data-slot="bar-list-bar"]');
     expect(bars).toHaveLength(4);
     for (const bar of bars) {
-      expect(bar.className).toContain('bg-chart-bar-neutral');
-      expect(bar.className).not.toMatch(/shadow|glow|gradient/);
+      expect((bar as HTMLElement).style.getPropertyValue('--bar-color')).toBe('var(--chart-bar-neutral)');
     }
   });
 
