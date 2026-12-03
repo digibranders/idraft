@@ -64,8 +64,10 @@ export function expectNoPixelWidth(drawer: HTMLElement, follows: (node: Element)
     }
     // The card itself and its resize handle are the drawer's own
     if (node.closest('[role="separator"]') !== null || isOwnSizeControl(node) || follows(node)) continue;
+    // A column bar is a share of its row (a percentage) with a floor of one bar height, so a tiny share still shows
+    const isColumnBar = node.matches('.bar-column');
     const inline = [node.style.width, node.style.minWidth, node.style.maxWidth].filter(
-      (value) => value !== '' && !value.endsWith('%'),
+      (value) => value !== '' && !value.endsWith('%') && !(isColumnBar && value === node.style.minWidth),
     );
     expect({ box, inline }).toEqual({ box, inline: [] });
     const classes = sizingWidthClasses(node).filter(
