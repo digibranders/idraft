@@ -141,7 +141,8 @@ describe('the writes', () => {
       .getMutationCache()
       .build(client, refreshMutation(project, client))
       .execute({ brand: 'cleanstart.com', confirm_estimate_usd: 1.9 });
-    expect(queued).toEqual({ brand: 'cleanstart.com', state: 'queued' });
+    // The mock reads the brand and the amount from the body, and names the read after the brand it queued
+    expect(queued).toEqual({ created: true, read_id: 'read-cleanstart.com' });
     expect(client.getQueryState(overviewQuery(project, {}).queryKey)?.isInvalidated).toBe(true);
   });
 

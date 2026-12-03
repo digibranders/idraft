@@ -8347,7 +8347,7 @@
       "intro": "What your own reports from Search Console and Bing say about AI answers. Only figures the data provider returns are shown.",
       "searchConsole": "Search Console",
       "bing": "Bing",
-            "states": {
+      "states": {
         "notAvailableThroughApi": "Not available through the API",
         "unknown": "Not known",
         "ownSiteOnly": "Your site only"
