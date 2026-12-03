@@ -28,6 +28,7 @@ from idraft.collectors.crawl_ingest import PASS_TIME, ingest_run
 from idraft.collectors.crawl_runs import INGEST_JOB, CrawlIngestTask, crawl_tick
 from idraft.collectors.dispatcher import SubmitBatch, dispatch
 from idraft.collectors.fetching import FETCH_JOB, FetchTask, fetch_task, poll_ready
+from idraft.collectors.footprint_runs import FootprintTickReport, footprint_tick
 from idraft.collectors.ga4_plan import JOB as GA4_JOB
 from idraft.collectors.ga4_plan import Ga4SyncTask
 from idraft.collectors.ga4_plan import plan_syncs as plan_ga4_syncs
@@ -62,6 +63,7 @@ from idraft.collectors.submission import submit_batch
 from idraft.config.settings import Settings
 from idraft.db.engine import workspace_transaction
 from idraft.providers.dataforseo.client import ALL_CALLS, FAMILY_LIMITS, DataForSeoClient
+from idraft.providers.dataforseo.llm_mentions import LlmMentions
 from idraft.providers.dataforseo.locations import fetch_locations
 from idraft.providers.dataforseo.on_page import OnPage, OnPageApi
 from idraft.providers.dataforseo.provider import CODE as DATAFORSEO
@@ -126,6 +128,10 @@ GA4_PLAN_LOCK = timedelta(seconds=55)
 # that outlives its lock may then run twice, which the crawl states guard (`crawl_tick`).
 CRAWL_EVERY = timedelta(seconds=60)
 CRAWL_LOCK = timedelta(seconds=55)
+# Site footprint reads (WP-78): a minute, so a due slot or a queued read waits at most that long.
+# The lock expires before the next run, as for the crawl tick.
+FOOTPRINT_EVERY = timedelta(seconds=60)
+FOOTPRINT_LOCK = timedelta(seconds=55)
 _log = structlog.get_logger(__name__)
 
 
@@ -218,6 +224,30 @@ def crawl_ticks(context: WorkerContext) -> list[Tick]:
             _log.info("crawl tick", **asdict(report))
 
     return [Tick(name="crawl", interval=CRAWL_EVERY, action=crawls, lock_ttl=CRAWL_LOCK)]
+
+
+def footprint_ticks(context: WorkerContext) -> list[Tick]:
+    """The site footprint tick, or nothing: unless `footprint_enabled` is set no read is queued,
+    posted or paid for, whatever else is configured. Without DataForSEO credentials there is no
+    way to check a market or send a read, so there is no tick either."""
+    if not context.settings.footprint_enabled:
+        _log.info("site footprint not registered", reason="FOOTPRINT_ENABLED is off")
+        return []
+    client = dataforseo_client(context.settings, context.http, context.redis)
+    if client is None:
+        _log.info("site footprint not registered", reason="no DataForSEO credentials")
+        return []
+    api = LlmMentions(client)
+
+    async def footprint() -> None:
+        now = await database_time(context.sessions)
+        report = await footprint_tick(context.sessions, api, flag=True, now=now)
+        if report != FootprintTickReport():
+            _log.info("footprint tick", **asdict(report))
+
+    return [
+        Tick(name="footprint", interval=FOOTPRINT_EVERY, action=footprint, lock_ttl=FOOTPRINT_LOCK)
+    ]
 
 
 def production_registry(context: WorkerContext) -> Registry:
@@ -623,6 +653,7 @@ def assemble(context: WorkerContext, registry: Registry | None = None) -> Sequen
     return (
         *google_ticks,
         *crawl_ticks(context),
+        *footprint_ticks(context),
         Tick(name="planner", interval=PLANNER_EVERY, action=plan, lock_ttl=PLANNER_LOCK),
         Tick(name="dispatcher", interval=DISPATCHER_EVERY, action=send, lock_ttl=DISPATCHER_LOCK),
         Tick(name="ready_poll", interval=POLL_EVERY, action=poll, lock_ttl=POLL_LOCK),

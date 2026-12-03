@@ -10,7 +10,7 @@ the brand, the market, and the budget. While any is closed no paid call is made.
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from enum import StrEnum
@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from idraft.collectors import budget
 from idraft.collectors.footprint_ingest import PlatformRead, store_read
+from idraft.collectors.footprint_schedule import due
 from idraft.db.tables import (
     domains,
     entity_domains,
@@ -33,6 +34,7 @@ from idraft.db.tables import (
     project_entities,
     projects,
     provider_cost_events,
+    workspaces,
 )
 from idraft.domain.retries import ProviderErrorKind
 from idraft.domain.workloads import CostWorkload, cost_channel
@@ -330,6 +332,7 @@ async def queue_run(
 
 @dataclass(frozen=True, slots=True)
 class FootprintTickReport:
+    queued: int = 0
     posted: int = 0
     failed: int = 0
     waiting: int = 0
@@ -719,3 +722,104 @@ async def post_pending(
             break
         counts[outcome] += 1
     return FootprintTickReport(retired=retired, **counts)
+
+
+async def _queue_monthly(
+    sessions: async_sessionmaker[AsyncSession],
+    api: LlmMentionsApi,
+    *,
+    flag: bool,
+    now: datetime,
+    settings: FootprintSettings,
+) -> int:
+    """Queue the monthly read of every brand that is due: the own site and each live added brand
+    of a project that has the feature on. A tracked competitor is never read on a schedule."""
+    async with sessions() as db, db.begin():
+        rows = (
+            await db.execute(
+                select(
+                    projects.c.id,
+                    projects.c.workspace_id,
+                    projects.c.timezone,
+                    domains.c.host,
+                )
+                .join(workspaces, workspaces.c.id == projects.c.workspace_id)
+                .join(domains, domains.c.id == projects.c.primary_domain_id)
+                .where(
+                    projects.c.status == "active",
+                    projects.c.deleted_at.is_(None),
+                    workspaces.c.status == "active",
+                    projects.c.settings["site_footprint"]["enabled"].as_boolean().is_(True),
+                )
+            )
+        ).all()
+    queued = 0
+    for row in rows:
+        own = row.host.removeprefix("www.")
+        async with sessions() as db, db.begin():
+            added: set[str] = set(
+                (
+                    await db.execute(
+                        select(footprint_brands.c.domain).where(
+                            footprint_brands.c.project_id == row.id,
+                            footprint_brands.c.removed_at.is_(None),
+                        )
+                    )
+                ).scalars()
+            )
+            wanted = [own, *sorted(added - {own})]
+            history = await db.execute(
+                select(footprint_reads.c.site_domain, func.max(footprint_reads.c.created_at))
+                .where(
+                    footprint_reads.c.project_id == row.id,
+                    footprint_reads.c.trigger == "monthly",
+                )
+                .group_by(footprint_reads.c.site_domain)
+            )
+            last: dict[str, datetime] = dict(history.all())
+        for brand in wanted:
+            if not due(
+                project_id=row.id,
+                timezone=row.timezone,
+                last_monthly_at=last.get(brand),
+                now=now,
+            ):
+                continue
+            try:
+                async with sessions() as db, db.begin():
+                    made = await queue_run(
+                        db,
+                        api,
+                        workspace_id=row.workspace_id,
+                        project_id=row.id,
+                        brand=brand,
+                        trigger="monthly",
+                        requested_by=None,
+                        flag=flag,
+                        now=now,
+                        settings=settings,
+                    )
+            except GateClosedError as closed:
+                _log.info(
+                    "footprint read not queued", project_id=str(row.id), reason=closed.reason.value
+                )
+                continue
+            queued += int(made.created)
+    return queued
+
+
+async def footprint_tick(
+    sessions: async_sessionmaker[AsyncSession],
+    api: LlmMentionsApi,
+    *,
+    flag: bool,
+    now: datetime,
+    settings: FootprintSettings = FootprintSettings(),  # noqa: B008
+) -> FootprintTickReport:
+    """Queue the reads that are due this minute, then post what is queued. With the flag off
+    nothing is queued, and a read that was queued before is stopped at its gate."""
+    queued = 0
+    if flag:
+        queued = await _queue_monthly(sessions, api, flag=flag, now=now, settings=settings)
+    report = await post_pending(sessions, api, flag=flag, now=now, settings=settings)
+    return replace(report, queued=queued)
