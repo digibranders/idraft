@@ -35,6 +35,7 @@ export function DemandBandsCard({ context, refetching }: { context: TabContext; 
       categoryHeader={t('overview.bands.header')}
       series={series}
       refetching={refetching}
+      everyLabel
       fileName={FILE.bands}
     />
   );

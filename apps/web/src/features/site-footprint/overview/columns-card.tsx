@@ -8,6 +8,12 @@ import { ChartFrame, type ChartHeight } from '@/components/app/chart/chart-frame
 import type { CategorySeries } from '@/lib/charts/category-chart';
 import { formatInteger } from '@/lib/format';
 
+/** Every category label drawn, each in a width of its own: a few named bands are read by their names, not by a count. */
+function everyLabelOption(option: Record<string, unknown>): Record<string, unknown> {
+  const axis = option.xAxis as { axisLabel?: Record<string, unknown> };
+  return { ...option, xAxis: { ...axis, axisLabel: { ...axis.axisLabel, interval: 0, width: 72, overflow: 'break' } } };
+}
+
 export interface ColumnsCardProps {
   title: string;
   what: string;
@@ -19,6 +25,8 @@ export interface ColumnsCardProps {
   categoryHeader: string;
   series: readonly CategorySeries[];
   height?: ChartHeight;
+  /** Names every column on the axis, breaking a long name into lines, instead of dropping the labels that would touch. */
+  everyLabel?: boolean;
   refetching: boolean;
   fileName: string;
 }
@@ -59,6 +67,7 @@ export function ColumnsCard(props: ColumnsCardProps): ReactElement {
       categoryHeader={props.categoryHeader}
       series={props.series}
       formatValue={formatInteger}
+      {...(props.everyLabel === true ? { extendOption: everyLabelOption } : {})}
       menu={{ fileName: props.fileName, png: true, csv: true }}
       {...frameStatus(props.refetching)}
     />
