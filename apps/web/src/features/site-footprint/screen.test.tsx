@@ -6,11 +6,12 @@ import { footprintNav } from '@/test/footprint-nav';
 import { renderFootprint, signIn } from '@/test/footprint-harness';
 import { MOCK_PROJECTS, MOCK_WORKSPACE } from '@/mocks/fixtures';
 import { OWN_READ } from '@/mocks/site-footprint-fixture';
-import { overviewOf } from '@/mocks/site-footprint-model';
+import { availabilityOf } from '@/mocks/site-footprint-model';
+import { wireOverview } from '@/mocks/site-footprint-wire';
 import { mswPath, problem } from '@/mocks/respond';
 import { axe } from '@/test/axe';
 import { server } from '@/test/msw';
-import type { FootprintState } from '@/lib/site-footprint/types';
+import type { Schemas } from '@/lib/api/types';
 
 vi.mock('next/navigation', async () => (await import('@/test/footprint-nav')).navigationMock);
 
@@ -19,17 +20,20 @@ const OVERVIEW = mswPath(
   `/api/v1/workspaces/${MOCK_WORKSPACE.workspace_id}/projects/${fynix?.project_id ?? ''}/ai/site-footprint`,
 );
 /** The overview of the own site with its page state forced, as the API answers a project in that state. */
-const forcedOverview = (state: FootprintState) =>
+const forcedOverview = (state: Schemas['FootprintOverview']['state']) =>
   http.get(OVERVIEW, () =>
-    HttpResponse.json({
-      ...overviewOf(OWN_READ, 'all'),
-      brand: OWN_READ.site,
-      known_answers: null,
-      state,
-      state_reason:
-        state === 'ready' ? null : state === 'failed' ? 'The last read failed: the provider did not answer.' : null,
-      strip: null,
-    }),
+    HttpResponse.json(
+      wireOverview({
+        brand: { domain: OWN_READ.site, kind: 'own' },
+        platform: 'all',
+        state,
+        reason: state === 'ready' ? null : `The API says ${state}.`,
+        knownAnswers: null,
+        availability: availabilityOf(),
+        read: OWN_READ,
+        view: null,
+      }),
+    ),
   );
 
 beforeEach(() => signIn('editor'));
@@ -60,9 +64,10 @@ describe('the Site footprint screen shell', () => {
 
   it.each([
     ['disabled', 'Site footprint is off for this project'],
+    ['no_market', 'This project has no data location'],
     ['market_unavailable', 'No data for this location'],
     ['no_read', 'Your site has not been read yet'],
-    ['failed', 'The last read failed'],
+    ['reading', 'A read is under way'],
   ] as const)('shows the composed %s state before any table', async (state, title) => {
     server.use(forcedOverview(state));
     renderFootprint('owner');

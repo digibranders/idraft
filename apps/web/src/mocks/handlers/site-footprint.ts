@@ -1,25 +1,26 @@
-import { http, HttpResponse, type HttpHandler } from 'msw';
+import { HttpResponse, type HttpHandler } from 'msw';
 
 import { projectCaller } from './access';
 import { canonicalHost, offsetPaging, queryError } from './rules';
+import { ADDED_LIMIT, ESTIMATE_USD, OWN_SITE, READS, SEED_BRANDS, type SeedBrand } from '../site-footprint-fixture';
+import { footprintEnabled, setFootprintEnabled } from '../site-footprint-state';
 import {
-  ADDED_LIMIT,
-  BUDGET_CAP_USD,
-  BUDGET_LEFT_USD,
-  ESTIMATE_USD,
-  OWN_SITE,
-  READS,
-  SEARCH_CONSOLE_SAMPLE,
-  SEED_BRANDS,
-  type SeedBrand,
-} from '../site-footprint-fixture';
+  money,
+  wireCompetitor,
+  wireDomain,
+  wireEstimate,
+  wireFirstParty,
+  wireOverview,
+  wireOwner,
+  wirePage,
+  wirePrompt,
+} from '../site-footprint-wire';
 import {
   PAGE_SORTS,
   PROMPT_SORTS,
   availabilityOf,
   competitionOf,
   matches,
-  marketOf,
   overviewOf,
   pageDetailOf,
   pageRows,
@@ -27,44 +28,37 @@ import {
   promptDetailOf,
   promptRows,
   sortRows,
+  strip as stripOf,
 } from '../site-footprint-model';
-import { invalid, mswPath, problem } from '../respond';
-import {
-  PLATFORM_CHOICES,
-  type FootprintBrand,
-  type FootprintState,
-  type PlatformChoice,
-} from '@/lib/site-footprint/types';
+import { invalid, mock, problem } from '../respond';
+import { PLATFORM_CHOICES, type PlatformChoice } from '@/lib/site-footprint/types';
+import type { Schemas } from '@/lib/api/types';
 import type { Permission } from '@/lib/permissions/permissions';
 import type { ValidationItem } from '@/lib/api/types';
 
 /**
- * WP-79: the Site footprint routes (WP-78 section 3) on the stored reads of ../site-footprint-fixture.ts. The routes are
- * not in the generated schema yet, so these handlers use MSW's `http` directly; they move to the typed `mock()` once
- * `pnpm gen:api` has the routes. The request is checked in the API's order: 401, 404, 403, 422.
+ * WP-79: the Site footprint routes (WP-78 section 3) on the stored reads of ../site-footprint-fixture.ts. Every answer is
+ * typed by the generated schema (the wire encoders of ../site-footprint-wire.ts), so a contract change breaks these mocks at
+ * compile time. The request is checked in the API's order: 401, 404, 403, 422.
  *
- * The list of brands and the active read are kept in memory, like the preview keeps them in localStorage; `resetFootprintMock`
- * puts them back (tests). A page state can be forced with `mock_state` (handler only): `disabled`, `market_unavailable`,
- * `no_read` or `failed`.
+ * The list of brands and the reads under way are kept in memory, like the preview keeps them in localStorage;
+ * `resetFootprintMock` puts them back (tests). A page state can be forced with `mock_state` (mock only): `disabled`,
+ * `no_market`, `market_unavailable`, `no_read` or `reading`.
  */
 
 const P = '/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint';
 const SHARED = ['brand', 'platform', 'mock_state'];
-const FORCED: readonly FootprintState[] = ['disabled', 'market_unavailable', 'no_read', 'failed'];
-const PAGE_SORT_KEYS = Object.keys(PAGE_SORTS);
-const PROMPT_SORT_KEYS = Object.keys(PROMPT_SORTS);
+type State = Schemas['FootprintOverview']['state'];
+const FORCED: readonly State[] = ['disabled', 'no_market', 'market_unavailable', 'no_read', 'reading'];
 const MAX_QUERY = 200;
 
 let brands: SeedBrand[] = [...SEED_BRANDS];
 /** Brands with a read queued or running. */
 let active = new Set<string>();
-/** The project setting of the paid read (WP-79 D-7); on, so the page shows data. */
-let enabled = true;
-
 export function resetFootprintMock(): void {
   brands = [...SEED_BRANDS];
   active = new Set();
-  enabled = true;
+  setFootprintEnabled(true);
 }
 
 type Params = Readonly<Partial<Record<string, string | readonly string[]>>>;
@@ -73,7 +67,7 @@ const single = (value: string | readonly string[] | undefined): string => (typeo
 interface Scope {
   brand: string;
   platform: PlatformChoice;
-  forced: FootprintState | null;
+  forced: State | null;
 }
 
 /** `brand`, `platform` and `mock_state`, or their errors. `brand` must be one on the list, so no one reads an arbitrary domain. */
@@ -92,18 +86,30 @@ function scopeOf(url: URL, errors: ValidationItem[]): Scope {
   return { brand, platform, forced };
 }
 
-const reason = (state: FootprintState): string | null =>
-  ({
-    ready: null,
-    disabled: 'Site footprint is switched off for this project.',
-    market_unavailable: 'The data provider has no answers for this project market.',
-    no_read: 'This brand has not been read yet.',
-    failed: 'The last read failed: the provider did not answer in time.',
-  })[state];
+const REASON: Readonly<Record<State, string | null>> = {
+  ready: null,
+  disabled: 'Site footprint is off for this project.',
+  no_market: 'The project needs a website and a default location and language.',
+  market_unavailable: 'The data source has no Google AI Overview answers for this market.',
+  no_read: 'This brand has not been read yet.',
+  reading: 'A read is under way.',
+};
 
-/** The state of a brand's page: a forced one, else `no_read` for a brand without a read. */
-const stateOf = (scope: Scope): FootprintState =>
-  scope.forced ?? (!enabled ? 'disabled' : READS[scope.brand] === undefined ? 'no_read' : 'ready');
+/** The state of a brand's page: a forced one, else the API's order: off, no read yet, a read under way, ready. */
+const stateOf = (scope: Scope): State =>
+  scope.forced ??
+  (!footprintEnabled()
+    ? 'disabled'
+    : READS[scope.brand] !== undefined
+      ? 'ready'
+      : active.has(scope.brand)
+        ? 'reading'
+        : 'no_read');
+
+const refOf = (brand: string): Schemas['FootprintBrandRef'] => ({
+  domain: brand,
+  kind: brands.find((entry) => entry.domain === brand)?.kind ?? 'added',
+});
 
 /** The count the own site's competitor comparison already holds for a tracked competitor without a read. */
 const knownAnswers = (brand: string): number | null => {
@@ -124,8 +130,19 @@ const start = (
     query: allowed,
   });
 
+const PAGE_SORT_KEY: Readonly<Record<string, string>> = { page: 'path' };
+const PROMPT_SORT_KEY: Readonly<Record<string, string>> = { pages: 'pages_cited', prompt: 'query' };
+/** The API's sort names (`-answers`, `page`, ...) as the counting model names its keys. */
+const modelSort = (sort: string, names: Readonly<Record<string, string>>): string => {
+  const desc = sort.startsWith('-');
+  const name = desc ? sort.slice(1) : sort;
+  return `${desc ? '-' : ''}${names[name] ?? name}`;
+};
+const PAGE_SORT_NAMES = ['answers', 'volume', 'last_seen', 'page'];
+const PROMPT_SORT_NAMES = ['volume', 'last_seen', 'pages', 'prompt'];
+
 export const siteFootprintHandlers: HttpHandler[] = [
-  http.get(mswPath(P), ({ request, cookies, params }) => {
+  mock('get', P, ({ request, cookies, params }) => {
     const caller = start(request, cookies, params, 'data:read', SHARED);
     if (caller instanceof Response) return caller;
     const errors: ValidationItem[] = [];
@@ -133,34 +150,22 @@ export const siteFootprintHandlers: HttpHandler[] = [
     if (errors.length > 0) return invalid(request, errors);
     const state = stateOf(scope);
     const read = READS[scope.brand];
-    const base =
-      read !== undefined && state === 'ready'
-        ? overviewOf(read, scope.platform)
-        : {
-            platform: scope.platform,
-            state,
-            state_reason: reason(state),
-            market: marketOf(scope.platform),
-            availability: availabilityOf(),
-            strip: null,
-            sample: null,
-            trend: [],
-            source_mix: null,
-            source_mix_by_platform: null,
-            sections: [],
-            demand_bands: [],
-            last_seen_months: [],
-            answers_by_platform: [],
-            coverage: [],
-            last_read: null,
-            top_pages: [],
-            co_domains: [],
-            top_prompts: [],
-          };
-    return HttpResponse.json({ ...base, brand: scope.brand, known_answers: knownAnswers(scope.brand) });
+    const view = read !== undefined && state === 'ready' ? overviewOf(read, scope.platform) : null;
+    return HttpResponse.json(
+      wireOverview({
+        brand: refOf(scope.brand),
+        platform: scope.platform,
+        state,
+        reason: view?.state_reason ?? REASON[state],
+        knownAnswers: knownAnswers(scope.brand),
+        availability: availabilityOf(),
+        read,
+        view,
+      }),
+    );
   }),
 
-  http.get(mswPath(`${P}/pages`), ({ request, cookies, params }) => {
+  mock('get', `${P}/pages`, ({ request, cookies, params }) => {
     const caller = start(request, cookies, params, 'data:read', [...SHARED, 'scope', 'q', 'sort', 'offset', 'limit']);
     if (caller instanceof Response) return caller;
     const errors: ValidationItem[] = [];
@@ -171,36 +176,40 @@ export const siteFootprintHandlers: HttpHandler[] = [
     if (q.length > MAX_QUERY)
       errors.push(queryError('q', 'string_too_long', `At most ${String(MAX_QUERY)} characters.`));
     const sort = caller.url.searchParams.get('sort') ?? '-answers';
-    if (!PAGE_SORT_KEYS.includes(sort.replace(/^-/, ''))) {
+    if (!PAGE_SORT_NAMES.includes(sort.replace(/^-/, ''))) {
       errors.push(
-        queryError('sort', 'enum', `Allowed: ${PAGE_SORT_KEYS.join(', ')}, each with an optional - before it.`),
+        queryError('sort', 'enum', `Allowed: ${PAGE_SORT_NAMES.join(', ')}, each with an optional - before it.`),
       );
     }
     const paging = offsetPaging(caller.url);
     if (Array.isArray(paging)) errors.push(...paging);
-    if (errors.length > 0 || Array.isArray(paging)) return invalid(request, errors);
+    if (errors.length > 0 || Array.isArray(paging) || (own !== 'own' && own !== 'cited-with'))
+      return invalid(request, errors);
     const read = READS[scope.brand];
-    const rows =
-      read === undefined || stateOf(scope) !== 'ready'
-        ? []
-        : sortRows(
-            pageRows(read, scope.platform, own === 'own').filter((row) =>
-              matches(`${row.path} ${row.title} ${row.domain}`, q.trim()),
-            ),
-            sort,
-            PAGE_SORTS,
-          );
+    const ready = read !== undefined && stateOf(scope) === 'ready';
+    const rows = !ready
+      ? []
+      : sortRows(
+          pageRows(read, scope.platform, own === 'own').filter((row) =>
+            matches(`${row.path} ${row.title} ${row.domain}`, q.trim()),
+          ),
+          modelSort(sort, PAGE_SORT_KEY),
+          PAGE_SORTS,
+        );
     return HttpResponse.json({
-      data: rows.slice(paging.offset, paging.offset + paging.limit),
+      data: rows.slice(paging.offset, paging.offset + paging.limit).map(wirePage),
       page: { offset: paging.offset, limit: paging.limit, total: rows.length },
-      scope: own,
-      // The other list for the same platform and brand, whatever the search says
-      other_total:
-        read === undefined || stateOf(scope) !== 'ready' ? null : pageRows(read, scope.platform, own !== 'own').length,
+      meta: {
+        answers: ready ? stripOf(read, scope.platform).answers : 0,
+        brand: refOf(scope.brand),
+        scope: own,
+        // The other list for the same platform and brand, whatever the search says
+        other_total: ready ? pageRows(read, scope.platform, own !== 'own').length : null,
+      },
     });
   }),
 
-  http.get(mswPath(`${P}/pages/:page_id`), ({ request, cookies, params }) => {
+  mock('get', `${P}/pages/{page_id}`, ({ request, cookies, params }) => {
     const caller = start(request, cookies, params, 'data:read', SHARED);
     if (caller instanceof Response) return caller;
     const errors: ValidationItem[] = [];
@@ -211,10 +220,10 @@ export const siteFootprintHandlers: HttpHandler[] = [
       read === undefined ? null : pageDetailOf(read, scope.platform, decodeURIComponent(single(params.page_id)));
     return detail === null
       ? problem(request, 'not_found', { detail: 'No answer cites this page.' })
-      : HttpResponse.json(detail);
+      : HttpResponse.json({ page: wirePage(detail.page), prompts: detail.prompts.map(wirePrompt) });
   }),
 
-  http.get(mswPath(`${P}/prompts`), ({ request, cookies, params }) => {
+  mock('get', `${P}/prompts`, ({ request, cookies, params }) => {
     const caller = start(request, cookies, params, 'data:read', [...SHARED, 'q', 'sort', 'offset', 'limit']);
     if (caller instanceof Response) return caller;
     const errors: ValidationItem[] = [];
@@ -223,30 +232,36 @@ export const siteFootprintHandlers: HttpHandler[] = [
     if (q.length > MAX_QUERY)
       errors.push(queryError('q', 'string_too_long', `At most ${String(MAX_QUERY)} characters.`));
     const sort = caller.url.searchParams.get('sort') ?? '-volume';
-    if (!PROMPT_SORT_KEYS.includes(sort.replace(/^-/, ''))) {
+    if (!PROMPT_SORT_NAMES.includes(sort.replace(/^-/, ''))) {
       errors.push(
-        queryError('sort', 'enum', `Allowed: ${PROMPT_SORT_KEYS.join(', ')}, each with an optional - before it.`),
+        queryError('sort', 'enum', `Allowed: ${PROMPT_SORT_NAMES.join(', ')}, each with an optional - before it.`),
       );
     }
     const paging = offsetPaging(caller.url);
     if (Array.isArray(paging)) errors.push(...paging);
     if (errors.length > 0 || Array.isArray(paging)) return invalid(request, errors);
     const read = READS[scope.brand];
-    const rows =
-      read === undefined || stateOf(scope) !== 'ready'
-        ? []
-        : sortRows(
-            promptRows(read, scope.platform).filter((row) => matches(row.query, q.trim())),
-            sort,
-            PROMPT_SORTS,
-          );
+    const ready = read !== undefined && stateOf(scope) === 'ready';
+    const rows = !ready
+      ? []
+      : sortRows(
+          promptRows(read, scope.platform).filter((row) => matches(row.query, q.trim())),
+          modelSort(sort, PROMPT_SORT_KEY),
+          PROMPT_SORTS,
+        );
     return HttpResponse.json({
-      data: rows.slice(paging.offset, paging.offset + paging.limit),
+      data: rows.slice(paging.offset, paging.offset + paging.limit).map(wirePrompt),
       page: { offset: paging.offset, limit: paging.limit, total: rows.length },
+      meta: {
+        answers: ready ? stripOf(read, scope.platform).answers : 0,
+        brand: refOf(scope.brand),
+        scope: 'own',
+        other_total: null,
+      },
     });
   }),
 
-  http.get(mswPath(`${P}/prompts/:answer_id`), ({ request, cookies, params }) => {
+  mock('get', `${P}/prompts/{answer_id}`, ({ request, cookies, params }) => {
     const caller = start(request, cookies, params, 'data:read', SHARED);
     if (caller instanceof Response) return caller;
     const errors: ValidationItem[] = [];
@@ -254,155 +269,102 @@ export const siteFootprintHandlers: HttpHandler[] = [
     if (errors.length > 0) return invalid(request, errors);
     const read = READS[scope.brand];
     const detail = read === undefined ? null : promptDetailOf(read, scope.platform, single(params.answer_id));
-    return detail === null ? problem(request, 'not_found', { detail: 'No such answer.' }) : HttpResponse.json(detail);
+    return detail === null
+      ? problem(request, 'not_found', { detail: 'No such answer.' })
+      : HttpResponse.json({
+          prompt: wirePrompt(detail.prompt),
+          excerpt: detail.excerpt,
+          sources: detail.sources.map((source) => ({
+            url: source.url,
+            title: source.title,
+            domain: source.domain,
+            owner: wireOwner(source.owner),
+          })),
+        });
   }),
 
-  http.get(mswPath(`${P}/competition`), ({ request, cookies, params }) => {
+  mock('get', `${P}/competition`, ({ request, cookies, params }) => {
     const caller = start(request, cookies, params, 'data:read', SHARED);
     if (caller instanceof Response) return caller;
     const errors: ValidationItem[] = [];
     const scope = scopeOf(caller.url, errors);
     if (errors.length > 0) return invalid(request, errors);
-    const state = stateOf(scope);
     const read = READS[scope.brand];
     const body =
-      read !== undefined && state === 'ready' && platformsOf(scope.platform).length > 0
+      read !== undefined && stateOf(scope) === 'ready' && platformsOf(scope.platform).length > 0
         ? competitionOf(read, scope.platform)
         : { competitors: [], co_domains: [] };
     return HttpResponse.json({
-      brand: scope.brand,
-      platform: scope.platform,
-      state,
-      state_reason: reason(state),
-      ...body,
+      brand: refOf(scope.brand),
+      competitors: body.competitors.map(wireCompetitor),
+      co_domains: body.co_domains.map(wireDomain),
     });
   }),
 
-  http.get(mswPath(`${P}/first-party`), ({ request, cookies, params }) => {
-    const caller = start(request, cookies, params, 'data:read', ['brand', 'mock_state']);
+  mock('get', `${P}/first-party`, ({ request, cookies, params }) => {
+    const caller = start(request, cookies, params, 'data:read', ['brand', 'platform', 'mock_state']);
     if (caller instanceof Response) return caller;
     const errors: ValidationItem[] = [];
     const scope = scopeOf(caller.url, errors);
     if (errors.length > 0) return invalid(request, errors);
-    const checked = '2026-12-03T09:00:00Z';
-    return HttpResponse.json({
-      brand: scope.brand,
-      state: scope.brand === OWN_SITE ? 'ok' : 'own_site_only',
-      search_console: {
-        state: 'connected',
-        checked_at: checked,
-        reason: null,
-        report: SEARCH_CONSOLE_SAMPLE,
-      },
-      bing: { state: 'not_connected', checked_at: checked, reason: null, report: null },
-    });
+    return HttpResponse.json(wireFirstParty(refOf(scope.brand)));
   }),
 
-  http.get(mswPath(`${P}/refresh-estimate`), ({ request, cookies, params }) => {
+  mock('get', `${P}/refresh-estimate`, ({ request, cookies, params }) => {
     const caller = start(request, cookies, params, 'runs:trigger', ['brand']);
     if (caller instanceof Response) return caller;
     const errors: ValidationItem[] = [];
     const scope = scopeOf(caller.url, errors);
     if (errors.length > 0) return invalid(request, errors);
-    return HttpResponse.json({
-      brand: scope.brand,
-      estimate_usd: ESTIMATE_USD,
-      budget_left_usd: BUDGET_LEFT_USD,
-      active: active.has(scope.brand),
-    });
+    return HttpResponse.json(wireEstimate(refOf(scope.brand)));
   }),
 
-  http.post(mswPath(`${P}/refresh`), async ({ request, cookies, params }) => {
+  mock('post', `${P}/refresh`, async ({ request, cookies, params }) => {
     const caller = start(request, cookies, params, 'runs:trigger', []);
     if (caller instanceof Response) return caller;
-    const body: unknown = await request.json().catch(() => null);
-    const brand =
-      typeof body === 'object' && body !== null && 'brand' in body && typeof body.brand === 'string'
-        ? body.brand
-        : OWN_SITE;
-    const confirmed =
-      typeof body === 'object' && body !== null && 'confirm_estimate_usd' in body
-        ? body.confirm_estimate_usd
-        : undefined;
+    const body = await request.json();
+    const brand = body.brand ?? OWN_SITE;
     if (!brands.some((entry) => entry.domain === brand))
       return problem(request, 'not_found', { detail: 'The brand is not on the list.' });
-    if (typeof confirmed !== 'number' || confirmed !== ESTIMATE_USD) {
+    if (Number(body.confirm_estimate_usd) !== ESTIMATE_USD) {
       return problem(request, 'estimate_changed', {
-        detail: 'The estimate changed; confirm the new amount.',
-        estimate_usd: ESTIMATE_USD,
-        budget_left_usd: BUDGET_LEFT_USD,
+        detail: `The estimate is now ${money(ESTIMATE_USD)} dollars.`,
+        estimate_usd: money(ESTIMATE_USD),
       });
     }
-    if (active.has(brand))
-      return problem(request, 'crawl_in_progress', { detail: 'A read of this brand is under way.' });
+    const created = !active.has(brand);
     active.add(brand);
-    return HttpResponse.json({ brand, state: 'queued' }, { status: 202 });
+    return HttpResponse.json({ created, read_id: `read-${brand}` }, { status: 202 });
   }),
 
-  http.get(mswPath(`${P}/settings`), ({ request, cookies, params }) => {
+  mock('get', `${P}/brands`, ({ request, cookies, params }) => {
     const caller = start(request, cookies, params, 'data:read', []);
     if (caller instanceof Response) return caller;
-    return HttpResponse.json({ enabled, monthly_cap_usd: BUDGET_CAP_USD, spent_usd: BUDGET_CAP_USD - BUDGET_LEFT_USD });
-  }),
-
-  http.patch(mswPath(`${P}/settings`), async ({ request, cookies, params }) => {
-    const caller = start(request, cookies, params, 'projects:write', []);
-    if (caller instanceof Response) return caller;
-    const body: unknown = await request.json().catch(() => null);
-    if (typeof body !== 'object' || body === null || !('enabled' in body) || typeof body.enabled !== 'boolean') {
-      return invalid(request, [
-        { location: 'body', path: 'enabled', code: 'bool_type', message: 'Input should be a valid boolean' },
-      ]);
-    }
-    enabled = body.enabled;
-    return HttpResponse.json({ enabled, monthly_cap_usd: BUDGET_CAP_USD, spent_usd: BUDGET_CAP_USD - BUDGET_LEFT_USD });
-  }),
-
-  http.get(mswPath(`${P}/brands`), ({ request, cookies, params }) => {
-    const caller = start(request, cookies, params, 'data:read', []);
-    if (caller instanceof Response) return caller;
-    const data: FootprintBrand[] = brands.map(({ domain, kind }) => ({
-      domain,
-      kind,
-      has_read: READS[domain] !== undefined,
-      last_read_at: READS[domain] === undefined ? null : `${READS[domain].fetched}T09:00:00Z`,
-      known_answers: READS[domain] === undefined ? knownAnswers(domain) : null,
-    }));
     return HttpResponse.json({
-      data,
+      data: brands.map(({ domain, kind }) => brandRow(domain, kind)),
       added: brands.filter((entry) => entry.kind === 'added').length,
       limit: ADDED_LIMIT,
     });
   }),
 
-  http.post(mswPath(`${P}/brands`), async ({ request, cookies, params }) => {
+  mock('post', `${P}/brands`, async ({ request, cookies, params }) => {
     const caller = start(request, cookies, params, 'projects:write', []);
     if (caller instanceof Response) return caller;
-    const body: unknown = await request.json().catch(() => null);
-    const raw =
-      typeof body === 'object' && body !== null && 'domain' in body && typeof body.domain === 'string'
-        ? body.domain
-        : '';
-    const domain = canonicalHost(raw);
+    const body = await request.json();
+    const domain = canonicalHost(body.domain);
     if (domain === null || !domain.includes('.')) {
-      return invalid(request, [
-        { location: 'body', path: 'domain', code: 'invalid_domain', message: 'Not a host name or an http(s) URL.' },
-      ]);
+      return problem(request, 'invalid_brand', { detail: 'Not a host name or an http(s) URL.' });
     }
-    if (domain === OWN_SITE) return problem(request, 'duplicate', { detail: 'This is the own site of the project.' });
-    if (brands.some((entry) => entry.domain === domain))
-      return problem(request, 'duplicate', { detail: 'The brand is already on the list.' });
+    if (domain === OWN_SITE || brands.some((entry) => entry.domain === domain))
+      return problem(request, 'brand_already_listed', { detail: 'The site is already listed.' });
     if (brands.filter((entry) => entry.kind === 'added').length >= ADDED_LIMIT) {
-      return problem(request, 'brand_limit', { detail: `At most ${String(ADDED_LIMIT)} brands can be added.` });
+      return problem(request, 'brand_limit_reached', { detail: `At most ${String(ADDED_LIMIT)} sites can be added.` });
     }
     brands = [...brands, { domain, kind: 'added' }];
-    return HttpResponse.json(
-      { domain, kind: 'added', has_read: false, last_read_at: null, known_answers: null } satisfies FootprintBrand,
-      { status: 201 },
-    );
+    return HttpResponse.json(brandRow(domain, 'added'), { status: 201 });
   }),
 
-  http.delete(mswPath(`${P}/brands`), ({ request, cookies, params }) => {
+  mock('delete', `${P}/brands`, ({ request, cookies, params }) => {
     const caller = start(request, cookies, params, 'projects:write', ['domain']);
     if (caller instanceof Response) return caller;
     const domain = caller.url.searchParams.get('domain') ?? '';
@@ -413,3 +375,14 @@ export const siteFootprintHandlers: HttpHandler[] = [
     return new HttpResponse(null, { status: 204 });
   }),
 ];
+
+function brandRow(domain: string, kind: SeedBrand['kind']): Schemas['FootprintBrandRow'] {
+  const read = READS[domain];
+  return {
+    domain,
+    kind,
+    state: read === undefined ? 'no_read' : 'ready',
+    answers: read === undefined ? knownAnswers(domain) : stripOf(read, 'all').answers,
+    last_read_at: read === undefined ? null : `${read.fetched}T09:00:00Z`,
+  };
+}

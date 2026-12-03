@@ -1,10 +1,11 @@
 /**
- * Interim response types of the Site footprint routes (WP-78 section 3 and the WP-78 plan's data model).
- *
- * The generated schema (`lib/api/schema.ts`) has no footprint routes until WP-78 is merged and `pnpm gen:api` has run.
- * Until then these types stand in for `Schemas[...]`; each is named as the API's schema will be, so the swap is one
- * import per name. Nothing in the web code reads a field that is not declared here.
+ * The page's view models of the Site footprint routes. The API's own shapes are the generated schema
+ * (`Schemas['Footprint...']`); `./wire.ts` turns each response into these models at the boundary, so a change of the
+ * API fails typecheck there and nowhere else. The one interim part is the First-party report figures (WP-81 supplies
+ * their API): the real First-party route returns the connection state of each source only.
  */
+
+import type { Schemas } from '@/lib/api/types';
 
 /** The platform choices the shared select lists. Only the first three have data in the source (WP-78 D-8). */
 export const PLATFORM_CHOICES = ['all', 'chatgpt_web', 'google_ai_overview', 'gemini_web', 'google_ai_mode'] as const;
@@ -16,7 +17,7 @@ export type DataPlatform = 'chatgpt_web' | 'google_ai_overview';
 export type SourceOwner = 'own' | 'competitor' | 'other';
 
 /** The five states a page read can be in (WP-79 D-5). `ready` is the only one with numbers. */
-export type FootprintState = 'ready' | 'disabled' | 'market_unavailable' | 'no_read' | 'failed';
+export type FootprintState = 'ready' | 'disabled' | 'no_market' | 'market_unavailable' | 'no_read' | 'reading';
 
 export type BrandKind = 'own' | 'competitor' | 'added';
 
@@ -68,7 +69,8 @@ export interface MonthPoint {
   month: string;
   platform: DataPlatform;
   answers: number;
-  volume: number;
+  /** `null` when the provider gave none for the month. */
+  volume: number | null;
 }
 
 export interface SourceMix {
@@ -109,8 +111,10 @@ export interface CoverageRow {
 
 export interface LastRead {
   at: string;
-  state: 'succeeded' | 'failed' | 'running';
-  cost_usd: number;
+  /** The monthly read, or one someone asked for with Read now. */
+  trigger: 'monthly' | 'manual';
+  /** `null` when the read recorded none. */
+  cost_usd: number | null;
   /** Rows stored against the provider's total, per platform. */
   rows: { platform: DataPlatform; stored: number; total: number }[];
 }
@@ -125,8 +129,8 @@ export interface PageRow {
   answers: number;
   /** `null` under All platforms. */
   volume: number | null;
-  first_seen: string;
-  last_seen: string;
+  first_seen: string | null;
+  last_seen: string | null;
   platforms: DataPlatform[];
 }
 
@@ -135,12 +139,12 @@ export interface PromptRow {
   platform: DataPlatform;
   query: string;
   /** The prompt's own modeled volume: a prompt belongs to one platform, so it has one under every choice. */
-  volume: number;
+  volume: number | null;
   /** Pages of the brand that this answer cites. */
   pages_cited: number;
   sources: number;
-  first_seen: string;
-  last_seen: string;
+  first_seen: string | null;
+  last_seen: string | null;
   /** The searches ChatGPT ran; `null` for Google AI Overview, which has none. */
   fanout: string[] | null;
 }
@@ -224,33 +228,28 @@ export interface CompetitorRow {
 
 export interface FootprintCompetition {
   brand: string;
-  platform: PlatformChoice;
-  state: FootprintState;
-  state_reason: string | null;
   competitors: CompetitorRow[];
   co_domains: CoDomainRow[];
 }
 
-export type ConnectionState = 'connected' | 'not_connected' | 'not_available';
+/**
+ * One first-party source as the route returns it (`Schemas['FootprintFirstPartySource']`), with the figures of its report
+ * when there are any. Interim (WP-81 supplies the real report API): the real route has no `report`, so the page then shows
+ * the state and its detail only; the mock returns sample figures, marked `sample`, so the page is built in full.
+ */
+export type FirstPartySource<Report> = Schemas['FootprintFirstPartySource'] & { report?: Report | null };
 export interface FootprintFirstParty {
   brand: string;
   /** `own_site_only` for any brand other than the project's own site. */
   state: 'ok' | 'own_site_only';
-  search_console: FirstPartyConnection<SearchConsoleReport>;
-  bing: FirstPartyConnection<BingReport>;
+  search_console: FirstPartySource<SearchConsoleReport>;
+  bing: FirstPartySource<BingReport>;
 }
-
-/**
- * One first-party report: its connection state against the real API, and its figures when the API returns them. Interim
- * shape (WP-81 supplies the real API): `report` is `null` until figures exist, and `sample` marks figures that are examples,
- * never real data, so the page labels them.
- */
-export interface FirstPartyConnection<Report> {
-  state: ConnectionState;
-  checked_at: string;
-  reason: string | null;
-  report: Report | null;
-}
+/** What the First-party route returns, with the interim reports: the generated type is assignable to it. */
+export type FirstPartyWire = Omit<Schemas['FootprintFirstParty'], 'search_console' | 'bing'> & {
+  search_console: FirstPartySource<SearchConsoleReport>;
+  bing: FirstPartySource<BingReport>;
+};
 
 /** A share of a whole, such as a country's share of the impressions (0 to 1). */
 export interface ShareRow {
@@ -285,31 +284,17 @@ export interface RefreshEstimate {
   brand: string;
   /** The worst-case cost of one read now. */
   estimate_usd: number;
-  budget_left_usd: number;
-  /** A read of this brand is queued or running. */
-  active: boolean;
+  /** What is left of the month's budget; `null` when no budget row limits it. */
+  budget_left_usd: number | null;
+  /** Why a read cannot start now (a gate of the API, such as `budget`), or `null`. */
+  blocked: string | null;
 }
 
 export interface RefreshBody {
-  brand: string;
+  brand?: string;
   confirm_estimate_usd: number;
 }
 
 export interface AddBrandBody {
   domain: string;
-}
-
-/**
- * The project setting of the paid read (WP-79 D-7). The cap and the spend are the budget row's, read here so the switch can say
- * what it allows. Interim route `GET` and `PATCH site-footprint/settings`: the API's plan puts the switch in `ProjectSettings`
- * (`site_footprint.enabled`), and the web moves to that when WP-78 is merged.
- */
-export interface SiteFootprintSettings {
-  enabled: boolean;
-  /** The monthly cap of the budget row; `null` when none is set. */
-  monthly_cap_usd: number | null;
-  spent_usd: number;
-}
-export interface SiteFootprintSettingsPatch {
-  enabled: boolean;
 }

@@ -144,8 +144,8 @@ export function pageRows(read: RawRead, choice: PlatformChoice, own: boolean): P
       page.answers += 1;
       if (!page.platforms.includes(platform)) page.platforms.push(platform);
       sums.set(source.url, (sums.get(source.url) ?? 0) + answer.v);
-      if (answer.f < page.first_seen) page.first_seen = answer.f;
-      if (answer.l > page.last_seen) page.last_seen = answer.l;
+      if (page.first_seen === null || answer.f < page.first_seen) page.first_seen = answer.f;
+      if (page.last_seen === null || answer.l > page.last_seen) page.last_seen = answer.l;
       pages.set(source.url, page);
     }
   }
@@ -375,7 +375,7 @@ export const marketOf = (choice: PlatformChoice): { location: string; language: 
 export function lastRead(read: RawRead): NonNullable<FootprintOverview['last_read']> {
   return {
     at: `${read.fetched}T09:00:00Z`,
-    state: 'succeeded',
+    trigger: 'monthly',
     cost_usd: read.cost,
     rows: DATA_PLATFORMS.map((platform) => {
       const stored = answersOfPlatform(read, platform).length;

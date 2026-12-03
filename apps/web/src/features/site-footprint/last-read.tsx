@@ -8,7 +8,7 @@ import type { LastRead as LastReadData } from '@/lib/site-footprint/types';
 import { messageKey } from '@/lib/site-footprint/message-key';
 
 /**
- * The line of the last read: when it ran, how it ended, what it cost and the rows stored against the provider's total, per
+ * The line of the last read: when it ran, how it was started, what it cost and the rows stored against the provider's total, per
  * platform. The cost is the provider's, recorded after the read; the rows say whether the sample was cut.
  */
 export function LastRead({ read, timeZone }: { read: LastReadData; timeZone: string }): ReactElement {
@@ -26,8 +26,8 @@ export function LastRead({ read, timeZone }: { read: LastReadData; timeZone: str
     <p className="num type-meta">
       {t('lastRead.line', {
         date: formatTableDateTime(read.at, timeZone),
-        state: t(`lastRead.states.${read.state}`),
-        cost: formatCurrency(read.cost_usd, { context: 'summary' }),
+        trigger: t(`lastRead.triggers.${read.trigger}`),
+        cost: read.cost_usd === null ? t('measures.na') : formatCurrency(read.cost_usd, { context: 'summary' }),
         rows,
       })}
     </p>

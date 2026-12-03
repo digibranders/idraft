@@ -7,6 +7,7 @@ import type { ReactElement, ReactNode } from 'react';
 
 import { useFootprintRead } from '../reads';
 import { PlatformMarks } from '../platform-marks';
+import { seenOn } from '../text';
 import { Inspector } from '@/components/app/inspector/inspector';
 import type { InspectorNavigation } from '@/components/app/inspector/inspector-header';
 import { InspectorSection } from '@/components/app/inspector/inspector-section';
@@ -17,7 +18,7 @@ import { InlineError } from '@/components/app/status/inline-error';
 import { PlainTable, type PlainColumn } from '@/components/app/table/plain-table';
 import { Badge } from '@/components/ui/badge';
 import { TextLink } from '@/components/ui/text-link';
-import { displayUrl, formatBusinessDate, formatInteger, webHref } from '@/lib/format';
+import { displayUrl, formatInteger, webHref } from '@/lib/format';
 import { pageQuery, type FootprintProject, type ScopeQuery } from '@/lib/site-footprint/queries';
 import type { PromptRow } from '@/lib/site-footprint/types';
 
@@ -207,10 +208,10 @@ export function PageDrawer(props: PageDrawerProps): ReactElement {
                   <PlatformMarks platforms={page.platforms} />
                 </Fact>
                 <Fact label={t('pageDrawer.firstSeen')} num>
-                  {formatBusinessDate(page.first_seen)}
+                  {seenOn(page.first_seen)}
                 </Fact>
                 <Fact label={t('pageDrawer.lastSeen')} num>
-                  {formatBusinessDate(page.last_seen)}
+                  {seenOn(page.last_seen)}
                 </Fact>
               </dl>
             )}

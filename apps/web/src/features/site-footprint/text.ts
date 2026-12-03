@@ -1,3 +1,4 @@
+import { EMPTY_VALUE, formatBusinessDate } from '@/lib/format';
 import type { useTranslations } from 'next-intl';
 
 import type { PlatformChoice } from '@/lib/site-footprint/types';
@@ -30,3 +31,6 @@ export function sampleText(sample: { stored: number; total: number }, t: Footpri
 /** The name of a platform choice. */
 export const platformName = (choice: PlatformChoice, t: FootprintTranslate): string =>
   t(`platforms.${messageKey(choice)}`);
+
+/** A day the data records, or the empty mark when the provider gave none. */
+export const seenOn = (value: string | null): string => (value === null ? EMPTY_VALUE : formatBusinessDate(value));

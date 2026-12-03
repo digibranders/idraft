@@ -153,6 +153,7 @@ function ScreenContent({ workspaceId, workspaceSlug, project, tab }: SiteFootpri
               brand={brand}
               site={siteOf(brand, ownSite, t)}
               kind="read"
+              reading={false}
             />
           }
           brandActions={
@@ -166,9 +167,6 @@ function ScreenContent({ workspaceId, workspaceSlug, project, tab }: SiteFootpri
               />
             )
           }
-          errorId={overview.errorId}
-          onRetry={overview.retry}
-          retrying={overview.retrying}
         />
       );
     } else {
@@ -217,7 +215,7 @@ function ScreenContent({ workspaceId, workspaceSlug, project, tab }: SiteFootpri
             data !== undefined &&
             ownSite !== null &&
             !firstParty &&
-            (data.state === 'ready' || data.state === 'failed') ? (
+            (data.state === 'ready' || data.state === 'reading') ? (
               <RefreshControl
                 project={source}
                 workspaceSlug={workspaceSlug}
@@ -225,6 +223,7 @@ function ScreenContent({ workspaceId, workspaceSlug, project, tab }: SiteFootpri
                 brand={data.brand}
                 site={siteOf(data.brand, ownSite, t)}
                 kind="refresh"
+                reading={data.state === 'reading'}
               />
             ) : null
           }

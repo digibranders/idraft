@@ -5,9 +5,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MOCK_PROJECTS, MOCK_WORKSPACE } from '@/mocks/fixtures';
 import { mswPath, problem } from '@/mocks/respond';
+import { money } from '@/mocks/site-footprint-wire';
 import { mockBrowser } from '@/test/mock-api';
 import { renderFootprint, signIn } from '@/test/footprint-harness';
 import { server } from '@/test/msw';
+import type { Schemas } from '@/lib/api/types';
 
 vi.mock('next/navigation', async () => (await import('@/test/footprint-nav')).navigationMock);
 
@@ -15,6 +17,14 @@ const [fynix] = MOCK_PROJECTS;
 const P = `/api/v1/workspaces/${MOCK_WORKSPACE.workspace_id}/projects/${fynix?.project_id ?? ''}/ai/site-footprint`;
 const ESTIMATE = mswPath(`${P}/refresh-estimate`);
 const REFRESH = mswPath(`${P}/refresh`);
+
+/** The estimate route's answer for the own site, as the API words it: amounts are decimal strings. */
+const estimateBody = (estimate: string, headroom: string | null): Schemas['FootprintRefreshEstimate'] => ({
+  brand: { domain: 'eventussecurity.com', kind: 'own' },
+  estimate_usd: estimate,
+  headroom_usd: headroom,
+  blocked: null,
+});
 
 /** Answers every refresh and keeps what was sent, so a test can read the body the dialog confirmed. */
 function recordRefresh(): { bodies: unknown[] } {
@@ -66,21 +76,14 @@ describe('the paid read controls', () => {
     let estimate = 1.5;
     const sent: unknown[] = [];
     server.use(
-      http.get(ESTIMATE, () =>
-        HttpResponse.json({
-          brand: 'eventussecurity.com',
-          estimate_usd: estimate,
-          budget_left_usd: 24.1,
-          active: false,
-        }),
-      ),
+      http.get(ESTIMATE, () => HttpResponse.json(estimateBody(money(estimate), '24.10'))),
       http.post(REFRESH, async ({ request }) => {
         const body = await request.json();
         sent.push(body);
         if (estimate === 1.5) {
           // The price moved after the dialog read it
           estimate = 1.9;
-          return problem(request, 'estimate_changed', { estimate_usd: 1.9, budget_left_usd: 24.1 });
+          return problem(request, 'estimate_changed', { estimate_usd: '1.90' });
         }
         return HttpResponse.json({ state: 'queued' }, { status: 202 });
       }),
@@ -113,22 +116,17 @@ describe('the paid read controls', () => {
     expect(screen.queryByRole('button', { name: 'Read now' })).not.toBeInTheDocument();
   });
 
-  it('disables the button while a read is active', async () => {
-    server.use(
-      http.get(ESTIMATE, () =>
-        HttpResponse.json({ brand: 'eventussecurity.com', estimate_usd: 1.9, budget_left_usd: 24.1, active: true }),
-      ),
-    );
-    renderFootprint('editor');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Refresh now' })).toBeDisabled());
+  it('says a read is under way once one is confirmed for a brand with no read', async () => {
+    const { user } = renderFootprint('editor', { searchParams: 'brand=cybernx.com' });
+    await user.click(await screen.findByRole('button', { name: 'Read now' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Read cybernx.com' });
+    await user.click(await within(dialog).findByRole('button', { name: 'Confirm $1.90' }));
+    expect(await screen.findByText('A read is under way')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Read now' })).not.toBeInTheDocument();
   });
 
   it('does not let a read be confirmed that costs more than the budget has left, and says so', async () => {
-    server.use(
-      http.get(ESTIMATE, () =>
-        HttpResponse.json({ brand: 'eventussecurity.com', estimate_usd: 3, budget_left_usd: 1, active: false }),
-      ),
-    );
+    server.use(http.get(ESTIMATE, () => HttpResponse.json(estimateBody('3.00', '1.00'))));
     const { user } = renderFootprint('owner');
     signIn('owner');
     await user.click(await screen.findByRole('button', { name: 'Refresh now' }));
@@ -141,11 +139,11 @@ describe('the paid read controls', () => {
     );
   });
 
-  it('shows the last read with its time, state, cost and the rows stored against the totals', async () => {
+  it('shows the last read with its time, how it started, cost and the rows stored against the totals', async () => {
     renderFootprint('viewer');
     expect(
       await screen.findByText(
-        /^Last read Dec 2, \d\d:\d\d, succeeded, \$1\.18, Google AI Overview: 82 of 82 answers stored; ChatGPT: 12 of 12 answers stored$/,
+        /^Last read Dec 2, \d\d:\d\d, monthly read, \$1\.18, Google AI Overview: 82 of 82 answers stored; ChatGPT: 12 of 12 answers stored$/,
       ),
     ).toBeVisible();
   });

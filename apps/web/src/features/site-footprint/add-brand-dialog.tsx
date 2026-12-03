@@ -72,11 +72,13 @@ export function AddBrandDialog({
         },
         onError: (error) =>
           setRefused(
-            isApiProblem(error) && error.status === 409
-              ? 'duplicate'
-              : isApiProblem(error, 'brand_limit')
-                ? 'limit'
-                : 'failed',
+            isApiProblem(error, 'brand_limit_reached')
+              ? 'limit'
+              : isApiProblem(error, 'brand_already_listed') || isApiProblem(error, 'duplicate')
+                ? 'duplicate'
+                : isApiProblem(error, 'invalid_brand')
+                  ? 'invalid'
+                  : 'failed',
           ),
       },
     );

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useId, useState, type ReactElement } from 'react';
 
 import { useFootprintRead } from '../reads';
+import { seenOn } from '../text';
 import { PlatformMarks } from '../platform-marks';
 import { Inspector } from '@/components/app/inspector/inspector';
 import type { InspectorNavigation } from '@/components/app/inspector/inspector-header';
@@ -17,7 +18,7 @@ import { PlainTable, type PlainColumn } from '@/components/app/table/plain-table
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { TextLink } from '@/components/ui/text-link';
-import { displayUrl, formatBusinessDate, formatInteger, webHref } from '@/lib/format';
+import { displayUrl, formatInteger, webHref } from '@/lib/format';
 import { promptQuery, type FootprintProject, type ScopeQuery } from '@/lib/site-footprint/queries';
 import type { PromptSource } from '@/lib/site-footprint/types';
 
@@ -177,7 +178,7 @@ export function PromptDrawer(props: PromptDrawerProps): ReactElement {
             meta={
               detail === undefined
                 ? undefined
-                : `${t('promptDrawer.firstSeen', { date: formatBusinessDate(detail.prompt.first_seen) })}, ${t('promptDrawer.lastSeen', { date: formatBusinessDate(detail.prompt.last_seen) })}`
+                : `${t('promptDrawer.firstSeen', { date: seenOn(detail.prompt.first_seen) })}, ${t('promptDrawer.lastSeen', { date: seenOn(detail.prompt.last_seen) })}`
             }
             status={status}
             error={failed}

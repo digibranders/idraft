@@ -3,10 +3,10 @@
 import type { ReactElement } from 'react';
 
 import { PlatformMarks } from '../platform-marks';
-import type { FootprintTranslate } from '../text';
+import { seenOn, type FootprintTranslate } from '../text';
 import type { BoardColumn } from '@/components/app/table/board-table';
 import { Tooltip } from '@/components/ui/tooltip';
-import { formatBusinessDate, formatInteger, formatPercent } from '@/lib/format';
+import { formatInteger, formatPercent } from '@/lib/format';
 import type { PageRow, PagesScope } from '@/lib/site-footprint/types';
 
 export interface PageColumnsContext {
@@ -127,7 +127,7 @@ export function pageColumns(context: PageColumnsContext): BoardColumn<PageRow>[]
       header: t('pages.columns.firstSeen'),
       width: 120,
       sortKey: 'first_seen',
-      cell: (row) => formatBusinessDate(row.first_seen),
+      cell: (row) => seenOn(row.first_seen),
       cellClassName: 'num text-foreground-secondary',
     },
     {
@@ -135,7 +135,7 @@ export function pageColumns(context: PageColumnsContext): BoardColumn<PageRow>[]
       header: t('pages.columns.lastSeen'),
       width: 120,
       sortKey: 'last_seen',
-      cell: (row) => formatBusinessDate(row.last_seen),
+      cell: (row) => seenOn(row.last_seen),
       cellClassName: 'num text-foreground-secondary',
     },
   );

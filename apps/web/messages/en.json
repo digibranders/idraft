@@ -7925,10 +7925,13 @@
         "reason": "It is read every month, and Read now reads {own, select, true {your site} other {this site}} earlier. The cost is shown before anything is spent.",
         "known": "Already known from the competitor comparison: cited in {answers, plural, one {# answer} other {# answers}}."
       },
-      "failed": {
-        "title": "The last read failed",
-        "reason": "{reason}",
-        "reasonFallback": "The data provider did not answer. Nothing was stored from that read."
+      "noMarket": {
+        "title": "This project has no data location",
+        "reason": "Set the project's website and its default location and language in the project settings. Nothing is read until then."
+      },
+      "reading": {
+        "title": "A read is under way",
+        "reason": "The answers that cite {own, select, true {your site} other {this site}} are being read. This page fills in when the read has finished."
       },
       "noData": {
         "title": "No data for this platform",
@@ -8344,14 +8347,12 @@
       "intro": "What your own reports from Search Console and Bing say about AI answers. Only figures the data provider returns are shown.",
       "searchConsole": "Search Console",
       "bing": "Bing",
-      "checked": "Checked {date}",
-      "states": {
-        "connected": "Connected",
-        "notConnected": "Not connected",
-        "notAvailable": "Not available"
+            "states": {
+        "notAvailableThroughApi": "Not available through the API",
+        "unknown": "Not known",
+        "ownSiteOnly": "Your site only"
       },
-      "connect": "Open Integrations",
-      "noFigures": "No figures to show: the data provider returns none for this report yet.",
+      "noFigures": "No rows to show.",
       "loadFailedTitle": "Could not load the first-party reports",
       "loadFailedReason": "The server returned an error. Your scope is unchanged.",
       "sample": "Sample data",
@@ -8378,8 +8379,7 @@
         "page": "Page",
         "citedIn": "Citations",
         "note": "Bing reports citations for about 3 months and has no clicks."
-      },
-      "bingNotConnected": "Bing Webmaster Tools is not connected. It shows citations of your pages in Copilot and Bing AI answers, with a sample of the queries the AI used and the pages cited, for about 3 months. It has no clicks."
+      }
     },
     "read": {
       "refresh": "Refresh now",
@@ -8391,6 +8391,7 @@
       "budgetLeft": "{amount} left of this month's budget",
       "changed": "The estimate changed to {amount}. Check it and confirm again.",
       "active": "A read of {site} is already under way.",
+      "unavailable": "A read cannot start now.",
       "overBudget": "This month's budget has {left} left, which is less than this read can cost.",
       "budgets": "Open Budgets",
       "confirm": "Confirm {amount}",
@@ -8403,13 +8404,12 @@
     },
     "lastRead": {
       "label": "Last read",
-      "line": "Last read {date}, {state}, {cost}, {rows}",
+      "line": "Last read {date}, {trigger}, {cost}, {rows}",
       "never": "Not read yet",
       "rows": "{platform}: {stored, number} of {total, number} {total, plural, one {answer} other {answers}} stored",
-      "states": {
-        "succeeded": "succeeded",
-        "failed": "failed",
-        "running": "running"
+      "triggers": {
+        "monthly": "monthly read",
+        "manual": "Read now"
       }
     },
     "brandActions": {
@@ -8423,8 +8423,6 @@
       "description": "Reads the answers that cite your whole site from a paid data set, once a month, and when someone asks.",
       "switch": "Read the site footprint",
       "switchHelp": "While it is off, nothing is read and nothing is spent.",
-      "cap": "Monthly cap {cap}, {spent} spent this month.",
-      "noCap": "No monthly cap is set for this job type, so a read is refused until one is.",
       "budgets": "Open Budgets",
       "saveFailed": "The setting could not be saved. It is unchanged.",
       "loadFailed": "Could not load the site footprint setting",

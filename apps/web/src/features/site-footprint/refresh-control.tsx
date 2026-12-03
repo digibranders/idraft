@@ -1,6 +1,5 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState, type ReactElement } from 'react';
@@ -10,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Tooltip } from '@/components/ui/tooltip';
 import { useCan } from '@/lib/permissions';
-import { refreshEstimateQuery, type FootprintProject } from '@/lib/site-footprint/queries';
+import type { FootprintProject } from '@/lib/site-footprint/queries';
 
 export interface RefreshControlProps {
   project: FootprintProject;
@@ -20,20 +19,21 @@ export interface RefreshControlProps {
   site: string;
   /** "Read now" for a brand with no read, "Refresh now" for one that has. */
   kind: 'read' | 'refresh';
+  /** A read of the brand is under way (the page's state), so another is not offered. */
+  reading: boolean;
 }
 
 /**
- * The button of a paid read (WP-79 D-4): hidden without `runs:trigger`, disabled while a read of the brand is active, and
- * opening the confirmation. It asks for the estimate only to know whether a read is active, which spends nothing.
+ * The button of a paid read (WP-79 D-4): hidden without `runs:trigger`, disabled while a read of the brand is under way, and
+ * opening the confirmation.
  */
 export function RefreshControl(props: RefreshControlProps): ReactElement | null {
   const t = useTranslations('siteFootprint.read');
   const canTrigger = useCan('runs:trigger');
   const canManageBudgets = useCan('budgets:manage');
   const [open, setOpen] = useState(false);
-  const estimate = useQuery({ ...refreshEstimateQuery(props.project, props.brand), enabled: canTrigger });
   if (!canTrigger) return null;
-  const active = estimate.data?.active === true;
+  const active = props.reading;
   const label = t(props.kind === 'read' ? 'readNow' : 'refresh');
   const button = (
     <Button variant={props.kind === 'read' ? 'primary' : 'secondary'} disabled={active} onClick={() => setOpen(true)}>

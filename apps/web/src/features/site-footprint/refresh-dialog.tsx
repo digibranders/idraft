@@ -27,6 +27,8 @@ export interface RefreshDialogProps {
   site: string;
   /** `read` for a brand with no read yet, `refresh` for one that has. */
   kind: 'read' | 'refresh';
+  /** A read of the brand is under way. */
+  reading: boolean;
   /** Whether the person may open Budgets (`budgets:manage`). */
   canManageBudgets: boolean;
 }
@@ -45,8 +47,11 @@ export function RefreshDialog(props: RefreshDialogProps): ReactElement {
   const estimate = useQuery({ ...refreshEstimateQuery(project, brand), enabled: props.open });
   const refresh = useMutation(refreshMutation(project, queryClient));
   const data = estimate.data;
-  const overBudget = data !== undefined && data.estimate_usd > data.budget_left_usd;
-  const blocked = data === undefined || data.active || overBudget;
+  const overBudget =
+    data !== undefined &&
+    (data.blocked === 'budget' || (data.budget_left_usd !== null && data.estimate_usd > data.budget_left_usd));
+  const unavailable = data?.blocked !== null && data?.blocked !== undefined && data.blocked !== 'budget';
+  const blocked = data === undefined || props.reading || overBudget || unavailable;
 
   const close = (next: boolean): void => {
     props.onOpenChange(next);
@@ -95,9 +100,11 @@ export function RefreshDialog(props: RefreshDialogProps): ReactElement {
             <p className="num type-body-strong text-foreground">
               {t('cost', { amount: formatCurrency(data.estimate_usd, { context: 'summary' }) })}
             </p>
-            <p className="num type-body text-foreground-secondary">
-              {t('budgetLeft', { amount: formatCurrency(data.budget_left_usd, { context: 'summary' }) })}
-            </p>
+            {data.budget_left_usd === null ? null : (
+              <p className="num type-body text-foreground-secondary">
+                {t('budgetLeft', { amount: formatCurrency(data.budget_left_usd, { context: 'summary' }) })}
+              </p>
+            )}
             <p className="type-meta">{t('costNote')}</p>
           </>
         )}
@@ -106,10 +113,11 @@ export function RefreshDialog(props: RefreshDialogProps): ReactElement {
             {t('changed', { amount: formatCurrency(data.estimate_usd, { context: 'summary' }) })}
           </p>
         ) : null}
-        {data?.active === true ? <p className="type-body text-foreground-secondary">{t('active', { site })}</p> : null}
+        {props.reading ? <p className="type-body text-foreground-secondary">{t('active', { site })}</p> : null}
+        {unavailable ? <p className="type-body text-foreground-secondary">{t('unavailable')}</p> : null}
         {overBudget ? (
           <p className="type-body text-negative-text">
-            {t('overBudget', { left: formatCurrency(data.budget_left_usd, { context: 'summary' }) })}
+            {t('overBudget', { left: formatCurrency(data.budget_left_usd ?? 0, { context: 'summary' }) })}
           </p>
         ) : null}
         {failed ? (

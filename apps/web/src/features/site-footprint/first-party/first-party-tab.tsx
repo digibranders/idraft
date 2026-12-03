@@ -12,11 +12,9 @@ import { EmptyState } from '@/components/app/status/empty-state';
 import { InlineError } from '@/components/app/status/inline-error';
 import { PlainTable, type PlainColumn } from '@/components/app/table/plain-table';
 import { Badge } from '@/components/ui/badge';
-import { TextLink } from '@/components/ui/text-link';
 import { displayUrl, formatBusinessDate, formatInteger, formatPercent, formatRelativeChange } from '@/lib/format';
-import { integrationsPath } from '@/lib/routes/paths';
 import { firstPartyQuery } from '@/lib/site-footprint/queries';
-import type { BingReport, FirstPartyConnection, SearchConsoleReport, ShareRow } from '@/lib/site-footprint/types';
+import type { BingReport, FirstPartySource, SearchConsoleReport, ShareRow } from '@/lib/site-footprint/types';
 import { messageKey } from '@/lib/site-footprint/message-key';
 
 type Report = 'searchConsole' | 'bing';
@@ -189,29 +187,16 @@ export function FirstPartyTab({ context }: { context: TabContext }): ReactElemen
       />
     );
   }
-  const connection = (id: Report): FirstPartyConnection<SearchConsoleReport | BingReport> | null =>
+  const sourceOf = (id: Report): FirstPartySource<SearchConsoleReport | BingReport> | null =>
     data === undefined ? null : id === 'searchConsole' ? data.search_console : data.bing;
 
-  const bodyOf = (id: Report, source: FirstPartyConnection<SearchConsoleReport | BingReport>): ReactNode => {
-    const report = source.state === 'connected' ? source.report : null;
+  const bodyOf = (id: Report, source: FirstPartySource<SearchConsoleReport | BingReport>): ReactNode => {
+    const report = source.report ?? null;
     if (report !== null && id === 'searchConsole' && 'impressions' in report)
       return <SearchConsoleBody report={report} />;
     if (report !== null && id === 'bing' && 'citations' in report) return <BingBody report={report} />;
-    return (
-      <div className="flex flex-col gap-2">
-        <p className="type-body text-foreground">
-          {source.reason ??
-            (id === 'bing' && source.state === 'not_connected'
-              ? t('firstParty.bingNotConnected')
-              : t('firstParty.noFigures'))}
-        </p>
-        {source.state === 'not_connected' && id === 'searchConsole' ? (
-          <TextLink href={integrationsPath(context.workspaceSlug, context.projectSlug)}>
-            {t('firstParty.connect')}
-          </TextLink>
-        ) : null}
-      </div>
-    );
+    // The real route returns the state of the source and why, no figures: that is what the page says
+    return <p className="type-body text-foreground">{source.detail}</p>;
   };
 
   return (
@@ -220,23 +205,21 @@ export function FirstPartyTab({ context }: { context: TabContext }): ReactElemen
       <p className="type-body text-foreground-secondary">{t('firstParty.intro')}</p>
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         {REPORT_IDS.map((id) => {
-          const source = connection(id);
+          const source = sourceOf(id);
           if (source === null)
             return <InspectorSection key={id} title={t(`firstParty.${id}`)} titleSize="section" status="loading" />;
-          const sample = source.report?.sample === true && source.state === 'connected';
+          const sample = source.report?.sample === true;
           return (
             <InspectorSection
               key={id}
               title={t(`firstParty.${id}`)}
               titleSize="section"
-              meta={`${t(id === 'searchConsole' ? 'firstParty.gsc.meta' : 'firstParty.bingReport.meta')}, ${t('firstParty.checked', { date: formatBusinessDate(source.checked_at.slice(0, 10)) })}`}
+              meta={t(id === 'searchConsole' ? 'firstParty.gsc.meta' : 'firstParty.bingReport.meta')}
               action={
                 sample ? (
                   <Badge tone="warning">{t('firstParty.sample')}</Badge>
                 ) : (
-                  <Badge tone={source.state === 'connected' ? 'positive' : 'neutral'}>
-                    {t(`firstParty.states.${messageKey(source.state)}`)}
-                  </Badge>
+                  <Badge tone="neutral">{t(`firstParty.states.${messageKey(source.state)}`)}</Badge>
                 )
               }
               status="ready"

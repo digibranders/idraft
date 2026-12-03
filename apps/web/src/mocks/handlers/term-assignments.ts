@@ -11,6 +11,7 @@ import {
 import { booleanError, bodyError, enumError, extraMembers, isOneOf, isRecord, notAnObject } from './rules';
 import { entityConfigVersion } from '../entities-state';
 import { changeSettings, settingsOf } from '../internal-links-world';
+import { footprintEnabled, setFootprintEnabled } from '../site-footprint-state';
 import { withSettings, withTermLinks, DEPTH_PROFILES, type StoredSeoSettings } from '../keywords-state';
 import { invalid, mock } from '../respond';
 import { internalLinksSettingsScheduleValues } from '@/lib/api/schema';
@@ -260,6 +261,7 @@ export const termAssignmentHandlers: HttpHandler[] = [
         version: 1,
         seo: seoOf(caller.keywords.settings[projectId]),
         internal_links: settingsOf(projectId),
+        site_footprint: { enabled: footprintEnabled() },
         entity_config_version: entityConfigVersion(caller.entityChanges, projectId),
       },
     });
@@ -274,11 +276,16 @@ export const termAssignmentHandlers: HttpHandler[] = [
     if (!isRecord(body)) return invalid(request, [notAnObject()]);
     const seo = body.seo;
     const links = body.internal_links;
+    const footprint = body.site_footprint;
     const errors: ValidationItem[] = [
-      ...extraMembers(body, ['seo', 'internal_links']),
-      // At least one of the two parts, and neither may be null (a merge patch would read null as "delete")
-      ...(seo === undefined && links === undefined
-        ? [bodyError('', 'value_error', 'Give seo or internal_links.')]
+      ...extraMembers(body, ['seo', 'internal_links', 'site_footprint']),
+      // At least one of the parts, and none may be null (a merge patch would read null as "delete")
+      ...(seo === undefined && links === undefined && footprint === undefined
+        ? [bodyError('', 'value_error', 'Give seo, internal_links or site_footprint.')]
+        : []),
+      ...(footprint === null ? [bodyError('site_footprint', 'null_not_allowed', 'Cannot be null.')] : []),
+      ...(isRecord(footprint) && footprint.enabled !== undefined && typeof footprint.enabled !== 'boolean'
+        ? [bodyError('site_footprint.enabled', 'bool_type', 'Input should be a valid boolean')]
         : []),
       ...(seo === null ? [bodyError('seo', 'null_not_allowed', 'Cannot be null.')] : []),
       ...(links === null ? [bodyError('internal_links', 'null_not_allowed', 'Cannot be null.')] : []),
@@ -324,12 +331,14 @@ export const termAssignmentHandlers: HttpHandler[] = [
     const cookie = savedKeywords(request, withSettings(caller.keywordChanges, projectId, settings));
     if (typeof cookie !== 'string') return cookie;
     if (isRecord(links)) changeSettings(projectId, settingsPatchOf(links));
+    if (isRecord(footprint) && typeof footprint.enabled === 'boolean') setFootprintEnabled(footprint.enabled);
     return HttpResponse.json(
       {
         data: {
           version: 1,
           seo: seoOf(settings),
           internal_links: settingsOf(projectId),
+          site_footprint: { enabled: footprintEnabled() },
           entity_config_version: entityConfigVersion(caller.entityChanges, projectId),
         },
       },

@@ -18,11 +18,9 @@ import { renderWithProviders } from '@/test/render';
 const [fynix] = MOCK_PROJECTS;
 if (fynix === undefined) throw new Error('The fixture projects are missing');
 const PROJECT_ID = fynix.project_id;
-const SETTINGS = mswPath(
-  `/api/v1/workspaces/${MOCK_WORKSPACE.workspace_id}/projects/${fynix.project_id}/ai/site-footprint/settings`,
-);
-
-const SETTINGS_PATH = `/api/v1/workspaces/${MOCK_WORKSPACE.workspace_id}/projects/${fynix.project_id}/ai/site-footprint/settings`;
+const SETTINGS_PATH = `/api/v1/workspaces/${MOCK_WORKSPACE.workspace_id}/projects/${fynix.project_id}/settings`;
+const SETTINGS = mswPath(SETTINGS_PATH);
+const FOOTPRINT_PATH = `/api/v1/workspaces/${MOCK_WORKSPACE.workspace_id}/projects/${fynix.project_id}/ai/site-footprint`;
 
 function render(role: Role) {
   resetFootprintMock();
@@ -42,10 +40,9 @@ function render(role: Role) {
 beforeEach(() => resetFootprintMock());
 
 describe('the Site footprint part of the project settings', () => {
-  it('shows the switch on, the monthly cap from the budget row and the amount spent', async () => {
+  it('shows the switch on, as the project settings hold it', async () => {
     render('owner');
     expect(await screen.findByRole('switch', { name: 'Read the site footprint' })).toBeChecked();
-    expect(screen.getByText('Monthly cap $25.00, $0.90 spent this month.')).toBeVisible();
   });
 
   it('writes the switch to the project the moment it flips', async () => {
@@ -54,8 +51,8 @@ describe('the Site footprint part of the project settings', () => {
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Read the site footprint' })).not.toBeChecked());
     // The project holds it: another read of the setting, and the page itself, say the same
     const read = await mockBrowser('owner').call('GET', SETTINGS_PATH);
-    expect(read.body).toMatchObject({ enabled: false });
-    const page = await mockBrowser('owner').call('GET', SETTINGS_PATH.replace('/settings', ''));
+    expect(read.body.data).toMatchObject({ site_footprint: { enabled: false } });
+    const page = await mockBrowser('owner').call('GET', FOOTPRINT_PATH);
     expect(page.body).toMatchObject({ state: 'disabled' });
   });
 
@@ -85,12 +82,6 @@ describe('the Site footprint part of the project settings', () => {
       'aria-disabled',
       'true',
     );
-  });
-
-  it('says a read is refused until a cap is set, when the budget row has none', async () => {
-    server.use(http.get(SETTINGS, () => HttpResponse.json({ enabled: true, monthly_cap_usd: null, spent_usd: 0 })));
-    render('owner');
-    expect(await screen.findByText(/No monthly cap is set/)).toBeVisible();
   });
 
   it('passes axe', async () => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { CircleSlash, DatabaseZap, PowerOff, SearchX } from 'lucide-react';
+import { CircleSlash, DatabaseZap, Hourglass, MapPinOff, PowerOff, SearchX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Route } from 'next';
 import type { ReactElement, ReactNode } from 'react';
@@ -8,9 +8,7 @@ import type { ReactElement, ReactNode } from 'react';
 import type { PageState } from './page-state';
 import { platformName } from './text';
 import { EmptyState } from '@/components/app/status/empty-state';
-import { InlineError } from '@/components/app/status/inline-error';
 import { TextLink } from '@/components/ui/text-link';
-import type { ErrorIdWords } from '@/lib/api/use-error-id';
 import type { PlatformChoice } from '@/lib/site-footprint/types';
 
 export interface PageStateViewProps {
@@ -30,32 +28,15 @@ export interface PageStateViewProps {
   readAction: ReactNode;
   /** Remove the brand and go back, for a brand with no read; `null` for the own site. */
   brandActions: ReactNode;
-  /** The error id of a failed read. */
-  errorId: ErrorIdWords | null;
-  onRetry: () => void;
-  retrying: boolean;
 }
 
 /**
  * The page states of WP-79 D-5 as composed states, not blank tables: the feature is off, the location is not in the data
- * source, the brand has no read yet (with the known count and the read action), the last read failed (inline error with
- * the kind from the API), and a platform the data source does not hold.
+ * source, the brand has no read yet (with the known count and the read action), a read is under way, the project has no location, and a platform the data source does not hold.
  */
 export function PageStateView(props: PageStateViewProps): ReactElement {
   const t = useTranslations('siteFootprint');
   const { state, reason } = props;
-  if (state === 'failed') {
-    return (
-      <InlineError
-        title={t('states.failed.title')}
-        reason={reason ?? t('states.failed.reasonFallback')}
-        errorId={props.errorId}
-        onRetry={props.onRetry}
-        retrying={props.retrying}
-        retryLabel={t('retry')}
-      />
-    );
-  }
   if (state === 'disabled') {
     return (
       <EmptyState
@@ -69,6 +50,33 @@ export function PageStateView(props: PageStateViewProps): ReactElement {
             <TextLink href={props.settingsHref}>{t('states.disabled.settings')}</TextLink>
           )
         }
+      />
+    );
+  }
+  if (state === 'no_market') {
+    return (
+      <EmptyState
+        variant="table"
+        icon={MapPinOff}
+        headingLevel={2}
+        title={t('states.noMarket.title')}
+        reason={t('states.noMarket.reason')}
+        secondaryAction={
+          props.settingsHref === null ? undefined : (
+            <TextLink href={props.settingsHref}>{t('states.disabled.settings')}</TextLink>
+          )
+        }
+      />
+    );
+  }
+  if (state === 'reading') {
+    return (
+      <EmptyState
+        variant="table"
+        icon={Hourglass}
+        headingLevel={2}
+        title={t('states.reading.title')}
+        reason={t('states.reading.reason', { own: String(props.own) })}
       />
     );
   }
