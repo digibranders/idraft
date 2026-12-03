@@ -157,7 +157,7 @@ function ScreenContent({ workspaceId, workspaceSlug, project, tab }: SiteFootpri
         own,
         brand,
       };
-      main = <TabBody tab={tab} context={context} />;
+      main = <TabBody tab={tab} context={context} refetching={overview.refetching} />;
     }
   }
 

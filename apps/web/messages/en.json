@@ -8055,6 +8055,118 @@
       "fanout": "Fan-out queries",
       "competitor": "Competitor",
       "type": "Type"
+    },
+    "overview": {
+      "label": "Overview cards",
+      "month": "Month",
+      "noMonthsTitle": "No months to show",
+      "noMonthsReason": "The sample holds no answers for this location.",
+      "noRowsTitle": "Nothing to list",
+      "noRowsReason": "No answer of the sample cites {site}.",
+      "thinMonths": "Months are noisy: the sample is not even from month to month, so read the direction over several months.",
+      "trend": {
+        "title": "Answers citing {subject} by month",
+        "what": "How many answers the sample recorded each month that cite {site}.",
+        "summary": "Answers citing {site} by month, from {first} to {last}."
+      },
+      "volume": {
+        "title": "AI search volume by month, {platform}",
+        "what": "The modeled search volume behind the answers of each month.",
+        "how": "The provider models it, and the two platforms model it differently, so each is drawn on its own scale and the two are never added.",
+        "summary": "Modeled AI search volume by month on {platform}, from {first} to {last}."
+      },
+      "owner": {
+        "title": "Whose pages these answers cite",
+        "what": "The links in the sampled answers by whose page they lead to.",
+        "how": "Every link of every sampled answer counts once. The same page cited in two answers counts twice.",
+        "yours": "{own, select, true {Your pages} other {Pages of {domain}}}",
+        "competitor": "A competitor's pages",
+        "other": "Other sites' pages",
+        "center": "{share} yours",
+        "centerOther": "{share} of {domain}",
+        "tip": "{name}: {share}, {count, plural, one {# link} other {# links}}",
+        "caption": "Links in the sampled answers by whose page they lead to",
+        "none": "No links",
+        "column": "Links",
+        "summary": "{counts}"
+      },
+      "platformMix": {
+        "title": "Answers by platform",
+        "what": "How many of the answers each platform contributes to the sample.",
+        "how": "Answers add up across platforms.",
+        "caption": "Answers by platform",
+        "center": "{count, number} answers",
+        "tip": "{name}: {share}, {count, plural, one {# answer} other {# answers}}"
+      },
+      "sections": {
+        "title": "Parts of {site} that AI cites",
+        "what": "The parts of {site}, by folder, whose pages the answers cite.",
+        "how": "A part counts an answer once, however many of its pages the answer cites. A page two or more folders deep belongs to its first two folders.",
+        "label": "Part of the site",
+        "answers": "Answers",
+        "pages": "{count, plural, one {# page} other {# pages}}",
+        "row": "{label}: {answers, plural, one {# answer} other {# answers}}, {pages, plural, one {# page} other {# pages}}"
+      },
+      "bands": {
+        "title": "Answers by AI search volume",
+        "what": "How many answers fall in each band of modeled AI search volume.",
+        "how": "The band is the volume of the prompt behind the answer. Each platform is counted on its own.",
+        "header": "AI search volume",
+        "under100": "Under 100",
+        "to999": "100 to 999",
+        "to9999": "1,000 to 9,999",
+        "from10000": "10,000 or more",
+        "summary": "Answers by band of AI search volume."
+      },
+      "lastSeen": {
+        "title": "When the sample last saw these answers",
+        "what": "How many answers were last recorded in each month.",
+        "how": "An answer is recorded again when the provider asks the prompt again. Months with none count 0.",
+        "summary": "Answers by the month they were last seen, from {first} to {last}."
+      },
+      "topPages": {
+        "title": "{own, select, true {Your pages AI cites most} other {Pages of {domain} that AI cites most}}",
+        "what": "The pages the answers cite most often.",
+        "how": "One answer counts once for a page. Open the Pages tab for the full list.",
+        "label": "Page",
+        "answers": "Answers",
+        "value": "Answers",
+        "context": "{volume} AI search volume",
+        "row": "{label}: cited in {answers, plural, one {# answer} other {# answers}}"
+      },
+      "domains": {
+        "title": "Cited in the same answers",
+        "what": "The other sites AI cites in the answers that cite {site}: the field the pages compete in.",
+        "how": "A site counts an answer once, however many of its pages the answer cites.",
+        "label": "Site",
+        "answers": "Answers",
+        "competitor": "Competitor",
+        "row": "{label}: in {answers, plural, one {# answer} other {# answers}}"
+      },
+      "coverage": {
+        "title": "What each data set covers",
+        "what": "Which data set reports on which platform, and whether you track its prompts.",
+        "how": "The footprint sample is the one this page reads. Search Console and Bing report on the pages of your site only.",
+        "platform": "Platform",
+        "sample": "Footprint sample",
+        "searchConsole": "Search Console",
+        "bing": "Bing",
+        "tracked": "Tracked prompts",
+        "notCovered": "Not covered",
+        "caption": "Which data set covers which platform"
+      },
+      "topPrompts": {
+        "title": "Prompts with the most AI search volume that cite {site}",
+        "what": "The prompts behind the answers that cite {site}, by modeled volume.",
+        "how": "Open the Prompts tab for every prompt and its answer.",
+        "prompt": "Prompt",
+        "platform": "Platform",
+        "volume": "AI search volume",
+        "pagesCited": "Pages cited",
+        "volumeNone": "n/a",
+        "volumeNoneReason": "The modeled volume of two platforms is not added, so a prompt has none under All platforms. Choose one platform to see it.",
+        "caption": "Prompts that cite {site}, by AI search volume"
+      }
     }
   },
   "citations": {

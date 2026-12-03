@@ -1,0 +1,123 @@
+import { screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { OWN_READ } from '@/mocks/site-footprint-fixture';
+import { lastSeenMonths, trend } from '@/mocks/site-footprint-model';
+import { renderFootprint, signIn } from '@/test/footprint-harness';
+import { axe } from '@/test/axe';
+
+vi.mock('next/navigation', async () => (await import('@/test/footprint-nav')).navigationMock);
+
+beforeEach(() => {
+  signIn('viewer');
+});
+
+/** The card with this title: the frame (a section) around its heading. */
+async function card(title: string | RegExp): Promise<HTMLElement> {
+  const heading = await screen.findByRole('heading', { name: title });
+  const frame = heading.closest('section');
+  if (frame === null) throw new Error(`No card around ${String(title)}`);
+  return frame;
+}
+
+describe('the Overview tab', () => {
+  it('draws the cards of the own site on Google AI Overview', async () => {
+    renderFootprint('viewer', { searchParams: 'platform=google_ai_overview' });
+    for (const title of [
+      'Answers citing you by month',
+      'AI search volume by month, Google AI Overview',
+      'Whose pages these answers cite',
+      'Parts of your site that AI cites',
+      'Answers by AI search volume',
+      'When the sample last saw these answers',
+      'Your pages AI cites most',
+      'Cited in the same answers',
+      'Prompts with the most AI search volume that cite your site',
+      'What each data set covers',
+    ]) {
+      expect(await card(title)).toBeVisible();
+    }
+    // Answers by platform exists only where answers add up
+    expect(screen.queryByRole('heading', { name: 'Answers by platform' })).not.toBeInTheDocument();
+  });
+
+  it('under All platforms adds Answers by platform and draws one volume chart per platform, each on its own scale', async () => {
+    renderFootprint('viewer');
+    expect(await card('Answers by platform')).toBeVisible();
+    expect(await card('AI search volume by month, Google AI Overview')).toBeVisible();
+    expect(await card('AI search volume by month, ChatGPT')).toBeVisible();
+  });
+
+  it('gives every chart a table version that equals its series', async () => {
+    const { user } = renderFootprint('viewer', { searchParams: 'platform=google_ai_overview' });
+    const frame = await card('Answers citing you by month');
+    await user.click(within(frame).getByRole('button', { name: 'Table' }));
+    const table = await within(frame).findByRole('table');
+    const rows = within(table).getAllByRole('row').slice(1);
+    const months = trend(OWN_READ, 'google_ai_overview');
+    expect(rows).toHaveLength(months.length);
+    expect(rows[0]).toHaveTextContent(`Aug 2025`);
+    expect(rows[0]).toHaveTextContent(String(months[0]?.answers));
+    expect(rows.at(-1)).toHaveTextContent(String(months.at(-1)?.answers));
+  });
+
+  it('draws the last-seen months from the first to the last month with one, empty months as 0', async () => {
+    const { user } = renderFootprint('viewer', { searchParams: 'platform=google_ai_overview' });
+    const frame = await card('When the sample last saw these answers');
+    await user.click(within(frame).getByRole('button', { name: 'Table' }));
+    const rows = within(await within(frame).findByRole('table'))
+      .getAllByRole('row')
+      .slice(1);
+    const expected = lastSeenMonths(OWN_READ, 'google_ai_overview');
+    expect(rows).toHaveLength(expected.length);
+    const total = rows.reduce((sum, row) => sum + Number(within(row).getAllByRole('cell').at(-1)?.textContent ?? 0), 0);
+    expect(total).toBe(82);
+  });
+
+  it('shows the exact shares of the ring in a table under it', async () => {
+    renderFootprint('viewer', { searchParams: 'platform=google_ai_overview' });
+    const frame = await card('Whose pages these answers cite');
+    const table = within(frame).getByRole('table', { name: 'Links in the sampled answers by whose page they lead to' });
+    for (const name of ['Your pages', "A competitor's pages", "Other sites' pages"]) {
+      expect(within(table).getByRole('rowheader', { name })).toBeVisible();
+    }
+  });
+
+  it('says in words which data set covers which platform, leaving no blank cell', async () => {
+    renderFootprint('viewer');
+    const frame = await card('What each data set covers');
+    const table = within(frame).getByRole('table', { name: 'Which data set covers which platform' });
+    expect(within(table).getAllByRole('row')).toHaveLength(7);
+    expect(within(table).getAllByText('Not covered').length).toBeGreaterThan(5);
+    for (const cell of within(table).getAllByRole('cell')) expect(cell.textContent?.trim()).not.toBe('');
+    expect(within(table).getByText('United States, English only')).toBeVisible();
+  });
+
+  it('lists the prompts with their volume, and n/a with the reason under All platforms', async () => {
+    renderFootprint('viewer');
+    const frame = await card('Prompts with the most AI search volume that cite your site');
+    const table = within(frame).getByRole('table');
+    expect(within(table).getAllByText('n/a')).toHaveLength(5);
+  });
+
+  it('lists the pages of the own site most cited first', async () => {
+    renderFootprint('viewer', { searchParams: 'platform=google_ai_overview' });
+    const frame = await card('Your pages AI cites most');
+    const rows = within(frame).getAllByRole('listitem');
+    expect(rows).toHaveLength(5);
+    expect(rows[0]).toHaveTextContent(/cited in 20 answers/);
+  });
+
+  it('names the domain on every card for another brand', async () => {
+    renderFootprint('viewer', { searchParams: 'brand=cleanstart.com&platform=google_ai_overview' });
+    expect(await card('Answers citing cleanstart.com by month')).toBeVisible();
+    expect(await card('Pages of cleanstart.com that AI cites most')).toBeVisible();
+    expect(await card('Parts of cleanstart.com that AI cites')).toBeVisible();
+  });
+
+  it('passes axe', async () => {
+    const { container } = renderFootprint('viewer', { searchParams: 'platform=google_ai_overview' });
+    await card('What each data set covers');
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
