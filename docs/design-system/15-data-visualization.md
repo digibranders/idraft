@@ -121,7 +121,7 @@ The order is fixed. Series 1 is always the own brand. Token values live in `toke
 | `chart-5` | Olive | `#6D6111` | `#94873E` |
 | `chart-6` | Rose | `#B84379` | `#ED83B4` |
 | `chart-other` | "All" and "Other" aggregates | `#6B7280` | `#8E949C` |
-| `chart-bar-neutral` | Competitor bars in a `BarList` (section 5.1) | `#D5D8DE` | `#3A3E44` |
+| `chart-bar-neutral` | Competitor bars in a `BarList` (section 5.1) | `#D5D8DE` | `#5F646A` |
 
 **Color-vision note.** Olive (`chart-5`) is darker than the reference screens show (`#6D6111` instead of `#857829`), and the dark plum and olive are slightly darker than the screens too. At the screen values, orange and olive are indistinguishable for red-green color vision (CIEDE2000 distance 1.3 against a required minimum of 8 in `tokens.contrast.test.ts`). Do not "correct" these values back to the screens.
 

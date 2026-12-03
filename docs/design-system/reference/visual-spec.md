@@ -73,7 +73,7 @@ This document records what the seven reference screens in [README.md](README.md)
 | 5 | Olive | `#6D6111` | `#94873E` |
 | 6 | Rose | `#B84379` | `#ED83B4` |
 | All, Other | Mid gray | `#6B7280` | `#8E949C` |
-| Competitor bars (bar lists) | Light gray | `#D5D8DE` | `#3A3E44` |
+| Competitor bars (bar lists) | Light gray | `#D5D8DE` | `#5F646A` |
 
 Two values are deliberately darker than the screens show. Olive (series 5) is `#6D6111` rather than `#857829`, and the dark plum and olive are slightly darker, because the screen values make orange and olive indistinguishable for red-green color vision (CIEDE2000 1.3 against a minimum of 8 in `tokens.contrast.test.ts`). The checkbox outline is a shade darker than the screens for the same reason (3:1 against tinted rows).
 
