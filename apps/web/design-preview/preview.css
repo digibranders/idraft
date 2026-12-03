@@ -31,6 +31,8 @@
 @source "./aiov-data.js";
 @source "./aiov-parts.js";
 @source "./cit.js";
+@source "./fp.js";
+@source "./fp-data.js";
 @source "./cit-data.js";
 @source "./cit-inspector.js";
 @source "./canni.js";
