@@ -173,7 +173,7 @@ const platformSelect = createSelect({
   triggerWidth: 'sm:w-56',
 });
 // The market is fixed by the data source, so it is a label with its reason, not a control that would offer places with no data
-const marketChip = el('div', 'h-control px-3 rounded-md border border-border-subtle bg-surface-subtle flex items-center gap-2 whitespace-nowrap type-body text-foreground-secondary outline-none focus-visible:focus-ring');
+const marketChip = el('div', 'md:hidden h-control px-3 rounded-md border border-border-subtle bg-surface-subtle flex items-center gap-2 whitespace-nowrap type-body text-foreground-secondary outline-none focus-visible:focus-ring');
 marketChip.tabIndex = 0;
 const sourceText = el('span', 'hidden xl:inline type-meta whitespace-nowrap', `Sample from DataForSEO, read ${FETCHED}`);
 const sourceInfo = infoButton('About this data', {
@@ -190,6 +190,11 @@ const scopeBar = el('div', 'grid grid-cols-1 gap-2 w-full sm:w-auto sm:flex sm:f
 scopeBar.setAttribute('role', 'group');
 scopeBar.setAttribute('aria-label', 'Scope');
 scopeBar.append(platformSelect.trigger, marketChip);
+// From md up the market sits in the top bar, where the other pages keep their location: read-only, so a place with no data is never offered
+const TOPBAR_MARKET = 'hidden md:flex size-control lg:w-auto lg:px-3 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-border-subtle bg-surface-subtle type-body text-foreground-secondary outline-none focus-visible:focus-ring';
+const topbarMarket = el('div', 'hidden');
+topbarMarket.tabIndex = 0;
+ui.$('#location-button')?.before(topbarMarket);
 let brandSelect = null;
 
 /** Draws the brand list again after a brand is added or removed. */
@@ -242,6 +247,10 @@ function renderMarket() {
   marketChip.replaceChildren(icon('map-pin', 'size-icon-sm shrink-0 text-foreground-tertiary'), el('span', '', place));
   marketChip.dataset.tip = current.responses > 0 ? `${current.why} The sample holds ${formatInteger(current.responses)} answers for ${scope() === 'all' ? 'these markets' : 'this market'}.` : current.why;
   marketChip.setAttribute('aria-label', `Market: ${place}. ${current.why}`);
+  // In the top bar the name goes below lg, as on the location button, and the tooltip carries it
+  topbarMarket.replaceChildren(icon('map-pin', 'size-icon-sm shrink-0 text-foreground-tertiary'), el('span', 'hidden lg:inline', place));
+  topbarMarket.dataset.tip = `${place}. ${marketChip.dataset.tip}`;
+  topbarMarket.setAttribute('aria-label', marketChip.getAttribute('aria-label'));
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -1283,6 +1292,7 @@ function render() {
   const firstParty = state.tab === 'first-party';
   platformSelect.trigger.hidden = firstParty;
   marketChip.hidden = firstParty;
+  topbarMarket.className = firstParty ? 'hidden' : TOPBAR_MARKET;
   stripGroup.hidden = firstParty;
   sourceText.textContent = firstParty ? 'Reports from Google and Bing' : hasData() ? `Sample from DataForSEO, read ${FETCHED}` : 'Not read yet';
   renderTabs();
@@ -1300,6 +1310,7 @@ window.addEventListener('preview-route', (event) => {
 });
 window.addEventListener('preview-leave', (event) => {
   if (event.detail.from !== 'footprint') return;
+  topbarMarket.className = 'hidden';
   // This page's query must not follow the person to the next page
   disposeCharts();
   history.replaceState(null, '', location.pathname + location.hash);
