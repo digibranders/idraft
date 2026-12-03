@@ -2,6 +2,8 @@
 
 import type { ReactNode } from 'react';
 
+import { CompetitionTab } from './competition/competition-tab';
+import { FirstPartyTab } from './first-party/first-party-tab';
 import { PagesTab } from './pages/pages-tab';
 import { PromptsTab } from './prompts/prompts-tab';
 import { OverviewTab } from './overview/overview-tab';
@@ -26,7 +28,8 @@ export function TabBody({
     case 'prompts':
       return <PromptsTab context={context} />;
     case 'competition':
+      return <CompetitionTab context={context} />;
     case 'first-party':
-      return null;
+      return <FirstPartyTab context={context} />;
   }
 }

@@ -8299,6 +8299,54 @@
       "notFoundReason": "The sample holds no answer with this id for this brand and platform.",
       "loadFailedTitle": "Could not load the answer",
       "loadFailedReason": "The server returned an error. The table behind it is unchanged."
+    },
+    "competition": {
+      "competitorsLabel": "Competitors",
+      "competitorsCaption": "Competitors the project tracks, with the answers that cite each",
+      "competitorsTitle": "Competitors",
+      "competitorsMeta": "Counted in Google AI Overview for {location}",
+      "competitorColumns": {
+        "site": "Site",
+        "type": "Type",
+        "answers": "Answers",
+        "volume": "AI search volume"
+      },
+      "you": "{own, select, true {Your site} other {{domain}}}",
+      "competitor": "Competitor",
+      "volumeNone": "n/a",
+      "competitorsEmptyTitle": "No competitor counts",
+      "competitorsEmptyChatGpt": "Competitor counts are read for Google AI Overview only, so there are none for this platform.",
+      "competitorsEmptyBrand": "Competitors are tracked for your site only, so a brand you added has none.",
+      "coDomainsTitle": "Sites cited in the same answers",
+      "coDomainsCaption": "Sites the answers cite besides {site}, by the answers they are in",
+      "coDomainsMeta": "{shown, number} of {total, number} sites",
+      "coDomainColumns": {
+        "site": "Site",
+        "type": "Type",
+        "answers": "Answers",
+        "volume": "AI search volume"
+      },
+      "coDomainsEmpty": "No other site is cited in the answers that cite {site}.",
+      "other": "Other site",
+      "loadFailedTitle": "Could not load the competition",
+      "loadFailedReason": "The server returned an error. Your scope is unchanged."
+    },
+    "firstParty": {
+      "ownSiteOnlyTitle": "First-party reports cover your site only",
+      "ownSiteOnlyReason": "Search Console and Bing report on the site of your project, so there is nothing to show for {domain}.",
+      "intro": "What your own reports from Search Console and Bing say about AI answers. Only figures the data provider returns are shown.",
+      "searchConsole": "Search Console",
+      "bing": "Bing",
+      "checked": "Checked {date}",
+      "states": {
+        "connected": "Connected",
+        "not_connected": "Not connected",
+        "not_available": "Not available"
+      },
+      "connect": "Open Integrations",
+      "noFigures": "No figures to show: the data provider returns none for this report yet.",
+      "loadFailedTitle": "Could not load the first-party reports",
+      "loadFailedReason": "The server returned an error. Your scope is unchanged."
     }
   },
   "citations": {

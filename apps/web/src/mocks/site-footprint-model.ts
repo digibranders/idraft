@@ -440,11 +440,16 @@ export function overviewOf(read: RawRead, choice: PlatformChoice): Omit<Footprin
   };
 }
 
+/**
+ * The competitor counts are read for Google AI Overview only: the own site's comparison is one call in the project's
+ * market, and ChatGPT is a different one. A choice without Google answers no competitor rows.
+ */
 export function competitionOf(
   read: RawRead,
   choice: PlatformChoice,
 ): Pick<FootprintCompetition, 'competitors' | 'co_domains'> {
-  return { competitors: competitorRows(read), co_domains: coDomainRows(read, choice) };
+  const google = platformsOf(choice).includes('google_ai_overview');
+  return { competitors: google ? competitorRows(read) : [], co_domains: coDomainRows(read, choice) };
 }
 
 /** Sorting and searching of a list, as the routes do: `-` before the key for descending; empty values last. */
