@@ -83,6 +83,16 @@ async def test_all_platforms_add_answers_and_never_add_volume_across_platforms(
     assert overview.strip.volume_by_platform == {"google": 108930, "chat_gpt": 1645}
     assert overview.strip.answers_by_platform == {"google": 82, "chat_gpt": 12}
     assert all(point.volume is None for point in overview.monthly)
+    by_platform = overview.source_mix_by_platform
+    assert overview.source_mix is not None
+    assert by_platform is not None
+    assert set(by_platform) == {"google", "chat_gpt"}
+    assert sum(m.own for m in by_platform.values()) == overview.source_mix.own
+    assert sum(m.total for m in by_platform.values()) == overview.source_mix.total
+    shares = {k: (m.shares or (0.0,))[0] for k, m in by_platform.items()}
+    assert (round(shares["google"] * 100), round(shares["chat_gpt"] * 100)) == (12, 20)
+    one = await service.overview(access, world.project, _q(GOOGLE))
+    assert one.source_mix_by_platform is None
     assert {b.platform for b in overview.demand_bands} == {"google", "chat_gpt"}
     pages = await service.pages(
         access, world.project, _q("all"), which="own", q=None, sort="-answers", page=FIRST

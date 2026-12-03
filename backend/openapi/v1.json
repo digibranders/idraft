@@ -10614,6 +10614,21 @@
               }
             ]
           },
+          "source_mix_by_platform": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/FootprintSourceMixOut"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Under `all` only: the mix per platform, keyed `google` and `chat_gpt`.",
+            "title": "Source Mix By Platform"
+          },
           "state": {
             "enum": [
               "disabled",
@@ -10664,6 +10679,7 @@
           "strip",
           "monthly",
           "source_mix",
+          "source_mix_by_platform",
           "sections",
           "demand_bands",
           "last_seen_months",

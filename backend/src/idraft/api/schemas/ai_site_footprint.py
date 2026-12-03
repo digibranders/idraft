@@ -148,6 +148,9 @@ class FootprintOverview(BaseModel):
     )
     monthly: list[FootprintMonthPoint]
     source_mix: FootprintSourceMixOut | None
+    source_mix_by_platform: dict[str, FootprintSourceMixOut] | None = Field(
+        description="Under `all` only: the mix per platform, keyed `google` and `chat_gpt`."
+    )
     sections: list[FootprintSectionOut]
     demand_bands: list[FootprintDemandBandOut]
     last_seen_months: list[FootprintLastSeenMonthOut]

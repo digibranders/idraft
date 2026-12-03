@@ -348,7 +348,7 @@ class SiteFootprintService:
         brand = Brand(loaded.brand.domain, frozenset())
         answers = self._answers(loaded)
         read_day = rows.read.finished_at.date() if rows is not None else None
-        strip = mix = None
+        strip = mix = mix_by_platform = None
         monthly: list[FootprintMonthPoint] = []
         parts: list[FootprintSectionOut] = []
         bands: list[FootprintDemandBandOut] = []
@@ -366,14 +366,12 @@ class SiteFootprintService:
                 other_domains=s.other_domains,
                 seen_recently=s.recent,
             )
-            m = rules.source_mix(answers, brand, scope)
-            mix = FootprintSourceMixOut(
-                own=m.counts[0],
-                competitor=m.counts[1],
-                third=m.counts[2],
-                total=m.total,
-                shares=None if m.shares is None else list(m.shares),
-            )
+            mix = _mix_out(rules.source_mix(answers, brand, scope))
+            if scope == "all":
+                mix_by_platform = {
+                    platform: _mix_out(rules.source_mix(answers, brand, platform))
+                    for platform in ("google", "chat_gpt")
+                }
             monthly = [
                 FootprintMonthPoint(
                     year=p.year,
@@ -417,6 +415,7 @@ class SiteFootprintService:
             strip=strip,
             monthly=monthly,
             source_mix=mix,
+            source_mix_by_platform=mix_by_platform,
             sections=parts,
             demand_bands=bands,
             last_seen_months=months,
@@ -935,6 +934,16 @@ def _page_out(row: rules.PageRow) -> FootprintPageRowOut:
         first_seen=row.first_seen,
         last_seen=row.last_seen,
         platforms=list(row.platforms),
+    )
+
+
+def _mix_out(m: rules.SourceMix) -> FootprintSourceMixOut:
+    return FootprintSourceMixOut(
+        own=m.counts[0],
+        competitor=m.counts[1],
+        third=m.counts[2],
+        total=m.total,
+        shares=None if m.shares is None else list(m.shares),
     )
 
 
