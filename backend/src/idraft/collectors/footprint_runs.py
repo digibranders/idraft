@@ -126,14 +126,16 @@ _OPEN: Final = GateVerdict(None)
 
 
 @dataclass(frozen=True, slots=True)
-class _Project:
+class ProjectFacts:
     enabled: bool
     own_domain: str | None
     location_code: int | None
     language_code: str | None
 
 
-async def _project(db: AsyncSession, workspace_id: UUID, project_id: UUID) -> _Project | None:
+async def project_facts(
+    db: AsyncSession, workspace_id: UUID, project_id: UUID
+) -> ProjectFacts | None:
     row = (
         await db.execute(
             select(
@@ -152,7 +154,7 @@ async def _project(db: AsyncSession, workspace_id: UUID, project_id: UUID) -> _P
     ).one_or_none()
     if row is None:
         return None
-    return _Project(
+    return ProjectFacts(
         enabled=footprint_settings(row.settings).enabled,
         own_domain=None if row.host is None else row.host.removeprefix("www."),
         location_code=row.default_location_id,
@@ -160,11 +162,21 @@ async def _project(db: AsyncSession, workspace_id: UUID, project_id: UUID) -> _P
     )
 
 
-async def brands_of(
+@dataclass(frozen=True, slots=True)
+class BrandSets:
+    """The brands of a project by kind: the own site, the tracked competitors, the live added."""
+
+    own: str | None
+    competitors: frozenset[str]
+    added: frozenset[str]
+
+    def all(self) -> frozenset[str]:
+        return self.competitors | self.added | ({self.own} if self.own else frozenset())
+
+
+async def brand_sets(
     db: AsyncSession, workspace_id: UUID, project_id: UUID, own_domain: str | None
-) -> frozenset[str]:
-    """The domains a read may be made for: the own site, the competitors the project tracks and
-    the live brands added on the page."""
+) -> BrandSets:
     tracked = (
         select(domains.c.host)
         .select_from(
@@ -190,10 +202,19 @@ async def brands_of(
     )
     competitors: list[str] = list((await db.execute(tracked)).scalars())
     added: list[str] = list((await db.execute(live)).scalars())
-    names = {host.removeprefix("www.") for host in competitors} | set(added)
-    if own_domain is not None:
-        names.add(own_domain)
-    return frozenset(names)
+    return BrandSets(
+        own=own_domain,
+        competitors=frozenset(host.removeprefix("www.") for host in competitors),
+        added=frozenset(added),
+    )
+
+
+async def brands_of(
+    db: AsyncSession, workspace_id: UUID, project_id: UUID, own_domain: str | None
+) -> frozenset[str]:
+    """The domains a read may be made for: the own site, the competitors the project tracks and
+    the live brands added on the page."""
+    return (await brand_sets(db, workspace_id, project_id, own_domain)).all()
 
 
 async def gates(
@@ -212,7 +233,7 @@ async def gates(
     the market gate makes the one free call (`locations_and_languages`), never a paid one."""
     if not flag:
         return GateVerdict(GateReason.FLAG_OFF)
-    project = await _project(db, workspace_id, project_id)
+    project = await project_facts(db, workspace_id, project_id)
     if project is None or not project.enabled:
         return GateVerdict(GateReason.PROJECT_OFF)
     if project.own_domain is None:
@@ -292,7 +313,7 @@ async def queue_run(
     )
     if verdict.reason is not None:
         raise GateClosedError(verdict.reason)
-    project = await _project(db, workspace_id, project_id)
+    project = await project_facts(db, workspace_id, project_id)
     if project is None or project.location_code is None or project.language_code is None:
         raise GateClosedError(GateReason.NO_MARKET)
     queued: UUID | None = (
@@ -423,7 +444,7 @@ async def _held_domains(
     """The sites one comparison call counts: the brand first, then the other brands of the
     project (own site, tracked competitors, added brands), at most 10."""
     async with sessions() as db, db.begin():
-        project = await _project(db, run.workspace_id, run.project_id)
+        project = await project_facts(db, run.workspace_id, run.project_id)
         everyone = await brands_of(
             db, run.workspace_id, run.project_id, None if project is None else project.own_domain
         )

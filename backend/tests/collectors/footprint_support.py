@@ -5,11 +5,14 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from idraft.collectors.footprint_ingest import PlatformRead, store_read
 from idraft.domain.retries import ProviderErrorKind
 from idraft.providers.contract import ProviderCallError, ProviderError
 from idraft.providers.dataforseo.llm_mentions import (
@@ -24,7 +27,7 @@ from idraft.providers.dataforseo.llm_mentions import (
     SourceLink,
     TargetTotals,
 )
-from tests.api.auth.support import Workspace, execute
+from tests.api.auth.support import Workspace, execute, fetchrow
 from tests.collectors.crawl_support import site_project
 from tests.collectors.rank_support import _entity
 from tests.collectors.support import Project
@@ -139,3 +142,77 @@ def captured(name: str = "fp-raw.js") -> dict[str, Any]:
         text[text.index("export const RAW = ") + 19 :].rstrip().rstrip(";")
     )
     return loaded
+
+
+def _day(text: str) -> date:
+    return date.fromisoformat(text)
+
+
+def read_of(raw: dict[str, Any], platform: Platform) -> PlatformRead:
+    """One platform of a captured read, as the provider adapter would have returned it."""
+    prompts = [p for p in raw["prompts"] if p["p"] == platform]
+    answers = tuple(
+        MentionAnswer(
+            platform=platform,
+            question=p["q"],
+            answer=p["a"],
+            ai_search_volume=p["v"],
+            first_seen=_day(p["f"]),
+            last_seen=_day(p["l"]),
+            sources=tuple(SourceLink(u, t) for u, t in p["s"]),
+            fan_out=tuple(p["fo"]) if p["fo"] else None,
+        )
+        for p in prompts
+    )
+    points = tuple(MonthPoint(y, m, a, v) for y, m, a, v in raw["history"][platform])
+    compare = (
+        CompareResult(tuple(DomainCount(d, a, v) for d, a, v in raw["competitors"]), 0, None)
+        if platform == "google"
+        else CompareResult((), 0, None)
+    )
+    return PlatformRead(
+        platform=platform,
+        location_code=2356 if platform == "google" else 2840,
+        language_code="en",
+        responses_in_market=raw["coverage"][
+            "India|en" if platform == "google" else "United States|en"
+        ]["responses"],
+        search=SearchResult(answers, 0, len(answers), None),
+        totals=TargetTotals(len(prompts), sum(p["v"] for p in prompts), None),
+        history=HistoryResult(points, 0, None),
+        compare=compare,
+    )
+
+
+async def store_capture(
+    pg: PostgresServer,
+    sessions: async_sessionmaker[AsyncSession],
+    workspace: Workspace,
+    project: uuid.UUID,
+    raw: dict[str, Any],
+    *,
+    brand: str | None = None,
+    trigger: str = "manual",
+) -> uuid.UUID:
+    """Store a captured read as a finished read of `brand` (default: the site it was made for)."""
+    row = await fetchrow(
+        pg,
+        "INSERT INTO ai.footprint_reads (workspace_id, project_id, trigger, state, site_domain, "
+        "location_code, language_code, estimate_usd) "
+        "VALUES ($1, $2, $4, 'posted', $3, 2356, 'en', 1.632) RETURNING id",
+        workspace.id,
+        project,
+        brand or raw["site"],
+        trigger,
+    )
+    read_id: uuid.UUID = row["id"]
+    async with sessions() as db, db.begin():
+        await store_read(
+            db,
+            read_id=read_id,
+            workspace_id=workspace.id,
+            reads=[read_of(raw, "google"), read_of(raw, "chat_gpt")],
+            cost_usd=Decimal(str(raw["cost"])),
+            now=datetime.now(UTC),
+        )
+    return read_id

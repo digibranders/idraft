@@ -15,89 +15,17 @@ from idraft.collectors.footprint_ingest import PlatformRead, provider_key, store
 from idraft.domain.footprint import Answer, Brand, Source, own_pages, summary
 from idraft.providers.dataforseo.llm_mentions import (
     CompareResult,
-    DomainCount,
     HistoryResult,
     MentionAnswer,
-    MonthPoint,
-    Platform,
     SearchResult,
-    SourceLink,
     TargetTotals,
 )
-from tests.api.auth.support import Workspace, execute, fetch, fetchrow
-from tests.collectors.footprint_support import captured, open_project
+from tests.api.auth.support import execute, fetch, fetchrow
+from tests.collectors.footprint_support import captured, open_project, store_capture
 from tests.collectors.support import NOW
 from tests.conftest import PostgresServer
 
 Sessions = async_sessionmaker[AsyncSession]
-
-
-def _day(text: str) -> date:
-    return date.fromisoformat(text)
-
-
-def _read_of(raw: dict[str, Any], platform: Platform) -> PlatformRead:
-    prompts = [p for p in raw["prompts"] if p["p"] == platform]
-    answers = tuple(
-        MentionAnswer(
-            platform=platform,
-            question=p["q"],
-            answer=p["a"],
-            ai_search_volume=p["v"],
-            first_seen=_day(p["f"]),
-            last_seen=_day(p["l"]),
-            sources=tuple(SourceLink(u, t) for u, t in p["s"]),
-            fan_out=tuple(p["fo"]) if p["fo"] else None,
-        )
-        for p in prompts
-    )
-    points = tuple(MonthPoint(y, m, a, v) for y, m, a, v in raw["history"][platform])
-    compare = (
-        CompareResult(tuple(DomainCount(d, a, v) for d, a, v in raw["competitors"]), 0, None)
-        if platform == "google"
-        else CompareResult((), 0, None)
-    )
-    return PlatformRead(
-        platform=platform,
-        location_code=2356 if platform == "google" else 2840,
-        language_code="en",
-        responses_in_market=raw["coverage"][
-            "India|en" if platform == "google" else "United States|en"
-        ]["responses"],
-        search=SearchResult(answers, 0, len(answers), None),
-        totals=TargetTotals(len(prompts), sum(p["v"] for p in prompts), None),
-        history=HistoryResult(points, 0, None),
-        compare=compare,
-    )
-
-
-async def _store(
-    pg: PostgresServer,
-    sessions: Sessions,
-    workspace: Workspace,
-    project: uuid.UUID,
-    raw: dict[str, Any],
-) -> uuid.UUID:
-    row = await fetchrow(
-        pg,
-        "INSERT INTO ai.footprint_reads (workspace_id, project_id, trigger, state, site_domain, "
-        "location_code, language_code, estimate_usd) "
-        "VALUES ($1, $2, 'manual', 'posted', $3, 2356, 'en', 1.632) RETURNING id",
-        workspace.id,
-        project,
-        raw["site"],
-    )
-    read_id: uuid.UUID = row["id"]
-    async with sessions() as db, db.begin():
-        await store_read(
-            db,
-            read_id=read_id,
-            workspace_id=workspace.id,
-            reads=[_read_of(raw, "google"), _read_of(raw, "chat_gpt")],
-            cost_usd=Decimal(str(raw["cost"])),
-            now=NOW,
-        )
-    return read_id
 
 
 async def _answers(pg: PostgresServer, read_id: uuid.UUID) -> list[Answer]:
@@ -133,7 +61,7 @@ async def test_the_captured_read_of_eventussecurity_comes_out_of_the_stored_rows
 ) -> None:
     workspace, project = await open_project(migrated)
     raw = captured()
-    read_id = await _store(migrated, worker_db, workspace, project, raw)
+    read_id = await store_capture(migrated, worker_db, workspace, project, raw)
 
     row = await fetchrow(
         migrated,
@@ -188,7 +116,7 @@ async def test_the_captured_read_of_cleanstart_comes_out_of_the_stored_rows(
 ) -> None:
     workspace, project = await open_project(migrated)
     raw = captured("fp-raw-cleanstart.js")
-    read_id = await _store(migrated, worker_db, workspace, project, raw)
+    read_id = await store_capture(migrated, worker_db, workspace, project, raw)
 
     answers = await _answers(migrated, read_id)
     brand = Brand("cleanstart.com", frozenset())

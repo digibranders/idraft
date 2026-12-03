@@ -71,6 +71,8 @@ def test_a_naive_time_is_refused() -> None:
 @pytest.fixture(autouse=True)
 async def _clean(migrated: PostgresServer) -> None:
     await execute(migrated, "TRUNCATE ai.footprint_reads CASCADE")
+    # The tick looks at every project: those of other tests must not be due here.
+    await execute(migrated, "UPDATE core.projects SET settings = settings - 'site_footprint'")
 
 
 async def _add_brand(

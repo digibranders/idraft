@@ -16,6 +16,7 @@ from idraft.db.engine import create_engine, create_session_factory
 from idraft.worker.app import WorkerContext
 from idraft.worker.assembly import assemble
 from idraft.worker.queues import Queues
+from tests.api.auth.support import execute
 from tests.collectors.support import empty_ledger
 from tests.conftest import PostgresServer
 
@@ -78,8 +79,11 @@ async def test_the_footprint_tick_needs_credentials_too(context: WorkerContext) 
 
 
 async def test_the_footprint_tick_runs_every_minute_and_asks_the_provider_nothing_when_idle(
-    context: WorkerContext,
+    context: WorkerContext, migrated: PostgresServer
 ) -> None:
+    # Projects of other tests may have the feature on, and one may be in its slot.
+    await execute(migrated, "UPDATE core.projects SET settings = settings - 'site_footprint'")
+    await execute(migrated, "TRUNCATE ai.footprint_reads CASCADE")
     asked: list[httpx.Request] = []
 
     def record(request: httpx.Request) -> httpx.Response:
