@@ -559,3 +559,13 @@ def test_brands_are_the_names_no_tracked_entity_claimed() -> None:
 
 def test_an_answer_without_text_has_no_brands() -> None:
     assert _facts(None).brands == ()
+
+
+def test_a_tracked_name_the_matcher_doubts_is_still_not_a_brand() -> None:
+    # Apex is a tracked competitor whose name is ambiguous: here the matcher discards the match
+    # (no hint nearby), and in the second answer it keeps one span and doubts another.
+    discarded = "Top:\n\n1. **Apex** - fast.\n"
+    mixed = "Note: **apex** and Apex Security: great\n- Apex: ok"
+
+    assert _facts(discarded).brands == ()
+    assert "apex" not in [b.brand_key for b in _facts(mixed).brands]

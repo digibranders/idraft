@@ -42,7 +42,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Final, Literal
 
-from idraft.extraction.aliases import AliasMatcher, MatchMethod
+from idraft.extraction.aliases import AliasMatcher, MatchMethod, MatchResult
 from idraft.extraction.brand_discovery import BrandFact, discover_brands
 from idraft.extraction.domains import DomainResolver, DomainRole, ProjectRole
 from idraft.extraction.recommendation import is_recommended
@@ -138,7 +138,9 @@ def extract_answer_facts(
     """The facts of one answer. `roles` holds the entities the project tracks in AI answers;
     a match of any other entity is not kept. Raises `TooManyMatchesError` from the matcher."""
     citations = tuple(_citation(i, source, text, resolver) for i, source in enumerate(sources, 1))
-    mentions = _mentions(text, matcher, roles) if text else ()
+    shown = blank_link_targets(text) if text else ""
+    result = matcher.match(shown) if text else None
+    mentions = _mentions(text, result, roles) if text and result is not None else ()
     counted = [mention for mention in mentions if mention.mention_order is not None]
     own = [mention for mention in counted if mention.role == "own"]
     competitors = [mention for mention in counted if mention.role == "competitor"]
@@ -152,9 +154,14 @@ def extract_answer_facts(
         and roles.get(citation.role_entity_id) == "competitor"
     )
     own_spans = [span for mention in own for span in mention.evidence_spans]
-    shown = blank_link_targets(text) if text else ""
-    # Every span a tracked entity matched is spoken for, a watched or uncertain one included
-    claimed = [span for mention in mentions for span in mention.evidence_spans]
+    # Every span the matcher found for an entity of the project is spoken for: a watched entity's,
+    # and the spans it doubted or discarded too (`evidence_spans` keeps only the accepted ones)
+    claimed = [
+        (span.start, span.end)
+        for mention in (result.mentions if result is not None else ())
+        if roles.get(mention.entity_id) is not None
+        for span in mention.spans
+    ]
     brands = discover_brands(shown, claimed) if text else ()
     fact = ObservationFact(
         is_valid=is_valid,
@@ -214,9 +221,8 @@ def _citation(
 
 
 def _mentions(
-    text: str, matcher: AliasMatcher, roles: Mapping[uuid.UUID, ProjectRole]
+    text: str, result: MatchResult, roles: Mapping[uuid.UUID, ProjectRole]
 ) -> tuple[MentionFact, ...]:
-    result = matcher.match(blank_link_targets(text))
     # Products whose own or competitor brand carries their spans: they count as that brand.
     as_brand = {
         span.via_entity_id
