@@ -47,7 +47,10 @@ stays readable when the installation flag is off. Errors: 409 `estimate_changed`
 page rows carry volume null (never added across platforms) and `platforms`; a prompt row and the prompt drawer keep
 their own `volume` and their one platform in `platforms`, since a prompt belongs to one platform.
 Under `all` the overview also returns `source_mix_by_platform` (keys `google` and `chat_gpt`, each shaped like
-`source_mix`: own, competitor, third, total, shares) next to the combined `source_mix`; under one platform it is null. The project switch is `site_footprint.enabled` in the
+`source_mix`: own, competitor, third, total, shares) next to the combined `source_mix`; under one platform it is null.
+The pages routes return `meta.other_total`: the row count of the other list (`cited-with` when viewing `own`, and the
+reverse) for the same platform and brand, whatever the search text, so both sub-tab counts show from one request.
+It is null on the prompts routes. The project switch is `site_footprint.enabled` in the
 project settings patch; the installation flag is `footprint_enabled` (default off). Schema names are prefixed
 `Footprint` because `PageDetail` already existed. Audit actions: `footprint.read_requested`,
 `footprint.brand_added`, `footprint.brand_removed`.

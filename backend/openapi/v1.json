@@ -10842,6 +10842,18 @@
           "brand": {
             "$ref": "#/components/schemas/FootprintBrandRef"
           },
+          "other_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pages routes only: rows of the other list (`cited-with` when `scope` is `own`, and the reverse) for the same platform and brand, ignoring search text.",
+            "title": "Other Total"
+          },
           "scope": {
             "enum": [
               "own",

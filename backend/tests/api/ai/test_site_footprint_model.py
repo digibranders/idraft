@@ -99,6 +99,15 @@ async def test_all_platforms_add_answers_and_never_add_volume_across_platforms(
     )
     assert pages.page.total == 26
     assert all(row.volume is None and row.platforms for row in pages.data)
+    other = await service.pages(
+        access, world.project, _q("all"), which="cited-with", q=None, sort="-answers", page=FIRST
+    )
+    assert pages.meta.other_total == other.page.total
+    assert other.meta.other_total == pages.page.total
+    searched = await service.pages(
+        access, world.project, _q("all"), which="own", q="zzzz-none", sort="-answers", page=FIRST
+    )
+    assert (searched.page.total, searched.meta.other_total) == (0, other.page.total)
     prompts = await service.prompts(
         access, world.project, _q("all"), q=None, sort="-last_seen", page=FIRST
     )

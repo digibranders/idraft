@@ -179,6 +179,11 @@ class FootprintPagesMeta(BaseModel):
     scope: PagesScope
     brand: FootprintBrandRef
     answers: int = Field(description="Answers behind the rows.")
+    other_total: int | None = Field(
+        default=None,
+        description="Pages routes only: rows of the other list (`cited-with` when `scope` is `own`, "
+        "and the reverse) for the same platform and brand, ignoring search text.",
+    )
 
 
 class FootprintPageList(BaseModel):

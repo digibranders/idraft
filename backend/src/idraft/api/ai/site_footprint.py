@@ -465,6 +465,9 @@ class SiteFootprintService:
                 scope=which,
                 brand=loaded.brand,
                 answers=0 if scope is None else len(rules.answers_in(self._answers(loaded), scope)),
+                other_total=0
+                if scope is None
+                else len(self._pages(loaded, scope, "cited-with" if which == "own" else "own")),
             ),
         )
 
