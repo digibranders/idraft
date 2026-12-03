@@ -20,6 +20,7 @@ import { chartHost, mountChart } from './aiov-charts.js';
 import { checkbox, trendIcon } from './prompts-parts.js';
 import { initCannibalizationInspector, openCannibalizationKeyword, refreshCannibalizationInspector } from './canni-inspector.js';
 import { TAB_BAR, tabClass } from './page-tabs.js';
+import { hideTopbarMarket, showTopbarMarket } from './page-market.js';
 
 const ui = window.PreviewUI;
 const charts = window.PreviewCharts;
@@ -1035,6 +1036,8 @@ export const rowsOf = () => keywordRows({ device: state.device, group: state.gro
 
 function render() {
   if (ui.currentRoute().view !== 'cannibalization') return;
+  // The ranks of the tracked keywords are read for one country (kw-grouped-data.js), so the market is a fact of the page, not a filter
+  showTopbarMarket({ place: 'India', tip: 'Keyword ranks are read for India. The pages that compete for a keyword are the ones that rank for it there.' });
   disposeChart?.();
   disposeChart = null;
   [deviceSelect, groupSelect, periodSelect].forEach((select) => select.refresh());
@@ -1071,6 +1074,7 @@ window.addEventListener('preview-route', (event) => {
 });
 window.addEventListener('preview-leave', (event) => {
   if (event.detail.from !== 'cannibalization') return;
+  hideTopbarMarket();
   history.replaceState(null, '', location.pathname + location.hash);
 });
 
