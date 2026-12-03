@@ -186,7 +186,7 @@ export function Tabs<TValue extends string>({
         'relative flex',
         underline ? 'gap-6' : 'w-fit',
         // With the More tabs button the row carries the rule and the padding, so the rule runs under the button too
-        underline && !overflowing && 'border-b border-border',
+        underline && !overflowing && 'scrollbar-none max-w-full overflow-x-auto border-b border-border',
         overflowing ? 'shrink-0' : listClassName,
       )}
     >
