@@ -8858,6 +8858,13 @@ export interface components {
             sections: components["schemas"]["FootprintSectionOut"][];
             source_mix: components["schemas"]["FootprintSourceMixOut"] | null;
             /**
+             * Source Mix By Platform
+             * @description Under `all` only: the mix per platform, keyed `google` and `chat_gpt`.
+             */
+            source_mix_by_platform: {
+                [key: string]: components["schemas"]["FootprintSourceMixOut"];
+            } | null;
+            /**
              * State
              * @enum {string}
              */
@@ -8922,6 +8929,11 @@ export interface components {
              */
             answers: number;
             brand: components["schemas"]["FootprintBrandRef"];
+            /**
+             * Other Total
+             * @description Pages routes only: rows of the other list (`cited-with` when `scope` is `own`, and the reverse) for the same platform and brand, ignoring search text.
+             */
+            other_total?: number | null;
             /**
              * Scope
              * @enum {string}
@@ -9005,7 +9017,10 @@ export interface components {
              * @description Your pages this answer cites.
              */
             pages: number;
-            /** Platforms */
+            /**
+             * Platforms
+             * @description Always one: a prompt belongs to one platform.
+             */
             platforms: ("google" | "chat_gpt")[];
             /** Question */
             question: string;
@@ -9013,7 +9028,7 @@ export interface components {
             sources: number;
             /**
              * Volume
-             * @description Null under `all`.
+             * @description This prompt's own modeled volume under every platform choice, `all` too.
              */
             volume: number | null;
         };
