@@ -9,27 +9,48 @@ the brand, the market, and the budget. While any is closed no paid call is made.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from enum import StrEnum
-from typing import Any, Final
+from functools import partial
+from typing import Any, Final, Literal, Protocol
 from uuid import UUID
 
-from sqlalchemy import and_, select
-from sqlalchemy.ext.asyncio import AsyncSession
+import structlog
+from sqlalchemy import Row, and_, func, insert, select, update
+from sqlalchemy.dialects.postgresql import insert as upsert
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from idraft.collectors import budget
+from idraft.collectors.footprint_ingest import PlatformRead, store_read
 from idraft.db.tables import (
     domains,
     entity_domains,
     footprint_brands,
+    footprint_reads,
     project_entities,
     projects,
+    provider_cost_events,
 )
-from idraft.domain.workloads import CostWorkload
-from idraft.providers.dataforseo.llm_mentions import REQUEST_PRICE, ROW_PRICE, LlmMentionsApi
+from idraft.domain.retries import ProviderErrorKind
+from idraft.domain.workloads import CostWorkload, cost_channel
+from idraft.providers.contract import ProviderCallError
+from idraft.providers.dataforseo.llm_mentions import (
+    REQUEST_PRICE,
+    ROW_PRICE,
+    CompareResult,
+    HistoryResult,
+    LlmMentionsApi,
+    Market,
+    Platform,
+    SearchResult,
+    TargetTotals,
+)
+
+_log = structlog.get_logger(__name__)
+K = ProviderErrorKind
 
 # The platforms a read covers: Google AI Overview in the project's market, ChatGPT in the one
 # market the source has it for (D-2).
@@ -217,3 +238,484 @@ async def gates(
     if not verdict.allowed:
         return GateVerdict(GateReason.BUDGET, verdict.blocked_by)
     return _OPEN
+
+
+Trigger = Literal["monthly", "manual"]
+# A read begun and not finished this long ago was cut short; it may have been charged.
+POST_GRACE: Final = timedelta(minutes=10)
+# The dataset starts in August 2025.
+HISTORY_FROM: Final = date(2025, 8, 1)
+_NOT_SENT: Final = frozenset({K.NOT_SENT, K.RATE_LIMITED})
+_ENDPOINT: Final = "llm_mentions/"
+
+
+class GateClosedError(Exception):
+    def __init__(self, reason: GateReason) -> None:
+        super().__init__(reason.value)
+        self.reason = reason
+
+
+@dataclass(frozen=True, slots=True)
+class QueuedRead:
+    id: UUID
+    # False: a read of this brand was already under way and nothing was queued or billed.
+    created: bool
+
+
+async def queue_run(
+    db: AsyncSession,
+    api: LlmMentionsApi,
+    *,
+    workspace_id: UUID,
+    project_id: UUID,
+    brand: str,
+    trigger: Trigger,
+    requested_by: UUID | None,
+    flag: bool,
+    now: datetime,
+    settings: FootprintSettings = FootprintSettings(),  # noqa: B008
+) -> QueuedRead:
+    """Queue a read of `brand`, or return the one already under way. Raises `GateClosedError`
+    with the first closed gate; the partial unique index is the in-flight guard, so two clicks
+    queue one read and bill once."""
+    verdict = await gates(
+        db,
+        api,
+        workspace_id=workspace_id,
+        project_id=project_id,
+        brand=brand,
+        flag=flag,
+        now=now,
+        settings=settings,
+    )
+    if verdict.reason is not None:
+        raise GateClosedError(verdict.reason)
+    project = await _project(db, workspace_id, project_id)
+    if project is None or project.location_code is None or project.language_code is None:
+        raise GateClosedError(GateReason.NO_MARKET)
+    queued: UUID | None = (
+        await db.execute(
+            upsert(footprint_reads)
+            .values(
+                workspace_id=workspace_id,
+                project_id=project_id,
+                trigger=trigger,
+                site_domain=brand,
+                location_code=project.location_code,
+                language_code=project.language_code,
+                requested_by=requested_by,
+                estimate_usd=estimate(settings),
+            )
+            .on_conflict_do_nothing(
+                index_elements=[footprint_reads.c.project_id, footprint_reads.c.site_domain],
+                index_where=footprint_reads.c.state.in_(("queued", "posted")),
+            )
+            .returning(footprint_reads.c.id)
+        )
+    ).scalar_one_or_none()
+    if queued is not None:
+        return QueuedRead(queued, True)
+    active: UUID = (
+        await db.execute(
+            select(footprint_reads.c.id).where(
+                footprint_reads.c.project_id == project_id,
+                footprint_reads.c.workspace_id == workspace_id,
+                footprint_reads.c.site_domain == brand,
+                footprint_reads.c.state.in_(("queued", "posted")),
+            )
+        )
+    ).scalar_one()
+    return QueuedRead(active, False)
+
+
+@dataclass(frozen=True, slots=True)
+class FootprintTickReport:
+    posted: int = 0
+    failed: int = 0
+    waiting: int = 0
+    inflight: int = 0
+    retired: int = 0
+
+
+PostOutcome = Literal["none", "posted", "failed", "waiting", "inflight"]
+
+
+class _RequeueError(Exception):
+    """Nothing was charged and the provider could not take the call now: try next tick."""
+
+
+class _StopError(Exception):
+    def __init__(self, kind: str) -> None:
+        super().__init__(kind)
+        self.kind = kind
+
+
+class _Spend:
+    """What a read has cost so far."""
+
+    def __init__(self) -> None:
+        self.paid = Decimal(0)
+        self.calls = 0
+
+
+async def _fail(
+    sessions: async_sessionmaker[AsyncSession],
+    run: Row[Any],
+    kind: str,
+    *,
+    now: datetime,
+    cost: Decimal | None = None,
+) -> None:
+    async with sessions() as db, db.begin():
+        await db.execute(
+            update(footprint_reads)
+            .where(
+                footprint_reads.c.workspace_id == run.workspace_id,
+                footprint_reads.c.id == run.id,
+                footprint_reads.c.state.in_(("queued", "posted")),
+            )
+            .values(state="failed", failure_kind=kind, finished_at=now, cost_usd=cost)
+        )
+
+
+async def _cost_event(
+    sessions: async_sessionmaker[AsyncSession],
+    run: Row[Any],
+    spend: _Spend,
+    *,
+    name: str,
+    rows: int,
+    reported: Decimal | None,
+    now: datetime,
+) -> None:
+    """Record what a call cost: the provider's figure, else its price list (request plus rows)."""
+    cost = reported if reported is not None else REQUEST_PRICE + ROW_PRICE * rows
+    async with sessions() as db, db.begin():
+        await db.execute(
+            insert(provider_cost_events).values(
+                occurred_at=now,
+                workspace_id=run.workspace_id,
+                project_id=run.project_id,
+                provider_code="dataforseo",
+                endpoint=_ENDPOINT + name,
+                workload=CostWorkload.LLM_MENTIONS.value,
+                channel=cost_channel(CostWorkload.LLM_MENTIONS).value,
+                run_id=run.id,
+                subject_type="site",
+                subject_id=run.site_domain,
+                units=rows,
+                price_unit="row",
+                cost_usd=cost,
+                cost_source="provider_reported" if reported is not None else "price_book_estimate",
+                billing_period=now.date().replace(day=1),
+            )
+        )
+    spend.paid += cost
+    spend.calls += 1
+
+
+async def _held_domains(
+    sessions: async_sessionmaker[AsyncSession], run: Row[Any]
+) -> tuple[str, ...]:
+    """The sites one comparison call counts: the brand first, then the other brands of the
+    project (own site, tracked competitors, added brands), at most 10."""
+    async with sessions() as db, db.begin():
+        project = await _project(db, run.workspace_id, run.project_id)
+        everyone = await brands_of(
+            db, run.workspace_id, run.project_id, None if project is None else project.own_domain
+        )
+    others = sorted(everyone - {run.site_domain})
+    return (run.site_domain, *others)[:COMPARE_ROWS_MAX]
+
+
+class _Costed(Protocol):
+    @property
+    def cost(self) -> Decimal | None: ...
+
+
+async def _paid[T: _Costed](
+    sessions: async_sessionmaker[AsyncSession],
+    run: Row[Any],
+    spend: _Spend,
+    name: str,
+    make: Callable[[], Awaitable[T]],
+    rows_of: Callable[[T], int],
+    now: datetime,
+) -> T:
+    """One paid call: its cost event is written before the answer is used for anything."""
+    try:
+        result = await make()
+    except ProviderCallError as failure:
+        kind = failure.error.kind
+        if kind in _NOT_SENT:
+            if spend.calls == 0:
+                raise _RequeueError from failure
+            raise _StopError("rate_limited") from failure
+        if kind is K.TIMEOUT:
+            # It may have reached the provider and been charged: never sent again.
+            raise _StopError("may_have_been_charged") from failure
+        if kind is K.SCHEMA_MISMATCH:
+            # Answered and charged, but unreadable: the request price at least is spent.
+            await _cost_event(sessions, run, spend, name=name, rows=0, reported=None, now=now)
+        raise _StopError(kind.value) from failure
+    await _cost_event(
+        sessions, run, spend, name=name, rows=rows_of(result), reported=result.cost, now=now
+    )
+    return result
+
+
+def _search_rows(result: SearchResult) -> int:
+    return len(result.answers) + result.skipped
+
+
+def _no_rows(_result: TargetTotals) -> int:
+    # The totals are nested groups with no rows of their own.
+    return 0
+
+
+def _history_rows(result: HistoryResult) -> int:
+    return len(result.points) + result.skipped
+
+
+def _compare_rows(result: CompareResult) -> int:
+    return len(result.counts) + result.skipped
+
+
+def _market_of(markets: tuple[Market, ...], location: int, language: str) -> int | None:
+    for market in markets:
+        if market.location_code == location and market.language_code == language:
+            return market.responses
+    return None
+
+
+async def _send(
+    sessions: async_sessionmaker[AsyncSession],
+    api: LlmMentionsApi,
+    run: Row[Any],
+    now: datetime,
+    settings: FootprintSettings,
+    spend: _Spend,
+) -> list[PlatformRead]:
+    try:
+        markets = await api.locations_and_languages()
+    except ProviderCallError as failure:
+        # A free read: nothing was charged, whatever went wrong.
+        raise _RequeueError from failure
+    competitors = await _held_domains(sessions, run)
+    reads: list[PlatformRead] = []
+    wanted: tuple[tuple[Platform, int, str], ...] = (
+        ("google", run.location_code, run.language_code),
+        ("chat_gpt", CHATGPT_LOCATION, CHATGPT_LANGUAGE),
+    )
+    for platform, location, language in wanted:
+        search = await _paid(
+            sessions,
+            run,
+            spend,
+            "search_mentions",
+            partial(
+                api.search_mentions,
+                run.site_domain,
+                platform=platform,
+                location_code=location,
+                language_code=language,
+                limit=settings.rows_per_platform,
+            ),
+            _search_rows,
+            now,
+        )
+        totals = await _paid(
+            sessions,
+            run,
+            spend,
+            "target_metrics",
+            partial(
+                api.target_metrics,
+                run.site_domain,
+                platform=platform,
+                location_code=location,
+                language_code=language,
+            ),
+            _no_rows,
+            now,
+        )
+        history = await _paid(
+            sessions,
+            run,
+            spend,
+            "historical",
+            partial(
+                api.historical,
+                run.site_domain,
+                platform=platform,
+                location_code=location,
+                language_code=language,
+                date_from=HISTORY_FROM,
+                date_to=now.date(),
+            ),
+            _history_rows,
+            now,
+        )
+        if len(competitors) >= 2:
+            compare = await _paid(
+                sessions,
+                run,
+                spend,
+                "multi_target_metrics",
+                partial(
+                    api.multi_target_metrics,
+                    competitors,
+                    platform=platform,
+                    location_code=location,
+                    language_code=language,
+                ),
+                _compare_rows,
+                now,
+            )
+        else:
+            compare = CompareResult(counts=(), skipped=0, cost=None)
+        reads.append(
+            PlatformRead(
+                platform=platform,
+                location_code=location,
+                language_code=language,
+                responses_in_market=_market_of(markets, location, language),
+                search=search,
+                totals=totals,
+                history=history,
+                compare=compare,
+            )
+        )
+    return reads
+
+
+async def _post_one(
+    sessions: async_sessionmaker[AsyncSession],
+    api: LlmMentionsApi,
+    *,
+    flag: bool,
+    now: datetime,
+    settings: FootprintSettings,
+    seen: set[UUID],
+) -> PostOutcome:
+    """Take the oldest queued read not in `seen` and run it. `submitted_at` and the state
+    `posted` are written before anything is sent, so a read cut short is never sent again."""
+    async with sessions() as db, db.begin():
+        run = (
+            await db.execute(
+                select(footprint_reads)
+                .where(
+                    footprint_reads.c.state == "queued",
+                    footprint_reads.c.id.not_in(list(seen)),
+                )
+                .order_by(footprint_reads.c.created_at, footprint_reads.c.id)
+                .limit(1)
+                .with_for_update(skip_locked=True)
+            )
+        ).one_or_none()
+        if run is None:
+            return "none"
+        seen.add(run.id)
+        verdict = await gates(
+            db,
+            api,
+            workspace_id=run.workspace_id,
+            project_id=run.project_id,
+            brand=run.site_domain,
+            flag=flag,
+            now=now,
+            settings=settings,
+        )
+        if verdict.reason is not None:
+            await db.execute(
+                update(footprint_reads)
+                .where(
+                    footprint_reads.c.workspace_id == run.workspace_id,
+                    footprint_reads.c.id == run.id,
+                )
+                .values(
+                    state="failed",
+                    failure_kind=f"gate_{verdict.reason.value}",
+                    finished_at=now,
+                )
+            )
+            return "failed"
+        await db.execute(
+            update(footprint_reads)
+            .where(
+                footprint_reads.c.workspace_id == run.workspace_id, footprint_reads.c.id == run.id
+            )
+            # The database's clock, as `_retire` reads it.
+            .values(state="posted", submitted_at=func.now())
+        )
+    spend = _Spend()
+    try:
+        reads = await _send(sessions, api, run, now, settings, spend)
+    except _RequeueError:
+        async with sessions() as db, db.begin():
+            await db.execute(
+                update(footprint_reads)
+                .where(
+                    footprint_reads.c.workspace_id == run.workspace_id,
+                    footprint_reads.c.id == run.id,
+                    footprint_reads.c.state == "posted",
+                )
+                .values(state="queued", submitted_at=None)
+            )
+        return "waiting"
+    except _StopError as stop:
+        await _fail(sessions, run, stop.kind, now=now, cost=spend.paid if spend.calls else None)
+        return "failed"
+    try:
+        async with sessions() as db, db.begin():
+            await store_read(
+                db,
+                read_id=run.id,
+                workspace_id=run.workspace_id,
+                reads=reads,
+                cost_usd=spend.paid,
+                now=now,
+            )
+    except Exception:
+        # The cost events are written; the read is kept as failed with what it cost.
+        _log.exception("footprint ingest failed", read_id=str(run.id))
+        await _fail(sessions, run, "ingest_failed", now=now, cost=spend.paid)
+        return "failed"
+    return "posted"
+
+
+async def _retire(sessions: async_sessionmaker[AsyncSession], now: datetime) -> int:
+    """End reads that were begun and never finished: they may have been charged."""
+    async with sessions() as db, db.begin():
+        ended = (
+            await db.execute(
+                update(footprint_reads)
+                .where(
+                    footprint_reads.c.state == "posted",
+                    footprint_reads.c.submitted_at < now - POST_GRACE,
+                )
+                .values(state="failed", failure_kind="may_have_been_charged", finished_at=now)
+                .returning(footprint_reads.c.id)
+            )
+        ).all()
+    return len(ended)
+
+
+async def post_pending(
+    sessions: async_sessionmaker[AsyncSession],
+    api: LlmMentionsApi,
+    *,
+    flag: bool,
+    now: datetime,
+    settings: FootprintSettings = FootprintSettings(),  # noqa: B008
+) -> FootprintTickReport:
+    """One tick: end cut-short reads, then run the queued ones one by one."""
+    counts = {"posted": 0, "failed": 0, "waiting": 0, "inflight": 0}
+    retired = await _retire(sessions, now)
+    seen: set[UUID] = set()
+    while True:
+        outcome = await _post_one(sessions, api, flag=flag, now=now, settings=settings, seen=seen)
+        if outcome == "none":
+            break
+        counts[outcome] += 1
+    return FootprintTickReport(retired=retired, **counts)

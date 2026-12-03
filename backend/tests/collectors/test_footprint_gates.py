@@ -4,9 +4,7 @@ that proves no paid call is made while it is closed."""
 from __future__ import annotations
 
 import uuid
-from collections.abc import Sequence
 from decimal import Decimal
-from typing import Any
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -19,67 +17,22 @@ from idraft.collectors.footprint_runs import (
     gates,
 )
 from idraft.providers.dataforseo.llm_mentions import (
-    CompareResult,
-    HistoryResult,
     Market,
-    SearchResult,
-    TargetTotals,
 )
 from tests.api.auth.support import Workspace, execute
 from tests.collectors.crawl_support import site_project
+from tests.collectors.footprint_support import US_EN, ReadApi, open_project
 from tests.collectors.rank_support import _entity
 from tests.collectors.support import NOW, Project, make_budget
 from tests.conftest import PostgresServer
 
 Sessions = async_sessionmaker[AsyncSession]
 BRAND = "example.com"
-US_EN = Market(2840, "United States", "en", ("google", "chat_gpt"), 1)
-
-
-class FakeApi:
-    """Records every call; `paid` are the calls that cost money."""
-
-    def __init__(self, markets: Sequence[Market] = (US_EN,)) -> None:
-        self.markets = tuple(markets)
-        self.free = 0
-        self.paid = 0
-
-    async def locations_and_languages(self) -> tuple[Market, ...]:
-        self.free += 1
-        return self.markets
-
-    async def search_mentions(self, *_a: Any, **_k: Any) -> SearchResult:
-        self.paid += 1
-        raise AssertionError("a paid call")
-
-    async def target_metrics(self, *_a: Any, **_k: Any) -> TargetTotals:
-        self.paid += 1
-        raise AssertionError("a paid call")
-
-    async def historical(self, *_a: Any, **_k: Any) -> HistoryResult:
-        self.paid += 1
-        raise AssertionError("a paid call")
-
-    async def multi_target_metrics(self, *_a: Any, **_k: Any) -> CompareResult:
-        self.paid += 1
-        raise AssertionError("a paid call")
-
-
-async def _open_project(pg: PostgresServer) -> tuple[Workspace, uuid.UUID]:
-    """A project with a site, a market the provider has, and the project setting on."""
-    workspace, project = await site_project(pg)
-    await execute(
-        pg,
-        "UPDATE core.projects SET settings = jsonb_set(settings, '{site_footprint}', "
-        "'{\"enabled\": true}') WHERE id = $1",
-        project,
-    )
-    return workspace, project
 
 
 async def _gates(
     sessions: Sessions,
-    api: FakeApi,
+    api: ReadApi,
     workspace: Workspace,
     project: uuid.UUID,
     *,
@@ -117,32 +70,32 @@ def test_the_project_setting_defaults_to_off() -> None:
 async def test_every_gate_open_lets_the_read_go_ahead_without_a_paid_call(
     migrated: PostgresServer, worker_db: Sessions
 ) -> None:
-    workspace, project = await _open_project(migrated)
-    api = FakeApi()
+    workspace, project = await open_project(migrated)
+    api = ReadApi()
     assert await _gates(worker_db, api, workspace, project) is None
     assert api.paid == 0
 
 
 async def test_the_global_flag(migrated: PostgresServer, worker_db: Sessions) -> None:
-    workspace, project = await _open_project(migrated)
-    api = FakeApi()
+    workspace, project = await open_project(migrated)
+    api = ReadApi()
     assert await _gates(worker_db, api, workspace, project, flag=False) is GateReason.FLAG_OFF
     assert (api.free, api.paid) == (0, 0)
 
 
 async def test_the_project_setting(migrated: PostgresServer, worker_db: Sessions) -> None:
     workspace, project = await site_project(migrated)
-    api = FakeApi()
+    api = ReadApi()
     assert await _gates(worker_db, api, workspace, project) is GateReason.PROJECT_OFF
     assert (api.free, api.paid) == (0, 0)
 
 
 async def test_no_domain(migrated: PostgresServer, worker_db: Sessions) -> None:
-    workspace, project = await _open_project(migrated)
+    workspace, project = await open_project(migrated)
     await execute(
         migrated, "UPDATE core.projects SET primary_domain_id = NULL WHERE id = $1", project
     )
-    api = FakeApi()
+    api = ReadApi()
     assert await _gates(worker_db, api, workspace, project) is GateReason.NO_DOMAIN
     assert (api.free, api.paid) == (0, 0)
 
@@ -150,8 +103,8 @@ async def test_no_domain(migrated: PostgresServer, worker_db: Sessions) -> None:
 async def test_a_brand_that_is_not_the_site_a_competitor_or_an_added_brand(
     migrated: PostgresServer, worker_db: Sessions
 ) -> None:
-    workspace, project = await _open_project(migrated)
-    api = FakeApi()
+    workspace, project = await open_project(migrated)
+    api = ReadApi()
     assert (
         await _gates(worker_db, api, workspace, project, brand="stranger.org")
         is GateReason.BRAND_NOT_ALLOWED
@@ -162,8 +115,7 @@ async def test_a_brand_that_is_not_the_site_a_competitor_or_an_added_brand(
 async def test_a_tracked_competitor_an_added_brand_and_the_www_site_are_allowed(
     migrated: PostgresServer, worker_db: Sessions
 ) -> None:
-    workspace, project = await _open_project(migrated)
-    await _entity(migrated, Project(workspace.id, project), "Rival", "rival.com", "competitor")
+    workspace, project = await open_project(migrated)
     await _entity(migrated, Project(workspace.id, project), "Watched", "watch.com", "watch")
     await execute(
         migrated,
@@ -179,7 +131,7 @@ async def test_a_tracked_competitor_an_added_brand_and_the_www_site_are_allowed(
         workspace.id,
         project,
     )
-    api = FakeApi()
+    api = ReadApi()
     for allowed in ("rival.com", "added.org", BRAND):
         assert await _gates(worker_db, api, workspace, project, brand=allowed) is None, allowed
     for refused in ("watch.com", "gone.org"):
@@ -192,9 +144,9 @@ async def test_a_tracked_competitor_an_added_brand_and_the_www_site_are_allowed(
 async def test_no_default_location_or_language(
     migrated: PostgresServer, worker_db: Sessions, missing: str
 ) -> None:
-    workspace, project = await _open_project(migrated)
+    workspace, project = await open_project(migrated)
     await execute(migrated, f"UPDATE core.projects SET {missing} = NULL WHERE id = $1", project)
-    api = FakeApi()
+    api = ReadApi()
     assert await _gates(worker_db, api, workspace, project) is GateReason.NO_MARKET
     assert (api.free, api.paid) == (0, 0)
 
@@ -202,14 +154,14 @@ async def test_no_default_location_or_language(
 async def test_a_market_the_provider_has_no_data_for(
     migrated: PostgresServer, worker_db: Sessions
 ) -> None:
-    workspace, project = await _open_project(migrated)
+    workspace, project = await open_project(migrated)
     # The provider holds the project's location only in another language, or only for ChatGPT.
     for markets in (
         [Market(2840, "United States", "es", ("google",), 1)],
         [Market(2840, "United States", "en", ("chat_gpt",), 1)],
         [],
     ):
-        api = FakeApi(markets)
+        api = ReadApi(markets=tuple(markets))
         assert await _gates(worker_db, api, workspace, project) is GateReason.MARKET_UNAVAILABLE
         # The locations call is free; nothing paid is sent.
         assert (api.free, api.paid) == (1, 0)
@@ -218,11 +170,11 @@ async def test_a_market_the_provider_has_no_data_for(
 async def test_a_budget_that_pauses_blocks_and_a_limit_of_zero_blocks(
     migrated: PostgresServer, worker_db: Sessions
 ) -> None:
-    workspace, project = await _open_project(migrated)
+    workspace, project = await open_project(migrated)
     budget = await make_budget(
         migrated, Project(workspace.id, project), "0", workload="llm_mentions"
     )
-    api = FakeApi()
+    api = ReadApi()
     assert await _gates(worker_db, api, workspace, project) is GateReason.BUDGET
     assert api.paid == 0
     # A budget that only alerts never blocks.
@@ -235,9 +187,9 @@ async def test_a_budget_that_pauses_blocks_and_a_limit_of_zero_blocks(
 async def test_headroom_below_the_estimate_blocks(
     migrated: PostgresServer, worker_db: Sessions
 ) -> None:
-    workspace, project = await _open_project(migrated)
+    workspace, project = await open_project(migrated)
     await make_budget(migrated, Project(workspace.id, project), "1.50", workload="llm_mentions")
-    api = FakeApi()
+    api = ReadApi()
     # $1.632 would pass $1.50.
     assert await _gates(worker_db, api, workspace, project) is GateReason.BUDGET
     await execute(
@@ -267,7 +219,7 @@ async def test_the_first_closed_gate_wins(
     migrated: PostgresServer, worker_db: Sessions, first_closed: int
 ) -> None:
     """Gates from `first_closed` on are all closed; the earlier ones are open."""
-    workspace, project = await _open_project(migrated)
+    workspace, project = await open_project(migrated)
     closed = set(ORDER[first_closed:])
     if GateReason.PROJECT_OFF in closed:
         await execute(migrated, "UPDATE core.projects SET settings = '{}' WHERE id = $1", project)
@@ -281,7 +233,7 @@ async def test_the_first_closed_gate_wins(
         )
     if GateReason.BUDGET in closed:
         await make_budget(migrated, Project(workspace.id, project), "0", workload="llm_mentions")
-    api = FakeApi([] if GateReason.MARKET_UNAVAILABLE in closed else [US_EN])
+    api = ReadApi(markets=() if GateReason.MARKET_UNAVAILABLE in closed else (US_EN,))
     brand = "stranger.org" if GateReason.BRAND_NOT_ALLOWED in closed else BRAND
     reason = await _gates(
         worker_db, api, workspace, project, brand=brand, flag=GateReason.FLAG_OFF not in closed

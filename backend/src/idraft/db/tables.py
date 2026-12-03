@@ -2633,7 +2633,8 @@ footprint_answers = Table(
     Column("first_seen", Date),
     Column("last_seen", Date),
     Column("sources", JSONB, nullable=False, server_default=FetchedValue()),
-    Column("fan_out", JSONB),
+    # None is SQL NULL, never the JSON value null.
+    Column("fan_out", JSONB(none_as_null=True)),
     UniqueConstraint("read_id", "platform", "provider_key"),
     ForeignKeyConstraint(
         ["read_id", "workspace_id"],
