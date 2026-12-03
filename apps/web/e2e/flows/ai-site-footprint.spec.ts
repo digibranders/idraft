@@ -128,7 +128,8 @@ test.describe('The Site footprint page (WP-79)', () => {
     ['disabled', 'Site footprint is off for this project'],
     ['market_unavailable', 'No data for this location'],
     ['no_read', /has not been read yet|have not been read yet/],
-    ['failed', 'The last read failed'],
+    ['no_market', 'This project has no data location'],
+    ['reading', 'A read is under way'],
   ] as const) {
     test(`shows the ${state} state`, async ({ page }) => {
       await forceState(page, state);

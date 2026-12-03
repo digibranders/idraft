@@ -8099,7 +8099,7 @@
         "what": "How many of the answers each platform contributes to the sample.",
         "how": "Answers add up across platforms.",
         "caption": "Answers by platform",
-        "center": "{count, number} answers",
+        "column": "Answers citing you",
         "tip": "{name}: {share}, {count, plural, one {# answer} other {# answers}}"
       },
       "sections": {

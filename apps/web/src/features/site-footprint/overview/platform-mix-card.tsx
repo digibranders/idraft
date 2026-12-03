@@ -40,11 +40,11 @@ export function PlatformMixCard({
         {
           id: RING_ID,
           label: t('title'),
-          center: t('center', { count: total }),
+          center: formatInteger(total),
           counts: rows.map((row) => row.answers),
         },
       ]}
-      column={t('caption')}
+      column={t('column')}
       caption={t('caption')}
       none={root('measures.na')}
       tip={(segment, share, count) => t('tip', { name: segment.name, share, count })}
