@@ -37,18 +37,18 @@ FirstPartyState = Literal["not_available_through_api", "unknown", "own_site_only
 BrandDomain = Annotated[str, StringConstraints(min_length=3, max_length=255)]
 
 
-class BrandRef(BaseModel):
+class FootprintBrandRef(BaseModel):
     domain: str
     kind: BrandKind
 
 
-class PlatformChoice(BaseModel):
+class FootprintPlatformChoice(BaseModel):
     engine: EngineChoice
     in_source: bool = Field(description="False: the data source holds no answers of this engine.")
     reason: str | None = Field(description="Why not, when `in_source` is false.")
 
 
-class MarketOut(BaseModel):
+class FootprintMarketOut(BaseModel):
     platform: SourcePlatform
     location_code: int
     language_code: str
@@ -58,7 +58,7 @@ class MarketOut(BaseModel):
     )
 
 
-class PlatformCount(BaseModel):
+class FootprintPlatformCount(BaseModel):
     platform: SourcePlatform
     stored: int = Field(description="Answers kept from the last read.")
     total: int = Field(description="Answers the provider counted for the site.")
@@ -67,15 +67,15 @@ class PlatformCount(BaseModel):
     )
 
 
-class LastRead(BaseModel):
+class FootprintLastRead(BaseModel):
     id: UUID
     trigger: Literal["monthly", "manual"]
     finished_at: datetime
     cost_usd: Decimal | None = Field(description="Null when the provider reported none.")
-    platforms: list[PlatformCount]
+    platforms: list[FootprintPlatformCount]
 
 
-class Strip(BaseModel):
+class FootprintStrip(BaseModel):
     answers: int
     volume: int | None = Field(description="Null under `all` (two algorithms) and with no answers.")
     volume_by_platform: dict[SourcePlatform, int]
@@ -90,7 +90,7 @@ class Strip(BaseModel):
     )
 
 
-class MonthPoint(BaseModel):
+class FootprintMonthPoint(BaseModel):
     year: int
     month: int
     platform: SourcePlatform
@@ -98,7 +98,7 @@ class MonthPoint(BaseModel):
     volume: int | None = Field(description="Null under `all`.")
 
 
-class SourceMixOut(BaseModel):
+class FootprintSourceMixOut(BaseModel):
     own: int
     competitor: int
     third: int
@@ -106,23 +106,23 @@ class SourceMixOut(BaseModel):
     shares: list[float] | None = Field(description="Own, competitor, third; null with no links.")
 
 
-class SectionOut(BaseModel):
+class FootprintSectionOut(BaseModel):
     label: str
     answers: int
     pages: int
 
 
-class DemandBandOut(BaseModel):
+class FootprintDemandBandOut(BaseModel):
     platform: SourcePlatform
     counts: list[int] = Field(description="Under 100, 100 to 999, 1,000 to 9,999, 10,000 or more.")
 
 
-class LastSeenMonthOut(BaseModel):
+class FootprintLastSeenMonthOut(BaseModel):
     month: str = Field(description="YYYY-MM.")
     series: dict[SourcePlatform, int]
 
 
-class CoverageRow(BaseModel):
+class FootprintCoverageRow(BaseModel):
     engine: str
     sample: str | None = Field(description="What the data source holds; null when nothing.")
     search_console: str | None
@@ -131,34 +131,34 @@ class CoverageRow(BaseModel):
 
 
 class FootprintOverview(BaseModel):
-    brand: BrandRef
+    brand: FootprintBrandRef
     state: FootprintState
     state_reason: str | None = Field(description="Plain words for any state but `ready`.")
     platform: EngineChoice
     in_source: bool
     in_source_reason: str | None
-    platforms: list[PlatformChoice] = Field(
+    platforms: list[FootprintPlatformChoice] = Field(
         description="All five choices, so the select can show them."
     )
-    markets: list[MarketOut]
+    markets: list[FootprintMarketOut]
     estimate_usd: Decimal = Field(description="The most one read can cost now.")
-    last_read: LastRead | None = Field(description="Null until a read has finished.")
-    strip: Strip | None = Field(
+    last_read: FootprintLastRead | None = Field(description="Null until a read has finished.")
+    strip: FootprintStrip | None = Field(
         description="Null unless `state` is `ready` and the platform is in the source."
     )
-    monthly: list[MonthPoint]
-    source_mix: SourceMixOut | None
-    sections: list[SectionOut]
-    demand_bands: list[DemandBandOut]
-    last_seen_months: list[LastSeenMonthOut]
+    monthly: list[FootprintMonthPoint]
+    source_mix: FootprintSourceMixOut | None
+    sections: list[FootprintSectionOut]
+    demand_bands: list[FootprintDemandBandOut]
+    last_seen_months: list[FootprintLastSeenMonthOut]
     known_answers: int | None = Field(
         description="Answers already stored for a tracked competitor from the own site's read; "
         "null when none."
     )
-    coverage: list[CoverageRow]
+    coverage: list[FootprintCoverageRow]
 
 
-class PageRowOut(BaseModel):
+class FootprintPageRowOut(BaseModel):
     id: str
     url: str
     path: str
@@ -172,26 +172,26 @@ class PageRowOut(BaseModel):
     platforms: list[SourcePlatform]
 
 
-class PagesMeta(BaseModel):
+class FootprintPagesMeta(BaseModel):
     scope: PagesScope
-    brand: BrandRef
+    brand: FootprintBrandRef
     answers: int = Field(description="Answers behind the rows.")
 
 
-class PageList(BaseModel):
-    data: list[PageRowOut]
+class FootprintPageList(BaseModel):
+    data: list[FootprintPageRowOut]
     page: OffsetPageInfo
-    meta: PagesMeta
+    meta: FootprintPagesMeta
 
 
-class SourceOut(BaseModel):
+class FootprintSourceOut(BaseModel):
     url: str
     title: str
     domain: str
     owner: Owner
 
 
-class PromptRowOut(BaseModel):
+class FootprintPromptRowOut(BaseModel):
     id: UUID
     question: str
     platforms: list[SourcePlatform]
@@ -203,57 +203,57 @@ class PromptRowOut(BaseModel):
     last_seen: date | None
 
 
-class PromptList(BaseModel):
-    data: list[PromptRowOut]
+class FootprintPromptList(BaseModel):
+    data: list[FootprintPromptRowOut]
     page: OffsetPageInfo
-    meta: PagesMeta
+    meta: FootprintPagesMeta
 
 
-class PromptDetail(BaseModel):
-    prompt: PromptRowOut
+class FootprintPromptDetail(BaseModel):
+    prompt: FootprintPromptRowOut
     excerpt: str
-    sources: list[SourceOut]
+    sources: list[FootprintSourceOut]
 
 
-class PageDetail(BaseModel):
-    page: PageRowOut
-    prompts: list[PromptRowOut]
+class FootprintPageDetail(BaseModel):
+    page: FootprintPageRowOut
+    prompts: list[FootprintPromptRowOut]
 
 
-class CompetitorOut(BaseModel):
+class FootprintCompetitorOut(BaseModel):
     domain: str
     owner: Owner
     answers: int
     volume: int | None
 
 
-class DomainOut(BaseModel):
+class FootprintDomainOut(BaseModel):
     domain: str
     owner: Owner
     answers: int
     volume: int | None
 
 
-class Competition(BaseModel):
-    brand: BrandRef
-    competitors: list[CompetitorOut] = Field(
+class FootprintCompetition(BaseModel):
+    brand: FootprintBrandRef
+    competitors: list[FootprintCompetitorOut] = Field(
         description="Tracked competitors with the answers that cite each in the same market."
     )
-    co_domains: list[DomainOut]
+    co_domains: list[FootprintDomainOut]
 
 
-class FirstPartySource(BaseModel):
+class FootprintFirstPartySource(BaseModel):
     state: FirstPartyState
     detail: str
 
 
-class FirstParty(BaseModel):
-    brand: BrandRef
-    search_console: FirstPartySource
-    bing: FirstPartySource
+class FootprintFirstParty(BaseModel):
+    brand: FootprintBrandRef
+    search_console: FootprintFirstPartySource
+    bing: FootprintFirstPartySource
 
 
-class BrandRow(BaseModel):
+class FootprintBrandRow(BaseModel):
     domain: str
     kind: BrandKind
     state: FootprintState
@@ -263,32 +263,32 @@ class BrandRow(BaseModel):
     )
 
 
-class BrandList(BaseModel):
-    data: list[BrandRow]
+class FootprintBrandList(BaseModel):
+    data: list[FootprintBrandRow]
     added: int
     limit: int
 
 
-class BrandAdd(Body):
+class FootprintBrandAdd(Body):
     domain: Annotated[str, StringConstraints(min_length=1, max_length=2048)] = Field(
         description="A domain or a web address; the page normalises it."
     )
 
 
-class RefreshEstimate(BaseModel):
-    brand: BrandRef
+class FootprintRefreshEstimate(BaseModel):
+    brand: FootprintBrandRef
     estimate_usd: Decimal
     headroom_usd: Decimal | None = Field(description="Null when no budget applies.")
     blocked: str | None = Field(description="The first closed gate, when a read cannot start.")
 
 
-class RefreshRequest(Body):
+class FootprintRefreshRequest(Body):
     brand: str | None = Field(default=None, description="Left out, the own site.")
     confirm_estimate_usd: Decimal = Field(
         ge=0, description="The amount shown to the person; a stale one is a 409."
     )
 
 
-class RefreshAccepted(BaseModel):
+class FootprintRefreshAccepted(BaseModel):
     read_id: UUID
     created: bool = Field(description="False: a read of this brand was already under way.")

@@ -9955,6 +9955,1405 @@
         "minItems": 1,
         "type": "array"
       },
+      "FootprintBrandAdd": {
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "description": "A domain or a web address; the page normalises it.",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Domain",
+            "type": "string"
+          }
+        },
+        "required": [
+          "domain"
+        ],
+        "title": "FootprintBrandAdd",
+        "type": "object"
+      },
+      "FootprintBrandList": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/FootprintBrandRow"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "data",
+          "added",
+          "limit"
+        ],
+        "title": "FootprintBrandList",
+        "type": "object"
+      },
+      "FootprintBrandRef": {
+        "properties": {
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "own",
+              "competitor",
+              "added"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "domain",
+          "kind"
+        ],
+        "title": "FootprintBrandRef",
+        "type": "object"
+      },
+      "FootprintBrandRow": {
+        "properties": {
+          "answers": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Answers the provider counted for the brand; null with no read.",
+            "title": "Answers"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "own",
+              "competitor",
+              "added"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Read At"
+          },
+          "state": {
+            "enum": [
+              "disabled",
+              "no_market",
+              "market_unavailable",
+              "no_read",
+              "reading",
+              "ready"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "domain",
+          "kind",
+          "state",
+          "last_read_at",
+          "answers"
+        ],
+        "title": "FootprintBrandRow",
+        "type": "object"
+      },
+      "FootprintCompetition": {
+        "properties": {
+          "brand": {
+            "$ref": "#/components/schemas/FootprintBrandRef"
+          },
+          "co_domains": {
+            "items": {
+              "$ref": "#/components/schemas/FootprintDomainOut"
+            },
+            "title": "Co Domains",
+            "type": "array"
+          },
+          "competitors": {
+            "description": "Tracked competitors with the answers that cite each in the same market.",
+            "items": {
+              "$ref": "#/components/schemas/FootprintCompetitorOut"
+            },
+            "title": "Competitors",
+            "type": "array"
+          }
+        },
+        "required": [
+          "brand",
+          "competitors",
+          "co_domains"
+        ],
+        "title": "FootprintCompetition",
+        "type": "object"
+      },
+      "FootprintCompetitorOut": {
+        "properties": {
+          "answers": {
+            "title": "Answers",
+            "type": "integer"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "owner": {
+            "enum": [
+              "own",
+              "competitor",
+              "third"
+            ],
+            "title": "Owner",
+            "type": "string"
+          },
+          "volume": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume"
+          }
+        },
+        "required": [
+          "domain",
+          "owner",
+          "answers",
+          "volume"
+        ],
+        "title": "FootprintCompetitorOut",
+        "type": "object"
+      },
+      "FootprintCoverageRow": {
+        "properties": {
+          "bing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bing"
+          },
+          "engine": {
+            "title": "Engine",
+            "type": "string"
+          },
+          "sample": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the data source holds; null when nothing.",
+            "title": "Sample"
+          },
+          "search_console": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search Console"
+          },
+          "tracked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether the project's own prompt tracking covers it.",
+            "title": "Tracked"
+          }
+        },
+        "required": [
+          "engine",
+          "sample",
+          "search_console",
+          "bing",
+          "tracked"
+        ],
+        "title": "FootprintCoverageRow",
+        "type": "object"
+      },
+      "FootprintDemandBandOut": {
+        "properties": {
+          "counts": {
+            "description": "Under 100, 100 to 999, 1,000 to 9,999, 10,000 or more.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "array"
+          },
+          "platform": {
+            "enum": [
+              "google",
+              "chat_gpt"
+            ],
+            "title": "Platform",
+            "type": "string"
+          }
+        },
+        "required": [
+          "platform",
+          "counts"
+        ],
+        "title": "FootprintDemandBandOut",
+        "type": "object"
+      },
+      "FootprintDomainOut": {
+        "properties": {
+          "answers": {
+            "title": "Answers",
+            "type": "integer"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "owner": {
+            "enum": [
+              "own",
+              "competitor",
+              "third"
+            ],
+            "title": "Owner",
+            "type": "string"
+          },
+          "volume": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume"
+          }
+        },
+        "required": [
+          "domain",
+          "owner",
+          "answers",
+          "volume"
+        ],
+        "title": "FootprintDomainOut",
+        "type": "object"
+      },
+      "FootprintFirstParty": {
+        "properties": {
+          "bing": {
+            "$ref": "#/components/schemas/FootprintFirstPartySource"
+          },
+          "brand": {
+            "$ref": "#/components/schemas/FootprintBrandRef"
+          },
+          "search_console": {
+            "$ref": "#/components/schemas/FootprintFirstPartySource"
+          }
+        },
+        "required": [
+          "brand",
+          "search_console",
+          "bing"
+        ],
+        "title": "FootprintFirstParty",
+        "type": "object"
+      },
+      "FootprintFirstPartySource": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "not_available_through_api",
+              "unknown",
+              "own_site_only"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "detail"
+        ],
+        "title": "FootprintFirstPartySource",
+        "type": "object"
+      },
+      "FootprintLastRead": {
+        "properties": {
+          "cost_usd": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when the provider reported none.",
+            "title": "Cost Usd"
+          },
+          "finished_at": {
+            "format": "date-time",
+            "title": "Finished At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "platforms": {
+            "items": {
+              "$ref": "#/components/schemas/FootprintPlatformCount"
+            },
+            "title": "Platforms",
+            "type": "array"
+          },
+          "trigger": {
+            "enum": [
+              "monthly",
+              "manual"
+            ],
+            "title": "Trigger",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "trigger",
+          "finished_at",
+          "cost_usd",
+          "platforms"
+        ],
+        "title": "FootprintLastRead",
+        "type": "object"
+      },
+      "FootprintLastSeenMonthOut": {
+        "properties": {
+          "month": {
+            "description": "YYYY-MM.",
+            "title": "Month",
+            "type": "string"
+          },
+          "series": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "google",
+                "chat_gpt"
+              ]
+            },
+            "title": "Series",
+            "type": "object"
+          }
+        },
+        "required": [
+          "month",
+          "series"
+        ],
+        "title": "FootprintLastSeenMonthOut",
+        "type": "object"
+      },
+      "FootprintMarketOut": {
+        "properties": {
+          "language_code": {
+            "title": "Language Code",
+            "type": "string"
+          },
+          "location_code": {
+            "title": "Location Code",
+            "type": "integer"
+          },
+          "note": {
+            "description": "What limits this platform's data, in plain words.",
+            "title": "Note",
+            "type": "string"
+          },
+          "platform": {
+            "enum": [
+              "google",
+              "chat_gpt"
+            ],
+            "title": "Platform",
+            "type": "string"
+          },
+          "responses": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Answers the provider holds for the market; null until a read has stored it.",
+            "title": "Responses"
+          }
+        },
+        "required": [
+          "platform",
+          "location_code",
+          "language_code",
+          "note",
+          "responses"
+        ],
+        "title": "FootprintMarketOut",
+        "type": "object"
+      },
+      "FootprintMonthPoint": {
+        "properties": {
+          "answers": {
+            "title": "Answers",
+            "type": "integer"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          },
+          "platform": {
+            "enum": [
+              "google",
+              "chat_gpt"
+            ],
+            "title": "Platform",
+            "type": "string"
+          },
+          "volume": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null under `all`.",
+            "title": "Volume"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "year",
+          "month",
+          "platform",
+          "answers",
+          "volume"
+        ],
+        "title": "FootprintMonthPoint",
+        "type": "object"
+      },
+      "FootprintOverview": {
+        "properties": {
+          "brand": {
+            "$ref": "#/components/schemas/FootprintBrandRef"
+          },
+          "coverage": {
+            "items": {
+              "$ref": "#/components/schemas/FootprintCoverageRow"
+            },
+            "title": "Coverage",
+            "type": "array"
+          },
+          "demand_bands": {
+            "items": {
+              "$ref": "#/components/schemas/FootprintDemandBandOut"
+            },
+            "title": "Demand Bands",
+            "type": "array"
+          },
+          "estimate_usd": {
+            "description": "The most one read can cost now.",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Estimate Usd",
+            "type": "string"
+          },
+          "in_source": {
+            "title": "In Source",
+            "type": "boolean"
+          },
+          "in_source_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Source Reason"
+          },
+          "known_answers": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Answers already stored for a tracked competitor from the own site's read; null when none.",
+            "title": "Known Answers"
+          },
+          "last_read": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FootprintLastRead"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until a read has finished."
+          },
+          "last_seen_months": {
+            "items": {
+              "$ref": "#/components/schemas/FootprintLastSeenMonthOut"
+            },
+            "title": "Last Seen Months",
+            "type": "array"
+          },
+          "markets": {
+            "items": {
+              "$ref": "#/components/schemas/FootprintMarketOut"
+            },
+            "title": "Markets",
+            "type": "array"
+          },
+          "monthly": {
+            "items": {
+              "$ref": "#/components/schemas/FootprintMonthPoint"
+            },
+            "title": "Monthly",
+            "type": "array"
+          },
+          "platform": {
+            "enum": [
+              "all",
+              "chatgpt_web",
+              "google_ai_overview",
+              "gemini_web",
+              "google_ai_mode"
+            ],
+            "title": "Platform",
+            "type": "string"
+          },
+          "platforms": {
+            "description": "All five choices, so the select can show them.",
+            "items": {
+              "$ref": "#/components/schemas/FootprintPlatformChoice"
+            },
+            "title": "Platforms",
+            "type": "array"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/FootprintSectionOut"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "source_mix": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FootprintSourceMixOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "enum": [
+              "disabled",
+              "no_market",
+              "market_unavailable",
+              "no_read",
+              "reading",
+              "ready"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "state_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Plain words for any state but `ready`.",
+            "title": "State Reason"
+          },
+          "strip": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FootprintStrip"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null unless `state` is `ready` and the platform is in the source."
+          }
+        },
+        "required": [
+          "brand",
+          "state",
+          "state_reason",
+          "platform",
+          "in_source",
+          "in_source_reason",
+          "platforms",
+          "markets",
+          "estimate_usd",
+          "last_read",
+          "strip",
+          "monthly",
+          "source_mix",
+          "sections",
+          "demand_bands",
+          "last_seen_months",
+          "known_answers",
+          "coverage"
+        ],
+        "title": "FootprintOverview",
+        "type": "object"
+      },
+      "FootprintPageDetail": {
+        "properties": {
+          "page": {
+            "$ref": "#/components/schemas/FootprintPageRowOut"
+          },
+          "prompts": {
+            "items": {
+              "$ref": "#/components/schemas/FootprintPromptRowOut"
+            },
+            "title": "Prompts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "page",
+          "prompts"
+        ],
+        "title": "FootprintPageDetail",
+        "type": "object"
+      },
+      "FootprintPageList": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/FootprintPageRowOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/FootprintPagesMeta"
+          },
+          "page": {
+            "$ref": "#/components/schemas/OffsetPageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "page",
+          "meta"
+        ],
+        "title": "FootprintPageList",
+        "type": "object"
+      },
+      "FootprintPageRowOut": {
+        "properties": {
+          "answers": {
+            "title": "Answers",
+            "type": "integer"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "first_seen": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Seen"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_seen": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen"
+          },
+          "owner": {
+            "enum": [
+              "own",
+              "competitor",
+              "third"
+            ],
+            "title": "Owner",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "platforms": {
+            "items": {
+              "enum": [
+                "google",
+                "chat_gpt"
+              ],
+              "type": "string"
+            },
+            "title": "Platforms",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "volume": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null under `all`.",
+            "title": "Volume"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "path",
+          "title",
+          "domain",
+          "owner",
+          "answers",
+          "volume",
+          "first_seen",
+          "last_seen",
+          "platforms"
+        ],
+        "title": "FootprintPageRowOut",
+        "type": "object"
+      },
+      "FootprintPagesMeta": {
+        "properties": {
+          "answers": {
+            "description": "Answers behind the rows.",
+            "title": "Answers",
+            "type": "integer"
+          },
+          "brand": {
+            "$ref": "#/components/schemas/FootprintBrandRef"
+          },
+          "scope": {
+            "enum": [
+              "own",
+              "cited-with"
+            ],
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope",
+          "brand",
+          "answers"
+        ],
+        "title": "FootprintPagesMeta",
+        "type": "object"
+      },
+      "FootprintPlatformChoice": {
+        "properties": {
+          "engine": {
+            "enum": [
+              "all",
+              "chatgpt_web",
+              "google_ai_overview",
+              "gemini_web",
+              "google_ai_mode"
+            ],
+            "title": "Engine",
+            "type": "string"
+          },
+          "in_source": {
+            "description": "False: the data source holds no answers of this engine.",
+            "title": "In Source",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why not, when `in_source` is false.",
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "engine",
+          "in_source",
+          "reason"
+        ],
+        "title": "FootprintPlatformChoice",
+        "type": "object"
+      },
+      "FootprintPlatformCount": {
+        "properties": {
+          "platform": {
+            "enum": [
+              "google",
+              "chat_gpt"
+            ],
+            "title": "Platform",
+            "type": "string"
+          },
+          "stored": {
+            "description": "Answers kept from the last read.",
+            "title": "Stored",
+            "type": "integer"
+          },
+          "total": {
+            "description": "Answers the provider counted for the site.",
+            "title": "Total",
+            "type": "integer"
+          },
+          "volume": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Modeled demand of the answers; never added across platforms.",
+            "title": "Volume"
+          }
+        },
+        "required": [
+          "platform",
+          "stored",
+          "total",
+          "volume"
+        ],
+        "title": "FootprintPlatformCount",
+        "type": "object"
+      },
+      "FootprintPromptDetail": {
+        "properties": {
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "prompt": {
+            "$ref": "#/components/schemas/FootprintPromptRowOut"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/FootprintSourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "prompt",
+          "excerpt",
+          "sources"
+        ],
+        "title": "FootprintPromptDetail",
+        "type": "object"
+      },
+      "FootprintPromptList": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/FootprintPromptRowOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/FootprintPagesMeta"
+          },
+          "page": {
+            "$ref": "#/components/schemas/OffsetPageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "page",
+          "meta"
+        ],
+        "title": "FootprintPromptList",
+        "type": "object"
+      },
+      "FootprintPromptRowOut": {
+        "properties": {
+          "fan_out": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Queries the model fanned out to; ChatGPT only.",
+            "title": "Fan Out"
+          },
+          "first_seen": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Seen"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_seen": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen"
+          },
+          "pages": {
+            "description": "Your pages this answer cites.",
+            "title": "Pages",
+            "type": "integer"
+          },
+          "platforms": {
+            "items": {
+              "enum": [
+                "google",
+                "chat_gpt"
+              ],
+              "type": "string"
+            },
+            "title": "Platforms",
+            "type": "array"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "sources": {
+            "title": "Sources",
+            "type": "integer"
+          },
+          "volume": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null under `all`.",
+            "title": "Volume"
+          }
+        },
+        "required": [
+          "id",
+          "question",
+          "platforms",
+          "volume",
+          "pages",
+          "sources",
+          "fan_out",
+          "first_seen",
+          "last_seen"
+        ],
+        "title": "FootprintPromptRowOut",
+        "type": "object"
+      },
+      "FootprintRefreshAccepted": {
+        "properties": {
+          "created": {
+            "description": "False: a read of this brand was already under way.",
+            "title": "Created",
+            "type": "boolean"
+          },
+          "read_id": {
+            "format": "uuid",
+            "title": "Read Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "read_id",
+          "created"
+        ],
+        "title": "FootprintRefreshAccepted",
+        "type": "object"
+      },
+      "FootprintRefreshEstimate": {
+        "properties": {
+          "blocked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The first closed gate, when a read cannot start.",
+            "title": "Blocked"
+          },
+          "brand": {
+            "$ref": "#/components/schemas/FootprintBrandRef"
+          },
+          "estimate_usd": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Estimate Usd",
+            "type": "string"
+          },
+          "headroom_usd": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when no budget applies.",
+            "title": "Headroom Usd"
+          }
+        },
+        "required": [
+          "brand",
+          "estimate_usd",
+          "headroom_usd",
+          "blocked"
+        ],
+        "title": "FootprintRefreshEstimate",
+        "type": "object"
+      },
+      "FootprintRefreshRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Left out, the own site.",
+            "title": "Brand"
+          },
+          "confirm_estimate_usd": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "description": "The amount shown to the person; a stale one is a 409.",
+            "title": "Confirm Estimate Usd"
+          }
+        },
+        "required": [
+          "confirm_estimate_usd"
+        ],
+        "title": "FootprintRefreshRequest",
+        "type": "object"
+      },
+      "FootprintSectionOut": {
+        "properties": {
+          "answers": {
+            "title": "Answers",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "pages": {
+            "title": "Pages",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "label",
+          "answers",
+          "pages"
+        ],
+        "title": "FootprintSectionOut",
+        "type": "object"
+      },
+      "FootprintSourceMixOut": {
+        "properties": {
+          "competitor": {
+            "title": "Competitor",
+            "type": "integer"
+          },
+          "own": {
+            "title": "Own",
+            "type": "integer"
+          },
+          "shares": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Own, competitor, third; null with no links.",
+            "title": "Shares"
+          },
+          "third": {
+            "title": "Third",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "own",
+          "competitor",
+          "third",
+          "total",
+          "shares"
+        ],
+        "title": "FootprintSourceMixOut",
+        "type": "object"
+      },
+      "FootprintSourceOut": {
+        "properties": {
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "owner": {
+            "enum": [
+              "own",
+              "competitor",
+              "third"
+            ],
+            "title": "Owner",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "title",
+          "domain",
+          "owner"
+        ],
+        "title": "FootprintSourceOut",
+        "type": "object"
+      },
+      "FootprintStrip": {
+        "properties": {
+          "answers": {
+            "title": "Answers",
+            "type": "integer"
+          },
+          "answers_by_platform": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "google",
+                "chat_gpt"
+              ]
+            },
+            "title": "Answers By Platform",
+            "type": "object"
+          },
+          "other_domains": {
+            "title": "Other Domains",
+            "type": "integer"
+          },
+          "pages": {
+            "title": "Pages",
+            "type": "integer"
+          },
+          "seen_recently": {
+            "description": "Answers the sample saw again in the 30 days before the read.",
+            "title": "Seen Recently",
+            "type": "integer"
+          },
+          "top_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of answers citing the two most cited pages; null with no answers.",
+            "title": "Top Share"
+          },
+          "volume": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null under `all` (two algorithms) and with no answers.",
+            "title": "Volume"
+          },
+          "volume_by_platform": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "google",
+                "chat_gpt"
+              ]
+            },
+            "title": "Volume By Platform",
+            "type": "object"
+          }
+        },
+        "required": [
+          "answers",
+          "volume",
+          "volume_by_platform",
+          "answers_by_platform",
+          "pages",
+          "top_share",
+          "other_domains",
+          "seen_recently"
+        ],
+        "title": "FootprintStrip",
+        "type": "object"
+      },
       "ForecastResponse": {
         "properties": {
           "data": {
@@ -43039,6 +44438,1114 @@
         "summary": "Ask many prompts now, as one manual run through the provider's standard queue",
         "tags": [
           "operations",
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint": {
+      "get": {
+        "description": "DataForSEO's own database of AI answers (LLM Mentions): a modeled sample refreshed about every 60 days, never our observation and never part of Mention Rate, Citation Rate or any trend of the tracked prompts. Modeled demand is never added across platforms. Every number is counted from the stored answers of the brand's latest finished read, with the provider's total beside the stored count. `state` says why there are no numbers: `disabled`, `no_market`, `market_unavailable`, `no_read`, `reading`.",
+        "operationId": "overview_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A domain the project holds: its own site (the default), a tracked competitor or a site added on this page. Any other is a 404.",
+            "in": "query",
+            "name": "brand",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 255,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A domain the project holds: its own site (the default), a tracked competitor or a site added on this page. Any other is a 404.",
+              "title": "Brand"
+            }
+          },
+          {
+            "description": "`all` (the default) or one engine of the platform select. The source holds Google AI Overview and ChatGPT only; the others answer `in_source: false`.",
+            "in": "query",
+            "name": "platform",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "description": "`all` (the default) or one engine of the platform select. The source holds Google AI Overview and ChatGPT only; the others answer `in_source: false`.",
+              "enum": [
+                "all",
+                "chatgpt_web",
+                "google_ai_overview",
+                "gemini_web",
+                "google_ai_mode"
+              ],
+              "title": "Platform",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FootprintOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "The Site footprint overview: the strip, the trend and the cards of one brand",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/brands": {
+      "delete": {
+        "description": "Its past reads stay for the cost history and are no longer shown.",
+        "operationId": "remove_brand_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_brands_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "domain",
+            "required": true,
+            "schema": {
+              "maxLength": 2048,
+              "minLength": 1,
+              "title": "Domain",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "Remove an added site",
+        "tags": [
+          "ai"
+        ]
+      },
+      "get": {
+        "description": "Each with its kind, its state and its latest read. At most 5 sites are added.",
+        "operationId": "brands_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_brands_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FootprintBrandList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "The own site, the tracked competitors and the sites added on this page",
+        "tags": [
+          "ai"
+        ]
+      },
+      "post": {
+        "description": "The domain is normalised: scheme, `www.`, path and trailing dot dropped, lower case, a real host under a public suffix. The own site, a tracked competitor, a site already added or a sixth added site is a problem document.",
+        "operationId": "add_brand_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_brands_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FootprintBrandAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FootprintBrandRow"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "Add a site to look at",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/competition": {
+      "get": {
+        "description": "DataForSEO's own database of AI answers (LLM Mentions): a modeled sample refreshed about every 60 days, never our observation and never part of Mention Rate, Citation Rate or any trend of the tracked prompts. Modeled demand is never added across platforms.",
+        "operationId": "competition_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_competition_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A domain the project holds: its own site (the default), a tracked competitor or a site added on this page. Any other is a 404.",
+            "in": "query",
+            "name": "brand",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 255,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A domain the project holds: its own site (the default), a tracked competitor or a site added on this page. Any other is a 404.",
+              "title": "Brand"
+            }
+          },
+          {
+            "description": "`all` (the default) or one engine of the platform select. The source holds Google AI Overview and ChatGPT only; the others answer `in_source: false`.",
+            "in": "query",
+            "name": "platform",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "description": "`all` (the default) or one engine of the platform select. The source holds Google AI Overview and ChatGPT only; the others answer `in_source: false`.",
+              "enum": [
+                "all",
+                "chatgpt_web",
+                "google_ai_overview",
+                "gemini_web",
+                "google_ai_mode"
+              ],
+              "title": "Platform",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FootprintCompetition"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "Tracked competitors with their answer counts, and the domains cited beside the site",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/first-party": {
+      "get": {
+        "description": "Real figures only: a source whose report cannot be read through its API says so, and any brand but the own site answers `own_site_only`.",
+        "operationId": "first_party_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_first_party_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A domain the project holds: its own site (the default), a tracked competitor or a site added on this page. Any other is a 404.",
+            "in": "query",
+            "name": "brand",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 255,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A domain the project holds: its own site (the default), a tracked competitor or a site added on this page. Any other is a 404.",
+              "title": "Brand"
+            }
+          },
+          {
+            "description": "`all` (the default) or one engine of the platform select. The source holds Google AI Overview and ChatGPT only; the others answer `in_source: false`.",
+            "in": "query",
+            "name": "platform",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "description": "`all` (the default) or one engine of the platform select. The source holds Google AI Overview and ChatGPT only; the others answer `in_source: false`.",
+              "enum": [
+                "all",
+                "chatgpt_web",
+                "google_ai_overview",
+                "gemini_web",
+                "google_ai_mode"
+              ],
+              "title": "Platform",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FootprintFirstParty"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "What Search Console and Bing report on AI answers, as far as it can be read",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/pages": {
+      "get": {
+        "description": "DataForSEO's own database of AI answers (LLM Mentions): a modeled sample refreshed about every 60 days, never our observation and never part of Mention Rate, Citation Rate or any trend of the tracked prompts. Modeled demand is never added across platforms. Offset pages; sort and search run on the server.",
+        "operationId": "pages_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_pages_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "own",
+              "enum": [
+                "own",
+                "cited-with"
+              ],
+              "title": "Scope",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "-answers",
+              "enum": [
+                "-answers",
+                "answers",
+                "-volume",
+                "volume",
+                "-last_seen",
+                "last_seen",
+                "page",
+                "-page"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A domain the project holds: its own site (the default), a tracked competitor or a site added on this page. Any other is a 404.",
+            "in": "query",
+            "name": "brand",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 255,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A domain the project holds: its own site (the default), a tracked competitor or a site added on this page. Any other is a 404.",
+              "title": "Brand"
+            }
+          },
+          {
+            "description": "`all` (the default) or one engine of the platform select. The source holds Google AI Overview and ChatGPT only; the others answer `in_source: false`.",
+            "in": "query",
+            "name": "platform",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "description": "`all` (the default) or one engine of the platform select. The source holds Google AI Overview and ChatGPT only; the others answer `in_source: false`.",
+              "enum": [
+                "all",
+                "chatgpt_web",
+                "google_ai_overview",
+                "gemini_web",
+                "google_ai_mode"
+              ],
+              "title": "Platform",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FootprintPageList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "Pages of the site that answers cite, or other sites' pages in the same answers",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/pages/{page_id}": {
+      "get": {
+        "description": "DataForSEO's own database of AI answers (LLM Mentions): a modeled sample refreshed about every 60 days, never our observation and never part of Mention Rate, Citation Rate or any trend of the tracked prompts. Modeled demand is never added across platforms.",
+        "operationId": "page_detail_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_pages__page_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Page Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A domain the project holds: its own site (the default), a tracked competitor or a site added on this page. Any other is a 404.",
+            "in": "query",
+            "name": "brand",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 255,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A domain the project holds: its own site (the default), a tracked competitor or a site added on this page. Any other is a 404.",
+              "title": "Brand"
+            }
+          },
+          {
+            "description": "`all` (the default) or one engine of the platform select. The source holds Google AI Overview and ChatGPT only; the others answer `in_source: false`.",
+            "in": "query",
+            "name": "platform",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "description": "`all` (the default) or one engine of the platform select. The source holds Google AI Overview and ChatGPT only; the others answer `in_source: false`.",
+              "enum": [
+                "all",
+                "chatgpt_web",
+                "google_ai_overview",
+                "gemini_web",
+                "google_ai_mode"
+              ],
+              "title": "Platform",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FootprintPageDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "One page: the prompts that cite it",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/prompts": {
+      "get": {
+        "description": "DataForSEO's own database of AI answers (LLM Mentions): a modeled sample refreshed about every 60 days, never our observation and never part of Mention Rate, Citation Rate or any trend of the tracked prompts. Modeled demand is never added across platforms. Offset pages; sort and search run on the server.",
+        "operationId": "prompts_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_prompts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "-volume",
+              "enum": [
+                "-volume",
+                "volume",
+                "-last_seen",
+                "last_seen",
+                "-pages",
+                "pages",
+                "prompt",
+                "-prompt"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A domain the project holds: its own site (the default), a tracked competitor or a site added on this page. Any other is a 404.",
+            "in": "query",
+            "name": "brand",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 255,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A domain the project holds: its own site (the default), a tracked competitor or a site added on this page. Any other is a 404.",
+              "title": "Brand"
+            }
+          },
+          {
+            "description": "`all` (the default) or one engine of the platform select. The source holds Google AI Overview and ChatGPT only; the others answer `in_source: false`.",
+            "in": "query",
+            "name": "platform",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "description": "`all` (the default) or one engine of the platform select. The source holds Google AI Overview and ChatGPT only; the others answer `in_source: false`.",
+              "enum": [
+                "all",
+                "chatgpt_web",
+                "google_ai_overview",
+                "gemini_web",
+                "google_ai_mode"
+              ],
+              "title": "Platform",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FootprintPromptList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "Answers that cite the site, with their modeled demand and pages",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/prompts/{answer_id}": {
+      "get": {
+        "description": "DataForSEO's own database of AI answers (LLM Mentions): a modeled sample refreshed about every 60 days, never our observation and never part of Mention Rate, Citation Rate or any trend of the tracked prompts. Modeled demand is never added across platforms.",
+        "operationId": "prompt_detail_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_prompts__answer_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "answer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Answer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A domain the project holds: its own site (the default), a tracked competitor or a site added on this page. Any other is a 404.",
+            "in": "query",
+            "name": "brand",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 255,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A domain the project holds: its own site (the default), a tracked competitor or a site added on this page. Any other is a 404.",
+              "title": "Brand"
+            }
+          },
+          {
+            "description": "`all` (the default) or one engine of the platform select. The source holds Google AI Overview and ChatGPT only; the others answer `in_source: false`.",
+            "in": "query",
+            "name": "platform",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "description": "`all` (the default) or one engine of the platform select. The source holds Google AI Overview and ChatGPT only; the others answer `in_source: false`.",
+              "enum": [
+                "all",
+                "chatgpt_web",
+                "google_ai_overview",
+                "gemini_web",
+                "google_ai_mode"
+              ],
+              "title": "Platform",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FootprintPromptDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "One answer: its excerpt and its sources, with the site's pages marked",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/refresh": {
+      "post": {
+        "description": "`confirm_estimate_usd` is the amount shown to the person; a different current estimate is a 409 carrying it. A brand the project does not hold is a 404 and calls the provider for nothing. One read is under way per brand: asking again returns it and bills nothing.",
+        "operationId": "refresh_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_refresh_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FootprintRefreshRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FootprintRefreshAccepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "Ask for a read of a brand now",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/refresh-estimate": {
+      "get": {
+        "description": "Worst case: every call at its request price and every row the caps allow. `blocked` names the first closed gate when a read cannot start.",
+        "operationId": "refresh_estimate_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_refresh_estimate_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "brand",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 255,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Brand"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FootprintRefreshEstimate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "The most one read of a brand can cost now, with the budget headroom",
+        "tags": [
           "ai"
         ]
       }

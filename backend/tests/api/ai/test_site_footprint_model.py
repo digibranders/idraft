@@ -198,22 +198,32 @@ async def test_a_tracked_competitor_with_no_read_shows_the_count_already_stored(
     assert rival.strip is None
 
 
-async def test_a_disabled_project_and_a_disabled_installation_say_so(
+async def test_a_disabled_project_says_so_and_a_stopped_installation_keeps_its_data(
     world: World, resources: Resources, migrated: PostgresServer
 ) -> None:
     access = access_for(world.workspace)
-    off = service_for(resources, enabled=False)
-    overview = await off.overview(access, world.project, _q())
-    assert (overview.state, overview.strip) == ("disabled", None)
-    assert "installation" in (overview.state_reason or "")
+    # The installation stops reading: what was read stays readable.
+    stopped = service_for(resources, enabled=False)
+    kept = await stopped.overview(access, world.project, _q())
+    assert kept.state == "ready"
+    assert kept.strip is not None
     await execute(migrated, "UPDATE core.projects SET settings = '{}' WHERE id = $1", world.project)
     on = service_for(resources)
     project_off = await on.overview(access, world.project, _q())
     assert (project_off.state, project_off.strip) == ("disabled", None)
     assert "project" in (project_off.state_reason or "")
-    assert (
-        await on.prompts(access, world.project, _q(), q=None, sort="-volume", page=FIRST)
-    ).data == []
+    prompts = await on.prompts(access, world.project, _q(), q=None, sort="-volume", page=FIRST)
+    assert prompts.data == []
+
+
+async def test_an_installation_that_does_not_read_says_so_when_there_is_nothing_to_show(
+    migrated: PostgresServer, worker_db: Sessions, resources: Resources
+) -> None:
+    world = await build_world(migrated, worker_db, read=False)
+    off = service_for(resources, enabled=False)
+    overview = await off.overview(access_for(world.workspace), world.project, _q())
+    assert (overview.state, overview.strip) == ("disabled", None)
+    assert "installation" in (overview.state_reason or "")
 
 
 async def test_a_project_with_no_market_has_no_numbers(

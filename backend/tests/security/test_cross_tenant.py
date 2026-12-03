@@ -20,6 +20,7 @@ import httpx
 import pytest
 from fastapi.routing import iter_route_contexts
 
+from idraft.api.ai.site_footprint import page_id as footprint_page_id
 from idraft.api.auth.tokens import hash_token, new_token
 from idraft.api.main import create_app
 from idraft.api.openapi import placeholder_settings
@@ -346,6 +347,14 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
     ("POST", _W + "/projects/{project_id}/fp/tracked-pages/remove"): {"url_ids": ["{url_id}"]},
     # WP-70 geo-readiness
     # WP-76 citations-v2-api
+    # WP-78 site-footprint
+    # The amount is the estimate of a read, so the refresh would queue one if it were let through.
+    ("POST", _W + "/projects/{project_id}/ai/site-footprint/refresh"): {
+        "confirm_estimate_usd": "1.632"
+    },
+    ("POST", _W + "/projects/{project_id}/ai/site-footprint/brands"): {
+        "domain": "planted.example.com"
+    },
     # Internal links tracker (plan 02): tiers, rules, tiers and tags on pages. The tier is the
     # spare one nothing uses, so deleting it succeeds.
     ("POST", _W + "/page-tiers"): {"name": "Planted tier"},
@@ -416,6 +425,8 @@ CRAWL_UNDER_WAY = {("POST", _W + "/projects/{project_id}/link-crawls")}
 # The tenant's seeded property is switched off, so a member inside their scope who presses Sync now
 # is told the property cannot sync.
 SYNC_UNAVAILABLE = {("POST", _W + "/projects/{project_id}/integrations/{integration_id}/sync")}
+# This installation has no DataForSEO account, so a read that was asked for cannot start.
+FOOTPRINT_UNAVAILABLE = {("POST", _W + "/projects/{project_id}/ai/site-footprint/refresh")}
 # What a member inside their own scope is answered for an observation of their own: the test
 # installation has no DataForSEO account, so no screenshot is taken, and none is stored.
 SCREENSHOT_ROUTES = {
@@ -577,6 +588,11 @@ QUERIES: dict[tuple[str, str], dict[str, str]] = {
     },
     # WP-70 geo-readiness
     # WP-76 citations-v2-api
+    # WP-78 site-footprint
+    # The site the tenant added, so removing it succeeds.
+    ("DELETE", _W + "/projects/{project_id}/ai/site-footprint/brands"): {
+        "domain": "{brand_domain}"
+    },
     # The gap reads take 1 to 5 competitors the project tracks (`competitor_id`).
     ("GET", _W + "/projects/{project_id}/ai/citation-gaps"): {
         "filter[competitor_id_in]": "{competitor_id}"
@@ -1234,6 +1250,73 @@ async def _tenant(resources: Resources, pg: PostgresServer, label: str, fake: Fa
         observation_id,
     )
 
+    # WP-78 site-footprint
+    # The project reads its footprint: a finished read of its own site with one answer that cites a
+    # page of the tenant's own (the label is in the path), a competitor count and a month, and a
+    # site added on the page that removing succeeds on.
+    await ensure_locations(pg)
+    await execute(
+        pg,
+        "UPDATE core.projects SET default_location_id = $2, default_language_code = 'en' "
+        "WHERE id = $1",
+        project_id,
+        LOCATION,
+    )
+    brand_domain = f"{label}-added.example.com"
+    await execute(
+        pg,
+        "INSERT INTO ai.footprint_brands (workspace_id, project_id, domain) VALUES ($1, $2, $3)",
+        workspace.id,
+        project_id,
+        brand_domain,
+    )
+    footprint_read = await fetchrow(
+        pg,
+        "INSERT INTO ai.footprint_reads (workspace_id, project_id, trigger, state, site_domain, "
+        "location_code, language_code, estimate_usd, cost_usd, finished_at) VALUES ($1, $2, "
+        "'monthly', 'done', 'example.com', $3, 'en', 1.632, 1.1, now()) RETURNING id",
+        workspace.id,
+        project_id,
+        LOCATION,
+    )
+    footprint_page = f"https://example.com/{label}-pricing"
+    footprint_answer = await fetchrow(
+        pg,
+        "INSERT INTO ai.footprint_answers (read_id, workspace_id, platform, provider_key, "
+        "question, answer_excerpt, ai_search_volume, first_seen, last_seen, sources) "
+        "VALUES ($1, $2, 'google', $3, $4, 'An excerpt', 90, current_date - 40, current_date - 2, "
+        "$5::jsonb) RETURNING id",
+        footprint_read["id"],
+        workspace.id,
+        f"{label}-key",
+        f"{label} pricing question",
+        json.dumps([{"url": footprint_page, "title": f"{label} pricing"}]),
+    )
+    for table, values in (
+        (
+            "footprint_totals (read_id, platform, workspace_id, market_location, market_language, "
+            "answers_total, volume_total, answers_stored)",
+            f"'google', $2, {LOCATION}, 'en', 1, 90, 1",
+        ),
+        (
+            "footprint_history (read_id, platform, year, month, workspace_id, answers, volume)",
+            "'google', 2026, 11, $2, 1, 90",
+        ),
+        (
+            "footprint_competitors (read_id, platform, domain, workspace_id, answers, volume)",
+            "'google', 'rival.example.com', $2, 3, 30",
+        ),
+    ):
+        await execute(
+            pg,
+            f"INSERT INTO ai.{table} VALUES ($1, {values})",
+            footprint_read["id"],
+            workspace.id,
+        )
+    more_ids["answer_id"] = str(footprint_answer["id"])
+    more_ids["page_id"] = footprint_page_id(footprint_page)
+    more_ids["brand_domain"] = brand_domain
+
     # Internal links tracker (plan 02): the workspace's tiers and a spare one nothing uses, a
     # finished crawl of the project's site with two linked pages of the tenant's own (their
     # paths carry the label, so a response that shows them shows the tenant), a rule, a page with
@@ -1422,7 +1505,13 @@ async def _tenant(resources: Resources, pg: PostgresServer, label: str, fake: Fa
         pg,
         "UPDATE core.projects SET settings = $2::jsonb WHERE id = $1",
         project_id,
-        json.dumps({"internal_links": {"allowed_subdomains": [f"{label}-blog.example.com"]}}),
+        json.dumps(
+            {
+                "internal_links": {"allowed_subdomains": [f"{label}-blog.example.com"]},
+                # WP-78 site-footprint: the project reads its footprint.
+                "site_footprint": {"enabled": True},
+            }
+        ),
     )
     # An active client summary link of the project, so revoking it would succeed
     share = await fetchrow(
@@ -1766,12 +1855,6 @@ _TENANT_ROWS = {
     # WP-69 first-party-signals
     "fp.ai_referral_daily": "workspace_id",
     "fp.ga4_traffic_daily": "workspace_id",
-    "ai.footprint_reads": "workspace_id",
-    "ai.footprint_totals": "workspace_id",
-    "ai.footprint_answers": "workspace_id",
-    "ai.footprint_history": "workspace_id",
-    "ai.footprint_competitors": "workspace_id",
-    "ai.footprint_brands": "workspace_id",
     # Page search detail and Monitoring
     "fp.gsc_page_forms": "workspace_id",
     "fp.gsc_page_fetches": "workspace_id",
@@ -1779,6 +1862,13 @@ _TENANT_ROWS = {
     "core.tracked_pages": "workspace_id",
     # WP-70 geo-readiness
     # WP-76 citations-v2-api
+    # WP-78 site-footprint
+    "ai.footprint_reads": "workspace_id",
+    "ai.footprint_totals": "workspace_id",
+    "ai.footprint_answers": "workspace_id",
+    "ai.footprint_history": "workspace_id",
+    "ai.footprint_competitors": "workspace_id",
+    "ai.footprint_brands": "workspace_id",
 }
 
 
@@ -1922,6 +2012,8 @@ async def test_a_project_outside_the_members_scope_is_not_found(
         assert _problem(inside) == (409, "crawl_in_progress")
     elif (method, path) in SYNC_UNAVAILABLE:
         assert _problem(inside) == (409, "sync_unavailable")
+    elif (method, path) in FOOTPRINT_UNAVAILABLE:
+        assert _problem(inside) == (409, "footprint_unavailable")
     elif (method, path) in SCREENSHOT_ROUTES:
         assert _problem(inside) == SCREENSHOT_ROUTES[(method, path)]
     elif (method, path) in NOTE_ROUTES:

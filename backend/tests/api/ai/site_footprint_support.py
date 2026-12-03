@@ -13,6 +13,8 @@ from idraft.api.auth.sessions import SessionContext
 from idraft.api.permissions import Role
 from idraft.api.resources import Resources
 from idraft.api.workspaces.access import WorkspaceAccess
+from idraft.domain.retries import ProviderErrorKind
+from idraft.providers.contract import ProviderCallError, ProviderError
 from idraft.providers.dataforseo.llm_mentions import Market
 from tests.api.auth.support import Workspace, execute
 from tests.collectors.footprint_support import captured, open_project, store_capture
@@ -37,7 +39,11 @@ class Markets:
     def __init__(self, markets: tuple[Market, ...] | None) -> None:
         self._markets = markets
 
-    async def markets(self) -> tuple[Market, ...] | None:
+    async def locations_and_languages(self) -> tuple[Market, ...]:
+        if self._markets is None:
+            raise ProviderCallError(
+                ProviderError(kind=ProviderErrorKind.PROVIDER_ERROR, message="down")
+            )
         return self._markets
 
 
