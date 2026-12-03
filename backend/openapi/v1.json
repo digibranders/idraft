@@ -3555,6 +3555,7 @@
               "extraction_llm",
               "first_party",
               "site_crawl",
+              "llm_mentions",
               "all"
             ],
             "title": "Workload",
@@ -7188,7 +7189,8 @@
           "extraction_llm",
           "keyword_research",
           "first_party",
-          "site_crawl"
+          "site_crawl",
+          "llm_mentions"
         ],
         "title": "CostWorkload",
         "type": "string"
@@ -21418,6 +21420,9 @@
           "seo": {
             "$ref": "#/components/schemas/SeoSettings"
           },
+          "site_footprint": {
+            "$ref": "#/components/schemas/SiteFootprintSettings"
+          },
           "version": {
             "const": 1,
             "default": 1,
@@ -21440,6 +21445,9 @@
           },
           "seo": {
             "$ref": "#/components/schemas/SeoSettingsPatch"
+          },
+          "site_footprint": {
+            "$ref": "#/components/schemas/SiteFootprintSettingsPatch"
           }
         },
         "title": "ProjectSettingsPatch",
@@ -27466,6 +27474,29 @@
           "status"
         ],
         "title": "SignInResponse",
+        "type": "object"
+      },
+      "SiteFootprintSettings": {
+        "properties": {
+          "enabled": {
+            "default": false,
+            "description": "The project's whole-site footprint in AI answers is read every month (DataForSEO LLM Mentions, paid per call, within the budget of the `llm_mentions` group). Off until someone turns it on.",
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "title": "SiteFootprintSettings",
+        "type": "object"
+      },
+      "SiteFootprintSettingsPatch": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "title": "SiteFootprintSettingsPatch",
         "type": "object"
       },
       "SiteProperty": {

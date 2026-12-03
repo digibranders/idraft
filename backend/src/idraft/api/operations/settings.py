@@ -1,8 +1,8 @@
 """Project settings (docs/19-api-specification.md section 3.3; doc 04 section 4): the `seo`
-defaults tracked keyword creation uses and the `internal_links` crawl settings (internal links
-plan 02). They are stored in `core.projects.settings`; a change is a JSON merge patch of those
-parts, so members left out keep their value, and the parts this version does not edit (`ai`,
-`matrix`) are kept as they are. Every change is audited.
+defaults tracked keyword creation uses, the `internal_links` crawl settings (internal links plan
+02) and the `site_footprint` switch (WP-78). They are stored in `core.projects.settings`; a change
+is a JSON merge patch of those parts, so members left out keep their value, and the parts this
+version does not edit (`ai`, `matrix`) are kept as they are. Every change is audited.
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ from idraft.api.schemas.operations import (
     ProjectSettings,
     ProjectSettingsPatch,
     SeoSettings,
+    SiteFootprintSettings,
 )
 from idraft.api.workspaces.access import WorkspaceAccess
 from idraft.crawl.hosts import is_site_host
@@ -34,6 +35,7 @@ def _view(stored: Mapping[str, Any], entity_config_version: int) -> ProjectSetti
     return ProjectSettings(
         seo=SeoSettings.model_validate(stored.get("seo") or {}),
         internal_links=InternalLinksSettings.model_validate(stored.get("internal_links") or {}),
+        site_footprint=SiteFootprintSettings.model_validate(stored.get("site_footprint") or {}),
         entity_config_version=entity_config_version,
     )
 
@@ -44,9 +46,13 @@ def _snapshot(stored: Mapping[str, Any]) -> audit.Snapshot:
     links = InternalLinksSettings.model_validate(stored.get("internal_links") or {}).model_dump(
         mode="json"
     )
+    footprint = SiteFootprintSettings.model_validate(stored.get("site_footprint") or {}).model_dump(
+        mode="json"
+    )
     return {
         **{f"seo.{name}": value for name, value in seo.items()},
         **{f"internal_links.{name}": value for name, value in links.items()},
+        **{f"site_footprint.{name}": value for name, value in footprint.items()},
     }
 
 
@@ -119,7 +125,11 @@ class SettingsService:
             if body.internal_links is not None and body.internal_links.allowed_subdomains:
                 _check_subdomains(site_host, body.internal_links.allowed_subdomains)
             changed = dict(stored)
-            for part, patch in (("seo", body.seo), ("internal_links", body.internal_links)):
+            for part, patch in (
+                ("seo", body.seo),
+                ("internal_links", body.internal_links),
+                ("site_footprint", body.site_footprint),
+            ):
                 if patch is None:
                     continue
                 given = patch.model_dump(mode="json", exclude_unset=True)
