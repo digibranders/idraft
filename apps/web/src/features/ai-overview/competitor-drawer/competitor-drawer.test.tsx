@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { overviewAs } from '@/test/ai-overview-harness';
 import { MOCK_ENTITY_IDS } from '@/mocks/entity-fixtures';
-import { stubViewport } from '@/test/customize-harness';
+import { serveLayouts, stubViewport } from '@/test/customize-harness';
 import { server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 
@@ -235,6 +235,13 @@ describe('the Prompts tab', () => {
   });
 
   it('opens on the prompts of a count of the competitor gap card, with that lead chosen', async () => {
+    // The card is not in the Default layout: the person has added it
+    serveLayouts({
+      layout: {
+        source: 'personal',
+        document: { schema: 1, cards: [{ id: 'gap', type: 'ai.lost_to_competitor', width: 'full' }] },
+      },
+    });
     const { user, urls } = render();
     const [button] = await screen.findAllByRole('button', { name: /^Prompts where you lead: \d+ of \d+$/ }, TIMEOUT);
     if (button === undefined) throw new Error('The gap card has no count');
