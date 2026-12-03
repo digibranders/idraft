@@ -72,6 +72,27 @@ describe('the Overview tab', () => {
     ]);
   });
 
+  it('under All platforms draws Whose pages these answers cite as one ring per platform, each with its own share', async () => {
+    renderFootprint('viewer');
+    const frame = await card('Whose pages these answers cite');
+    const table = within(frame).getAllByRole('table')[0] as HTMLElement;
+    expect(within(table).getByRole('columnheader', { name: /Google AI Overview/ })).toBeVisible();
+    expect(within(table).getByRole('columnheader', { name: /ChatGPT/ })).toBeVisible();
+    // The captured read: 12% of the Google AI Overview links and 20% of the ChatGPT links are the site's own
+    const yours = within(table)
+      .getAllByRole('row')
+      .find((row) => /Your pages/.test(row.textContent ?? ''));
+    expect(yours).toHaveTextContent('12%');
+    expect(yours).toHaveTextContent('20%');
+  });
+
+  it('under one platform keeps the single ring with the share of that platform', async () => {
+    renderFootprint('viewer', { searchParams: 'platform=chatgpt_web' });
+    const frame = await card('Whose pages these answers cite');
+    expect(within(frame).getAllByText('20% yours').length).toBeGreaterThan(0);
+    expect(within(frame).queryByRole('columnheader', { name: /Google AI Overview/ })).not.toBeInTheDocument();
+  });
+
   it('gives the volume card a table with both platforms, a platform by column and never a sum', async () => {
     const { user } = renderFootprint('viewer');
     const frame = await card('AI search volume by month');

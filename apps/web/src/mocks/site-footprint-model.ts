@@ -3,6 +3,7 @@ import type {
   CompetitorRow,
   CoverageRow,
   DataPlatform,
+  MixKey,
   DemandBand,
   FootprintCompetition,
   FootprintOverview,
@@ -253,6 +254,16 @@ export function sourceMix(read: RawRead, choice: PlatformChoice): SourceMix {
   };
 }
 
+/** Under All platforms: the mix of each platform that has answers. A single platform has no split. */
+export function sourceMixByPlatform(read: RawRead, choice: PlatformChoice): Partial<Record<MixKey, SourceMix>> | null {
+  if (choice !== 'all') return null;
+  const mixes: Partial<Record<MixKey, SourceMix>> = {};
+  for (const platform of DATA_PLATFORMS) {
+    if (answersOfPlatform(read, platform).length > 0) mixes[RAW_OF[platform]] = sourceMix(read, platform);
+  }
+  return mixes;
+}
+
 /** The part of the site a page belongs to: its first two folders when it sits deeper than two, else its first; the host of a subdomain. */
 export function sectionOf(site: string, url: string): string {
   const host = hostOf(url);
@@ -398,6 +409,7 @@ export function overviewOf(read: RawRead, choice: PlatformChoice): Omit<Footprin
       sample: null,
       trend: [],
       source_mix: null,
+      source_mix_by_platform: null,
       sections: [],
       demand_bands: [],
       last_seen_months: [],
@@ -424,6 +436,7 @@ export function overviewOf(read: RawRead, choice: PlatformChoice): Omit<Footprin
     sample: { stored, total },
     trend: trend(read, choice),
     source_mix: sourceMix(read, choice),
+    source_mix_by_platform: sourceMixByPlatform(read, choice),
     sections: sections(read, choice),
     demand_bands: demandBands(read, choice),
     last_seen_months: lastSeenMonths(read, choice),

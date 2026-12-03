@@ -79,6 +79,9 @@ export interface SourceMix {
   shares: { own: number; competitor: number; other: number } | null;
 }
 
+/** The keys of the source mix per platform, as the API names them. */
+export type MixKey = 'google' | 'chat_gpt';
+
 export interface SectionRow {
   label: string;
   answers: number;
@@ -162,6 +165,8 @@ export interface FootprintOverview {
   sample: { stored: number; total: number } | null;
   trend: MonthPoint[];
   source_mix: SourceMix | null;
+  /** Under All platforms only: the mix of each platform, keyed `google` and `chat_gpt`; `null` under one platform. */
+  source_mix_by_platform: Partial<Record<MixKey, SourceMix>> | null;
   sections: SectionRow[];
   demand_bands: DemandBand[];
   last_seen_months: LastSeenMonth[];
@@ -182,7 +187,13 @@ export interface OffsetPageInfo {
 }
 
 export type PagesScope = 'own' | 'cited-with';
-export type FootprintPageList = { data: PageRow[]; page: OffsetPageInfo; scope: PagesScope };
+export type FootprintPageList = {
+  data: PageRow[];
+  page: OffsetPageInfo;
+  scope: PagesScope;
+  /** The rows of the other list for the same platform and brand, whatever the search says. */
+  other_total: number | null;
+};
 export type FootprintPromptList = { data: PromptRow[]; page: OffsetPageInfo };
 
 export interface FootprintPageDetail {

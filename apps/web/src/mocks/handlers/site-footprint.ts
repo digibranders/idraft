@@ -146,6 +146,7 @@ export const siteFootprintHandlers: HttpHandler[] = [
             sample: null,
             trend: [],
             source_mix: null,
+            source_mix_by_platform: null,
             sections: [],
             demand_bands: [],
             last_seen_months: [],

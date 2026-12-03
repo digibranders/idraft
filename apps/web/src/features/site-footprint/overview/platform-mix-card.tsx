@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import type { ReactElement } from 'react';
 
-import { PLATFORM_TOKEN } from './card-kit';
+import { PLATFORM_TOKEN, RING_ID } from './card-kit';
 import { RingCard } from './ring-card';
 import type { TabContext } from '../tab-context';
 import { formatInteger, formatPercent } from '@/lib/format';
@@ -26,22 +26,29 @@ export function PlatformMixCard({
     id: row.platform,
     name: root(`platforms.${messageKey(row.platform)}`),
     token: PLATFORM_TOKEN[row.platform],
-    count: row.answers,
   }));
   return (
     <RingCard
       title={t('title')}
       what={t('what')}
       how={t('how')}
-      summary={segments.map((segment) => `${segment.name}: ${formatInteger(segment.count)}`).join(', ')}
+      summary={segments
+        .map((segment, index) => `${segment.name}: ${formatInteger(rows[index]?.answers ?? 0)}`)
+        .join(', ')}
       segments={segments}
-      center={t('center', { count: total })}
+      rings={[
+        {
+          id: RING_ID,
+          label: t('title'),
+          center: t('center', { count: total }),
+          counts: rows.map((row) => row.answers),
+        },
+      ]}
       column={t('caption')}
       caption={t('caption')}
       none={root('measures.na')}
-      tip={(segment, value) => t('tip', { name: segment.name, share: value, count: segment.count })}
+      tip={(segment, share, count) => t('tip', { name: segment.name, share, count })}
       formatShare={(value) => formatPercent(value, { decimals: 0 })}
-      formatCount={formatInteger}
       refetching={refetching}
     />
   );

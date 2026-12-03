@@ -1,14 +1,20 @@
 'use client';
 
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
-import { frameStatus, RING_ID } from './card-kit';
+import { frameStatus } from './card-kit';
 import { ChartFrame } from '@/components/app/chart/chart-frame';
 import { RingsChart } from '@/components/app/chart/rings-chart';
 import { SharesTable, type SharesSegment } from '@/components/app/chart/shares-table';
 
-export interface RingSegmentInput extends SharesSegment {
-  count: number;
+/** One ring: its name, the number in its middle and the count behind each segment, in the order of the segments. */
+export interface RingInput {
+  id: string;
+  label: string;
+  center: string;
+  counts: readonly number[];
+  /** The platform mark above its column in the table. */
+  icon?: ReactNode;
 }
 
 export interface RingCardProps {
@@ -16,45 +22,50 @@ export interface RingCardProps {
   what: string;
   how: string;
   summary: string;
-  /** The segments of the one ring, in order, with the count behind each. */
-  segments: readonly RingSegmentInput[];
-  /** The number in the middle of the ring, or why there is none. */
-  center: string;
+  segments: readonly SharesSegment[];
+  /** One ring, or several side by side (one per platform) that share the segments. */
+  rings: readonly RingInput[];
   /** What the table column counts: "Links". */
   column: string;
   caption: string;
   none: string;
-  tip: (segment: RingSegmentInput, share: string) => string;
+  tip: (segment: SharesSegment, share: string, count: number) => string;
   formatShare: (share: number) => string;
-  formatCount: (count: number) => string;
   refetching: boolean;
 }
 
+const sharesOf = (counts: readonly number[]): number[] | null => {
+  const total = counts.reduce((sum, count) => sum + count, 0);
+  return total === 0 ? null : counts.map((count) => count / total);
+};
+
 /**
- * One plain ring with the exact shares in a table under it (docs 15 section 1a): the table is the legend and the text
- * alternative, so colour never carries a number alone. No pie: a ring is the only round chart.
+ * Plain rings with the exact shares in a table under them (docs 15 section 1a): the table is the legend and the text
+ * alternative, so colour never carries a number alone. No pie: a ring is the only round chart. A lone ring is named by the
+ * card's heading; several rings carry their names.
  */
 export function RingCard(props: RingCardProps): ReactElement {
-  const total = props.segments.reduce((sum, segment) => sum + segment.count, 0);
-  const shares = total === 0 ? null : props.segments.map((segment) => segment.count / total);
+  const lone = props.rings.length === 1;
   const table = (
     <SharesTable
       caption={props.caption}
       segments={props.segments}
-      columns={[
-        {
-          id: RING_ID,
-          label: props.column,
+      columns={props.rings.map((ring) => {
+        const shares = sharesOf(ring.counts);
+        return {
+          id: ring.id,
+          label: lone ? props.column : ring.label,
+          icon: ring.icon,
           cells:
             shares === null
               ? null
               : props.segments.map((segment, index) => ({
                   text: props.formatShare(shares[index] ?? 0),
-                  tip: props.tip(segment, props.formatCount(segment.count)),
+                  tip: props.tip(segment, props.formatShare(shares[index] ?? 0), ring.counts[index] ?? 0),
                 })),
           noneText: props.none,
-        },
-      ]}
+        };
+      })}
     />
   );
   return (
@@ -71,20 +82,21 @@ export function RingCard(props: RingCardProps): ReactElement {
           <RingsChart
             label={props.title}
             height={180}
-            names={false}
-            emphasis
+            names={!lone}
+            emphasis={lone}
             segments={props.segments.map(({ id, name, token }) => ({ id, name, token }))}
-            rows={[
-              {
-                id: RING_ID,
-                label: props.title,
-                center: props.center,
+            rows={props.rings.map((ring) => {
+              const shares = sharesOf(ring.counts);
+              return {
+                id: ring.id,
+                label: lone ? props.title : ring.label,
+                center: ring.center,
                 shares,
                 tips: props.segments.map((segment, index) =>
-                  props.tip(segment, props.formatShare(shares?.[index] ?? 0)),
+                  props.tip(segment, props.formatShare(shares?.[index] ?? 0), ring.counts[index] ?? 0),
                 ),
-              },
-            ]}
+              };
+            })}
           />
           {table}
         </div>

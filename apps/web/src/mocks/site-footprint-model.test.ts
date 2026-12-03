@@ -11,6 +11,7 @@ import {
   promptRows,
   sections,
   sourceMix,
+  sourceMixByPlatform,
   strip,
 } from './site-footprint-model';
 
@@ -49,6 +50,13 @@ describe('the footprint counting rules, on the captured reads', () => {
     expect(strip(ADDED_READ, 'chatgpt_web')).toMatchObject({ answers: 4, volume: 17 });
     expect(sourceMix(ADDED_READ, 'all').counts).toMatchObject({ own: 15, competitor: 0 });
     expect(pageRows(ADDED_READ, 'all', true).every((row) => row.url.includes('cleanstart.com'))).toBe(true);
+  });
+
+  it('splits the source mix per platform under All platforms only: 12% and 20% of the links are the own site', () => {
+    const split = sourceMixByPlatform(OWN_READ, 'all');
+    expect(Math.round((split?.google?.shares?.own ?? 0) * 100)).toBe(12);
+    expect(Math.round((split?.chat_gpt?.shares?.own ?? 0) * 100)).toBe(20);
+    expect(sourceMixByPlatform(OWN_READ, 'chatgpt_web')).toBeNull();
   });
 
   it('returns a top share of null when there are no answers', () => {
