@@ -4,6 +4,7 @@ import {
   Compass,
   FileChartColumn,
   FileText,
+  Footprints,
   Grid2x2,
   GitCompareArrows,
   LayoutDashboard,
@@ -47,6 +48,7 @@ export type NavKey =
   | 'aiOverview'
   | 'prompts'
   | 'citations'
+  | 'siteFootprint'
   | 'insights'
   | 'competitors'
   | 'discover'
@@ -156,6 +158,16 @@ export const NAVIGATION: readonly NavDestination[] = [
     key: 'citations',
     path: '/ai/citations',
     icon: Quote,
+    section: 1,
+    group: 'ai',
+    permission: 'data:read',
+    status: 'live',
+  },
+  {
+    // Owner request of 2026-12-02: a site's whole footprint in AI answers, after Citations (WP-79 D-2)
+    key: 'siteFootprint',
+    path: '/ai/site-footprint',
+    icon: Footprints,
     section: 1,
     group: 'ai',
     permission: 'data:read',

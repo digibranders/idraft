@@ -488,6 +488,7 @@
       "aiOverview": "AI visibility",
       "prompts": "Prompts",
       "citations": "Citations",
+      "siteFootprint": "Site footprint",
       "competitors": "Competitors",
       "discover": "Discover",
       "reports": "Reports",
@@ -7888,6 +7889,17 @@
         },
         "firstSeenUnknown": "The first answer that cited this domain was not recorded."
       }
+    }
+  },
+  "siteFootprint": {
+    "title": "Site footprint",
+    "tabs": {
+      "label": "Site footprint views",
+      "overview": "Overview",
+      "pages": "Pages",
+      "prompts": "Prompts",
+      "competition": "Competition",
+      "firstParty": "First-party reports"
     }
   },
   "citations": {
