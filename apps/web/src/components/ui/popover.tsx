@@ -44,7 +44,9 @@ const WIDTH_CLASS: Readonly<Record<PopoverWidth, string>> = {
   min: cn('w-popover-min'),
   max: cn('w-popover-max'),
   notifications: cn('max-h-[min(35rem,var(--available-height))] w-95'),
-  'date-range': cn('w-162'),
+  // The calendar of a six week month, the date fields and the pinned footer are about 460 px: the generic 400 px cap
+  // would scroll them. The available height still caps it on a short screen
+  'date-range': cn('max-h-[min(32rem,var(--available-height))] w-162'),
   // The popup is already capped by `max-w-(--available-width)`
   narrow: cn('w-64'),
   wide: cn('w-96'),
