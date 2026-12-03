@@ -99,6 +99,12 @@ TENANT_TABLES: dict[str, str] = {
     "fp.gsc_page_daily": "workspace_id",
     "fp.ai_referral_daily": "workspace_id",
     "fp.ga4_traffic_daily": "workspace_id",
+    "ai.footprint_reads": "workspace_id",
+    "ai.footprint_totals": "workspace_id",
+    "ai.footprint_answers": "workspace_id",
+    "ai.footprint_history": "workspace_id",
+    "ai.footprint_competitors": "workspace_id",
+    "ai.footprint_brands": "workspace_id",
     "fp.gsc_page_forms": "workspace_id",
     "fp.gsc_page_fetches": "workspace_id",
     "fp.gsc_page_breakdown": "workspace_id",
@@ -546,6 +552,45 @@ async def seed_search_console(
         "medium, workspace_id, project_id, sessions, engaged_sessions, key_events, revenue) "
         "VALUES ($1, current_date, 'Organic Search', 'google', 'organic', $2, $3, 5, 4, 1, 0)",
         integration_id,
+        workspace_id,
+        project_id,
+    )
+    read_id = await db.fetchval(
+        "INSERT INTO ai.footprint_reads (workspace_id, project_id, trigger, state, site_domain, "
+        "location_code, language_code, estimate_usd) "
+        "VALUES ($1, $2, 'manual', 'done', 'example.com', 2356, 'en', 1.5) RETURNING id",
+        workspace_id,
+        project_id,
+    )
+    for table, columns, values in (
+        (
+            "footprint_totals",
+            "read_id, platform, workspace_id, market_location, market_language, answers_total, "
+            "volume_total, answers_stored",
+            "$1, 'google', $2, 2356, 'en', 1, 10, 1",
+        ),
+        (
+            "footprint_answers",
+            "read_id, workspace_id, platform, provider_key, question",
+            "$1, $2, 'google', 'k1', 'what is x'",
+        ),
+        (
+            "footprint_history",
+            "read_id, platform, year, month, workspace_id, answers, volume",
+            "$1, 'google', 2026, 11, $2, 1, 10",
+        ),
+        (
+            "footprint_competitors",
+            "read_id, platform, domain, workspace_id, answers, volume",
+            "$1, 'google', 'rival.com', $2, 3, 30",
+        ),
+    ):
+        await db.execute(
+            f"INSERT INTO ai.{table} ({columns}) VALUES ({values})", read_id, workspace_id
+        )
+    await db.execute(
+        "INSERT INTO ai.footprint_brands (workspace_id, project_id, domain) "
+        "VALUES ($1, $2, 'added.com')",
         workspace_id,
         project_id,
     )

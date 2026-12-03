@@ -33,6 +33,7 @@ BudgetGroup = Literal[
     "extraction_llm",
     "first_party",
     "site_crawl",
+    "llm_mentions",
     "all",
 ]
 ActionOnHard = Literal["pause", "alert_only"]

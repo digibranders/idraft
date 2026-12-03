@@ -1766,6 +1766,12 @@ _TENANT_ROWS = {
     # WP-69 first-party-signals
     "fp.ai_referral_daily": "workspace_id",
     "fp.ga4_traffic_daily": "workspace_id",
+    "ai.footprint_reads": "workspace_id",
+    "ai.footprint_totals": "workspace_id",
+    "ai.footprint_answers": "workspace_id",
+    "ai.footprint_history": "workspace_id",
+    "ai.footprint_competitors": "workspace_id",
+    "ai.footprint_brands": "workspace_id",
     # Page search detail and Monitoring
     "fp.gsc_page_forms": "workspace_id",
     "fp.gsc_page_fetches": "workspace_id",

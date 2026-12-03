@@ -43,6 +43,8 @@ class CostWorkload(StrEnum):
     FIRST_PARTY = "first_party"
     # A site crawl (On-Page): one post per crawl, no task of the ledger.
     SITE_CRAWL = "site_crawl"
+    # A site footprint read (LLM Mentions): a few calls per read, no task of the ledger.
+    LLM_MENTIONS = "llm_mentions"
 
 
 class BudgetGroup(StrEnum):
@@ -53,6 +55,7 @@ class BudgetGroup(StrEnum):
     EXTRACTION_LLM = "extraction_llm"
     FIRST_PARTY = "first_party"
     SITE_CRAWL = "site_crawl"
+    LLM_MENTIONS = "llm_mentions"
     ALL = "all"
 
 
@@ -74,6 +77,7 @@ _GROUP_OF: Mapping[CostWorkload, BudgetGroup] = MappingProxyType(
         CostWorkload.CLOUDFLARE_SYNC: BudgetGroup.FIRST_PARTY,
         CostWorkload.FIRST_PARTY: BudgetGroup.FIRST_PARTY,
         CostWorkload.SITE_CRAWL: BudgetGroup.SITE_CRAWL,
+        CostWorkload.LLM_MENTIONS: BudgetGroup.LLM_MENTIONS,
     }
 )
 
@@ -110,6 +114,7 @@ _CHANNEL_OF: Mapping[BudgetGroup, CostChannel] = MappingProxyType(
         BudgetGroup.EXTRACTION_LLM: CostChannel.INTERNAL,
         BudgetGroup.FIRST_PARTY: CostChannel.INTERNAL,
         BudgetGroup.SITE_CRAWL: CostChannel.SEO,
+        BudgetGroup.LLM_MENTIONS: CostChannel.AI,
     }
 )
 

@@ -126,6 +126,12 @@ DECLARED = {
     "seo.page_checks",
     "seo.page_history_runs",
     "seo.page_google_crawl",
+    "ai.footprint_reads",
+    "ai.footprint_totals",
+    "ai.footprint_answers",
+    "ai.footprint_history",
+    "ai.footprint_competitors",
+    "ai.footprint_brands",
 }
 # A monthly partition's name ends in `_pYYYYMM`.
 _PARTITION = re.compile(r"_p\d{6}$")

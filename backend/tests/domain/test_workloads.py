@@ -64,3 +64,9 @@ def test_a_site_crawl_is_its_own_budget_group_on_the_seo_side() -> None:
     assert budget_group(CostWorkload.SITE_CRAWL) is BudgetGroup.SITE_CRAWL
     assert cost_workloads(BudgetGroup.SITE_CRAWL) == frozenset({CostWorkload.SITE_CRAWL})
     assert cost_channel(CostWorkload.SITE_CRAWL) is CostChannel.SEO
+
+
+def test_a_footprint_read_is_its_own_budget_group_on_the_ai_side() -> None:
+    assert budget_group(CostWorkload.LLM_MENTIONS) is BudgetGroup.LLM_MENTIONS
+    assert cost_workloads(BudgetGroup.LLM_MENTIONS) == frozenset({CostWorkload.LLM_MENTIONS})
+    assert cost_channel(CostWorkload.LLM_MENTIONS) is CostChannel.AI
