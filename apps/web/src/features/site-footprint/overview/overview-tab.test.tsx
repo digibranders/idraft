@@ -51,6 +51,27 @@ describe('the Overview tab', () => {
     expect(screen.queryByRole('heading', { name: /AI search volume by month, / })).not.toBeInTheDocument();
   });
 
+  it('places the eleven cards in the order of the design preview, Answers by platform only under All platforms', async () => {
+    renderFootprint('viewer');
+    await card('What each data set covers');
+    const titles = within(screen.getByRole('region', { name: 'Overview cards' }))
+      .getAllByRole('heading', { level: 2 })
+      .map((heading) => heading.textContent);
+    expect(titles).toEqual([
+      'Answers citing you by month',
+      'Your pages AI cites most',
+      'AI search volume by month',
+      'Whose pages these answers cite',
+      'Cited in the same answers',
+      'Parts of your site that AI cites',
+      'Answers by AI search volume',
+      'When the sample last saw these answers',
+      'Prompts with the most AI search volume that cite your site',
+      'Answers by platform',
+      'What each data set covers',
+    ]);
+  });
+
   it('gives the volume card a table with both platforms, a platform by column and never a sum', async () => {
     const { user } = renderFootprint('viewer');
     const frame = await card('AI search volume by month');
