@@ -134,8 +134,8 @@ export interface PromptRow {
   id: string;
   platform: DataPlatform;
   query: string;
-  /** `null` under All platforms. */
-  volume: number | null;
+  /** The prompt's own modeled volume: a prompt belongs to one platform, so it has one under every choice. */
+  volume: number;
   /** Pages of the brand that this answer cites. */
   pages_cited: number;
   sources: number;

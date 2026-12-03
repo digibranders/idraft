@@ -79,7 +79,7 @@ export function PageDrawer(props: PageDrawerProps): ReactElement {
     {
       id: 'volume',
       header: t('pageDrawer.volume'),
-      cell: (row) => <span className="num">{row.volume === null ? t('measures.na') : formatInteger(row.volume)}</span>,
+      cell: (row) => <span className="num">{formatInteger(row.volume)}</span>,
     },
   ];
 

@@ -1,11 +1,8 @@
 'use client';
 
-import type { ReactElement } from 'react';
-
 import { PlatformMarks } from '../platform-marks';
 import type { FootprintTranslate } from '../text';
 import type { BoardColumn } from '@/components/app/table/board-table';
-import { Tooltip } from '@/components/ui/tooltip';
 import { formatInteger } from '@/lib/format';
 import type { PromptRow } from '@/lib/site-footprint/types';
 
@@ -15,17 +12,6 @@ export interface PromptColumnsContext {
   allPlatforms: boolean;
   /** The fan-out column is for ChatGPT only: Google AI Overview data has no fan-out queries. */
   chatGpt: boolean;
-}
-
-function VolumeCell({ row, t }: { row: PromptRow; t: FootprintTranslate }): ReactElement {
-  if (row.volume !== null) return <span className="num text-foreground">{formatInteger(row.volume)}</span>;
-  return (
-    <Tooltip content={t('prompts.tips.volumeNone')} purpose="description">
-      <button type="button" className="rounded-sm text-foreground-tertiary outline-none focus-visible:focus-ring">
-        {t('measures.na')}
-      </button>
-    </Tooltip>
-  );
 }
 
 /** The columns of the Prompts table; the first is the prompt, pinned. */
@@ -54,7 +40,8 @@ export function promptColumns({ t, allPlatforms, chatGpt }: PromptColumnsContext
       tip: t('prompts.tips.volume'),
       width: 136,
       sortKey: 'volume',
-      cell: (row) => <VolumeCell row={row} t={t} />,
+      cell: (row) => formatInteger(row.volume),
+      cellClassName: 'num text-foreground',
     },
     {
       id: 'pagesCited',

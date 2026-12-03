@@ -153,11 +153,7 @@ export function PromptDrawer(props: PromptDrawerProps): ReactElement {
         badges: props.scopeParts.map((part) => <Badge key={part}>{part}</Badge>),
         freshness:
           detail === undefined ? null : (
-            <span className="num">
-              {detail.prompt.volume === null
-                ? t('measures.na')
-                : t('promptDrawer.volume', { volume: formatInteger(detail.prompt.volume) })}
-            </span>
+            <span className="num">{t('promptDrawer.volume', { volume: formatInteger(detail.prompt.volume) })}</span>
           ),
       }}
       backLabel={t('promptDrawer.back')}

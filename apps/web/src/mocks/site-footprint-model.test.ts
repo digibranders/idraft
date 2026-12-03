@@ -42,7 +42,8 @@ describe('the footprint counting rules, on the captured reads', () => {
       { platform: 'chatgpt_web', volume: 1645 },
     ]);
     expect(pageRows(OWN_READ, 'all', true).every((row) => row.volume === null)).toBe(true);
-    expect(promptRows(OWN_READ, 'all').every((row) => row.volume === null)).toBe(true);
+    // A prompt belongs to one platform: its own volume stays under All platforms, pages and domains have none
+    expect(promptRows(OWN_READ, 'all').some((row) => row.volume === 33_100)).toBe(true);
   });
 
   it('counts the second read on its own: 9 and 4 answers, 7,710 and 17 modeled volume', () => {

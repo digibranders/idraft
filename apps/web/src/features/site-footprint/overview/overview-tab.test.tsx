@@ -152,11 +152,12 @@ describe('the Overview tab', () => {
     expect(within(table).getByText('United States, English only')).toBeVisible();
   });
 
-  it('lists the prompts with their volume, and n/a with the reason under All platforms', async () => {
+  it('lists the prompts with their own volume, also under All platforms', async () => {
     renderFootprint('viewer');
     const frame = await card('Prompts with the most AI search volume that cite your site');
     const table = within(frame).getByRole('table');
-    expect(within(table).getAllByText('n/a')).toHaveLength(6);
+    expect(within(table).queryByText('n/a')).not.toBeInTheDocument();
+    expect(within(table).getByText('33,100')).toBeVisible();
   });
 
   it('lists the pages of the own site most cited first', async () => {

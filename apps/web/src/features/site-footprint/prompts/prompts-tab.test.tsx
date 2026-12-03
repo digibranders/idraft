@@ -41,12 +41,13 @@ describe('the Prompts tab', () => {
     expect(within(table).getAllByRole('row').slice(1)).toHaveLength(12);
   });
 
-  it('shows the Platform column and n/a volume under All platforms, and no fan-out column', async () => {
+  it("shows the Platform column and each prompt's own volume under All platforms, and no fan-out column", async () => {
     renderFootprint('viewer', {}, { tab: 'prompts' });
     const table = await screen.findByRole('table', { name: TABLE });
     expect(within(table).getByRole('columnheader', { name: /Platform/ })).toBeVisible();
     expect(within(table).queryByRole('columnheader', { name: /Fan-out queries/ })).not.toBeInTheDocument();
-    expect(within(table).getAllByText('n/a').length).toBeGreaterThan(0);
+    expect(within(table).queryByText('n/a')).not.toBeInTheDocument();
+    expect(within(table).getByText('33,100')).toBeVisible();
   });
 
   it('writes the search to the address and narrows the rows', async () => {
@@ -80,6 +81,17 @@ describe('the prompt drawer', () => {
     expect(await within(drawer).findByText(long?.q ?? '')).toBeVisible();
     expect(await within(drawer).findByText('Fan-out queries')).toBeVisible();
     for (const query of long?.fo ?? []) expect(within(drawer).getByText(query)).toBeVisible();
+  });
+
+  it("shows the prompt's own volume in the header under All platforms", async () => {
+    const top = OWN_READ.prompts.find((answer) => answer.v === 33_100);
+    renderFootprint(
+      'viewer',
+      { searchParams: `inspect=${encodeURIComponent(`footprint-prompt:${top?.id ?? ''}`)}` },
+      { tab: 'prompts' },
+    );
+    const drawer = await screen.findByRole('complementary');
+    expect(await within(drawer).findByText('33,100 AI search volume')).toBeVisible();
   });
 
   it('truncates a long excerpt and opens it with a button the keyboard reaches', async () => {

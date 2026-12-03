@@ -98,19 +98,18 @@ describe('the Site footprint routes', () => {
     expect((await viewer.call('GET', `${P}/pages?sort=bogus`)).status).toBe(422);
   });
 
-  it('lists prompts with fan-out for ChatGPT only, and no volume under all', async () => {
+  it('lists prompts with fan-out for ChatGPT only, each with its own volume under all', async () => {
     const viewer = mockBrowser('viewer');
     const rows = z.object({
-      data: z.array(
-        z.object({ platform: z.string(), volume: z.number().nullable(), fanout: z.array(z.string()).nullable() }),
-      ),
+      data: z.array(z.object({ platform: z.string(), volume: z.number(), fanout: z.array(z.string()).nullable() })),
     });
     const chat = rows.parse((await viewer.call('GET', `${P}/prompts?platform=chatgpt_web`)).body);
     expect(chat.data.every((row) => row.fanout !== null)).toBe(true);
     const google = rows.parse((await viewer.call('GET', `${P}/prompts?platform=google_ai_overview&limit=3`)).body);
     expect(google.data.every((row) => row.fanout === null)).toBe(true);
     const all = rows.parse((await viewer.call('GET', `${P}/prompts?limit=200`)).body);
-    expect(all.data.every((row) => row.volume === null)).toBe(true);
+    // A prompt belongs to one platform, so its volume is its own under All platforms too
+    expect(Math.max(...all.data.map((row) => row.volume))).toBe(33_100);
   });
 
   it('opens a page and a prompt by id, and 404s for an unknown one', async () => {

@@ -165,13 +165,14 @@ function answerIdsByPage(read: RawRead, choice: PlatformChoice): Map<string, str
   return ids;
 }
 
-export function promptRow(read: RawRead, answer: RawAnswer, choice: PlatformChoice): PromptRow {
+/** A prompt belongs to one platform, so its modeled volume is its own under every choice, All platforms included. */
+export function promptRow(read: RawRead, answer: RawAnswer): PromptRow {
   const sources = sourcesOf(read, answer);
   return {
     id: answer.id,
     platform: PLATFORM_OF[answer.p],
     query: answer.q,
-    volume: volumeUnder(choice, answer.v),
+    volume: answer.v,
     pages_cited: sources.filter((source) => source.owner === 'own').length,
     sources: sources.length,
     first_seen: answer.f,
@@ -181,7 +182,7 @@ export function promptRow(read: RawRead, answer: RawAnswer, choice: PlatformChoi
 }
 
 export const promptRows = (read: RawRead, choice: PlatformChoice): PromptRow[] =>
-  answersOf(read, choice).map((answer) => promptRow(read, answer, choice));
+  answersOf(read, choice).map((answer) => promptRow(read, answer));
 
 /** Domains cited in the answers of the brand: in how many of those answers each one appears. */
 export function coDomainRows(read: RawRead, choice: PlatformChoice): CoDomainRow[] {
@@ -511,12 +512,12 @@ export function pageDetailOf(read: RawRead, choice: PlatformChoice, id: string):
   if (page === undefined) return null;
   const prompts = answersOf(read, choice)
     .filter((answer) => answer.s.some(([url]) => url === id))
-    .map((answer) => promptRow(read, answer, choice));
+    .map((answer) => promptRow(read, answer));
   return { page, prompts };
 }
 
 export function promptDetailOf(read: RawRead, choice: PlatformChoice, id: string): FootprintPromptDetail | null {
   const answer = answersOf(read, choice).find((candidate) => candidate.id === id);
   if (answer === undefined) return null;
-  return { prompt: promptRow(read, answer, choice), excerpt: answer.a, sources: sourcesOf(read, answer) };
+  return { prompt: promptRow(read, answer), excerpt: answer.a, sources: sourcesOf(read, answer) };
 }
