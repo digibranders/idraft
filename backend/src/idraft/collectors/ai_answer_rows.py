@@ -233,7 +233,7 @@ async def insert_brands(
                 "workspace_id": workspace_id,
                 "project_id": project_id,
                 "engine_code": engine_code,
-                "display_name": brand.display_name[:80],
+                "display_name": brand.display_name,
                 "mention_count": min(brand.mention_count, SMALLINT_MAX),
                 "first_char_offset": brand.first_char_offset,
                 "rule": brand.rule,

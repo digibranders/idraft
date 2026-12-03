@@ -187,3 +187,15 @@ def test_list_leads_keep_their_place_when_noise_fills_the_cap() -> None:
     noise = ", ".join(f"Name{chr(65 + i // 26)}{chr(65 + i % 26)}" for i in range(45))
     text = f"We looked at {noise}.\n1. **RealBrand**: x\n"
     assert "realbrand" in _keys(text)
+
+
+def test_a_one_character_name_is_never_a_brand_even_when_its_key_is_longer() -> None:
+    # `Æ` transliterates to the key "ae", but the name shown is one character: the table
+    # refuses a display name under two characters, so it must never leave the rules
+    assert _keys("1. Æ - small\n2. Zeta Guard - x") == ["zeta guard"]
+
+
+def test_a_display_name_is_at_most_eighty_characters() -> None:
+    # Many interior apostrophes: a long name whose key (apostrophes dropped) is short
+    (fact,) = discover_brands("We use " + "A'" * 48 + "z today.", [])
+    assert 2 <= len(fact.display_name) <= 80

@@ -34,6 +34,8 @@ DISCOVERY_VERSION: Final = 1
 MAX_BRANDS_PER_ANSWER: Final = 40
 _MIN_KEY: Final = 2
 _MAX_KEY: Final = 60
+# The longest display name `ai.observation_brands` keeps (migration 0053).
+_MAX_NAME: Final = 80
 
 DiscoveryRule = Literal["list_lead", "proper_noun"]
 _RANK: Final[dict[DiscoveryRule, int]] = {"list_lead": 0, "proper_noun": 1}
@@ -237,7 +239,9 @@ def discover_brands(shown: str, claimed: Sequence[tuple[int, int]]) -> tuple[Bra
     for candidate in sorted(candidates, key=lambda c: (_RANK[c.rule], c.start)):
         name = _clean(candidate.raw)
         key = brand_key(name)
-        if key is None:
+        # The key can be longer than the name shown (`Æ` is "ae"): the table keeps names of
+        # at least `_MIN_KEY` characters, so a shorter one is never a brand
+        if key is None or len(name) < _MIN_KEY:
             continue
         # The offset is where the name shown starts, after anything `_clean` trimmed
         start = candidate.start + candidate.raw.index(name)
@@ -246,7 +250,7 @@ def discover_brands(shown: str, claimed: Sequence[tuple[int, int]]) -> tuple[Bra
         kept = found.get(key)
         if kept is None:
             if len(found) < MAX_BRANDS_PER_ANSWER:
-                found[key] = BrandFact(key, name, 1, start, candidate.rule)
+                found[key] = BrandFact(key, name[:_MAX_NAME], 1, start, candidate.rule)
             continue
         found[key] = BrandFact(
             key,
