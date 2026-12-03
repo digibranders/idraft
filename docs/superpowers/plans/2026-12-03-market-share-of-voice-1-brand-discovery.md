@@ -1,5 +1,7 @@
 # Market share of voice, plan 1: brand discovery in AI answers (backend) Implementation Plan
 
+> **Status (2026-12-03): built and reviewed on branch `backend/brand-discovery`, not merged, not released.** The code blocks below are the first version; where the branch differs (final brand rules, the claimed spans of all matcher spans, `AI_ANALYZE_TABLES`, one character names) the branch is the truth. The review fixes are in the commit messages.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Every AI answer stored for a project also records the brand names it presents that no tracked entity claimed, so a later plan can compute a share of voice over the whole market and not only over the tracked competitors.
@@ -46,7 +48,7 @@ export DOCKER_HOST="unix://$HOME/.colima/default/docker.sock" TESTCONTAINERS_DOC
 
 ### Task 1: The discovery rules (pure)
 
-Both files below were written and run before this plan (31 tests after the first review, ruff, ruff format and mypy clean). Create them exactly as shown.
+Both files below were written and run before this plan (21 tests, ruff, ruff format and `mypy --strict` clean at line length 100). Create them exactly as shown.
 
 **Files:**
 - Create: `backend/src/idraft/extraction/brand_discovery.py`
@@ -246,6 +248,18 @@ def test_list_leads_keep_their_place_when_noise_fills_the_cap() -> None:
     noise = ", ".join(f"Name{chr(65 + i // 26)}{chr(65 + i % 26)}" for i in range(45))
     text = f"We looked at {noise}.\n1. **RealBrand**: x\n"
     assert "realbrand" in _keys(text)
+
+
+def test_a_one_character_name_is_never_a_brand_even_when_its_key_is_longer() -> None:
+    # `Æ` transliterates to the key "ae", but the name shown is one character: the table
+    # refuses a display name under two characters, so it must never leave the rules
+    assert _keys("1. Æ - small\n2. Zeta Guard - x") == ["zeta guard"]
+
+
+def test_a_display_name_is_at_most_eighty_characters() -> None:
+    # Many interior apostrophes: a long name whose key (apostrophes dropped) is short
+    (fact,) = discover_brands("We use " + "A'" * 48 + "z today.", [])
+    assert 2 <= len(fact.display_name) <= 80
 ```
 
 - [ ] **Step 2: Run it to verify it fails**
@@ -294,6 +308,8 @@ DISCOVERY_VERSION: Final = 1
 MAX_BRANDS_PER_ANSWER: Final = 40
 _MIN_KEY: Final = 2
 _MAX_KEY: Final = 60
+# The longest display name `ai.observation_brands` keeps (migration 0053).
+_MAX_NAME: Final = 80
 
 DiscoveryRule = Literal["list_lead", "proper_noun"]
 _RANK: Final[dict[DiscoveryRule, int]] = {"list_lead": 0, "proper_noun": 1}
@@ -497,7 +513,9 @@ def discover_brands(shown: str, claimed: Sequence[tuple[int, int]]) -> tuple[Bra
     for candidate in sorted(candidates, key=lambda c: (_RANK[c.rule], c.start)):
         name = _clean(candidate.raw)
         key = brand_key(name)
-        if key is None:
+        # The key can be longer than the name shown (`Æ` is "ae"): the table keeps names of
+        # at least `_MIN_KEY` characters, so a shorter one is never a brand
+        if key is None or len(name) < _MIN_KEY:
             continue
         # The offset is where the name shown starts, after anything `_clean` trimmed
         start = candidate.start + candidate.raw.index(name)
@@ -506,7 +524,7 @@ def discover_brands(shown: str, claimed: Sequence[tuple[int, int]]) -> tuple[Bra
         kept = found.get(key)
         if kept is None:
             if len(found) < MAX_BRANDS_PER_ANSWER:
-                found[key] = BrandFact(key, name, 1, start, candidate.rule)
+                found[key] = BrandFact(key, name[:_MAX_NAME], 1, start, candidate.rule)
             continue
         found[key] = BrandFact(
             key,
@@ -521,7 +539,7 @@ def discover_brands(shown: str, claimed: Sequence[tuple[int, int]]) -> tuple[Bra
 - [ ] **Step 4: Run the test to verify it passes**
 
 Run: `cd backend && uv run --frozen pytest tests/extraction/test_brand_discovery.py --no-cov -n 0 -q`
-Expected: `31 passed`.
+Expected: `33 passed`.
 
 - [ ] **Step 5: Lint and type check**
 
