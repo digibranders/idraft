@@ -28,6 +28,7 @@ export function usePages(project: FootprintProject, params: PagesParams) {
           : ('ready' as const),
     rows,
     total: query.data?.pages.at(-1)?.page.total ?? null,
+    otherTotal: query.data?.pages.at(-1)?.other_total ?? null,
     refetching: query.isFetching && !query.isFetchingNextPage && query.data !== undefined,
     loadingMore: query.isFetchingNextPage,
     hasMore: query.hasNextPage,

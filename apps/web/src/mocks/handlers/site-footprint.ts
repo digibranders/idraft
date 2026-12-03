@@ -194,6 +194,9 @@ export const siteFootprintHandlers: HttpHandler[] = [
       data: rows.slice(paging.offset, paging.offset + paging.limit),
       page: { offset: paging.offset, limit: paging.limit, total: rows.length },
       scope: own,
+      // The other list for the same platform and brand, whatever the search says
+      other_total:
+        read === undefined || stateOf(scope) !== 'ready' ? null : pageRows(read, scope.platform, own !== 'own').length,
     });
   }),
 

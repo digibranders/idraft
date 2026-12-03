@@ -1,9 +1,10 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useMemo, type ReactElement, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 
 import { boardSortOf, sortString } from '../list-sort';
+import { formatInteger } from '@/lib/format';
 import { SEARCH_DELAY_MS, useSearchDraft } from '../use-search-draft';
 import type { TabContext } from '../tab-context';
 import { TablePanel } from '../table-panel';
@@ -20,6 +21,10 @@ import type { PagesScope } from '@/lib/site-footprint/types';
 
 const DEFAULT_SORT = '-answers';
 const OWNERS: readonly PagesScope[] = ['own', 'cited-with'];
+
+/** "Your pages 26": the label with its count, or the label alone while the count is not known. */
+const withCount = (label: string, count: number | null): string =>
+  count === null ? label : `${label} ${formatInteger(count)}`;
 
 /**
  * The Pages tab (WP-79 task 7): your pages the answers cite, or the pages of other sites cited with you. The API sorts,
@@ -40,6 +45,12 @@ export function PagesTab({ context }: { context: TabContext }): ReactElement {
     [context.scope, state.owner, q, state.sort],
   );
   const read = usePages(context.project, params);
+  // The own list is the strip's pages. The other list's total comes with the own list's reads, and from this list's
+  // own total while it is the one in view and not searched; the last known number stays while a search narrows it
+  const cited = state.owner === 'own' ? read.otherTotal : state.search === '' ? read.total : null;
+  const [citedWith, setCitedWith] = useState<number | null>(null);
+  if (cited !== null && cited !== citedWith) setCitedWith(cited);
+  const counts = { own: context.overview.strip?.pages ?? null, citedWith };
   const { setOrder } = drawer;
   useEffect(
     () =>
@@ -65,10 +76,12 @@ export function PagesTab({ context }: { context: TabContext }): ReactElement {
       onValueChange={(owner) => set({ owner, sort: null })}
       items={OWNERS.map((value) => ({
         value,
-        label:
+        label: withCount(
           value === 'own'
             ? t('pages.owners.own', { own: String(context.own), domain: context.brand })
             : t('pages.owners.citedWith', { subject: context.subject }),
+          value === 'own' ? counts.own : counts.citedWith,
+        ),
       }))}
     />
   );

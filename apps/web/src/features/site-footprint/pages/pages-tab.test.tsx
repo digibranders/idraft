@@ -47,7 +47,7 @@ describe('the Pages tab', () => {
     const onUrlUpdate = vi.fn<OnUrlUpdateFunction>();
     const { user } = renderFootprint('viewer', { onUrlUpdate, searchParams: GOOGLE }, { tab: 'pages' });
     await screen.findByRole('table', { name: TABLE });
-    await user.click(screen.getByRole('button', { name: 'Cited with you' }));
+    await user.click(screen.getByRole('button', { name: /^Cited with you/ }));
     await waitFor(() => expect(lastQuery(onUrlUpdate)).toContain('owner=cited-with'));
     expect(await screen.findByRole('table', { name: 'Pages of other sites cited in the same answers' })).toBeVisible();
     expect(await screen.findByRole('columnheader', { name: /Site/ })).toBeVisible();
@@ -97,6 +97,13 @@ describe('the Pages tab', () => {
     if (first === undefined) throw new Error('The table has no row');
     expect(within(first).getByText('20')).toBeVisible();
     expect(within(first).getByText('24%')).toBeVisible();
+  });
+
+  it('counts both lists in the toggle: the strip for your pages, the other total of the API for cited with you', async () => {
+    renderFootprint('viewer', {}, { tab: 'pages' });
+    // Under All platforms the captured read has 26 pages of the site and 358 pages cited with it
+    expect(await screen.findByRole('button', { name: 'Your pages 26' })).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Cited with you 358' })).toBeVisible();
   });
 
   it('passes axe', async () => {
