@@ -114,7 +114,7 @@ async def test_a_run_replaces_the_current_facts_and_keeps_the_old_ones_as_histor
         True,
         "positive",
     )
-    assert (new["extractor_version"], new["recommendation_version"]) == (2, 1)
+    assert (new["extractor_version"], new["recommendation_version"]) == (3, 1)
     # The citation columns are carried over, not read again; no list is parsed.
     assert (new["own_domain_cited"], new["own_citation_count"], new["total_citation_count"]) == (
         old["own_domain_cited"],

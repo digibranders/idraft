@@ -43,13 +43,15 @@ from dataclasses import dataclass
 from typing import Final, Literal
 
 from idraft.extraction.aliases import AliasMatcher, MatchMethod
+from idraft.extraction.brand_discovery import BrandFact, discover_brands
 from idraft.extraction.domains import DomainResolver, DomainRole, ProjectRole
 from idraft.extraction.recommendation import is_recommended
 from idraft.extraction.sentiment import Sentiment, classify_sentiment
 from idraft.extraction.urls import CanonicalUrl
 
 # 2: stages 9 and 10 (recommendation and sentiment).
-EXTRACTOR_VERSION: Final = 2
+# 3: stage 8 (the brand names no tracked entity claims).
+EXTRACTOR_VERSION: Final = 3
 # `[text](target "title")`: a markdown link or image. The text may hold one level of brackets
 # (AI Mode's `[[1]](url)`), the target may be `<...>`, the title may use either kind of quote.
 _LINK: Final = re.compile(
@@ -121,6 +123,7 @@ class AnswerFacts:
     citations: tuple[CitationFact, ...]
     mentions: tuple[MentionFact, ...]
     fact: ObservationFact
+    brands: tuple[BrandFact, ...]
 
 
 def extract_answer_facts(
@@ -150,6 +153,9 @@ def extract_answer_facts(
     )
     own_spans = [span for mention in own for span in mention.evidence_spans]
     shown = blank_link_targets(text) if text else ""
+    # Every span a tracked entity matched is spoken for, a watched or uncertain one included
+    claimed = [span for mention in mentions for span in mention.evidence_spans]
+    brands = discover_brands(shown, claimed) if text else ()
     fact = ObservationFact(
         is_valid=is_valid,
         own_mentioned=bool(own),
@@ -169,7 +175,7 @@ def extract_answer_facts(
         competitor_cited=tuple(cited_competitors),
         had_structured_list=False,
     )
-    return AnswerFacts(citations=citations, mentions=mentions, fact=fact)
+    return AnswerFacts(citations=citations, mentions=mentions, fact=fact, brands=brands)
 
 
 def blank_link_targets(text: str) -> str:
