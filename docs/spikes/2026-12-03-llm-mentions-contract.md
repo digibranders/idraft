@@ -24,7 +24,7 @@ are used. `locations_and_languages` is free. Limits: 30 simultaneous requests, u
 | Endpoint | Used for | Request fields we send | Paging and cap | Fields the parser reads |
 |---|---|---|---|---|
 | `search_mentions` | answers citing the site, per platform | `target: [{domain, search_scope: "sources", include_subdomains: true}]`, `platform`, `location_code`, `language_code`, `limit`, `order_by: ["ai_search_volume,desc"]` | `limit` max 1,000 (D-5 default 300); `offset` or `search_after_token` | `total_count`, `items_count`, `items[]`: `platform`, `question`, `answer`, `sources[]` (`url`, `title`, `domain`, `rank`), `ai_search_volume`, `first_response_at`, `last_response_at`, `fan_out_queries` |
-| `target_metrics` | totals per platform | `target` as above, `platform`, `location_code`, `language_code` | no paging | `aggregated_metrics.total.mentions`, `.ai_search_volume`, `aggregated_metrics.sources_domain[]` (`key`, `mentions`) for the domain count |
+| `target_metrics` | totals per platform | `target` as above, `platform`, `location_code`, `language_code` | no paging | `aggregated_metrics.total.mentions`, `.ai_search_volume`, nothing else (`sources_domain` is capped at 10 entries by `internal_list_limit`, so it is not a domain count; `domains_total` is therefore not written) |
 | `historical` | 16 monthly points | `target`, `platform`, `date_from: 2025-08-01`, `date_to`, location, language | none; items newest first | `items[]`: `year`, `month`, `metrics.mentions`, `metrics.ai_search_volume` |
 | `multi_target_metrics` | competitor counts | `targets: [{key: <domain>, target: [<domain entity>]}]` (2 to 10 sets), `platform`, location, language, `limit` | `limit` max 1,000 | `items[]`: `key`, `total.mentions`, `total.ai_search_volume` |
 | `locations_and_languages` | market availability | none (GET) | none | `location_code`, `location_name`, `available_languages[]`: `language_code`, `available_platforms`, `responses_count` |
@@ -45,8 +45,8 @@ worst case, that every returned row and every group entry bills.
 
 ## Estimate formula (task 6)
 
-Per platform: `search_mentions` (0.10 + 0.001 x rows_requested) plus `target_metrics` (0.10 + 0.001 x group entries,
-bounded by 7 groups x `internal_list_limit` 10 = 70) plus `historical` (0.10 + 0.001 x 16 months) plus
+Per platform: `search_mentions` (0.10 + 0.001 x rows_requested) plus `target_metrics` (0.10 + 0.001 x group entries, at most 7 groups x
+`internal_list_limit` 10 = 70; the call sends no `internal_list_limit`, default 10) plus `historical` (0.10 + 0.001 x 16 months) plus
 `multi_target_metrics` (0.10 + 0.001 x competitor sets, at most 10) plus `locations_and_languages` (free). Inputs:
 platforms read (1 or 2), `rows_requested` (default 300 per platform), competitor count (at most 10). Worst case for the
 own site, two platforms, 300 rows: 2 x (0.1 + 0.3) + 2 x (0.1 + 0.07) + 2 x (0.1 + 0.016) + (0.1 + 0.01) = $1.482, kept
