@@ -34,7 +34,13 @@ from tests.db.support import connection
 
 __all__ = ["auth_app", "import_store", "mailbox", "resources"]
 
-PARTITIONED = ("ai.observations", "ai.citations", "ai.entity_mentions", "ai.observation_facts")
+PARTITIONED = (
+    "ai.observations",
+    "ai.citations",
+    "ai.entity_mentions",
+    "ai.observation_facts",
+    "ai.observation_brands",
+)
 
 
 def _migrated_database(pg: PostgresServer, name: str) -> str:
@@ -145,6 +151,15 @@ async def test_analyze_ai_tables_gives_every_listed_table_statistics(
             world.project.id,
             world.own,
             [world.own, world.rival],
+        )
+        # ...nor brands: one nobody tracks, named in every answer
+        await admin.execute(
+            "INSERT INTO ai.observation_brands (observation_id, observed_at, brand_key, "
+            "derivation_id, workspace_id, project_id, engine_code, display_name, mention_count, "
+            "first_char_offset, rule) SELECT f.observation_id, f.observed_at, 'zeta guard', "
+            "f.derivation_id, f.workspace_id, f.project_id, f.engine_code, 'Zeta Guard', 1, 0, "
+            "'list_lead' FROM ai.observation_facts f WHERE f.project_id = $1",
+            world.project.id,
         )
         await _forget(admin, PARTITIONED)
         leaves = {

@@ -1693,6 +1693,28 @@ ai_entity_mentions = Table(
     schema="ai",
 )
 
+ai_observation_brands = Table(
+    "observation_brands",
+    metadata,
+    Column("observation_id", BigInteger, primary_key=True),
+    Column("observed_at", DateTime(timezone=True), primary_key=True),
+    Column("brand_key", Text, primary_key=True),
+    Column("derivation_id", Integer, primary_key=True),
+    Column("workspace_id", Uuid, nullable=False),
+    Column("project_id", Uuid, nullable=False),
+    Column("engine_code", Text, nullable=False),
+    Column("display_name", Text, nullable=False),
+    Column("mention_count", SmallInteger, nullable=False),
+    Column("first_char_offset", Integer, nullable=False),
+    Column("rule", Text, nullable=False),
+    Column("is_current", Boolean, nullable=False, server_default=FetchedValue()),
+    _answer_key(),
+    ForeignKeyConstraint(
+        ["derivation_id", "workspace_id"], [ai_derivations.c.id, ai_derivations.c.workspace_id]
+    ),
+    schema="ai",
+)
+
 ai_observation_facts = Table(
     "observation_facts",
     metadata,

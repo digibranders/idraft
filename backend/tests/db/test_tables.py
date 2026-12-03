@@ -91,6 +91,7 @@ DECLARED = {
     "ai.citations",
     "ai.derivations",
     "ai.entity_mentions",
+    "ai.observation_brands",
     "ai.observation_facts",
     "ai.observation_screenshots",
     "core.page_tier_levels",

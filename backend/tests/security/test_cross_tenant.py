@@ -1799,6 +1799,7 @@ _TENANT_ROWS = {
     "ai.observations": "workspace_id",
     "ai.citations": "workspace_id",
     "ai.entity_mentions": "workspace_id",
+    "ai.observation_brands": "workspace_id",
     "ai.observation_facts": "workspace_id",
     # Internal links tracker (plan 02)
     "core.page_tier_levels": "workspace_id",

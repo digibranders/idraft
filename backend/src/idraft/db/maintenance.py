@@ -20,13 +20,14 @@ import asyncpg
 import structlog
 
 # ANALYZE of a partitioned parent also analyzes each of its partitions (the planner reads the
-# leaves), so the four partitioned tables are listed by their parent. Table names are constants:
+# leaves), so the partitioned tables are listed by their parent. Table names are constants:
 # nothing here is built from input.
 AI_ANALYZE_TABLES: tuple[str, ...] = (
     "ai.observations",
     "ai.citations",
     "ai.entity_mentions",
     "ai.observation_facts",
+    "ai.observation_brands",
     "ai.prompts",
     "ai.prompt_versions",
     "ai.prompt_terms",

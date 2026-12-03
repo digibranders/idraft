@@ -503,6 +503,7 @@ MATRIX: dict[str, tuple[Access, Access]] = {
     "ai.observations": (READ, access("SELECT, INSERT")),
     "ai.citations": (READ, access("SELECT, INSERT")),
     "ai.entity_mentions": (READ, access("SELECT, INSERT")),
+    "ai.observation_brands": (READ, access("SELECT, INSERT")),
     "ai.observation_facts": (READ, access("SELECT, INSERT")),
     # Migration 0033: the API stores a screenshot a person asked for; it is never replaced.
     "ai.observation_screenshots": (access("SELECT, INSERT"), NONE),
