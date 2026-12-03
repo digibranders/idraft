@@ -31,18 +31,22 @@ export function MarketChip({ market, placement }: MarketChipProps): ReactElement
   const spoken = t('spoken', { location: market.location, language: market.language, why: market.why });
   const topbar = placement === 'topbar';
   return (
-    <div className={cn('shrink-0 items-center', topbar ? 'hidden md:flex' : 'flex md:hidden')}>
+    <div className={cn('items-center', topbar ? 'hidden shrink-0 md:flex' : 'flex max-w-full min-w-0 md:hidden')}>
       {/* The tooltip sits on a span, as the popover trigger must be the button itself */}
       <Tooltip content={text} purpose="label" disabled={!topbar}>
-        <span className="inline-flex">
+        <span className="inline-flex max-w-full min-w-0">
           <Popover
             title={t('title')}
             padding="text"
             width="max"
             trigger={
-              <button type="button" aria-label={spoken} className={cn(CHIP, topbar && 'max-lg:px-2')}>
+              <button
+                type="button"
+                aria-label={spoken}
+                className={cn(CHIP, 'max-w-full min-w-0', topbar && 'max-lg:px-2')}
+              >
                 <Icon icon={Info} size="sm" className="text-foreground-tertiary" />
-                <span className={cn(topbar && 'max-lg:sr-only')}>{text}</span>
+                <span className={cn('truncate', topbar && 'max-lg:sr-only')}>{text}</span>
               </button>
             }
           >
