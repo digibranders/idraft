@@ -20,7 +20,8 @@ import { Toolbar } from './toolbar';
 import { useFootprintExport } from './use-export';
 import { MarketChip } from './market-chip';
 import type { TabContext } from './tab-context';
-import { tabPath, type FootprintTab } from './tabs';
+import { tabHref } from './tab-href';
+import type { FootprintTab } from './tabs';
 import { isOwnSite, siteOf, subjectOf } from './text';
 import { TabNav, type TabNavItem } from '@/components/app/shell/tab-nav';
 import { InspectorLayout } from '@/components/app/inspector/inspector-layout';
@@ -29,7 +30,7 @@ import { EmptyState } from '@/components/app/status/empty-state';
 import { InlineError } from '@/components/app/status/inline-error';
 import { RefetchBar } from '@/components/app/status/refetch-bar';
 import { useCan } from '@/lib/permissions';
-import { projectPath, withQuery } from '@/lib/routes/paths';
+import { projectPath } from '@/lib/routes/paths';
 import { brandsQuery, overviewQuery } from '@/lib/site-footprint/queries';
 import { messageKey } from '@/lib/site-footprint/message-key';
 
@@ -106,14 +107,7 @@ function ScreenContent({ workspaceId, workspaceSlug, project, tab }: SiteFootpri
 
   // The tabs are routes; the brand and the platform go with them, the search, sort and drawer do not
   const address = useSearchParams().toString();
-  const hrefOf = (target: FootprintTab): TabNavItem['href'] => {
-    const query = new URLSearchParams(address);
-    for (const key of ['inspect', 'itab', 'q', 'sort', 'owner']) query.delete(key);
-    return withQuery(
-      projectPath(workspaceSlug, project.slug, `/ai/site-footprint${tabPath(target)}`),
-      query.toString(),
-    );
-  };
+  const hrefOf = (target: FootprintTab): TabNavItem['href'] => tabHref(workspaceSlug, project.slug, target, address);
   const tabs = (
     <TabNav
       label={t('tabs.label')}

@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 import { frameStatus } from './card-kit';
 import { BarList, BarListTable } from '@/components/app/chart/bar-list';
@@ -20,6 +20,8 @@ export interface RankCardProps {
   emptyTitle: string;
   emptyReason: string;
   limit: number;
+  /** Under the list, such as a link to the full list. */
+  footer?: ReactNode;
   refetching: boolean;
 }
 
@@ -48,7 +50,16 @@ export function RankCard(props: RankCardProps): ReactElement {
       keepHeaderWhenEmpty
       info={{ what: props.what, how: props.how }}
       summary={`${props.caption}: ${props.rows.map((row) => row.accessibleText).join('; ')}`}
-      body={<BarList {...list} />}
+      body={
+        props.footer === undefined ? (
+          <BarList {...list} />
+        ) : (
+          <div className="flex flex-col gap-2">
+            <BarList {...list} />
+            {props.footer}
+          </div>
+        )
+      }
       table={<BarListTable {...list} />}
       {...(props.rows.length === 0
         ? { status: 'empty' as const, empty: { title: props.emptyTitle, reason: props.emptyReason } }

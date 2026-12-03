@@ -97,15 +97,32 @@ describe('the Overview tab', () => {
     renderFootprint('viewer');
     const frame = await card('Prompts with the most AI search volume that cite your site');
     const table = within(frame).getByRole('table');
-    expect(within(table).getAllByText('n/a')).toHaveLength(5);
+    expect(within(table).getAllByText('n/a')).toHaveLength(6);
   });
 
   it('lists the pages of the own site most cited first', async () => {
     renderFootprint('viewer', { searchParams: 'platform=google_ai_overview' });
     const frame = await card('Your pages AI cites most');
     const rows = within(frame).getAllByRole('listitem');
-    expect(rows).toHaveLength(5);
-    expect(rows[0]).toHaveTextContent(/cited in 20 answers/);
+    expect(rows).toHaveLength(6);
+    expect(rows[0]).toHaveTextContent(/cited in 20 answers, 24% of the answers that cite your site/);
+  });
+
+  it('puts each count of the pages card beside its share of the answers, and links to all the pages', async () => {
+    renderFootprint('viewer', { searchParams: 'platform=google_ai_overview' });
+    const frame = await card('Your pages AI cites most');
+    expect(within(frame).getAllByText('20 \u00b7 24%').length).toBeGreaterThan(0);
+    const link = within(frame).getByRole('link', { name: 'All 19 pages' });
+    expect(link.getAttribute('href')).toMatch(/\/ai\/site-footprint\/pages\?.*platform=google_ai_overview/);
+  });
+
+  it('puts each count of the domains card beside its share, and links to all the other domains', async () => {
+    renderFootprint('viewer', { searchParams: 'platform=google_ai_overview' });
+    const frame = await card('Cited in the same answers');
+    expect(within(frame).getAllByRole('listitem')[0]).toHaveTextContent(/\d+ \u00b7 \d+%/);
+    expect(within(frame).getAllByRole('listitem')).toHaveLength(8);
+    const link = within(frame).getByRole('link', { name: 'All 199 domains' });
+    expect(link.getAttribute('href')).toMatch(/\/ai\/site-footprint\/competition\?.*platform=google_ai_overview/);
   });
 
   it('names the domain on every card for another brand', async () => {

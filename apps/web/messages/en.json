@@ -8129,7 +8129,8 @@
         "answers": "Answers",
         "value": "Answers",
         "context": "{volume} AI search volume",
-        "row": "{label}: cited in {answers, plural, one {# answer} other {# answers}}"
+        "row": "{label}: cited in {answers, plural, one {# answer} other {# answers}}, {share} of the answers that cite {site}",
+        "all": "All {count, plural, one {# page} other {# pages}}"
       },
       "domains": {
         "title": "Cited in the same answers",
@@ -8138,7 +8139,8 @@
         "label": "Site",
         "answers": "Answers",
         "competitor": "Competitor",
-        "row": "{label}: in {answers, plural, one {# answer} other {# answers}}"
+        "row": "{label}: in {answers, plural, one {# answer} other {# answers}}, {share} of the answers that cite {site}",
+        "all": "All {count, plural, one {# domain} other {# domains}}"
       },
       "coverage": {
         "title": "What each data set covers",

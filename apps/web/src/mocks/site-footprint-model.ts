@@ -381,7 +381,7 @@ export const competitorRows = (read: RawRead): CompetitorRow[] =>
     volume,
   }));
 
-const TOP_CARD_ROWS = 5;
+const TOP_CARD_ROWS = 6;
 const TOP_DOMAIN_ROWS = 8;
 
 /** Everything the Overview shows for one read and platform choice. `state` and `brand` are the handler's to set. */
