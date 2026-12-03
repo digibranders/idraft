@@ -101,7 +101,7 @@ test.describe('AI prompt tracking', () => {
     await expect(table.getByText('How often should an office be cleaned?', { exact: true })).toBeVisible();
     await expect(table.getByText('Which cleaning service is best in Boston?', { exact: true })).toBeVisible();
     // New prompts have no answer until the next run, and the page says so
-    await expect(page.getByText(/^No data yet\. Each prompt is asked twice a week/)).toBeVisible();
+    await expect(page.getByText(/^No data yet\. Each prompt is asked four times a week/)).toBeVisible();
     await expectAccessible(page);
     expect(policy.violations).toEqual([]);
   });

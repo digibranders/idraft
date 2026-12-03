@@ -86,7 +86,7 @@ const WORKLOAD_RULES: Readonly<
     providerModes: ['standard_queue', 'priority_queue'],
     needsSelector: true,
   },
-  // AI answers: every active prompt, on the standard queue, twice a week as two weekly schedules (Monday and
+  // AI answers: every active prompt, on the standard queue, four times a week as two weekly schedules (Monday and
   // Thursday), and at most two schedules a project (the backend's `ai_prompt` rules)
   ai_prompt: {
     selectors: ['all'],

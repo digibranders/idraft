@@ -69,19 +69,19 @@ def test_every_engine_runs_in_countries_only() -> None:
         assert not engine.runs_at("City")
 
 
-def test_the_base_plan_is_150_prompts_twice_a_week_on_the_standard_queue() -> None:
+def test_the_base_plan_is_150_prompts_four_times_a_week_on_the_standard_queue() -> None:
     assert (
-        BasePlan(max_prompts=150, runs_per_week=2, queue="standard", answers_per_engine=1)
+        BasePlan(max_prompts=150, runs_per_week=4, queue="standard", answers_per_engine=1)
         == BASE_PLAN
     )
     assert BASE_PLAN.provider_mode == "standard_queue"
 
 
-def test_a_full_base_plan_costs_about_4_68_a_month_on_three_engines() -> None:
+def test_a_full_base_plan_costs_about_9_36_a_month_on_three_engines() -> None:
     per_engine = monthly_cost(BASE_PLAN.max_prompts, Decimal("0.0012"))
-    # 150 prompts x 2 runs a week x 52 / 12 weeks x $0.0012 a task.
-    assert per_engine == Decimal("1.56")
-    assert per_engine * len(PROMPT_ENGINES) == Decimal("4.68")
+    # 150 prompts x 4 runs a week x 52 / 12 weeks x $0.0012 a task.
+    assert per_engine == Decimal("3.12")
+    assert per_engine * len(PROMPT_ENGINES) == Decimal("9.36")
 
 
 def test_the_cost_grows_with_runs_and_answers() -> None:

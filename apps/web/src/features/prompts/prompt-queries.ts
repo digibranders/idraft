@@ -53,7 +53,7 @@ const PAGE = 200;
 export const MAX_PROMPTS = 1000;
 /**
  * A prompt's answers in one read, the most the API gives (200). Scheduled runs make 78 to 81 over 90 days
- * (twice a week on three engines); manual runs add to them (up to 20 a day for the workspace), and the list does
+ * (four times a week on three engines); manual runs add to them (up to 20 a day for the workspace), and the list does
  * not read a second page.
  */
 const ANSWERS_PAGE = 200;

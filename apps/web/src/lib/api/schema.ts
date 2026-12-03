@@ -2206,7 +2206,7 @@ export interface paths {
         get?: never;
         /**
          * Turn an engine on or off for the project
-         * @description The first engine turned on makes the project's AI answer schedules (twice a week). `location_ids` must be active countries (`422 validation_failed` with `location_not_supported`). The provider is DataForSEO and the engine gives one answer per prompt and run. `provider_params.device` (`desktop` or `mobile`) is for Google AI Mode only (`422 validation_failed` with `device_not_supported` for the others); leave it out to keep the saved device.
+         * @description The first engine turned on makes the project's AI answer schedules (four times a week, every other day). `location_ids` must be active countries (`422 validation_failed` with `location_not_supported`). The provider is DataForSEO and the engine gives one answer per prompt and run. `provider_params.device` (`desktop` or `mobile`) is for Google AI Mode only (`422 validation_failed` with `device_not_supported` for the others); leave it out to keep the saved device.
          */
         put: operations["put_engine_api_v1_workspaces__workspace_id__projects__project_id__engines__engine_code__put"];
         post?: never;

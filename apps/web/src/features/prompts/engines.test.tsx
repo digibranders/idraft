@@ -136,7 +136,7 @@ describe('Project settings > Platforms', () => {
     expect(await screen.findByRole('switch', { name: 'ChatGPT' })).toBeChecked();
     expect(screen.getByRole('switch', { name: 'Gemini' })).toBeChecked();
     expect(screen.getByRole('switch', { name: 'Google AI Mode' })).not.toBeChecked();
-    expect(screen.getAllByText('About $0.25 a month for 24 active prompts, twice a week')).toHaveLength(3);
+    expect(screen.getAllByText('About $0.25 a month for 24 active prompts, four times a week')).toHaveLength(3);
     expect(screen.getByText(/Turning a platform on starts scheduled spend/)).toBeInTheDocument();
     // A platform asks in every country, so no row has a field of countries
     expect(screen.queryByRole('toolbar')).not.toBeInTheDocument();
@@ -171,10 +171,10 @@ describe('Project settings > Platforms', () => {
       ),
     );
     const { user } = renderWithProviders(enginesAs('editor', cleanstart));
-    expect(await screen.findByText('About $0.01 a month for 1 active prompt, twice a week')).toBeInTheDocument();
+    expect(await screen.findByText('About $0.01 a month for 1 active prompt, four times a week')).toBeInTheDocument();
     await user.click(screen.getByRole('switch', { name: 'Gemini' }));
     const confirm = await screen.findByRole('alertdialog', { name: 'Turn on Gemini?' });
-    expect(within(confirm).getByText(/will ask your 1 active prompt twice a week/)).toBeInTheDocument();
+    expect(within(confirm).getByText(/will ask your 1 active prompt four times a week/)).toBeInTheDocument();
   });
 
   it('asks before an engine is turned on, with the cost, then saves it with every country', async () => {
@@ -273,10 +273,10 @@ describe('Project settings > Platforms', () => {
   });
 
   // WB-SET-03: the schedule the runs follow is said on the page
-  it('says the runs are twice a week, on Monday and Thursday', async () => {
+  it('says the runs are four times a week, on Sunday, Monday, Wednesday and Friday', async () => {
     renderWithProviders(enginesAs('editor', fynix));
     await screen.findByRole('switch', { name: 'ChatGPT' });
-    expect(screen.getByText(/twice a week, on Monday and Thursday/)).toBeInTheDocument();
+    expect(screen.getByText(/four times a week, on Sunday, Monday, Wednesday and Friday/)).toBeInTheDocument();
   });
 });
 

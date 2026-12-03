@@ -304,7 +304,7 @@ describe('schedules', () => {
     expect(pageOf(await editor.call('GET', S), OFFSET_PAGE).total).toBe(2);
   });
 
-  describe('the AI prompt workload (the base plan: twice a week, as two weekly schedules a project)', () => {
+  describe('the AI prompt workload (the base plan: four times a week, as two weekly schedules a project)', () => {
     const ai = {
       name: 'AI answers',
       workload: 'ai_prompt',

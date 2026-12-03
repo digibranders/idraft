@@ -309,7 +309,7 @@ function countCell(topic, code, metric) {
   const counts = engineCounts(topic, code, metric);
   if (counts.n === 0) {
     cell.append(el('span', 'text-foreground-tertiary', 'No answers'));
-    cell.dataset.tip = 'No answer in this period yet. Each prompt is asked twice a week.';
+    cell.dataset.tip = 'No answer in this period yet. Each prompt is asked four times a week.';
   } else {
     cell.append(el('span', 'num', formatSampleCount(counts.k, counts.n)));
     cell.dataset.tip = metric === 'citation' ? 'Answers that cite your site, of the valid answers in the period' : 'Answers that mention your brand, of the valid answers in the period';

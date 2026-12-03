@@ -69,7 +69,7 @@ async def test_the_seed_makes_the_project_and_a_second_run_changes_nothing(
         turned_on=(EngineCode.CHATGPT_WEB, EngineCode.GEMINI_WEB),
         widened=(),
         left_off=(),
-        paused=2,
+        paused=4,
     )
     assert report.prompts == PromptChanges(created=72, found=0, archived=0, differing=0)
     assert (report.active_prompts, report.prompt_limit) == (72, 150)
@@ -82,7 +82,7 @@ async def test_the_seed_makes_the_project_and_a_second_run_changes_nothing(
         "roles": 9,
         "terms": 29,
         "engines": 2,
-        "schedules": 2,
+        "schedules": 4,
         "active_schedules": 0,
         "prompts": 72,
         "versions": 72,
@@ -129,7 +129,7 @@ async def test_what_a_person_changed_stays_and_is_reported(
     again = await seed_eventus(sessions, FIXTURE, workspace.slug)
 
     assert again.engines == EngineChanges(
-        turned_on=(), widened=(), left_off=(EngineCode.CHATGPT_WEB,), paused=2
+        turned_on=(), widened=(), left_off=(EngineCode.CHATGPT_WEB,), paused=4
     )
     assert again.prompts == PromptChanges(created=0, found=72, archived=0, differing=1)
     after = await world_counts(migrated, workspace)
@@ -178,7 +178,7 @@ def test_the_report_of_a_first_run_names_each_step() -> None:
             turned_on=(EngineCode.CHATGPT_WEB, EngineCode.GEMINI_WEB),
             widened=(),
             left_off=(),
-            paused=2,
+            paused=4,
         ),
         prompts=PromptChanges(created=72, found=0, archived=0, differing=0),
     )
@@ -190,7 +190,7 @@ def test_the_report_of_a_first_run_names_each_step() -> None:
     assert "Entities: 9 made, 1 aliases and 2 domains added, 9 roles given." in text
     assert "Topics: 0 terms made." in text
     assert "Engines turned on: chatgpt_web, gemini_web. Engines widened: none." in text
-    assert "WARNING: AI schedules paused: 2." in text
+    assert "WARNING: AI schedules paused: 4." in text
     assert "pauses every active AI answer schedule of the project" in text
     assert "resumes them in the app" in text
     assert "Prompts: 72 made, 0 found" in text

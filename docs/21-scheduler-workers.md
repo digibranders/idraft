@@ -17,7 +17,7 @@ Related: [03-system-architecture.md](03-system-architecture.md) sections 5 to 7,
 | Workload | Subject | Default cadence | Default window (project local time) | Provider mode |
 |---|---|---|---|---|
 | `seo_rank` | tracked keyword | daily (depth per profile), deep check on `deep_check_weekday` | 02:00, 6 hours | standard queue |
-| `ai_prompt` | prompt version x engine x location x replicate | twice a week, Monday and Thursday | 01:00, 8 hours | standard queue |
+| `ai_prompt` | prompt version x engine x location x replicate | four times a week, Sunday, Monday, Wednesday and Friday (every other day, from 2026-12-03) | 01:00, 8 hours | standard queue |
 | `ai_mode_keyword` | tracked keyword (opt-in groups) | weekly | 01:00, 8 hours | standard queue |
 | `keyword_metrics` | keyword x location x language | monthly on the 20th, plus on creation | 03:00, 2 hours | live (Labs) |
 | `discovery` | seed set (`subject_type = 'seed_set'`) | monthly, or manual | 04:00, 4 hours | live |
@@ -314,7 +314,7 @@ After a full Redis loss, steps 1 to 7 restore all in-flight work within a few re
 | Condition | Flag | Surface |
 |---|---|---|
 | Tracked keyword with no successful check for 36 hours (daily profile) or 9 days (weekly) | `tracked_keyword_state.is_stale = true` | Rank tracker shows stale badge; ops alert if > 5% of project keywords stale |
-| Prompt-engine pair with no valid observation in 5 days (twice a week: the longest gap between runs is 4 days) | stale in prompt state view | Prompt Explorer badge; ops alert if > 5% |
+| Prompt-engine pair with no valid observation in 3 days (four times a week: the longest gap between runs is 2 days) | stale in prompt state view | Prompt Explorer badge; ops alert if > 5% |
 | Schedule whose `next_run_at` is more than 1 hour in the past | `failed_schedule` | ops alert (planner stuck) |
 | Run in `running` beyond `window_end + 6h` | `overdue_run` | ops alert |
 

@@ -24,7 +24,7 @@ def test_the_schedules_run_as_often_as_the_base_plan_says() -> None:
     assert len({run.weekday for run in AI_SCHEDULE.runs}) == BASE_PLAN.runs_per_week
 
 
-async def test_a_project_gets_two_weekly_answer_schedules(
+async def test_a_project_gets_four_weekly_answer_schedules(
     sessions: Sessions, migrated: PostgresServer
 ) -> None:
     workspace = await make_workspace(migrated)
@@ -56,12 +56,20 @@ async def test_a_project_gets_two_weekly_answer_schedules(
             '{"all": true}',
             True,
         )
-        for weekday, name in ((1, "AI answers, Monday"), (4, "AI answers, Thursday"))
+        for weekday, name in (
+            (0, "AI answers, Sunday"),
+            (1, "AI answers, Monday"),
+            (3, "AI answers, Wednesday"),
+            (5, "AI answers, Friday"),
+        )
     ]
-    # 01:00 in Berlin in November is 00:00 UTC: Monday 16 and Thursday 12 November.
+    # 01:00 in Berlin in November is 00:00 UTC. NOW is Wednesday 11 November at noon, so the
+    # next windows are Sunday 15, Monday 16, Wednesday 18 and Friday 13 November.
     assert [row["next_run_at"] for row in rows] == [
+        datetime(2026, 11, 15, 0, 0, tzinfo=UTC),
         datetime(2026, 11, 16, 0, 0, tzinfo=UTC),
-        datetime(2026, 11, 12, 0, 0, tzinfo=UTC),
+        datetime(2026, 11, 18, 0, 0, tzinfo=UTC),
+        datetime(2026, 11, 13, 0, 0, tzinfo=UTC),
     ]
 
 
@@ -74,14 +82,14 @@ async def test_a_project_with_an_answer_schedule_gets_no_more(
     for _ in range(2):
         async with workspace_transaction(sessions, workspace.id) as db:
             await ensure_ai_schedule(db, workspace_id=workspace.id, project_id=project, now=NOW)
-    # A person paused both: they are not made again.
+    # A person paused them all: they are not made again.
     await execute(
         migrated, "UPDATE ops.schedules SET is_active = false WHERE project_id = $1", project
     )
     async with workspace_transaction(sessions, workspace.id) as db:
         await ensure_ai_schedule(db, workspace_id=workspace.id, project_id=project, now=NOW)
     rows = await fetch(migrated, "SELECT id FROM ops.schedules WHERE project_id = $1", project)
-    assert len(rows) == 2
+    assert len(rows) == 4
 
 
 async def test_one_live_answer_schedule_is_enough_to_leave_the_rest_alone(
@@ -91,7 +99,7 @@ async def test_one_live_answer_schedule_is_enough_to_leave_the_rest_alone(
     project = await make_project(migrated, workspace.id)
     async with workspace_transaction(sessions, workspace.id) as db:
         await ensure_ai_schedule(db, workspace_id=workspace.id, project_id=project, now=NOW)
-    # A person deleted one of the two: the other still runs, so nothing is made.
+    # A person deleted one of the four: the others still run, so nothing is made.
     await execute(
         migrated,
         "UPDATE ops.schedules SET deleted_at = now() WHERE project_id = $1 AND weekday = 1",
@@ -102,10 +110,10 @@ async def test_one_live_answer_schedule_is_enough_to_leave_the_rest_alone(
         await ensure_ai_schedule(db, workspace_id=workspace.id, project_id=project, now=NOW)
 
     rows = await fetch(migrated, "SELECT id FROM ops.schedules WHERE project_id = $1", project)
-    assert len(rows) == 2
+    assert len(rows) == 4
 
 
-async def test_a_project_whose_answer_schedules_were_all_deleted_gets_two_new_ones(
+async def test_a_project_whose_answer_schedules_were_all_deleted_gets_four_new_ones(
     sessions: Sessions, migrated: PostgresServer
 ) -> None:
     workspace = await make_workspace(migrated)
@@ -119,7 +127,7 @@ async def test_a_project_whose_answer_schedules_were_all_deleted_gets_two_new_on
     async with workspace_transaction(sessions, workspace.id) as db:
         await ensure_ai_schedule(db, workspace_id=workspace.id, project_id=project, now=NOW)
 
-    # The deleted rows stay (runs name them); two live ones are added.
+    # The deleted rows stay (runs name them); four live ones are added.
     live = await fetch(
         migrated,
         "SELECT weekday FROM ops.schedules WHERE project_id = $1 AND deleted_at IS NULL "
@@ -127,4 +135,4 @@ async def test_a_project_whose_answer_schedules_were_all_deleted_gets_two_new_on
         project,
     )
     every = await fetch(migrated, "SELECT id FROM ops.schedules WHERE project_id = $1", project)
-    assert ([row["weekday"] for row in live], len(every)) == ([1, 4], 4)
+    assert ([row["weekday"] for row in live], len(every)) == ([0, 1, 3, 5], 8)

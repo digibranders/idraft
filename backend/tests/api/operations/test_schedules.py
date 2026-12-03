@@ -218,14 +218,16 @@ async def test_an_ai_answer_schedule_cannot_be_changed_past_the_base_plan(
     )
 
 
-async def test_a_project_has_at_most_two_ai_answer_schedules(
+async def test_a_project_has_at_most_four_ai_answer_schedules(
     api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
 ) -> None:
     workspace, project, owner = await _owner(resources, migrated)
     other = await keyword_project(migrated, workspace)
     first = await _create(api, workspace, project, owner, _ai_body(weekday=1))
-    second = await _create(api, workspace, project, owner, _ai_body(weekday=4))
-    third = await _create(api, workspace, project, owner, _ai_body(weekday=6))
+    second = await _create(api, workspace, project, owner, _ai_body(weekday=2))
+    third = await _create(api, workspace, project, owner, _ai_body(weekday=3))
+    fourth = await _create(api, workspace, project, owner, _ai_body(weekday=4))
+    fifth = await _create(api, workspace, project, owner, _ai_body(weekday=6))
     elsewhere = await _create(api, workspace, other, owner, _ai_body())
     # A paused schedule still counts: resuming it would run it again.
     await api.post(
@@ -254,8 +256,8 @@ async def test_a_project_has_at_most_two_ai_answer_schedules(
     )
     replaced = await _create(api, workspace, project, owner, _ai_body(weekday=6))
 
-    assert (first.status_code, second.status_code) == (201, 201)
-    assert errors(third) == [("workload", "too_many_schedules")]
+    assert [r.status_code for r in (first, second, third, fourth)] == [201, 201, 201, 201]
+    assert errors(fifth) == [("workload", "too_many_schedules")]
     assert errors(paused) == [("workload", "too_many_schedules")]
     assert elsewhere.status_code == 201, elsewhere.text
     assert len(ranks) == 3

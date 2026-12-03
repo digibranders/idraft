@@ -263,9 +263,9 @@ async def test_run_now_to_the_prompts_summary(
 ) -> None:
     scene = await make_scene(resources, migrated)
     await turn_engines_on(api, scene)
-    # Two weekly schedules, none due yet: only Run now makes work.
+    # Four weekly schedules, none due yet: only Run now makes work.
     schedules = await schedules_of(migrated, scene)
-    assert len(schedules) == 2
+    assert len(schedules) == 4
     assert all(row["is_active"] and row["next_run_at"] > datetime.now(UTC) for row in schedules)
     for prompt in scene.prompts:
         await run_now(api, scene, prompt)
@@ -482,7 +482,7 @@ async def test_engines_that_are_on_with_paused_schedules_plan_nothing(
     scene = await make_scene(resources, migrated, prompts=1)
     await turn_engines_on(api, scene)
     before = await schedules_of(migrated, scene)
-    assert len(before) == 2
+    assert len(before) == 4
     for schedule in before:
         paused = await api.post(
             scene.url("schedules", schedule["id"], "pause"),
@@ -491,7 +491,7 @@ async def test_engines_that_are_on_with_paused_schedules_plan_nothing(
         )
         assert paused.status_code == 200, paused.text
     after = await schedules_of(migrated, scene)
-    assert [row["is_active"] for row in after] == [False, False]
+    assert [row["is_active"] for row in after] == [False] * 4
 
     async with pipeline(worker_db) as worker:
         # Each window comes: a minute after its schedule was due.
@@ -510,7 +510,7 @@ async def test_the_same_schedules_left_active_plan_and_send_when_their_window_co
     its three tasks go out, so the paused test is not passing for want of anything to plan."""
     scene = await make_scene(resources, migrated, prompts=1)
     await turn_engines_on(api, scene)
-    first, second = await schedules_of(migrated, scene)
+    first, second, *_ = await schedules_of(migrated, scene)
 
     window = first["next_run_at"]
     async with pipeline(worker_db) as worker:

@@ -8,7 +8,7 @@ fewer countries than it runs in) and is not put at all when it already covers th
 writes an audit entry, and the second run must write nothing. An engine a person turned off stays
 off and is reported in `EngineChanges.left_off`.
 
-Turning the first engine on makes the project's two AI answer schedules (`ensure_ai_schedule`),
+Turning the first engine on makes the project's four AI answer schedules (`ensure_ai_schedule`),
 which would spend at their next window. Both are paused before the transaction commits, so they
 never exist active. Spend safety wins: every active AI answer schedule is paused on every run.
 """

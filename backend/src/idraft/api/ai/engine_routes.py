@@ -85,8 +85,8 @@ async def list_engines(project_id: UUID, access: ReadData, engines: Engines) -> 
 @router.put(
     "/{engine_code}",
     summary="Turn an engine on or off for the project",
-    description="The first engine turned on makes the project's AI answer schedules (twice a "
-    "week). `location_ids` must be active countries (`422 validation_failed` with "
+    description="The first engine turned on makes the project's AI answer schedules (four times a "
+    "week, every other day). `location_ids` must be active countries (`422 validation_failed` with "
     "`location_not_supported`). The provider is DataForSEO and the engine gives one answer "
     "per prompt and run. `provider_params.device` (`desktop` or `mobile`) is for Google AI Mode "
     "only (`422 validation_failed` with `device_not_supported` for the others); leave it out to "
