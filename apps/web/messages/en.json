@@ -8326,10 +8326,11 @@
         "site": "Site",
         "type": "Type",
         "answers": "Answers",
+        "share": "Share",
         "volume": "AI search volume"
       },
       "coDomainsEmpty": "No other site is cited in the answers that cite {site}.",
-      "other": "Other site",
+      "other": "Third-party",
       "loadFailedTitle": "Could not load the competition",
       "loadFailedReason": "The server returned an error. Your scope is unchanged."
     },

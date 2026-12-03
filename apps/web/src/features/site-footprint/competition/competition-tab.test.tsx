@@ -37,6 +37,19 @@ describe('the Competition tab', () => {
     expect(await screen.findByText('25 of 199 sites')).toBeVisible();
   });
 
+  it('gives each site its share of the answers that cite yours, and calls a site that is not tracked Third-party', async () => {
+    renderFootprint('viewer', { searchParams: 'platform=google_ai_overview' }, { tab: 'competition' });
+    const table = await screen.findByRole('table', {
+      name: 'Sites the answers cite besides your site, by the answers they are in',
+    });
+    expect(within(table).getByRole('columnheader', { name: 'Share' })).toBeVisible();
+    const cells = Array.from(within(table).getAllByRole('row')[1]?.children ?? []);
+    const answers = Number(cells[2]?.textContent);
+    // 82 answers cite the own site on Google AI Overview
+    expect(cells[1]).toHaveTextContent('Third-party');
+    expect(cells[3]).toHaveTextContent(`${String(Math.round((answers / 82) * 100))}%`);
+  });
+
   it('shows the volume as n/a under All platforms', async () => {
     renderFootprint('viewer', {}, { tab: 'competition' });
     const table = await screen.findByRole('table', { name: /^Sites the answers cite/ });
