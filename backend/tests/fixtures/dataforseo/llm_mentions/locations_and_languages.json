@@ -1,0 +1,56 @@
+{
+ "version": "0.1.20261103",
+ "status_code": 20000,
+ "status_message": "Ok.",
+ "time": "0.0100 sec.",
+ "cost": 0,
+ "tasks_count": 1,
+ "tasks_error": 0,
+ "tasks": [
+  {
+   "id": "12030000-0000-0000-0000-000000000002",
+   "status_code": 20000,
+   "status_message": "Ok.",
+   "cost": 0,
+   "result_count": 2,
+   "path": [
+    "v3",
+    "ai_optimization",
+    "llm_mentions",
+    "locations_and_languages"
+   ],
+   "data": {},
+   "result": [
+    {
+     "location_code": 2356,
+     "location_name": "India",
+     "available_languages": [
+      {
+       "language_name": "English",
+       "language_code": "en",
+       "available_platforms": [
+        "google"
+       ],
+       "responses_count": 14261693
+      }
+     ]
+    },
+    {
+     "location_code": 2840,
+     "location_name": "United States",
+     "available_languages": [
+      {
+       "language_name": "English",
+       "language_code": "en",
+       "available_platforms": [
+        "google",
+        "chat_gpt"
+       ],
+       "responses_count": 197644215
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

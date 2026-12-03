@@ -1,0 +1,81 @@
+{
+ "version": "0.1.20261103",
+ "status_code": 20000,
+ "status_message": "Ok.",
+ "time": "0.2100 sec.",
+ "cost": 0.103,
+ "tasks_count": 1,
+ "tasks_error": 0,
+ "tasks": [
+  {
+   "id": "12030000-0000-0000-0000-000000000001",
+   "status_code": 20000,
+   "status_message": "Ok.",
+   "time": "0.2000 sec.",
+   "cost": 0.103,
+   "result_count": 1,
+   "path": [
+    "v3",
+    "ai_optimization",
+    "llm_mentions",
+    "target_metrics",
+    "live"
+   ],
+   "data": {
+    "platform": "chat_gpt"
+   },
+   "result": [
+    {
+     "total_count": 0,
+     "offset": 0,
+     "items_count": 0,
+     "aggregated_metrics": {
+      "total": {
+       "mentions": 12,
+       "ai_search_volume": 1645
+      },
+      "platform": [
+       {
+        "key": "chat_gpt",
+        "mentions": 12,
+        "ai_search_volume": 1645
+       }
+      ],
+      "location": [
+       {
+        "key": "2840",
+        "mentions": 12,
+        "ai_search_volume": 1645
+       }
+      ],
+      "language": [
+       {
+        "key": "en",
+        "mentions": 12,
+        "ai_search_volume": 1645
+       }
+      ],
+      "sources_domain": [
+       {
+        "key": "eventussecurity.com",
+        "mentions": 81,
+        "ai_search_volume": 108340
+       },
+       {
+        "key": "www.geeksforgeeks.org",
+        "mentions": 38,
+        "ai_search_volume": 50880
+       },
+       {
+        "key": "www.youtube.com",
+        "mentions": 30,
+        "ai_search_volume": 23040
+       }
+      ]
+     },
+     "items": []
+    }
+   ]
+  }
+ ]
+}

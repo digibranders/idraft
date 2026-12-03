@@ -1,0 +1,164 @@
+{
+ "version": "0.1.20261103",
+ "status_code": 20000,
+ "status_message": "Ok.",
+ "time": "0.2100 sec.",
+ "cost": 0.116,
+ "tasks_count": 1,
+ "tasks_error": 0,
+ "tasks": [
+  {
+   "id": "12030000-0000-0000-0000-000000000001",
+   "status_code": 20000,
+   "status_message": "Ok.",
+   "time": "0.2000 sec.",
+   "cost": 0.116,
+   "result_count": 1,
+   "path": [
+    "v3",
+    "ai_optimization",
+    "llm_mentions",
+    "historical",
+    "live"
+   ],
+   "data": {
+    "platform": "google"
+   },
+   "result": [
+    {
+     "items_count": 16,
+     "items": [
+      {
+       "year": 2026,
+       "month": 11,
+       "metrics": {
+        "mentions": 4,
+        "ai_search_volume": 37300
+       }
+      },
+      {
+       "year": 2026,
+       "month": 10,
+       "metrics": {
+        "mentions": 3,
+        "ai_search_volume": 840
+       }
+      },
+      {
+       "year": 2026,
+       "month": 9,
+       "metrics": {
+        "mentions": 22,
+        "ai_search_volume": 13430
+       }
+      },
+      {
+       "year": 2026,
+       "month": 8,
+       "metrics": {
+        "mentions": 16,
+        "ai_search_volume": 10610
+       }
+      },
+      {
+       "year": 2026,
+       "month": 7,
+       "metrics": {
+        "mentions": 30,
+        "ai_search_volume": 55490
+       }
+      },
+      {
+       "year": 2026,
+       "month": 6,
+       "metrics": {
+        "mentions": 12,
+        "ai_search_volume": 6220
+       }
+      },
+      {
+       "year": 2026,
+       "month": 5,
+       "metrics": {
+        "mentions": 34,
+        "ai_search_volume": 79130
+       }
+      },
+      {
+       "year": 2026,
+       "month": 4,
+       "metrics": {
+        "mentions": 28,
+        "ai_search_volume": 38610
+       }
+      },
+      {
+       "year": 2026,
+       "month": 3,
+       "metrics": {
+        "mentions": 27,
+        "ai_search_volume": 50460
+       }
+      },
+      {
+       "year": 2026,
+       "month": 2,
+       "metrics": {
+        "mentions": 3,
+        "ai_search_volume": 1630
+       }
+      },
+      {
+       "year": 2026,
+       "month": 1,
+       "metrics": {
+        "mentions": 25,
+        "ai_search_volume": 19760
+       }
+      },
+      {
+       "year": 2025,
+       "month": 12,
+       "metrics": {
+        "mentions": 27,
+        "ai_search_volume": 21560
+       }
+      },
+      {
+       "year": 2025,
+       "month": 11,
+       "metrics": {
+        "mentions": 31,
+        "ai_search_volume": 33270
+       }
+      },
+      {
+       "year": 2025,
+       "month": 10,
+       "metrics": {
+        "mentions": 25,
+        "ai_search_volume": 30140
+       }
+      },
+      {
+       "year": 2025,
+       "month": 9,
+       "metrics": {
+        "mentions": 17,
+        "ai_search_volume": 31530
+       }
+      },
+      {
+       "year": 2025,
+       "month": 8,
+       "metrics": {
+        "mentions": 16,
+        "ai_search_volume": 40620
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

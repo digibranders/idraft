@@ -1,0 +1,95 @@
+{
+ "version": "0.1.20261103",
+ "status_code": 20000,
+ "status_message": "Ok.",
+ "time": "0.2100 sec.",
+ "cost": 0.104,
+ "tasks_count": 1,
+ "tasks_error": 0,
+ "tasks": [
+  {
+   "id": "12030000-0000-0000-0000-000000000001",
+   "status_code": 20000,
+   "status_message": "Ok.",
+   "time": "0.2000 sec.",
+   "cost": 0.104,
+   "result_count": 1,
+   "path": [
+    "v3",
+    "ai_optimization",
+    "llm_mentions",
+    "multi_target_metrics",
+    "live"
+   ],
+   "data": {
+    "platform": "google"
+   },
+   "result": [
+    {
+     "total_count": 4,
+     "offset": 0,
+     "items_count": 4,
+     "aggregated_metrics": null,
+     "items": [
+      {
+       "key": "eventussecurity.com",
+       "total": {
+        "mentions": 82,
+        "ai_search_volume": 108930
+       },
+       "platform": [
+        {
+         "key": "google",
+         "mentions": 82,
+         "ai_search_volume": 108930
+        }
+       ]
+      },
+      {
+       "key": "cybernx.com",
+       "total": {
+        "mentions": 43,
+        "ai_search_volume": 23230
+       },
+       "platform": [
+        {
+         "key": "google",
+         "mentions": 43,
+         "ai_search_volume": 23230
+        }
+       ]
+      },
+      {
+       "key": "netnxt.com",
+       "total": {
+        "mentions": 1,
+        "ai_search_volume": 720
+       },
+       "platform": [
+        {
+         "key": "google",
+         "mentions": 1,
+         "ai_search_volume": 720
+        }
+       ]
+      },
+      {
+       "key": "nxgsecure.com",
+       "total": {
+        "mentions": 1,
+        "ai_search_volume": 260
+       },
+       "platform": [
+        {
+         "key": "google",
+         "mentions": 1,
+         "ai_search_volume": 260
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
