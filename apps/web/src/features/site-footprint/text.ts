@@ -12,6 +12,10 @@ export type FootprintTranslate = ReturnType<typeof useTranslations<'siteFootprin
 export const subjectOf = (brand: string | null, ownSite: string, t: FootprintTranslate): string =>
   brand === null || brand === ownSite ? t('subject.own') : t('subject.domain', { domain: brand });
 
+/** "your site" for the project's own site, the domain for any other brand. */
+export const siteOf = (brand: string | null, ownSite: string, t: FootprintTranslate): string =>
+  brand === null || brand === ownSite ? t('siteOf.own') : t('siteOf.domain', { domain: brand });
+
 /** Whether `brand` is the own site. */
 export const isOwnSite = (brand: string | null, ownSite: string): boolean => brand === null || brand === ownSite;
 

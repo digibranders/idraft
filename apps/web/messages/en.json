@@ -7944,6 +7944,117 @@
       "google_ai_overview": "Google AI Overview",
       "gemini_web": "Gemini",
       "google_ai_mode": "Google AI Mode"
+    },
+    "siteOf": {
+      "own": "your site",
+      "domain": "{domain}"
+    },
+    "toolbar": {
+      "label": "Site footprint scope",
+      "brand": "Brand",
+      "platform": "Platform",
+      "trigger": "{name}: {value}",
+      "export": "Export",
+      "exportFailed": "Could not export the table",
+      "exportDone": "{count, plural, one {# row exported} other {# rows exported}}",
+      "kind": {
+        "own": "Your site",
+        "competitor": "Competitor",
+        "added": "Added"
+      },
+      "addBrand": "Add a brand by domain..."
+    },
+    "market": {
+      "label": "Location",
+      "chip": "{location}, {language}",
+      "spoken": "Location: {location}, {language}. {why}",
+      "title": "Data location",
+      "open": "About the data location"
+    },
+    "addBrand": {
+      "title": "Add a brand",
+      "description": "Check another site's footprint without a new project. It is read once, and only when you ask.",
+      "field": "Domain",
+      "help": "A domain such as example.com. A web address is cut to its domain.",
+      "will": "Adds {domain}",
+      "count": "{added, number} of {limit, number} brands added",
+      "cost": "Reading a brand costs up to {amount}. Nothing is spent until you confirm a read.",
+      "submit": "Add brand",
+      "cancel": "Cancel",
+      "close": "Close",
+      "errors": {
+        "empty": "Enter a domain.",
+        "invalid": "Enter a domain such as example.com.",
+        "own": "This is your site, which is already on the list.",
+        "duplicate": "This brand is already on the list.",
+        "limit": "You can add up to {limit, number} brands. Remove one first.",
+        "failed": "The brand could not be added. Nothing changed."
+      }
+    },
+    "measures": {
+      "label": "Footprint measures",
+      "answers": {
+        "label": "Answers citing {subject}",
+        "what": "How many AI answers in the sample cite a page of {site}.",
+        "how": "One answer that cites {site} counts once, however many pages it cites.",
+        "context": "in the {platform} sample for {location}",
+        "contextAll": "{parts}",
+        "part": "{platform} {count}"
+      },
+      "volume": {
+        "label": "AI search volume",
+        "what": "The modeled search volume behind those answers. It is an estimate, not a count of people.",
+        "how": "The two platforms model it differently, so they are never added.",
+        "context": "modeled, summed over those answers",
+        "contextAll": "modeled, {parts}. The two are never added"
+      },
+      "pages": {
+        "label": "Cited pages",
+        "what": "How many different pages of {site} those answers cite.",
+        "how": "A link that jumps to a text fragment counts as its page.",
+        "context": "pages of {site}",
+        "contextAll": "distinct pages of {site} across both platforms"
+      },
+      "top": {
+        "label": "Top two pages",
+        "what": "The share of those answers that cite one of the two most cited pages.",
+        "how": "A high share means the footprint depends on two pages.",
+        "none": "No answers cite {site}, so there is no share.",
+        "context": "{first} and {second}"
+      },
+      "domains": {
+        "label": "Other cited domains",
+        "what": "How many other domains AI cites in the same answers: the field your pages compete in.",
+        "how": "{site} is left out.",
+        "context": "in the same answers"
+      },
+      "recent": {
+        "label": "Seen in 30 days",
+        "what": "How many of those answers the sample saw again in the last 30 days.",
+        "how": "An answer is recorded again when the provider asks the prompt again.",
+        "context": "of {count, plural, one {# answer} other {# answers}}"
+      },
+      "na": "n/a"
+    },
+    "export": {
+      "pagesFile": "site-footprint-pages",
+      "promptsFile": "site-footprint-prompts",
+      "competitionFile": "site-footprint-competitors",
+      "page": "Page",
+      "title": "Title",
+      "domain": "Domain",
+      "answers": "Answers",
+      "volume": "AI search volume (modeled)",
+      "firstSeen": "First seen",
+      "lastSeen": "Last seen",
+      "platforms": "Platforms",
+      "prompt": "Prompt",
+      "platform": "Platform",
+      "pagesCited": "Pages cited",
+      "citations": "Citations",
+      "fanout": "Fan-out queries",
+      "competitor": "Competitor",
+      "type": "Type"
     }
   },
   "citations": {

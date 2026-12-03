@@ -6,15 +6,20 @@ import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { useMemo, type ReactElement, type ReactNode } from 'react';
 
+import { MeasuresStrip } from './measures-strip';
 import { pageStateOf } from './page-state';
 import { PageStateView } from './page-state-view';
 import { useFootprintRead } from './reads';
 import { useFootprintState } from './state';
 import { TabBody } from './tab-body';
+import { Toolbar } from './toolbar';
+import { useFootprintExport } from './use-export';
+import { MarketChip } from './market-chip';
 import type { TabContext } from './tab-context';
 import { tabPath, type FootprintTab } from './tabs';
 import { isOwnSite, subjectOf } from './text';
 import { TabNav, type TabNavItem } from '@/components/app/shell/tab-nav';
+import { TopBarPortal } from '@/components/app/shell/top-bar-slot';
 import { EmptyState } from '@/components/app/status/empty-state';
 import { InlineError } from '@/components/app/status/inline-error';
 import { RefetchBar } from '@/components/app/status/refetch-bar';
@@ -82,6 +87,8 @@ function ScreenContent({ workspaceId, workspaceSlug, project, tab }: SiteFootpri
   );
   const overview = useFootprintRead(useQuery({ ...overviewQuery(source, scope), placeholderData: keepPreviousData }));
   const data = overview.data;
+  const exported = useFootprintExport(source, scope, state, tab);
+  const firstParty = tab === 'first-party';
 
   // The tabs are routes; the brand and the platform go with them, the search, sort and drawer do not
   const address = useSearchParams().toString();
@@ -157,6 +164,29 @@ function ScreenContent({ workspaceId, workspaceSlug, project, tab }: SiteFootpri
   return (
     <div className="flex flex-col gap-3 px-3 pt-3 pb-5 md:px-4 lg:px-5">
       <h1 className="sr-only">{t('title')}</h1>
+      {/* From md up the location chip sits in the top bar, before the fixed controls; the toolbar keeps it below md */}
+      {!firstParty && data !== undefined ? (
+        <TopBarPortal>
+          <MarketChip market={data.market} placement="topbar" />
+        </TopBarPortal>
+      ) : null}
+      <Toolbar
+        project={source}
+        brand={state.brand}
+        platform={state.platform}
+        onBrandChange={(brand) => set({ brand })}
+        onPlatformChange={(platform) => set({ platform })}
+        brands={brands.data}
+        ownSite={ownSite}
+        overview={data}
+        canAddBrand={canChangeSettings}
+        firstParty={firstParty}
+        onExport={exported.run}
+        exporting={exported.exporting}
+      />
+      {firstParty || data?.strip === null ? null : (
+        <MeasuresStrip overview={data} status={overview.refetching ? 'refetching' : 'ready'} ownSite={ownSite} />
+      )}
       <div className="relative">
         <div className="border-b border-border-subtle">{tabs}</div>
         <RefetchBar active={overview.refetching} position="under-section-heading" />
