@@ -15,6 +15,13 @@ export const CLASSIFIERS = ['own_rules', 'ga4_ai_assistant_channel'] as const;
 export type Classifier = (typeof CLASSIFIERS)[number];
 export const DEFAULT_CLASSIFIER: Classifier = 'own_rules';
 
+/** The platforms whose visits Google Analytics cannot tell apart from Google organic (the info text says so). */
+const NOT_MEASURED: readonly string[] = ['google_ai_mode', 'google_ai_overview'];
+
+/** Whether the visits are measured for the one platform the page is on (`null` for more than one): the card's own gate. */
+export const referralsMeasured = (platform: string | null): boolean =>
+  platform === null || !NOT_MEASURED.includes(platform);
+
 /** The numbers of one classifier; a count the API leaves null is unknown, never 0. */
 interface CountsLike {
   sessions: number | null;
@@ -114,6 +121,12 @@ export function referralBars(rows: readonly ReferralRow[], classifier: Classifie
     return [{ key: row.key, name: assistantName(row.key), sessions, previous: sessionsOf(value.previous) }];
   });
   return bars.sort((first, second) => second.sessions - first.sessions || first.name.localeCompare(second.name));
+}
+
+/** The visits of every platform one classifier counts: the sum of its bars. `null` when it counts no platform, never 0. */
+export function referralsTotal(rows: readonly ReferralRow[], classifier: Classifier): number | null {
+  const bars = referralBars(rows, classifier);
+  return bars.length === 0 ? null : bars.reduce((sum, bar) => sum + bar.sessions, 0);
 }
 
 /** The change in visits of one classifier's value against the compared period; `null` when either count is unknown. */

@@ -1,10 +1,13 @@
 'use client';
 
+import type { Route } from 'next';
+import Link from 'next/link';
 import type { ReactElement, ReactNode } from 'react';
 
 import { SEGMENTS, type Segment, type Split } from './headline-model';
 import { CardInfoButton, type CardInfo } from '@/components/app/chart/card-info';
 import { RingsChart } from '@/components/app/chart/rings-chart';
+import { LinkButton } from '@/components/ui/link-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip } from '@/components/ui/tooltip';
 import { smoothPath, type PathPoint } from '@/lib/charts/smooth-path';
@@ -12,7 +15,7 @@ import { cn } from '@/lib/utils';
 
 /**
  * The tokens of the four outcomes: `seq-6`, `seq-4`, `seq-3` and the neutral bar, as the preview draws them and as the
- * Outcome split card does for the same four (`OutcomeRings`), so a segment has one colour on the whole page
+ * Outcome split card does for the same four (`OutcomeBars`), so a segment has one colour on the whole page
  * (OV-HEAD-06, OV-HEAD-20). Set as a custom property, the token being the only place the colour is named.
  */
 const FILL: Readonly<Record<Segment, { backgroundColor: string }>> = {
@@ -174,12 +177,28 @@ export interface TileProps {
   spark: ReactNode;
   /** The figure is still being read: a placeholder holds its place. */
   loading?: boolean;
+  /** The way to a figure that is missing until the person acts (connect GA4): it stands where the figure would. */
+  action?: { href: Route; label: string } | null;
 }
 
 /** One of the eight numbers: its label with its own info button, the value with its trend, and a line of note. */
-export function Tile({ label, info, value, known, tip, note, spark, loading = false }: TileProps): ReactElement {
+export function Tile({
+  label,
+  info,
+  value,
+  known,
+  tip,
+  note,
+  spark,
+  loading = false,
+  action = null,
+}: TileProps): ReactElement {
   const figure = loading ? (
     <Skeleton shape="text-14" widthPct={48} className="h-8" />
+  ) : action !== null ? (
+    <LinkButton variant="secondary" size="sm" render={<Link href={action.href} />}>
+      {action.label}
+    </LinkButton>
   ) : (
     <span
       className={cn('num type-metric', known ? 'text-foreground' : 'text-foreground-tertiary')}
@@ -199,7 +218,7 @@ export function Tile({ label, info, value, known, tip, note, spark, loading = fa
         </span>
       </div>
       <div className="flex min-w-0 items-center justify-between gap-3">
-        {tip === null || loading ? (
+        {tip === null || loading || action !== null ? (
           figure
         ) : (
           <Tooltip content={tip} purpose="label">

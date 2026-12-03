@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { assistantName, referralBars, referralsStanding, valueChange, type ReferralsResponse } from './referrals-model';
+import {
+  assistantName,
+  referralBars,
+  referralsMeasured,
+  referralsStanding,
+  referralsTotal,
+  valueChange,
+  type ReferralsResponse,
+} from './referrals-model';
 
 const META: ReferralsResponse['meta'] = {
   connected: true,
@@ -78,6 +86,28 @@ describe('referralBars', () => {
 
   it('keeps an unknown previous unknown, never 0', () => {
     expect(referralBars([ROW], 'own_rules')[0]?.previous).toBeNull();
+  });
+});
+
+describe('referralsMeasured', () => {
+  it('is false only for the one platform chosen whose visits Google Analytics files under organic search', () => {
+    expect(referralsMeasured(null)).toBe(true);
+    expect(referralsMeasured('chatgpt_web')).toBe(true);
+    expect(referralsMeasured('google_ai_mode')).toBe(false);
+    expect(referralsMeasured('google_ai_overview')).toBe(false);
+  });
+});
+
+describe('referralsTotal', () => {
+  it('adds the visits of every platform the classifier counts, and is unknown when it counts none', () => {
+    const rows: ReferralsResponse['data'] = [
+      ROW,
+      { ...ROW, key: 'gemini', own_rules: { sessions: 9, engaged_sessions: 3, key_events: null, previous: null } },
+      { ...ROW, key: 'grok', own_rules: { sessions: null, engaged_sessions: null, key_events: null, previous: null } },
+    ];
+    expect(referralsTotal(rows, 'own_rules')).toBe(14);
+    // No row has a count under the GA4 channel: unknown, never 0
+    expect(referralsTotal(rows, 'ga4_ai_assistant_channel')).toBeNull();
   });
 });
 

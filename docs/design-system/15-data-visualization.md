@@ -11,7 +11,7 @@ Library: Apache ECharts 6.1 (verified 2026-09-29) through an in-house wrapper; s
 3. **Honest scales.** Rates start at 0. Ranks are inverted so better is up. Unknown values are gaps or hatched bands, never zeros.
 4. **Every chart has a text and table alternative** ([20-accessibility.md](20-accessibility.md)).
 5. **Charts are for trends and distributions; tables are for lookup.** A chart that answers "what is the value for X" should be a table.
-6. **No pie charts.** A part-of-whole question about one subject at one moment (the outcome split of a platform) is a plain ring (section 1a). Parts of a whole over time or across many entities (source share, rank distribution) stay 100% stacked bars or ranked horizontal bars, which compare better.
+6. **No pie charts.** A part-of-whole question about one subject at one moment (the outcome split of the page's scope, in the headline) is a plain ring (section 1a). The same split compared across platforms (the Outcome split by platform card) is one 100% bar per platform on a shared baseline, since 2026-12-03. Parts of a whole over time or across many entities (source share, rank distribution) stay 100% stacked bars or ranked horizontal bars, which compare better.
 
 ## 1a. Rich style
 
@@ -33,7 +33,7 @@ Decided by the owner on 2026-11-23, replacing the quiet rules this document had 
 | Tooltips | Unchanged (section 4) |
 | Still required | Text and table alternative for every chart (section 1, principle 4); colour never carries a number alone; own brand is `chart-1` |
 
-Ported to the app: every line chart of `ChartFrame` and small multiples (`categoryChartOption`), the empty trend curve, the headline ring and metric sparklines, the Outcome split and Sentiment rings, the Mention position stacked columns, the Share of voice column bars, the Share of voice over time bands and the citation type treemap. Not restyled: heat maps, the run calendar and tables.
+Ported to the app: every line chart of `ChartFrame` and small multiples (`categoryChartOption`), the empty trend curve, the headline ring and metric sparklines, the Sentiment rings, the Mention position stacked columns, the Share of voice column bars, the Share of voice over time bands and the citation type treemap. Not restyled: heat maps, the run calendar and tables.
 
 ## 2. ChartFrame
 

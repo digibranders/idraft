@@ -66,7 +66,7 @@ export const HEADLINE_TILE_LABELS = [
   'Recommendation rate',
   'Sentiment',
   'Prompts',
-  'Runs',
+  'AI traffic',
 ] as const;
 
 // -------------------------------------------------------------------------------------------------

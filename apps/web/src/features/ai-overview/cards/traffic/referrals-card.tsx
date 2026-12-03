@@ -11,6 +11,7 @@ import {
   DEFAULT_CLASSIFIER,
   referralBars,
   referralChange,
+  referralsMeasured,
   referralsStanding,
   type Classifier,
   type ReferralBar,
@@ -33,9 +34,6 @@ import { formatBusinessDate, formatDateRange, formatInteger, formatList, formatM
 import { integrationsQuery } from '@/lib/integrations/queries';
 import { useProductSync } from '@/lib/integrations/use-product-sync';
 import { integrationsPath } from '@/lib/routes/paths';
-
-/** The platforms whose visits Google Analytics cannot tell apart from Google organic (the info text says so). */
-const NOT_MEASURED = ['google_ai_mode', 'google_ai_overview'];
 
 /** The bars drawn; every platform the answer lists is in the Table view. */
 const MAX_BARS = 5;
@@ -84,7 +82,7 @@ export default function ReferralsCard(): ReactElement {
   const title = t('title');
   const unavailable = useScopeUnavailable(title);
   const platform = singlePlatform(scope);
-  const measured = platform === null || !NOT_MEASURED.includes(platform);
+  const measured = referralsMeasured(platform);
   const read = useAiReferrals(measured && linked);
   const ga4Sync = useProductSync({ workspaceId, projectId: project.id }, 'ga4', project.timeZone);
 

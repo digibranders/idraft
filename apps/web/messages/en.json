@@ -6088,7 +6088,12 @@
         "summary": "Share of valid answers by outcome, each prompt counting once.",
         "summaryPlatform": "{platform}: {parts}.",
         "summaryPart": "{name} {share}",
-        "footnote": "Each prompt counts once: a share is the mean of the shares of the prompts. A platform with fewer than 4 valid answers is left out. Answers that were not valid are left out.",
+        "footnote": "Each prompt counts once: a share is the mean of the shares of the prompts. A platform with fewer than 4 valid answers has no bar. Answers that were not valid are left out.",
+        "rowTooFew": "{count, plural, one {# answer} other {# answers}}, too few for a share",
+        "rowNone": "No valid answers",
+        "rateTip": "AI visibility rate: {share} of valid answers mention or cite you",
+        "selected": "selected on this page",
+        "metaAll": "All platforms, {platform} marked",
         "fileName": "outcome-split-by-platform",
         "info": {
           "what": "What happens to your brand in each platform's answers.",
@@ -7415,7 +7420,8 @@
         "promptsCoreAndBranded": "core and branded prompts",
         "promptsBranded": "branded prompts",
         "promptsIn": "{kind}, in {group}",
-        "promptsAnswered": "{where}. {count, number} with answers on {platform}"
+        "promptsAnswered": "{where}. {count, number} with answers on {platform}",
+        "traffic": "Visits from AI platforms in this period, counted by our rules. A lower bound: a visit with no referrer is not counted"
       },
       "spark": "{name} over the last {count} weeks, latest {value}",
       "info": {
