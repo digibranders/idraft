@@ -25,9 +25,10 @@ a project for the linked keywords that have no metrics yet (about 0.0004 USD a k
 the worker plans the run). It connects as `migrator`, and a second run links nothing new.
 
 `rederive-facts --project UUID` derives the facts of every stored AI answer of a project again with
-the current extractor (recommendation, sentiment and the mentions, from the answer text kept in the
-database; no provider is called). `--dry-run` writes nothing and prints what a real run would
-change. It connects as `migrator`, and a second run finds nothing to do.
+the current extractor (recommendation, sentiment, the mentions and the brand names no tracked brand
+claims, from the answer text kept in the database; no provider is called). `--dry-run` writes
+nothing and prints what a real run would change, with the brand names found most often. It
+connects as `migrator`, and a second run finds nothing to do.
 
 `backfill-ai-overview` writes an AI observation for each stored rank check that showed a Google AI
 Overview and has none, from the stored payloads (no provider is called). It connects with the
@@ -348,6 +349,7 @@ def _rederive_facts(arguments: argparse.Namespace) -> int:
     if report is None:
         return _fail(f"This command must connect as {OWNER_ROLE}. Check DATABASE_URL.")
     sentiment = ", ".join(f"{tone} {count}" for tone, count in sorted(report.sentiment.items()))
+    top = ", ".join(f"{name} {count}" for name, count in report.top_brands.most_common(15))
     lines = [
         f"{'dry run: nothing written' if arguments.dry_run else 'derived again'}",
         f"answers to derive: {report.candidates}",
@@ -355,6 +357,8 @@ def _rederive_facts(arguments: argparse.Namespace) -> int:
         f"answers whose own brand mention changes: {report.mention_changes}",
         f"valid answers that recommend the own brand: {report.recommended}",
         f"valid answers by tone of the own brand: {sentiment or 'none'}",
+        f"brand names no tracked brand claims: {report.brands}",
+        f"most named: {top or 'none'}",
     ]
     sys.stdout.write("\n".join(lines) + "\n")
     return 0

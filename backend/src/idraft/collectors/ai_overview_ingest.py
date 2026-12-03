@@ -28,6 +28,7 @@ from idraft.collectors.ai_answer_rows import (
     SMALLINT_MAX,
     answer_facts,
     current_derivation,
+    insert_brands,
     insert_citations,
     insert_fact,
     insert_mentions,
@@ -170,6 +171,16 @@ async def write_observation(
         db, workspace_id, project_id, context.entity_config_version
     )
     await insert_mentions(
+        db,
+        workspace_id=workspace_id,
+        project_id=project_id,
+        engine_code=ENGINE,
+        observation_id=observation_id,
+        observed_at=observed_at,
+        derivation_id=derivation_id,
+        facts=facts,
+    )
+    await insert_brands(
         db,
         workspace_id=workspace_id,
         project_id=project_id,

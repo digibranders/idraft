@@ -7,7 +7,8 @@ text under that derivation, and the old rows stay as history with `is_current` f
 from the answer's citations (`own_domain_cited`, the citation counts, `competitor_cited`) is
 carried over from the old fact row: the citations have no derivation, and this does not read them
 again. Everything that comes from the text (mentions, order, prominence, recommendation,
-sentiment) is made again under today's entity configuration, so `own_mentioned` can change when
+sentiment, and the brand names no tracked entity claims) is made again under today's entity
+configuration, so `own_mentioned` can change when
 aliases changed since the answer was ingested; `RederiveReport.mention_changes` counts those.
 
 Safe to run twice: an answer that is current under the derivation is not a candidate, and rows
@@ -28,11 +29,12 @@ import structlog
 from sqlalchemy import and_, delete, insert, literal, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from idraft.collectors.ai_answer_rows import current_derivation, insert_mentions
+from idraft.collectors.ai_answer_rows import current_derivation, insert_brands, insert_mentions
 from idraft.collectors.ai_context import AiContext, load_ai_context
 from idraft.db.tables import (
     ai_derivations,
     ai_entity_mentions,
+    ai_observation_brands,
     ai_observation_facts,
     ai_observations,
     projects,
@@ -62,6 +64,10 @@ class RederiveReport:
     mention_changes: int = 0
     recommended: int = 0
     sentiment: Counter[str] = field(default_factory=Counter)
+    # Brand names no tracked entity claims: rows a run makes (counted on a dry run too) and how
+    # many answers name each, so a dry run shows how noisy the rules are on real answers.
+    brands: int = 0
+    top_brands: Counter[str] = field(default_factory=Counter)
 
 
 async def rederive_project(
@@ -180,13 +186,15 @@ async def _again(
     fact = facts.fact
     report.candidates += 1
     report.mention_changes += int(fact.own_mentioned != row["own_mentioned"])
+    report.brands += len(facts.brands)
+    report.top_brands.update(brand.display_name for brand in facts.brands)
     report.recommended += int(fact.own_recommended and fact.is_valid)
     if fact.own_sentiment is not None and fact.is_valid:
         report.sentiment[fact.own_sentiment] += 1
     if dry_run:
         return
     key = {"observation_id": row["observation_id"], "observed_at": row["observed_at"]}
-    f, m = ai_observation_facts.c, ai_entity_mentions.c
+    f, m, b = ai_observation_facts.c, ai_entity_mentions.c, ai_observation_brands.c
     # Anything already written under this derivation (a run that stopped half way) is replaced.
     await db.execute(
         delete(ai_observation_facts).where(
@@ -203,6 +211,13 @@ async def _again(
         )
     )
     await db.execute(
+        delete(ai_observation_brands).where(
+            b.observation_id == key["observation_id"],
+            b.observed_at == key["observed_at"],
+            b.derivation_id == derivation_id,
+        )
+    )
+    await db.execute(
         update(ai_observation_facts)
         .where(f.observation_id == key["observation_id"], f.observed_at == key["observed_at"])
         .values(is_current=False)
@@ -212,7 +227,22 @@ async def _again(
         .where(m.observation_id == key["observation_id"], m.observed_at == key["observed_at"])
         .values(is_current=False)
     )
+    await db.execute(
+        update(ai_observation_brands)
+        .where(b.observation_id == key["observation_id"], b.observed_at == key["observed_at"])
+        .values(is_current=False)
+    )
     await insert_mentions(
+        db,
+        workspace_id=row["workspace_id"],
+        project_id=row["project_id"],
+        engine_code=row["engine_code"],
+        observation_id=row["observation_id"],
+        observed_at=row["observed_at"],
+        derivation_id=derivation_id,
+        facts=facts,
+    )
+    await insert_brands(
         db,
         workspace_id=row["workspace_id"],
         project_id=row["project_id"],
