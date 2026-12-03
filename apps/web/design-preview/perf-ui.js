@@ -81,7 +81,7 @@ export function segmented(options, value, onChange, label) {
   group.setAttribute('role', 'group');
   group.setAttribute('aria-label', label);
   const buttons = options.map(([optionValue, text, disabled]) => {
-    const node = el('button', 'px-3 rounded-sm type-body text-foreground-secondary hover:text-foreground disabled:text-foreground-disabled aria-pressed:bg-surface aria-pressed:text-foreground aria-pressed:type-body-strong aria-pressed:border aria-pressed:border-border', text);
+    const node = el('button', 'px-3 whitespace-nowrap rounded-sm type-body text-foreground-secondary hover:text-foreground disabled:text-foreground-disabled aria-pressed:bg-surface aria-pressed:text-foreground aria-pressed:type-body-strong aria-pressed:border aria-pressed:border-border', text);
     node.type = 'button';
     node.disabled = Boolean(disabled);
     node.addEventListener('click', () => onChange(optionValue));

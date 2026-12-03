@@ -15,7 +15,7 @@
  *
  * The Pages tab is the accessible version of the same pages. Graph and layout: il-map-layout.js.
  */
-import { BUTTON_SM, FIELD, icon, popoverOpen } from './perf-ui.js';
+import { BUTTON_SM, FIELD, icon, popoverOpen, segmented } from './perf-ui.js';
 import { el } from './prompts-parts.js';
 import { HOST } from './il-data-source.js';
 import { activePages, isActiveLink, links, number, pageById, plural, refresh, setFocus, state, tierIdOf, tierLabel, tierPosition, tiers } from './il-model.js';
@@ -23,7 +23,7 @@ import { menuSelect } from './il-pages.js';
 import { closeInspector, openInspector } from './il-drawer.js';
 import { buildGraph, layoutGraph, normaliseSearch, summarise } from './il-map-layout.js';
 import { mountTrial } from './il-map-trial.js';
-import { mountGraph } from './il-graph.js';
+import { graphOptions, mountGraph } from './il-graph.js';
 import { mountPaths } from './il-paths.js';
 import { olderProblemAddresses } from './il-graph-extra.js';
 
@@ -64,9 +64,11 @@ const INSIGHTS = ['isolated', 'deadEnd', 'starved', 'noIn'];
 // A money page (tier 1) that fewer pages link to than this is starved
 const STARVED_BELOW = 5;
 const ZOOM = { min: 0.4, max: 12 };
-// The style of the map: the crawl graph in six layouts (il-graph.js), the hubs of a moving canvas
-// (il-map-trial.js) or the first chart
-const STYLE_MENU = [['graph', 'Graph'], ['trial', 'Hubs'], ['paths', 'Click paths'], ['classic', 'Chart']];
+// The views of the map, as in the app: the crawl graph in three layouts (il-graph.js), the hubs of a moving canvas
+// (il-map-trial.js) and the ladder of clicks (il-paths.js)
+const VIEW_MENU = [['force', 'Diagram'], ['3d', '3D diagram'], ['tree', 'Tree'], ['trial', 'Hubs'], ['paths', 'Click paths']];
+// What the lines of a layout of the graph follow
+const TREE_MENU = [['section', 'By address'], ['crawl', 'By link path']];
 const HEADER = 'h:';
 // Pixels of canvas per unit of the layout at which a dot has its plain size; a bigger canvas grows the dots
 const PLAIN_SCALE = 0.8;
@@ -502,16 +504,32 @@ function toolbar(actions) {
   full.dataset.restore = 'map-full';
   full.append(icon(maximised ? 'minimize' : 'maximize', 'size-icon-sm text-foreground-tertiary'), el('span', '', maximised ? 'Leave full screen' : 'Full screen'));
   full.addEventListener('click', toggleFull);
-  const setStyle = (value) => {
-    style = value;
+  // One menu for the view, as in the app: the three layouts of the graph, then the Hubs and the Click paths
+  const setView = (value) => {
+    if (value === 'trial' || value === 'paths') style = value;
+    else {
+      style = 'graph';
+      graphOptions.format = value;
+    }
     refresh();
   };
+  // In a layout of the graph, what its lines follow: the way the crawl found a page, or the address
+  const treePick = segmented(TREE_MENU, graphOptions.view, (value) => {
+    graphOptions.view = value;
+    refresh();
+  }, 'What the lines follow');
+  const settings = el('button', `${BUTTON_SM} ${FOCUS_RING}`);
+  settings.type = 'button';
+  settings.append(icon('settings-2', 'size-icon-sm text-foreground-tertiary'), el('span', '', 'Settings'));
+  settings.addEventListener('click', () => actions.graphSettings?.());
   controls.append(
-    menuSelect('Style', STYLE_MENU, style, setStyle, 'Style of the map'),
-    // The graph has its own settings on the canvas for what the lines and the colours stand for
-    ...(style === 'graph' ? [] : [menuSelect('Links', LINKS_MENU, m().links, set('links'), 'Links drawn'), menuSelect('Colour', COLOUR_MENU, m().colour, set('colour'), 'Colour pages by')]),
+    menuSelect('View', VIEW_MENU, style === 'graph' ? graphOptions.format : style, setView, 'View of the map'),
+    ...(style === 'graph' ? [treePick] : []),
+    // The graph has its own settings, which the Settings button opens; the Hubs keep two menus for what they draw
+    ...(style === 'graph' || style === 'paths' ? [] : [menuSelect('Links', LINKS_MENU, m().links, set('links'), 'Links drawn'), menuSelect('Colour', COLOUR_MENU, m().colour, set('colour'), 'Colour pages by')]),
     // The ladder follows one chosen path: a highlight of problem pages has nothing to light in it
     ...(style === 'paths' ? [] : [menuSelect('Highlight', LENSES.map(([key, label]) => [key, label]), m().lens, set('lens'), 'Highlight pages')]),
+    ...(style === 'graph' ? [settings] : []),
     full,
   );
   bar.append(field, found, controls);
@@ -896,6 +914,8 @@ function renderGraph({ stage, canvas, data, actions }) {
     section.scrollIntoView({ block: 'nearest' });
     section.querySelector('input')?.focus();
   };
+  // The Settings button of the toolbar opens the settings of the graph
+  actions.graphSettings = graph.toggleSettings;
   actions.changed = () => {
     const focus = focusOf(data);
     actions.found(focus.searching ? `${number(focus.lit.size)} of ${plural(data.graph.nodes.length, 'page')}` : '', focus.searching ? '' : `${brief(data)}. Right-click a page for its branch and its links.`);

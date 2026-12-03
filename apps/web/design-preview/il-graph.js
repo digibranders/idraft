@@ -25,7 +25,7 @@
  *
  * The canvas has no keyboard way in: All pages, under Pages, lists the same addresses with the same facts.
  */
-import { checkRow, copyText, icon, segmented, selectField } from './perf-ui.js';
+import { checkRow, copyText, icon, selectField } from './perf-ui.js';
 import { el } from './prompts-parts.js';
 import { fitChipLabels } from './il-chip-fit.js';
 import { exportRatio, savePng } from './il-save-image.js';
@@ -58,8 +58,6 @@ const FAN_SCALE = { min: 0.7, max: 2.5 };
 const NAME_ROOM = 235;
 // A graph in 3D opened for the first time turns slowly for this long, so its depth shows
 const TURN_MS = 3200;
-const VIEWS = [['crawl', 'By crawl path'], ['section', 'By address']];
-const FORMATS = [['force', 'Diagram'], ['3d', '3D'], ['tree', 'Tree']];
 const SIZES = [['depth', 'Clicks from home'], ['in', 'Links in'], ['out', 'Links out']];
 const SIZE_WORD = { depth: 'clicks from home', in: 'links in', out: 'links out' };
 const COLOURS = [['tier', 'Tier'], ['section', 'Section'], ['depth', 'Clicks from home'], ['status', 'Status code']];
@@ -71,7 +69,9 @@ const FLOAT = 'rounded-md border border-border bg-surface-elevated shadow-popove
 
 const DEFAULTS = { size: 'depth', level: 0, dot: 1, length: 1, opacity: 0.7, width: 1, names: 'auto', fix: false, match: '', orient: 'lr' };
 // What survives a redraw of the page: the reader's choices, the branch in view, and where every dot came to rest
-const opts = { view: 'crawl', format: 'force', colour: 'tier', ...DEFAULTS };
+// The toolbar of the map sets `view` and `format` here, then redraws the map
+export const graphOptions = { view: 'section', format: 'force', colour: 'tier', ...DEFAULTS };
+const opts = graphOptions;
 const nav = { stack: [null], at: 0 };
 // Folded branches, per tree; the tree graph has its own, because it starts with its big branches folded
 const folded = new Map();
@@ -840,25 +840,19 @@ export function mountGraph({ stage, host, dataKey, pages, links, home, hostName,
     wake();
   };
 
-  const bar = el('div', 'absolute left-3 top-3 flex items-center gap-2');
+  // Wraps onto a second row where the room is short, rather than squeezing a control until its words break
+  const bar = el('div', 'absolute left-3 top-3 flex flex-wrap items-center gap-2');
   const back = control('chevron-left', 'Back', () => go(-1));
   const forward = control('chevron-right', 'Forward', () => go(1));
   const steps = el('div', `flex items-center gap-0.5 p-0.5 ${FLOAT}`);
   steps.append(back, forward);
   // The branch in view, written as its address: the whole site, or the page a right-click put in the middle
   const address = el('div', `flex h-control-sm min-w-0 flex-1 items-center gap-1.5 px-2 type-meta text-foreground-secondary ${FLOAT}`);
+  // Room for a few words: under it the bar wraps instead
+  address.style.minWidth = '8rem';
   const addressText = el('span', 'min-w-0 flex-1 truncate');
   const whole = control('x', 'Show the whole site', () => goTo(null));
   address.append(icon('globe', 'size-icon-sm shrink-0 text-foreground-tertiary'), addressText, whole);
-  const viewPick = segmented(VIEWS, opts.view, (value) => apply(() => {
-    opts.view = value;
-    nav.stack = [null];
-    nav.at = 0;
-  }), 'What the lines follow');
-  const formatPick = segmented(FORMATS, opts.format, (value) => apply(() => {
-    opts.format = value;
-  }), 'Layout');
-  const tools = el('div', `flex items-center gap-0.5 p-0.5 ${FLOAT}`);
   // Filled when it opens and when the picture is rebuilt, never while the reader has a hand on a control in it
   function fillBox() {
     if (openBox === 'settings') fillSettings();
@@ -869,10 +863,8 @@ export function mountGraph({ stage, host, dataKey, pages, links, home, hostName,
     fillBox();
     sync();
   };
-  const keyButton = control('info', 'Reading the graph', toggleBox('key'));
-  const settingsButton = control('settings-2', 'Settings', toggleBox('settings'));
-  tools.append(keyButton, control('download', 'Save as an image', saveImage), settingsButton);
-  bar.append(steps, address, viewPick, formatPick, tools);
+  const keyButton = control('circle-help', 'Reading the graph', toggleBox('key'));
+  bar.append(steps, address);
 
   const box = el('div', `absolute top-14 z-10 hidden max-h-[calc(100%-4.25rem)] w-80 max-w-[calc(100%-1.5rem)] flex-col gap-1 overflow-auto p-3 ${FLOAT}`);
   box.setAttribute('role', 'region');
@@ -1005,7 +997,7 @@ export function mountGraph({ stage, host, dataKey, pages, links, home, hostName,
     moveView(next, true);
   };
   percentButton.addEventListener('click', fit);
-  zoom.append(control('zoom-out', 'Zoom out', () => zoomBy(1 / 1.4)), percentButton, control('zoom-in', 'Zoom in', () => zoomBy(1.4)), el('span', 'mx-0.5 h-4 w-px bg-border'), control('scan', 'Fit everything', fit));
+  zoom.append(control('zoom-out', 'Zoom out', () => zoomBy(1 / 1.4)), percentButton, control('zoom-in', 'Zoom in', () => zoomBy(1.4)), el('span', 'mx-0.5 h-4 w-px bg-border'), control('scan', 'Fit everything', fit), el('span', 'mx-0.5 h-4 w-px bg-border'), control('download', 'Save as an image', saveImage), keyButton);
   const legend = el('div', 'flex h-7 min-w-0 flex-1 items-center gap-x-3 overflow-hidden type-meta text-foreground-secondary');
   const status = el('p', 'shrink-0 type-meta text-foreground-secondary');
   status.setAttribute('role', 'status');
@@ -1068,10 +1060,11 @@ export function mountGraph({ stage, host, dataKey, pages, links, home, hostName,
     const rootMeta = root ? metaOf(root) : null;
     addressText.replaceChildren(hostName, ...(rootMeta?.path && rootMeta.path !== '/' ? [el('span', 'type-body-strong text-foreground', rootMeta.path)] : rootMeta?.kind === 'lost' ? [el('span', 'text-foreground', `, ${rootMeta.name.toLowerCase()}`)] : []));
     address.title = root ? 'One branch is shown. The cross brings the whole site back.' : 'The whole site is shown. Right-click a page to see its branch alone.';
-    viewPick.sync(opts.view);
-    formatPick.sync(opts.format);
+    // As in the app, the way back and the address of the branch stand on the canvas only while a branch is shown
+    const branched = nav.stack.length > 1;
+    bar.style.display = branched ? '' : 'none';
+    box.style.top = branched ? '' : '0.75rem';
     keyButton.setAttribute('aria-pressed', String(openBox === 'key'));
-    settingsButton.setAttribute('aria-pressed', String(openBox === 'settings'));
     box.classList.toggle('hidden', !openBox);
     box.classList.toggle('flex', Boolean(openBox));
     box.setAttribute('aria-label', openBox === 'key' ? 'Reading the graph' : 'Settings');
@@ -1428,6 +1421,8 @@ export function mountGraph({ stage, host, dataKey, pages, links, home, hostName,
       sync();
       wake();
     },
+    /** Opens or closes the settings of the graph: the map's toolbar has the button. */
+    toggleSettings: toggleBox('settings'),
     /** Frames the pages the search lit. */
     frameLit: () => {
       const lit = points.filter((point) => current.lit?.has(point.id));
