@@ -7,6 +7,7 @@ import { FILE, monthLabel, PLATFORM_ROLE } from './card-kit';
 import { ColumnsCard } from './columns-card';
 import type { TabContext } from '../tab-context';
 import type { CategorySeries } from '@/lib/charts/category-chart';
+import { messageKey } from '@/lib/site-footprint/message-key';
 
 /** Answers by the month the sample last recorded them: how fresh the footprint is. */
 export function LastSeenCard({ context, refetching }: { context: TabContext; refetching: boolean }): ReactElement {
@@ -16,7 +17,7 @@ export function LastSeenCard({ context, refetching }: { context: TabContext; ref
     const platforms = [...new Set(months.flatMap((month) => month.series.map((entry) => entry.platform)))];
     return platforms.map((platform) => ({
       id: platform,
-      name: t(`platforms.${platform}`),
+      name: t(`platforms.${messageKey(platform)}`),
       role: PLATFORM_ROLE[platform],
       values: months.map((month) => month.series.find((entry) => entry.platform === platform)?.answers ?? 0),
     }));

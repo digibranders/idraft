@@ -8,6 +8,7 @@ import { ColumnsCard } from './columns-card';
 import type { TabContext } from '../tab-context';
 import type { CategorySeries } from '@/lib/charts/category-chart';
 import type { DataPlatform } from '@/lib/site-footprint/types';
+import { messageKey } from '@/lib/site-footprint/message-key';
 
 /**
  * Modeled AI search volume by month, one chart per platform each on its own scale (WP-79 D-10): the two platforms model
@@ -25,7 +26,7 @@ export function VolumeTrendCards({ context, refetching }: { context: TabContext;
           platform={platform}
           context={context}
           refetching={refetching}
-          name={t(`platforms.${platform}`)}
+          name={t(`platforms.${messageKey(platform)}`)}
         />
       ))}
     </>

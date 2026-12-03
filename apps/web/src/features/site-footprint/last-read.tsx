@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 
 import { formatCurrency, formatTableDateTime } from '@/lib/format';
 import type { LastRead as LastReadData } from '@/lib/site-footprint/types';
+import { messageKey } from '@/lib/site-footprint/message-key';
 
 /**
  * The line of the last read: when it ran, how it ended, what it cost and the rows stored against the provider's total, per
@@ -14,7 +15,11 @@ export function LastRead({ read, timeZone }: { read: LastReadData; timeZone: str
   const t = useTranslations('siteFootprint');
   const rows = read.rows
     .map((row) =>
-      t('lastRead.rows', { platform: t(`platforms.${row.platform}`), stored: row.stored, total: row.total }),
+      t('lastRead.rows', {
+        platform: t(`platforms.${messageKey(row.platform)}`),
+        stored: row.stored,
+        total: row.total,
+      }),
     )
     .join('; ');
   return (

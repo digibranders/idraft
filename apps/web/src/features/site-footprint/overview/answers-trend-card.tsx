@@ -8,6 +8,7 @@ import { ColumnsCard } from './columns-card';
 import type { TabContext } from '../tab-context';
 import { siteOf } from '../text';
 import type { CategorySeries } from '@/lib/charts/category-chart';
+import { messageKey } from '@/lib/site-footprint/message-key';
 
 /** Answers citing the brand by month, one series per platform of the scope: the sample is noisy, which the card says. */
 export function AnswersTrendCard({ context, refetching }: { context: TabContext; refetching: boolean }): ReactElement {
@@ -18,7 +19,7 @@ export function AnswersTrendCard({ context, refetching }: { context: TabContext;
     (): CategorySeries[] =>
       [...new Set(overview.trend.map((point) => point.platform))].map((platform) => ({
         id: platform,
-        name: t(`platforms.${platform}`),
+        name: t(`platforms.${messageKey(platform)}`),
         role: PLATFORM_ROLE[platform],
         values: months.map(
           (month) =>

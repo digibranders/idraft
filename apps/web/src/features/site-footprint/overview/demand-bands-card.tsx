@@ -7,6 +7,7 @@ import { FILE, PLATFORM_ROLE } from './card-kit';
 import { ColumnsCard } from './columns-card';
 import type { TabContext } from '../tab-context';
 import type { CategorySeries } from '@/lib/charts/category-chart';
+import { messageKey } from '@/lib/site-footprint/message-key';
 
 const BANDS = ['under100', 'to999', 'to9999', 'from10000'] as const;
 
@@ -18,7 +19,7 @@ export function DemandBandsCard({ context, refetching }: { context: TabContext; 
     (): CategorySeries[] =>
       bands.map((band) => ({
         id: band.platform,
-        name: t(`platforms.${band.platform}`),
+        name: t(`platforms.${messageKey(band.platform)}`),
         role: PLATFORM_ROLE[band.platform],
         values: band.counts,
       })),

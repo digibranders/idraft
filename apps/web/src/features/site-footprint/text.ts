@@ -1,6 +1,7 @@
 import type { useTranslations } from 'next-intl';
 
 import type { PlatformChoice } from '@/lib/site-footprint/types';
+import { messageKey } from '@/lib/site-footprint/message-key';
 
 /** The translator of `siteFootprint`, as `useTranslations('siteFootprint')` and `createTranslator` give it. */
 export type FootprintTranslate = ReturnType<typeof useTranslations<'siteFootprint'>>;
@@ -27,4 +28,5 @@ export function sampleText(sample: { stored: number; total: number }, t: Footpri
 }
 
 /** The name of a platform choice. */
-export const platformName = (choice: PlatformChoice, t: FootprintTranslate): string => t(`platforms.${choice}`);
+export const platformName = (choice: PlatformChoice, t: FootprintTranslate): string =>
+  t(`platforms.${messageKey(choice)}`);

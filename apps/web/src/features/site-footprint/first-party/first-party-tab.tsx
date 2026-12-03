@@ -17,6 +17,7 @@ import { displayUrl, formatBusinessDate, formatInteger, formatPercent, formatRel
 import { integrationsPath } from '@/lib/routes/paths';
 import { firstPartyQuery } from '@/lib/site-footprint/queries';
 import type { BingReport, FirstPartyConnection, SearchConsoleReport, ShareRow } from '@/lib/site-footprint/types';
+import { messageKey } from '@/lib/site-footprint/message-key';
 
 type Report = 'searchConsole' | 'bing';
 const REPORT_IDS: readonly Report[] = ['searchConsole', 'bing'];
@@ -234,7 +235,7 @@ export function FirstPartyTab({ context }: { context: TabContext }): ReactElemen
                   <Badge tone="warning">{t('firstParty.sample')}</Badge>
                 ) : (
                   <Badge tone={source.state === 'connected' ? 'positive' : 'neutral'}>
-                    {t(`firstParty.states.${source.state}`)}
+                    {t(`firstParty.states.${messageKey(source.state)}`)}
                   </Badge>
                 )
               }

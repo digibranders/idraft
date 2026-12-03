@@ -1,6 +1,7 @@
 import type { FootprintTranslate } from './text';
 import { formatCompact, formatInteger, formatPercent } from '@/lib/format';
 import type { DataPlatform, FootprintOverview, PageRow, StripMeasures } from '@/lib/site-footprint/types';
+import { messageKey } from '@/lib/site-footprint/message-key';
 
 /**
  * The six measures of the strip, from the Overview read (WP-79 task 5). Every item states its denominator or its label:
@@ -40,7 +41,7 @@ export interface MeasureInput {
 export function measureSlots({ overview, strip, subject, site }: MeasureInput, t: FootprintTranslate): MeasureSlot[] {
   const all = overview.platform === 'all';
   const na = t('measures.na');
-  const platformLabel = (platform: DataPlatform): string => t(`platforms.${platform}`);
+  const platformLabel = (platform: DataPlatform): string => t(`platforms.${messageKey(platform)}`);
   const perPlatform = (values: { platform: DataPlatform; value: number }[], write: (value: number) => string): string =>
     values
       .map(({ platform, value }) =>

@@ -11,6 +11,7 @@ import { PlainTable, type PlainColumn } from '@/components/app/table/plain-table
 import { Tooltip } from '@/components/ui/tooltip';
 import { formatInteger } from '@/lib/format';
 import type { PromptRow } from '@/lib/site-footprint/types';
+import { messageKey } from '@/lib/site-footprint/message-key';
 
 /**
  * The prompts with the most modeled volume that cite the brand. Under All platforms a prompt has no volume (two
@@ -23,7 +24,7 @@ export function TopPromptsCard({ context, refetching }: { context: TabContext; r
   const title = t('title', { site });
   const columns: readonly PlainColumn<PromptRow>[] = [
     { id: 'prompt', header: t('prompt'), wrap: true, cell: (row) => row.query },
-    { id: 'platform', header: t('platform'), cell: (row) => root(`platforms.${row.platform}`) },
+    { id: 'platform', header: t('platform'), cell: (row) => root(`platforms.${messageKey(row.platform)}`) },
     {
       id: 'volume',
       header: t('volume'),

@@ -19,6 +19,7 @@ import {
   type FootprintOverview,
   type PlatformChoice,
 } from '@/lib/site-footprint/types';
+import { messageKey } from '@/lib/site-footprint/message-key';
 
 export interface ToolbarProps {
   project: FootprintProject;
@@ -70,10 +71,10 @@ export function Toolbar(props: ToolbarProps): ReactElement {
     (): readonly SelectOption<PlatformChoice>[] =>
       PLATFORM_CHOICES.map((choice) => ({
         value: choice,
-        label: t(`platforms.${choice}`),
+        label: t(`platforms.${messageKey(choice)}`),
         ...(choice === 'all'
           ? {}
-          : { display: <EngineLogo engine={choice} name={t(`platforms.${choice}`)} truncate /> }),
+          : { display: <EngineLogo engine={choice} name={t(`platforms.${messageKey(choice)}`)} truncate /> }),
       })),
     [t],
   );
@@ -98,7 +99,10 @@ export function Toolbar(props: ToolbarProps): ReactElement {
           className={BRAND_TRIGGER}
         />
         <Select<PlatformChoice>
-          aria-label={t('toolbar.trigger', { name: t('toolbar.platform'), value: t(`platforms.${platform}`) })}
+          aria-label={t('toolbar.trigger', {
+            name: t('toolbar.platform'),
+            value: t(`platforms.${messageKey(platform)}`),
+          })}
           placeholder={t('toolbar.platform')}
           value={platform}
           onValueChange={props.onPlatformChange}

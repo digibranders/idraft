@@ -292,7 +292,7 @@
       "v": 260,
       "f": "2025-11-04",
       "l": "2026-09-05",
-      "a": "Ideas for a cgroups UI | Máirín Duffy Cgroups (control groups) is a Linux kernel feature that limits, accounts for, and isolates the hardware resource usage—such as CPU, memory, disk I/O, and network bandwidth—of a collection of processes.",
+      "a": "Ideas for a cgroups UI | Máirín Duffy Cgroups (control groups) is a Linux kernel feature that limits, accounts for, and isolates the hardware resource usage-such as CPU, memory, disk I/O, and network bandwidth-of a collection of processes.",
       "s": [
         ["https://en.wikipedia.org/wiki/Cgroups", "Cgroups - Wikipedia"],
         [
@@ -356,7 +356,7 @@
         ["https://devtron.ai/blog/cmd-and-entrypoint-differences/", "Docker CMD and ENTRYPOINT Differences - Devtron"],
         [
           "https://blog.devgenius.io/docker-cmd-vs-entrypoint-the-most-misunderstood-concept-explained-f7c9e9f4d45b",
-          "Docker CMD vs ENTRYPOINT — The Most Misunderstood Concept ..."
+          "Docker CMD vs ENTRYPOINT - The Most Misunderstood Concept ..."
         ],
         [
           "https://oneuptime.com/blog/post/2026-01-25-docker-entrypoint-vs-cmd/view",
@@ -388,7 +388,7 @@
       "v": 11,
       "f": "2025-12-08",
       "l": "2025-12-08",
-      "a": "Here’s what a container registry is for — and why it’s a core part of modern container-based development and deployment --- ✅ What is a container registry - A container registry is a centralized service (or server) that stores and manages container images — the packaged, ready-to-run form of applications + their dependencies.",
+      "a": "Here’s what a container registry is for - and why it’s a core part of modern container-based development and deployment --- ✅ What is a container registry - A container registry is a centralized service (or server) that stores and manages container images - the packaged, ready-to-run form of applications + their dependencies.",
       "s": [
         [
           "https://www.redhat.com/en/topics/cloud-native-apps/what-is-a-container-registry",
@@ -464,7 +464,7 @@
       "v": 2,
       "f": "2026-01-13",
       "l": "2026-02-12",
-      "a": "“CleanStart” can refer to different things depending on the context, so its purpose depends on what you’re talking about. Here are the main uses people mean by CleanStart: --- ✅ 1. CleanStart — Secure Container Images & Software Supply Chain Security CleanStart is a software security platform used in cloud-native software development.",
+      "a": "“CleanStart” can refer to different things depending on the context, so its purpose depends on what you’re talking about. Here are the main uses people mean by CleanStart: --- ✅ 1. CleanStart - Secure Container Images & Software Supply Chain Security CleanStart is a software security platform used in cloud-native software development.",
       "s": [
         ["https://www.cleanstart.com/", "Verified & Secure Container Images | CleanStart"],
         ["https://www.cleanstart.com/about-us", "About CleanStart | Building Trusted Software Foundations"],

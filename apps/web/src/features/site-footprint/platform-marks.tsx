@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { messageKey } from '@/lib/site-footprint/message-key';
 import type { ReactElement } from 'react';
 
 import { EngineLogo } from '@/components/app/engine/engine-logo';
@@ -12,7 +13,7 @@ export function PlatformMarks({ platforms }: { platforms: readonly DataPlatform[
   return (
     <span className="flex items-center gap-2">
       {platforms.map((platform) => (
-        <EngineLogo key={platform} engine={platform} name={t(platform)} nameDisplay="visually-hidden" />
+        <EngineLogo key={platform} engine={platform} name={t(messageKey(platform))} nameDisplay="visually-hidden" />
       ))}
     </span>
   );

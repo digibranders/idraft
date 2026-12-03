@@ -7936,10 +7936,10 @@
     },
     "platforms": {
       "all": "All platforms",
-      "chatgpt_web": "ChatGPT",
-      "google_ai_overview": "Google AI Overview",
-      "gemini_web": "Gemini",
-      "google_ai_mode": "Google AI Mode"
+      "chatgptWeb": "ChatGPT",
+      "googleAiOverview": "Google AI Overview",
+      "geminiWeb": "Gemini",
+      "googleAiMode": "Google AI Mode"
     },
     "siteOf": {
       "own": "your site",
@@ -8201,7 +8201,7 @@
       "emptyReason": "No answer of the sample cites a page of {site}.",
       "emptyCitedWithReason": "No other site is cited in the answers that cite {site}.",
       "noMatchTitle": "No page matches",
-      "noMatchReason": "No page matches \"{query}\".",
+      "noMatchReason": "No page matches “{query}”.",
       "clearSearch": "Clear search",
       "loadFailedTitle": "Could not load the pages",
       "loadFailedReason": "The server returned an error. Your search and sort are unchanged.",
@@ -8259,7 +8259,7 @@
       "emptyTitle": "No prompts",
       "emptyReason": "No answer of the sample cites {site}.",
       "noMatchTitle": "No prompt matches",
-      "noMatchReason": "No prompt matches \"{query}\".",
+      "noMatchReason": "No prompt matches “{query}”.",
       "clearSearch": "Clear search",
       "loadFailedTitle": "Could not load the prompts",
       "loadFailedReason": "The server returned an error. Your search and sort are unchanged."
@@ -8336,8 +8336,8 @@
       "checked": "Checked {date}",
       "states": {
         "connected": "Connected",
-        "not_connected": "Not connected",
-        "not_available": "Not available"
+        "notConnected": "Not connected",
+        "notAvailable": "Not available"
       },
       "connect": "Open Integrations",
       "noFigures": "No figures to show: the data provider returns none for this report yet.",

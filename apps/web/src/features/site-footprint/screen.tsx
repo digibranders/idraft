@@ -31,6 +31,7 @@ import { RefetchBar } from '@/components/app/status/refetch-bar';
 import { useCan } from '@/lib/permissions';
 import { projectPath, withQuery } from '@/lib/routes/paths';
 import { brandsQuery, overviewQuery } from '@/lib/site-footprint/queries';
+import { messageKey } from '@/lib/site-footprint/message-key';
 
 export interface SiteFootprintScreenProps {
   workspaceId: string;
@@ -96,7 +97,9 @@ function ScreenContent({ workspaceId, workspaceSlug, project, tab }: SiteFootpri
   const drawers = useDrawers({
     project: source,
     scope,
-    scopeParts: [data?.brand ?? ownSite ?? '', t(`platforms.${state.platform}`)].filter((part) => part !== ''),
+    scopeParts: [data?.brand ?? ownSite ?? '', t(`platforms.${messageKey(state.platform)}`)].filter(
+      (part) => part !== '',
+    ),
   });
   const exported = useFootprintExport(source, scope, state, tab);
   const firstParty = tab === 'first-party';

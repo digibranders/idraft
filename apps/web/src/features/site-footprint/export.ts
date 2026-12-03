@@ -1,6 +1,7 @@
 import type { FootprintTranslate } from './text';
 import { safeText, type CsvCell, type CsvTable } from '@/lib/csv/csv-write';
 import type { CompetitorRow, PageRow, PromptRow } from '@/lib/site-footprint/types';
+import { messageKey } from '@/lib/site-footprint/message-key';
 
 /**
  * The CSV of the table on screen. Text cells go through `safeText`, so a cell a spreadsheet would read as a formula is
@@ -9,7 +10,7 @@ import type { CompetitorRow, PageRow, PromptRow } from '@/lib/site-footprint/typ
 
 const text = (value: string): CsvCell => safeText(value);
 const platforms = (ids: readonly string[], t: FootprintTranslate): string =>
-  ids.map((id) => t(`platforms.${id as 'chatgpt_web' | 'google_ai_overview'}`)).join(', ');
+  ids.map((id) => t(`platforms.${messageKey(id as 'chatgpt_web' | 'google_ai_overview')}`)).join(', ');
 
 export function pagesCsv(rows: readonly PageRow[], t: FootprintTranslate): CsvTable {
   return {
