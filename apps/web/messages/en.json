@@ -7925,7 +7925,7 @@
       },
       "noRead": {
         "title": "{own, select, true {Your site has} other {{domain} has}} not been read yet",
-        "reason": "Read it once to see where AI answers cite {own, select, true {your site} other {this site}}. The cost is shown before anything is spent.",
+        "reason": "It is read every month, and Read now reads {own, select, true {your site} other {this site}} earlier. The cost is shown before anything is spent.",
         "known": "Already known from the competitor comparison: cited in {answers, plural, one {# answer} other {# answers}}."
       },
       "failed": {
@@ -7973,12 +7973,12 @@
     },
     "addBrand": {
       "title": "Add a brand",
-      "description": "Check another site's footprint without a new project. It is read once, and only when you ask.",
+      "description": "Check another site's footprint without a new project. It is read every month, and Read now reads it earlier.",
       "field": "Domain",
       "help": "A domain such as example.com. A web address is cut to its domain.",
       "will": "Adds {domain}",
       "count": "{added, number} of {limit, number} brands added",
-      "cost": "Reading a brand costs up to {amount}. Nothing is spent until you confirm a read.",
+      "cost": "Each monthly read costs up to {amount}, and so does Read now, which you confirm first.",
       "submit": "Add brand",
       "cancel": "Cancel",
       "close": "Close",
@@ -8346,7 +8346,33 @@
       "connect": "Open Integrations",
       "noFigures": "No figures to show: the data provider returns none for this report yet.",
       "loadFailedTitle": "Could not load the first-party reports",
-      "loadFailedReason": "The server returned an error. Your scope is unchanged."
+      "loadFailedReason": "The server returned an error. Your scope is unchanged.",
+      "sample": "Sample data",
+      "sampleNote": "These figures are examples, not read from your reports.",
+      "gsc": {
+        "meta": "impressions in Google AI Overview and Google AI Mode, last 28 days",
+        "impressions": "Impressions",
+        "previous": "Previous 28 days",
+        "change": "{change} on the 28 days before",
+        "countries": "Countries",
+        "devices": "Devices",
+        "note": "Google AI Overview and Google AI Mode together, by page, country, device and day. No queries and no split between the two. Data starts {since}; Google does not backfill.",
+        "share": "{label}: {share} of the impressions"
+      },
+      "bingReport": {
+        "meta": "citations in Copilot and Bing AI answers",
+        "citations": "Citations",
+        "previous": "Previous period",
+        "queries": "Sample queries",
+        "queriesCaption": "A sample of the queries the AI used, with the citations each led to",
+        "query": "Query",
+        "pages": "Pages cited",
+        "pagesCaption": "The pages of your site cited most in Copilot and Bing AI answers",
+        "page": "Page",
+        "citedIn": "Citations",
+        "note": "Bing reports citations for about 3 months and has no clicks."
+      },
+      "bingNotConnected": "Bing Webmaster Tools is not connected. It shows citations of your pages in Copilot and Bing AI answers, with a sample of the queries the AI used and the pages cited, for about 3 months. It has no clicks."
     },
     "read": {
       "refresh": "Refresh now",

@@ -120,7 +120,9 @@ describe('the add brand dialog', () => {
     const { user } = renderFootprint('owner');
     const dialog = await open(user);
     expect(
-      await within(dialog).findByText('Reading a brand costs up to $1.90. Nothing is spent until you confirm a read.'),
+      await within(dialog).findByText(
+        'Each monthly read costs up to $1.90, and so does Read now, which you confirm first.',
+      ),
     ).toBeVisible();
     expect(within(dialog).getByText('1 of 5 brands added')).toBeVisible();
   });

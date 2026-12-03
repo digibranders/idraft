@@ -9,6 +9,7 @@ import {
   ESTIMATE_USD,
   OWN_SITE,
   READS,
+  SEARCH_CONSOLE_SAMPLE,
   SEED_BRANDS,
   type SeedBrand,
 } from '../site-footprint-fixture';
@@ -284,11 +285,12 @@ export const siteFootprintHandlers: HttpHandler[] = [
       brand: scope.brand,
       state: scope.brand === OWN_SITE ? 'ok' : 'own_site_only',
       search_console: {
-        state: 'not_available',
+        state: 'connected',
         checked_at: checked,
-        reason: 'The Search Console API does not return the AI report yet.',
+        reason: null,
+        report: SEARCH_CONSOLE_SAMPLE,
       },
-      bing: { state: 'not_connected', checked_at: checked, reason: null },
+      bing: { state: 'not_connected', checked_at: checked, reason: null, report: null },
     });
   }),
 

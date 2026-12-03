@@ -225,8 +225,49 @@ export interface FootprintFirstParty {
   brand: string;
   /** `own_site_only` for any brand other than the project's own site. */
   state: 'ok' | 'own_site_only';
-  search_console: { state: ConnectionState; checked_at: string; reason: string | null };
-  bing: { state: ConnectionState; checked_at: string; reason: string | null };
+  search_console: FirstPartyConnection<SearchConsoleReport>;
+  bing: FirstPartyConnection<BingReport>;
+}
+
+/**
+ * One first-party report: its connection state against the real API, and its figures when the API returns them. Interim
+ * shape (WP-81 supplies the real API): `report` is `null` until figures exist, and `sample` marks figures that are examples,
+ * never real data, so the page labels them.
+ */
+export interface FirstPartyConnection<Report> {
+  state: ConnectionState;
+  checked_at: string;
+  reason: string | null;
+  report: Report | null;
+}
+
+/** A share of a whole, such as a country's share of the impressions (0 to 1). */
+export interface ShareRow {
+  label: string;
+  share: number;
+}
+
+/** Search Console, generative AI report: impressions in Google AI Overview and Google AI Mode together. */
+export interface SearchConsoleReport {
+  sample: boolean;
+  /** The day the data starts: Google does not backfill. */
+  since: string;
+  impressions: number;
+  /** The 28 days before. */
+  previous: number;
+  countries: ShareRow[];
+  devices: ShareRow[];
+}
+
+/** Bing Webmaster Tools, AI Performance: citations of the site's pages in Copilot and Bing AI answers. */
+export interface BingReport {
+  sample: boolean;
+  citations: number;
+  previous: number;
+  /** A sample of the queries the AI used, with how many citations each led to. */
+  queries: { query: string; citations: number }[];
+  /** The pages cited most. */
+  pages: { url: string; citations: number }[];
 }
 
 export interface RefreshEstimate {

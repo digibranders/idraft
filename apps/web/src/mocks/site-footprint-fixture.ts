@@ -3,7 +3,7 @@ import { z } from 'zod';
 import cleanstartRead from './site-footprint-reads/cleanstart.json';
 import eventusRead from './site-footprint-reads/eventussecurity.json';
 import type { RawRead } from './site-footprint-model';
-import type { BrandKind } from '@/lib/site-footprint/types';
+import type { BrandKind, SearchConsoleReport } from '@/lib/site-footprint/types';
 
 /**
  * The Site footprint fixtures (WP-79): two real reads of the provider's LLM Mentions data, captured for the design
@@ -68,3 +68,25 @@ export const ESTIMATE_USD = 1.9;
 export const BUDGET_LEFT_USD = 24.1;
 /** The monthly cap of the budget row of this job type, in US dollars. */
 export const BUDGET_CAP_USD = 25;
+
+/**
+ * Search Console's AI report in the shape WP-81 will return, with the figures of the design preview's sample. They are examples:
+ * `sample` is true, and the page says so. The real API returns none until WP-81.
+ */
+export const SEARCH_CONSOLE_SAMPLE: SearchConsoleReport = {
+  sample: true,
+  since: '2026-05-18',
+  impressions: 41_820,
+  previous: 36_410,
+  countries: [
+    { label: 'India', share: 0.61 },
+    { label: 'United States', share: 0.14 },
+    { label: 'United Arab Emirates', share: 0.07 },
+    { label: 'United Kingdom', share: 0.05 },
+  ],
+  devices: [
+    { label: 'Mobile', share: 0.68 },
+    { label: 'Desktop', share: 0.3 },
+    { label: 'Tablet', share: 0.02 },
+  ],
+};
