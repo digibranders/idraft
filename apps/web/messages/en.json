@@ -8167,6 +8167,78 @@
         "volumeNoneReason": "The modeled volume of two platforms is not added, so a prompt has none under All platforms. Choose one platform to see it.",
         "caption": "Prompts that cite {site}, by AI search volume"
       }
+    },
+    "panel": {
+      "search": "Search this table",
+      "footer": "{count, plural, one {# row} other {# rows}}"
+    },
+    "pages": {
+      "searchPlaceholder": "Search pages",
+      "ownerLabel": "Whose pages",
+      "owners": {
+        "own": "{own, select, true {Your pages} other {Pages of {domain}}}",
+        "citedWith": "Cited with {subject}"
+      },
+      "caption": "Pages the answers cite",
+      "captionOwn": "{own, select, true {Your pages the answers cite} other {Pages of {domain} the answers cite}}",
+      "captionCitedWith": "Pages of other sites cited in the same answers",
+      "columns": {
+        "page": "Page",
+        "platform": "Platform",
+        "owner": "Site",
+        "answers": "Answers",
+        "volume": "AI search volume",
+        "firstSeen": "First seen",
+        "lastSeen": "Last seen"
+      },
+      "tips": {
+        "answers": "How many answers cite the page. The bar is scaled to the page cited most.",
+        "volume": "The modeled volume of the prompts behind those answers.",
+        "volumeNone": "The modeled volume of two platforms is not added, so a page has none under All platforms. Choose one platform to see it.",
+        "platform": "The platforms whose answers cite the page."
+      },
+      "open": "Open {path}",
+      "competitor": "Competitor",
+      "other": "Other site",
+      "yours": "{own, select, true {Your site} other {{domain}}}",
+      "emptyTitle": "No pages cited",
+      "emptyReason": "No answer of the sample cites a page of {site}.",
+      "emptyCitedWithReason": "No other site is cited in the answers that cite {site}.",
+      "noMatchTitle": "No page matches",
+      "noMatchReason": "No page matches \"{query}\".",
+      "clearSearch": "Clear search",
+      "loadFailedTitle": "Could not load the pages",
+      "loadFailedReason": "The server returned an error. Your search and sort are unchanged.",
+      "barLabel": "{answers, plural, one {# answer} other {# answers}}, {share} of the page cited most"
+    },
+    "pageDrawer": {
+      "type": "Page",
+      "noun": "page",
+      "back": "Back to Site footprint",
+      "tabsLabel": "Page views",
+      "promptsTab": "Prompts",
+      "detailsTab": "Details",
+      "promptsTitle": "Prompts that cite this page",
+      "promptsMeta": "{count, plural, one {# answer} other {# answers}}",
+      "promptsEmptyTitle": "No prompts",
+      "promptsEmptyReason": "No answer of the sample cites this page on this platform.",
+      "detailsTitle": "Details",
+      "url": "Address",
+      "open": "Open the page",
+      "title": "Title",
+      "site": "Site",
+      "answers": "Answers",
+      "volume": "AI search volume",
+      "platforms": "Platforms",
+      "firstSeen": "First seen",
+      "lastSeen": "Last seen",
+      "prompt": "Prompt",
+      "platform": "Platform",
+      "openPrompt": "Open prompt {query}",
+      "notFoundTitle": "Not cited here",
+      "notFoundReason": "No answer cites this page for this brand and platform.",
+      "loadFailedTitle": "Could not load the page",
+      "loadFailedReason": "The server returned an error. The table behind it is unchanged."
     }
   },
   "citations": {

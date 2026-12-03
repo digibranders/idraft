@@ -142,6 +142,27 @@ export const pagesQuery = (project: FootprintProject, params: PagesParams) => {
   });
 };
 
+/** One page of the Pages list from `offset`, for the infinite list of the Pages tab. */
+export const readPages = (
+  project: FootprintProject,
+  params: PagesParams,
+  offset: number,
+  signal: AbortSignal,
+): Promise<FootprintPageList> =>
+  unwrap(
+    client.GET(PAGES, {
+      params: {
+        path: pathOf(project),
+        query: {
+          ...scopeParams(params),
+          ...listParams({ ...params, offset }),
+          ...(params.scope === 'own' ? {} : { scope: params.scope }),
+        },
+      },
+      signal,
+    }),
+  );
+
 export const pageQuery = (project: FootprintProject, scope: ScopeQuery, pageId: string) => {
   const query = scopeParams(scope);
   const path = { ...pathOf(project), page_id: pageId };
@@ -159,6 +180,20 @@ export const promptsQuery = (project: FootprintProject, params: PromptsParams) =
     queryFn: ({ signal }) => unwrap(client.GET(PROMPTS, { params: { path: pathOf(project), query }, signal })),
   });
 };
+
+/** One page of the Prompts list from `offset`, for the infinite list of the Prompts tab. */
+export const readPrompts = (
+  project: FootprintProject,
+  params: PromptsParams,
+  offset: number,
+  signal: AbortSignal,
+): Promise<FootprintPromptList> =>
+  unwrap(
+    client.GET(PROMPTS, {
+      params: { path: pathOf(project), query: { ...scopeParams(params), ...listParams({ ...params, offset }) } },
+      signal,
+    }),
+  );
 
 export const promptQuery = (project: FootprintProject, scope: ScopeQuery, answerId: string) => {
   const query = scopeParams(scope);
