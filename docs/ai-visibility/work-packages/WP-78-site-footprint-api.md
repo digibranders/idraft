@@ -8,10 +8,10 @@
 | Branch and worktree | `ai/wp-78-site-footprint-api` in `.claude/worktrees/wp-78` (`infra/dev/wp-start WP-78 site-footprint-api`) |
 | Depends on (merged on develop first) | none; builds on the site crawl scheduling pattern and the cost ledger already on develop |
 | Blocks | [WP-79 site-footprint-web](WP-79-site-footprint-web.md) |
-| Owner decisions | D-1 and D-2 accepted by the owner on 2026-12-03 (monthly read plus Refresh now; the project's own market; all five tabs). D-3 to D-6 are proposed by the author and wait for the owner's yes |
+| Owner decisions | D-1 and D-2 accepted by the owner on 2026-12-03 (monthly read plus Refresh now; the project's own market; all five tabs). D-3 to D-9 are proposed by the author and wait for the owner's yes (the open owner questions are in section 10) |
 | Estimate | 12 Sonnet-agent tasks, about 9 hours with one task in flight |
 | Detailed plan | [docs/superpowers/plans/2026-12-03-ai-wp-78-site-footprint-api.md](../../superpowers/plans/2026-12-03-ai-wp-78-site-footprint-api.md) |
-| Design reference | `apps/web/design-preview/fp.js`, `fp-data.js`, `fp-data.check.mjs` (pushed to develop as `ac215043`) |
+| Design reference | `apps/web/design-preview/fp.js`, `fp-data.js`, `fp-brands.js`, `fp-charts.js`, `fp-data.check.mjs`, as on origin/develop at `22fb81e4` (the preview was reviewed against this package on 2026-12-03) |
 
 ## 1. Goal
 
@@ -33,27 +33,29 @@ What the data is, and is not (docs/07 section 9, extended on 2026-12-02):
 | D-4 | Estimates use the row cap, not a typical count: $0.10 per call plus $0.001 per row requested, summed over the calls of one read | A budget check that assumes a small site would let a large one overspend |
 | D-5 | Search results are capped per platform (default 300 answers). The routes always return the stored count next to the provider's total, so the page can say "Showing 82 of 82" or "Showing the 300 highest-demand answers of 1,240" | Honest denominators, bounded cost |
 | D-6 | The First-party reports tab shows only real data. Search Console AI report availability through the API is verified in task 2; until it is, the tab reports "Not available through the Search Console API yet" and Bing "Not connected". The preview's sample figures are not shipped | Design rule: no fabricated numbers in the real app |
-| D-7 | Brands (owner request of 2026-12-03). The page looks at a brand: the project's own site by default, the competitors the project tracks, and up to 5 more sites added by domain on this page only, so another site can be checked without a new workspace or project. Every table, read and budget line is keyed by (project, brand domain). An added brand is read only when someone asks (Refresh now, with the confirmed estimate); the monthly read stays for the project's own site. Search Console and Bing report on the own site only. Proposed by the author, waits for the owner's yes | Each brand is a paid read of up to about $1.90; a short list and a manual read keep spend predictable. Added brands are not workspace data, so they need no seat or project |
+| D-7 | Brands (owner request of 2026-12-03). The page looks at a brand: the project's own site by default, the competitors the project tracks, and up to 5 more sites added by domain on this page only, so another site can be checked without a new workspace or project. **Every table, read, budget line and route is keyed by (project, brand domain).** The own site is read monthly; every other brand is read only when someone asks (Refresh now, with the confirmed estimate). A tracked competitor is a brand without a read until someone reads it; until then the page shows the answer count already stored from the own site's `multi_target_metrics` call. The list of added brands lives in `ai.footprint_brands` (one row per project and domain, unique on both, at most 5 per project, counted inside the insert transaction), is shared by everyone in the project and is added or removed with `projects:write`. Search Console and Bing report on the own site only; for any other brand `first-party` answers `own_site_only`. Proposed by the author, waits for the owner's yes | Each brand is a paid read of up to about $1.90; a short list and a manual read keep spend predictable. Added brands are not workspace data, so they need no seat or project |
+| D-8 | Platform scope. `platform` takes the app's own engine identifiers (`all`, `chatgpt_web`, `google_ai_overview`, `gemini_web`, `google_ai_mode`, the list the other AI pages use; task 10 confirms the exact enum) and defaults to `all`. The source holds only Google AI Overview and ChatGPT: the other two return `in_source: false` with the reason and no numbers. For `all`, answers and pages add up (an answer is counted once per platform it is in), **modeled AI search volume is never added** (two algorithms): the overview returns `volume: null` plus `volume_by_platform`, and a row of `pages` or `prompts` under `all` has `volume: null` and a `platforms` list. The overview always lists the availability of all five choices so the select can show them. Proposed by the author | Matches the shared platform select of the other pages; no sum of two unlike numbers |
+| D-9 | One source per read. `ai.footprint_reads.source` is `dataforseo_llm_mentions` today. A second source (Ahrefs Brand Radar covers AI Mode, Gemini, Perplexity and Copilot) would be another value with its own reads and never summed with this one. Nothing about Ahrefs is built: it needs the owner's plan, a test call and a price check (section 10). Proposed by the author | Keeps the door open without paying for it now |
 
 ## 3. Routes
 
-Five `data:read` routes and one write route under `{P}/ai/site-footprint` (`{P}` is `/api/v1/workspaces/{workspace_id}/projects/{project_id}`). The prefix is `site-footprint`, never `fp`, which already means first party (`api/fp`, schema `fp`).
+Eight `data:read` routes (seven below plus `brands`), `refresh-estimate` and three write routes (`refresh`, and `POST` and `DELETE` of `brands`) under `{P}/ai/site-footprint` (`{P}` is `/api/v1/workspaces/{workspace_id}/projects/{project_id}`). The prefix is `site-footprint`, never `fp`, which already means first party (`api/fp`, schema `fp`).
 
 | Route | Feeds |
 |---|---|
-| `GET site-footprint` | The six measures of the strip, per platform; the monthly trend; the market and its reason; the coverage matrix; the last read (time, state, cost, rows stored against the provider's totals); the feature state (disabled, no market, ready) |
-| `GET site-footprint/pages` | Pages tab: `scope=own` (your pages with answers, modeled demand, first and last seen) or `scope=cited-with` (other sites' pages in the same answers); offset pages; sort and search on the server |
+| `GET site-footprint` | The six measures of the strip for the chosen platform scope; the availability of all five platform choices (D-8); the monthly trend and, per platform, the modeled volume by month; `source_mix` (source links that are yours, a tracked competitor's, anyone else's, as counts and shares, null with no links); `sections` (parts of your site that answers cite: label, answers, pages); `demand_bands` per platform (under 100, 100 to 999, 1,000 to 9,999, 10,000 or more, answers in each); `last_seen_months` per platform (answers by the month the sample last recorded them, empty months as 0); `answers_by_platform`; the market and its reason; the coverage matrix; the last read (time, state, cost, rows stored against the provider's totals); the feature state (disabled, no market, not read, ready) |
+| `GET site-footprint/pages` | Pages tab: `scope=own` (your pages with answers, modeled demand, first and last seen, `platforms`) or `scope=cited-with` (other sites' pages in the same answers, with the domain and its owner: you, tracked competitor, other); offset pages; sort and search on the server |
 | `GET site-footprint/pages/{page_id}` | Page drawer: the prompts that cite the page, and the page's details |
-| `GET site-footprint/prompts` | Prompts tab: answers citing the site with demand, pages cited, sources, and fan-out queries for ChatGPT |
+| `GET site-footprint/prompts` | Prompts tab: answers citing the site with `platforms`, demand (null under `all`), pages cited, sources, and fan-out queries for ChatGPT |
 | `GET site-footprint/prompts/{answer_id}` | Prompt drawer: the answer excerpt and its sources with your pages marked |
 | `GET site-footprint/competition` | Tracked competitors with their answer counts in the same market, and the domains cited in the same answers |
 | `GET site-footprint/first-party` | Connection state of Search Console and Bing, and real figures only when the integration returns them |
 | `GET site-footprint/refresh-estimate` | The worst-case cost of one read now, with the budget headroom (`runs:trigger`) |
 | `POST site-footprint/refresh` | Queues a manual read. Body carries `confirm_estimate_usd`; a stale or missing amount is a 409 problem. One active read per project (`runs:trigger`) |
 
-Brands (D-7): every route above takes `brand` (a domain; default the project's own site). Two more routes: `GET site-footprint/brands` (own site, tracked competitors, added brands, each with its last read and state) and `POST` and `DELETE site-footprint/brands` (add or remove a brand by domain, `projects:write`; the domain is normalised, a www or path dropped, a duplicate or the own site refused, the sixth added brand refused with a problem document). A brand with no read returns the "not read yet" state and spends nothing.
+Brands (D-7): every route above takes `brand` (a domain; default the project's own site) and returns the brand it answered for. Two more routes: `GET site-footprint/brands` (the own site, the tracked competitors and the added brands, each with its kind, its last read and its state, and `added` against the limit of 5) and `POST` and `DELETE site-footprint/brands` (add or remove a brand by domain, `projects:write`; the domain is normalised as the preview does: scheme, `www.`, path and trailing dot dropped, lower case, a valid host with a public suffix; the own site, a duplicate or a sixth added brand is a problem document; removing a brand keeps its past reads for the cost history and hides them). A brand with no read returns the state `no_read` with what is already known (for a tracked competitor, its stored answer count) and the estimate, and spends nothing. `POST refresh` takes the `brand`; a read for a brand that is neither the own site, a tracked competitor nor an added brand is a 404, so no one can spend on an arbitrary domain.
 
-Shared parameters: `platform` (`google` or `chat_gpt`), `q` (search, max 200, printable), `sort` (a `Literal`, `-` prefix for descending), `offset` and `limit` (default 50, max 200). Unknown query parameters are a 422, as everywhere.
+Shared parameters: `brand` (D-7), `platform` (D-8; default `all`), `q` (search, max 200, printable), `sort` (a `Literal`, `-` prefix for descending), `offset` and `limit` (default 50, max 200). Unknown query parameters are a 422, as everywhere.
 
 ## 4. Read first
 
@@ -72,7 +74,7 @@ Shared parameters: `platform` (`google` or `chat_gpt`), `q` (search, max 200, pr
 - `backend/src/idraft/collectors/footprint_runs.py`, `footprint_ingest.py`, `crawl/`-style `footprint_schedule.py` (new)
 - `backend/src/idraft/domain/footprint.py` (new, pure: counting rules, owner classification, page normalisation)
 - `backend/src/idraft/api/ai/site_footprint*.py`, `backend/src/idraft/api/schemas/ai_site_footprint.py` (new)
-- Migration `0052_site_footprint.py` (the next free revision after `0051`) for the four tables, the cost workload and budget group CHECK changes, and the price-book rows
+- Migration `0052_site_footprint.py` (the next free revision after `0051`) for the six tables, the cost workload and budget group CHECK changes, and the price-book rows
 - Tests under `backend/tests/providers/dataforseo/`, `backend/tests/collectors/`, `backend/tests/domain/`, `backend/tests/api/ai/` (`site_footprint_support.py`, `test_site_footprint_*.py`)
 
 ## 6. Leases it needs from the coordinator
@@ -83,7 +85,7 @@ Shared parameters: `platform` (`google` or `chat_gpt`), `q` (search, max 200, pr
 - `backend/src/idraft/api/schemas/operations.py` and `api/operations/settings.py`: the `site_footprint` settings part (`ProjectSettings`, `ProjectSettingsPatch`, `_view`, `_snapshot`); `api/schemas/budgets.py` for the `BudgetGroup` literal
 - `backend/src/idraft/api/resources.py` and `main.py`: one field, one constructor argument, one `include_router`
 - `backend/src/idraft/worker/assembly.py`: one `Tick` for the monthly read, gated on `footprint_enabled`
-- `backend/tests/api/test_route_access.py` and `tests/security/test_cross_tenant.py`: nine `EXPECTED` entries, the `PACKAGES` entry and the `# WP-78 site-footprint` anchor comments
+- `backend/tests/api/test_route_access.py` and `tests/security/test_cross_tenant.py`: twelve `EXPECTED` entries, the `PACKAGES` entry and the `# WP-78 site-footprint` anchor comments
 - `backend/openapi/v1.json` and `apps/web/src/lib/api/schema.ts`: regeneration only, in the same push
 
 ## 7. Acceptance criteria
@@ -95,6 +97,8 @@ Shared parameters: `platform` (`google` or `chat_gpt`), `q` (search, max 200, pr
 - The cost event is recorded before anything that can fail afterwards, and its total matches the sum of the task costs the provider reports
 - A project with no default location or language, or in a market with no provider data, returns the "not available" state from every route and spends nothing
 - The Overview route returns the stored count and the provider's total for each platform so no page can show an unqualified count
+- Brands: the list never holds more than 5 added brands (two concurrent adds cannot make a sixth); every query filters by (project, brand) and a test proves one brand's rows never appear under another; a refresh for an unknown domain is a 404 with zero provider calls; the monthly tick reads the own site only; one active read per (project, brand)
+- All platforms: under `all` the overview carries `volume: null` and `volume_by_platform`, rows carry `platforms` and no volume, and Gemini and Google AI Mode answer `in_source: false`; the card fields (`source_mix`, `sections`, `demand_bands`, `last_seen_months`) are checked against the preview's numbers for the captured reads, including the second read (cleanstart.com: 9 and 4 answers, 7,710 and 17 modeled volume)
 - `./check.sh` green; OpenAPI regenerated; `pnpm gen:api` committed right after; docs/19 as-built note written; docs/07 section 9 updated (Phase 13 note replaced by this package)
 
 ## 8. Review
@@ -104,3 +108,10 @@ Per task: a fresh Sonnet reviewer reads the task, the diff and the matching part
 ## 9. Commit and push
 
 One commit per task. Rebase on `origin/develop`, then `git push origin HEAD:develop`. Never touch `main`; the owner says when to release.
+
+## 10. Owner questions (open)
+
+1. **Cadence for added brands.** Proposed: own site monthly, every other brand only when someone reads it. The alternative (monthly for every brand) costs up to about $1.90 per brand per month and grows with the list.
+2. **First-party tab.** Proposed (D-6): real data only, so the tab shows connection state until task 2 proves the Search Console AI report is readable through the API. The preview's Search Console and Bing figures are sample data and are not shipped.
+3. **Ahrefs Brand Radar** (D-9). Not planned. If the owner has an Ahrefs plan that includes the API, a later package adds it as a second source for AI Mode, Gemini, Perplexity and Copilot, after a test call and a price check.
+4. **Chart style.** Not an API question; see [WP-80](WP-80-chart-and-tab-style-port.md).
