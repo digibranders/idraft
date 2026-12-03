@@ -413,7 +413,7 @@ class LlmMentions:
                         location_code=code,
                         location_name=name,
                         language_code=code_language,
-                        platforms=known,  # type: ignore[arg-type]
+                        platforms=known,
                         responses=_count(language.get("responses_count")) or 0,
                     )
                 )
