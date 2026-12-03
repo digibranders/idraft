@@ -51,7 +51,7 @@ async def _put_and_pause(
             offset=0,
             limit=10,
         )
-        assert len(made) == 2
+        assert len(made) == 4
         for schedule in made:
             await pause_schedule(
                 db, access, project_id, schedule.id, SchedulePause(reason="test"), SEED_INFO
@@ -91,7 +91,7 @@ async def test_committed_together_the_schedules_are_never_active(
     rows = await fetch(
         migrated, "SELECT is_active FROM ops.schedules WHERE project_id = $1", project_id
     )
-    assert [row["is_active"] for row in rows] == [False, False]
+    assert [row["is_active"] for row in rows] == [False] * 4
     actions = await fetch(
         migrated,
         "SELECT action FROM ops.audit_logs WHERE workspace_id = $1 ORDER BY id",
@@ -99,8 +99,7 @@ async def test_committed_together_the_schedules_are_never_active(
     )
     assert [row["action"] for row in actions] == [
         "project_engine.updated",
-        "schedule.paused",
-        "schedule.paused",
+        *["schedule.paused"] * 4,
     ]
 
 

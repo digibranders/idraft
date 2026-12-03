@@ -42,26 +42,26 @@ async def test_the_engines_go_on_and_their_schedules_are_paused(
         turned_on=(EngineCode.CHATGPT_WEB, EngineCode.GEMINI_WEB),
         widened=(),
         left_off=(),
-        paused=2,
+        paused=4,
     )
     assert [tuple(row) for row in await fetch(migrated, _ENGINES, project_id)] == [
         ("chatgpt_web", _GULF, True),
         ("gemini_web", _GULF, True),
     ]
-    assert await _schedule_states(migrated, project_id) == [False, False]
+    assert await _schedule_states(migrated, project_id) == [False] * 4
     reasons = await fetch(
         migrated,
         "SELECT after->>'reason' AS reason FROM ops.audit_logs "
         "WHERE workspace_id = $1 AND action = 'schedule.paused'",
         workspace.id,
     )
-    assert [row["reason"] for row in reasons] == [PAUSE_REASON, PAUSE_REASON]
+    assert [row["reason"] for row in reasons] == [PAUSE_REASON] * 4
 
     before = await audit_count(migrated, workspace)
     again = await ensure_engines(sessions, access, project_id, FIXTURE.engines, COUNTRY_IDS)
     assert again == EngineChanges(turned_on=(), widened=(), left_off=(), paused=0)
     assert await audit_count(migrated, workspace) == before
-    assert await _schedule_states(migrated, project_id) == [False, False]
+    assert await _schedule_states(migrated, project_id) == [False] * 4
 
 
 async def test_a_schedule_resumed_since_is_paused_again(
@@ -74,12 +74,12 @@ async def test_a_schedule_resumed_since_is_paused_again(
         "UPDATE ops.schedules SET is_active = true WHERE project_id = $1 AND weekday = 1",
         project_id,
     )
-    assert sorted(await _schedule_states(migrated, project_id)) == [False, True]
+    assert sorted(await _schedule_states(migrated, project_id)) == [False, False, False, True]
 
     changes = await ensure_engines(sessions, access, project_id, FIXTURE.engines, COUNTRY_IDS)
 
     assert changes == EngineChanges(turned_on=(), widened=(), left_off=(), paused=1)
-    assert await _schedule_states(migrated, project_id) == [False, False]
+    assert await _schedule_states(migrated, project_id) == [False] * 4
 
 
 async def test_an_engine_on_in_fewer_countries_gains_the_missing_ones(
@@ -96,7 +96,7 @@ async def test_an_engine_on_in_fewer_countries_gains_the_missing_ones(
         ("chatgpt_web", _GULF, True),
         ("gemini_web", _GULF, True),
     ]
-    assert await _schedule_states(migrated, project_id) == [False, False]
+    assert await _schedule_states(migrated, project_id) == [False] * 4
 
 
 async def test_an_engine_never_loses_a_country_a_person_added(
