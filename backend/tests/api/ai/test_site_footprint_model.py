@@ -72,7 +72,7 @@ async def test_the_strip_equals_the_rows_of_the_prompts_for_the_same_platform(
     assert pages.data[0].answers == 20
 
 
-async def test_all_platforms_add_answers_and_never_volume(
+async def test_all_platforms_add_answers_and_never_add_volume_across_platforms(
     world: World, service: SiteFootprintService
 ) -> None:
     access = access_for(world.workspace)
@@ -92,7 +92,18 @@ async def test_all_platforms_add_answers_and_never_volume(
     prompts = await service.prompts(
         access, world.project, _q("all"), q=None, sort="-last_seen", page=FIRST
     )
-    assert all(row.volume is None for row in prompts.data)
+    # A prompt belongs to one platform, so under `all` it keeps its own volume and its platform.
+    assert all(len(row.platforms) == 1 and row.volume is not None for row in prompts.data)
+    google_only = await service.prompts(
+        access, world.project, _q(GOOGLE), q=None, sort="-last_seen", page=FIRST
+    )
+    own = {row.id: row.volume for row in google_only.data}
+    assert all(own[row.id] == row.volume for row in prompts.data if row.id in own)
+    detail = await service.prompt_detail(access, world.project, _q("all"), prompts.data[0].id)
+    assert (detail.prompt.volume, detail.prompt.platforms) == (
+        prompts.data[0].volume,
+        prompts.data[0].platforms,
+    )
 
 
 async def test_gemini_and_google_ai_mode_are_not_in_the_source_and_carry_no_numbers(

@@ -43,8 +43,9 @@ Twelve routes under `/workspaces/{w}/projects/{p}/ai/site-footprint`:
 States of the overview: `disabled`, `no_market`, `market_unavailable`, `no_read`, `reading`, `ready`. Stored data
 stays readable when the installation flag is off. Errors: 409 `estimate_changed` (carries `estimate_usd`), 409
 `footprint_unavailable` (carries `reason`), 409 `brand_already_listed`, `duplicate`, `brand_limit_reached`, 422
-`invalid_brand`, 404 for a brand the project does not hold (zero provider calls). Under `all`, volume is null
-(never added across platforms) and the rows carry `platforms`. The project switch is `site_footprint.enabled` in the
+`invalid_brand`, 404 for a brand the project does not hold (zero provider calls). Under `all`, the overview and
+page rows carry volume null (never added across platforms) and `platforms`; a prompt row and the prompt drawer keep
+their own `volume` and their one platform in `platforms`, since a prompt belongs to one platform. The project switch is `site_footprint.enabled` in the
 project settings patch; the installation flag is `footprint_enabled` (default off). Schema names are prefixed
 `Footprint` because `PageDetail` already existed. Audit actions: `footprint.read_requested`,
 `footprint.brand_added`, `footprint.brand_removed`.

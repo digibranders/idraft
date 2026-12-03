@@ -485,7 +485,7 @@ class SiteFootprintService:
         wanted = set(row.answer_ids)
         brand = self._rules_of(loaded)
         prompts = [
-            _prompt_out(a, brand, scope)
+            _prompt_out(a, brand)
             for a in rules.answers_in(self._answers(loaded), scope)
             if a.id in wanted
         ]
@@ -510,9 +510,7 @@ class SiteFootprintService:
         brand = self._rules_of(loaded)
         needle = (q or "").strip().casefold()
         kept = [
-            _prompt_out(a, brand, scope or "all", hide_volume=scope == "all")
-            for a in answers
-            if not needle or needle in a.question.casefold()
+            _prompt_out(a, brand) for a in answers if not needle or needle in a.question.casefold()
         ]
         kept.sort(key=lambda r: r.question.casefold())
         kept.sort(key=self.PROMPT_KEYS[sort.lstrip("-")], reverse=sort.startswith("-"))
@@ -548,7 +546,7 @@ class SiteFootprintService:
                             )
                         )
                 return FootprintPromptDetail(
-                    prompt=_prompt_out(stored.answer, brand, scope, hide_volume=scope == "all"),
+                    prompt=_prompt_out(stored.answer, brand),
                     excerpt=stored.excerpt,
                     sources=sources,
                 )
@@ -940,9 +938,8 @@ def _page_out(row: rules.PageRow) -> FootprintPageRowOut:
     )
 
 
-def _prompt_out(
-    answer: Answer, brand: Brand, scope: Scope, *, hide_volume: bool = False
-) -> FootprintPromptRowOut:
+def _prompt_out(answer: Answer, brand: Brand) -> FootprintPromptRowOut:
+    """A prompt belongs to one platform, so its own modeled volume is shown under every scope."""
     own_pages: set[str] = set()
     for source in answer.sources:
         url = rules.normalize_page(source.url)
@@ -952,7 +949,7 @@ def _prompt_out(
         id=UUID(answer.id),
         question=answer.question,
         platforms=[answer.platform],
-        volume=None if hide_volume or scope == "all" else answer.ai_search_volume,
+        volume=answer.ai_search_volume,
         pages=len(own_pages),
         sources=len(answer.sources),
         fan_out=None if answer.fan_out is None else list(answer.fan_out),

@@ -194,8 +194,12 @@ class FootprintSourceOut(BaseModel):
 class FootprintPromptRowOut(BaseModel):
     id: UUID
     question: str
-    platforms: list[SourcePlatform]
-    volume: int | None = Field(description="Null under `all`.")
+    platforms: list[SourcePlatform] = Field(
+        description="Always one: a prompt belongs to one platform."
+    )
+    volume: int | None = Field(
+        description="This prompt's own modeled volume under every platform choice, `all` too."
+    )
     pages: int = Field(description="Your pages this answer cites.")
     sources: int
     fan_out: list[str] | None = Field(description="Queries the model fanned out to; ChatGPT only.")
