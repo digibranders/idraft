@@ -1654,6 +1654,214 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Site footprint overview: the strip, the trend and the cards of one brand
+         * @description DataForSEO's own database of AI answers (LLM Mentions): a modeled sample refreshed about every 60 days, never our observation and never part of Mention Rate, Citation Rate or any trend of the tracked prompts. Modeled demand is never added across platforms. Every number is counted from the stored answers of the brand's latest finished read, with the provider's total beside the stored count. `state` says why there are no numbers: `disabled`, `no_market`, `market_unavailable`, `no_read`, `reading`.
+         */
+        get: operations["overview_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/brands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The own site, the tracked competitors and the sites added on this page
+         * @description Each with its kind, its state and its latest read. At most 5 sites are added.
+         */
+        get: operations["brands_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_brands_get"];
+        put?: never;
+        /**
+         * Add a site to look at
+         * @description The domain is normalised: scheme, `www.`, path and trailing dot dropped, lower case, a real host under a public suffix. The own site, a tracked competitor, a site already added or a sixth added site is a problem document.
+         */
+        post: operations["add_brand_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_brands_post"];
+        /**
+         * Remove an added site
+         * @description Its past reads stay for the cost history and are no longer shown.
+         */
+        delete: operations["remove_brand_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_brands_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/competition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tracked competitors with their answer counts, and the domains cited beside the site
+         * @description DataForSEO's own database of AI answers (LLM Mentions): a modeled sample refreshed about every 60 days, never our observation and never part of Mention Rate, Citation Rate or any trend of the tracked prompts. Modeled demand is never added across platforms.
+         */
+        get: operations["competition_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_competition_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/first-party": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What Search Console and Bing report on AI answers, as far as it can be read
+         * @description Real figures only: a source whose report cannot be read through its API says so, and any brand but the own site answers `own_site_only`.
+         */
+        get: operations["first_party_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_first_party_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pages of the site that answers cite, or other sites' pages in the same answers
+         * @description DataForSEO's own database of AI answers (LLM Mentions): a modeled sample refreshed about every 60 days, never our observation and never part of Mention Rate, Citation Rate or any trend of the tracked prompts. Modeled demand is never added across platforms. Offset pages; sort and search run on the server.
+         */
+        get: operations["pages_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_pages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/pages/{page_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One page: the prompts that cite it
+         * @description DataForSEO's own database of AI answers (LLM Mentions): a modeled sample refreshed about every 60 days, never our observation and never part of Mention Rate, Citation Rate or any trend of the tracked prompts. Modeled demand is never added across platforms.
+         */
+        get: operations["page_detail_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_pages__page_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/prompts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Answers that cite the site, with their modeled demand and pages
+         * @description DataForSEO's own database of AI answers (LLM Mentions): a modeled sample refreshed about every 60 days, never our observation and never part of Mention Rate, Citation Rate or any trend of the tracked prompts. Modeled demand is never added across platforms. Offset pages; sort and search run on the server.
+         */
+        get: operations["prompts_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_prompts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/prompts/{answer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One answer: its excerpt and its sources, with the site's pages marked
+         * @description DataForSEO's own database of AI answers (LLM Mentions): a modeled sample refreshed about every 60 days, never our observation and never part of Mention Rate, Citation Rate or any trend of the tracked prompts. Modeled demand is never added across platforms.
+         */
+        get: operations["prompt_detail_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_prompts__answer_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for a read of a brand now
+         * @description `confirm_estimate_usd` is the amount shown to the person; a different current estimate is a 409 carrying it. A brand the project does not hold is a 404 and calls the provider for nothing. One read is under way per brand: asking again returns it and bills nothing.
+         */
+        post: operations["refresh_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/refresh-estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The most one read of a brand can cost now, with the budget headroom
+         * @description Worst case: every call at its request price and every row the caps allow. `blocked` names the first closed gate when a read cannot start.
+         */
+        get: operations["refresh_estimate_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_refresh_estimate_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/sources/changes": {
         parameters: {
             query?: never;
@@ -5892,7 +6100,7 @@ export interface components {
              * Workload
              * @enum {string}
              */
-            workload: "seo_rank" | "ai_prompt" | "keyword_research" | "ai_benchmark" | "extraction_llm" | "first_party" | "site_crawl" | "all";
+            workload: "seo_rank" | "ai_prompt" | "keyword_research" | "ai_benchmark" | "extraction_llm" | "first_party" | "site_crawl" | "llm_mentions" | "all";
         };
         /** BudgetPage */
         BudgetPage: {
@@ -7341,7 +7549,7 @@ export interface components {
          * CostWorkload
          * @enum {string}
          */
-        CostWorkload: "seo_rank" | "ai_prompt" | "ai_mode_keyword" | "keyword_metrics" | "discovery" | "ai_benchmark" | "gsc_sync" | "bing_sync" | "ga4_sync" | "cloudflare_sync" | "ai_overview" | "extraction_llm" | "keyword_research" | "first_party" | "site_crawl";
+        CostWorkload: "seo_rank" | "ai_prompt" | "ai_mode_keyword" | "keyword_metrics" | "discovery" | "ai_benchmark" | "gsc_sync" | "bing_sync" | "ga4_sync" | "cloudflare_sync" | "ai_overview" | "extraction_llm" | "keyword_research" | "first_party" | "site_crawl" | "llm_mentions";
         /** CountrySummary */
         CountrySummary: {
             /** Country Iso */
@@ -8393,6 +8601,535 @@ export interface components {
         FilterList_Literal__question____comparison____recommendation____how_to____definition____local____transactional____other___: ("question" | "comparison" | "recommendation" | "how_to" | "definition" | "local" | "transactional" | "other")[];
         FilterList_Literal__tofu____mofu____bofu____retention____unknown___: ("tofu" | "mofu" | "bofu" | "retention" | "unknown")[];
         FilterList_UUID_: string[];
+        /** FootprintBrandAdd */
+        FootprintBrandAdd: {
+            /**
+             * Domain
+             * @description A domain or a web address; the page normalises it.
+             */
+            domain: string;
+        };
+        /** FootprintBrandList */
+        FootprintBrandList: {
+            /** Added */
+            added: number;
+            /** Data */
+            data: components["schemas"]["FootprintBrandRow"][];
+            /** Limit */
+            limit: number;
+        };
+        /** FootprintBrandRef */
+        FootprintBrandRef: {
+            /** Domain */
+            domain: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "own" | "competitor" | "added";
+        };
+        /** FootprintBrandRow */
+        FootprintBrandRow: {
+            /**
+             * Answers
+             * @description Answers the provider counted for the brand; null with no read.
+             */
+            answers: number | null;
+            /** Domain */
+            domain: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "own" | "competitor" | "added";
+            /** Last Read At */
+            last_read_at: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "disabled" | "no_market" | "market_unavailable" | "no_read" | "reading" | "ready";
+        };
+        /** FootprintCompetition */
+        FootprintCompetition: {
+            brand: components["schemas"]["FootprintBrandRef"];
+            /** Co Domains */
+            co_domains: components["schemas"]["FootprintDomainOut"][];
+            /**
+             * Competitors
+             * @description Tracked competitors with the answers that cite each in the same market.
+             */
+            competitors: components["schemas"]["FootprintCompetitorOut"][];
+        };
+        /** FootprintCompetitorOut */
+        FootprintCompetitorOut: {
+            /** Answers */
+            answers: number;
+            /** Domain */
+            domain: string;
+            /**
+             * Owner
+             * @enum {string}
+             */
+            owner: "own" | "competitor" | "third";
+            /** Volume */
+            volume: number | null;
+        };
+        /** FootprintCoverageRow */
+        FootprintCoverageRow: {
+            /** Bing */
+            bing: string | null;
+            /** Engine */
+            engine: string;
+            /**
+             * Sample
+             * @description What the data source holds; null when nothing.
+             */
+            sample: string | null;
+            /** Search Console */
+            search_console: string | null;
+            /**
+             * Tracked
+             * @description Whether the project's own prompt tracking covers it.
+             */
+            tracked: string | null;
+        };
+        /** FootprintDemandBandOut */
+        FootprintDemandBandOut: {
+            /**
+             * Counts
+             * @description Under 100, 100 to 999, 1,000 to 9,999, 10,000 or more.
+             */
+            counts: number[];
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "google" | "chat_gpt";
+        };
+        /** FootprintDomainOut */
+        FootprintDomainOut: {
+            /** Answers */
+            answers: number;
+            /** Domain */
+            domain: string;
+            /**
+             * Owner
+             * @enum {string}
+             */
+            owner: "own" | "competitor" | "third";
+            /** Volume */
+            volume: number | null;
+        };
+        /** FootprintFirstParty */
+        FootprintFirstParty: {
+            bing: components["schemas"]["FootprintFirstPartySource"];
+            brand: components["schemas"]["FootprintBrandRef"];
+            search_console: components["schemas"]["FootprintFirstPartySource"];
+        };
+        /** FootprintFirstPartySource */
+        FootprintFirstPartySource: {
+            /** Detail */
+            detail: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "not_available_through_api" | "unknown" | "own_site_only";
+        };
+        /** FootprintLastRead */
+        FootprintLastRead: {
+            /**
+             * Cost Usd
+             * @description Null when the provider reported none.
+             */
+            cost_usd: string | null;
+            /**
+             * Finished At
+             * Format: date-time
+             */
+            finished_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Platforms */
+            platforms: components["schemas"]["FootprintPlatformCount"][];
+            /**
+             * Trigger
+             * @enum {string}
+             */
+            trigger: "monthly" | "manual";
+        };
+        /** FootprintLastSeenMonthOut */
+        FootprintLastSeenMonthOut: {
+            /**
+             * Month
+             * @description YYYY-MM.
+             */
+            month: string;
+            /** Series */
+            series: {
+                [key: string]: number;
+            };
+        };
+        /** FootprintMarketOut */
+        FootprintMarketOut: {
+            /** Language Code */
+            language_code: string;
+            /** Location Code */
+            location_code: number;
+            /**
+             * Note
+             * @description What limits this platform's data, in plain words.
+             */
+            note: string;
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "google" | "chat_gpt";
+            /**
+             * Responses
+             * @description Answers the provider holds for the market; null until a read has stored it.
+             */
+            responses: number | null;
+        };
+        /** FootprintMonthPoint */
+        FootprintMonthPoint: {
+            /** Answers */
+            answers: number;
+            /** Month */
+            month: number;
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "google" | "chat_gpt";
+            /**
+             * Volume
+             * @description Null under `all`.
+             */
+            volume: number | null;
+            /** Year */
+            year: number;
+        };
+        /** FootprintOverview */
+        FootprintOverview: {
+            brand: components["schemas"]["FootprintBrandRef"];
+            /** Coverage */
+            coverage: components["schemas"]["FootprintCoverageRow"][];
+            /** Demand Bands */
+            demand_bands: components["schemas"]["FootprintDemandBandOut"][];
+            /**
+             * Estimate Usd
+             * @description The most one read can cost now.
+             */
+            estimate_usd: string;
+            /** In Source */
+            in_source: boolean;
+            /** In Source Reason */
+            in_source_reason: string | null;
+            /**
+             * Known Answers
+             * @description Answers already stored for a tracked competitor from the own site's read; null when none.
+             */
+            known_answers: number | null;
+            /** @description Null until a read has finished. */
+            last_read: components["schemas"]["FootprintLastRead"] | null;
+            /** Last Seen Months */
+            last_seen_months: components["schemas"]["FootprintLastSeenMonthOut"][];
+            /** Markets */
+            markets: components["schemas"]["FootprintMarketOut"][];
+            /** Monthly */
+            monthly: components["schemas"]["FootprintMonthPoint"][];
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "all" | "chatgpt_web" | "google_ai_overview" | "gemini_web" | "google_ai_mode";
+            /**
+             * Platforms
+             * @description All five choices, so the select can show them.
+             */
+            platforms: components["schemas"]["FootprintPlatformChoice"][];
+            /** Sections */
+            sections: components["schemas"]["FootprintSectionOut"][];
+            source_mix: components["schemas"]["FootprintSourceMixOut"] | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "disabled" | "no_market" | "market_unavailable" | "no_read" | "reading" | "ready";
+            /**
+             * State Reason
+             * @description Plain words for any state but `ready`.
+             */
+            state_reason: string | null;
+            /** @description Null unless `state` is `ready` and the platform is in the source. */
+            strip: components["schemas"]["FootprintStrip"] | null;
+        };
+        /** FootprintPageDetail */
+        FootprintPageDetail: {
+            page: components["schemas"]["FootprintPageRowOut"];
+            /** Prompts */
+            prompts: components["schemas"]["FootprintPromptRowOut"][];
+        };
+        /** FootprintPageList */
+        FootprintPageList: {
+            /** Data */
+            data: components["schemas"]["FootprintPageRowOut"][];
+            meta: components["schemas"]["FootprintPagesMeta"];
+            page: components["schemas"]["OffsetPageInfo"];
+        };
+        /** FootprintPageRowOut */
+        FootprintPageRowOut: {
+            /** Answers */
+            answers: number;
+            /** Domain */
+            domain: string;
+            /** First Seen */
+            first_seen: string | null;
+            /** Id */
+            id: string;
+            /** Last Seen */
+            last_seen: string | null;
+            /**
+             * Owner
+             * @enum {string}
+             */
+            owner: "own" | "competitor" | "third";
+            /** Path */
+            path: string;
+            /** Platforms */
+            platforms: ("google" | "chat_gpt")[];
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /**
+             * Volume
+             * @description Null under `all`.
+             */
+            volume: number | null;
+        };
+        /** FootprintPagesMeta */
+        FootprintPagesMeta: {
+            /**
+             * Answers
+             * @description Answers behind the rows.
+             */
+            answers: number;
+            brand: components["schemas"]["FootprintBrandRef"];
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "own" | "cited-with";
+        };
+        /** FootprintPlatformChoice */
+        FootprintPlatformChoice: {
+            /**
+             * Engine
+             * @enum {string}
+             */
+            engine: "all" | "chatgpt_web" | "google_ai_overview" | "gemini_web" | "google_ai_mode";
+            /**
+             * In Source
+             * @description False: the data source holds no answers of this engine.
+             */
+            in_source: boolean;
+            /**
+             * Reason
+             * @description Why not, when `in_source` is false.
+             */
+            reason: string | null;
+        };
+        /** FootprintPlatformCount */
+        FootprintPlatformCount: {
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "google" | "chat_gpt";
+            /**
+             * Stored
+             * @description Answers kept from the last read.
+             */
+            stored: number;
+            /**
+             * Total
+             * @description Answers the provider counted for the site.
+             */
+            total: number;
+            /**
+             * Volume
+             * @description Modeled demand of the answers; never added across platforms.
+             */
+            volume: number | null;
+        };
+        /** FootprintPromptDetail */
+        FootprintPromptDetail: {
+            /** Excerpt */
+            excerpt: string;
+            prompt: components["schemas"]["FootprintPromptRowOut"];
+            /** Sources */
+            sources: components["schemas"]["FootprintSourceOut"][];
+        };
+        /** FootprintPromptList */
+        FootprintPromptList: {
+            /** Data */
+            data: components["schemas"]["FootprintPromptRowOut"][];
+            meta: components["schemas"]["FootprintPagesMeta"];
+            page: components["schemas"]["OffsetPageInfo"];
+        };
+        /** FootprintPromptRowOut */
+        FootprintPromptRowOut: {
+            /**
+             * Fan Out
+             * @description Queries the model fanned out to; ChatGPT only.
+             */
+            fan_out: string[] | null;
+            /** First Seen */
+            first_seen: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Seen */
+            last_seen: string | null;
+            /**
+             * Pages
+             * @description Your pages this answer cites.
+             */
+            pages: number;
+            /** Platforms */
+            platforms: ("google" | "chat_gpt")[];
+            /** Question */
+            question: string;
+            /** Sources */
+            sources: number;
+            /**
+             * Volume
+             * @description Null under `all`.
+             */
+            volume: number | null;
+        };
+        /** FootprintRefreshAccepted */
+        FootprintRefreshAccepted: {
+            /**
+             * Created
+             * @description False: a read of this brand was already under way.
+             */
+            created: boolean;
+            /**
+             * Read Id
+             * Format: uuid
+             */
+            read_id: string;
+        };
+        /** FootprintRefreshEstimate */
+        FootprintRefreshEstimate: {
+            /**
+             * Blocked
+             * @description The first closed gate, when a read cannot start.
+             */
+            blocked: string | null;
+            brand: components["schemas"]["FootprintBrandRef"];
+            /** Estimate Usd */
+            estimate_usd: string;
+            /**
+             * Headroom Usd
+             * @description Null when no budget applies.
+             */
+            headroom_usd: string | null;
+        };
+        /** FootprintRefreshRequest */
+        FootprintRefreshRequest: {
+            /**
+             * Brand
+             * @description Left out, the own site.
+             */
+            brand?: string | null;
+            /**
+             * Confirm Estimate Usd
+             * @description The amount shown to the person; a stale one is a 409.
+             */
+            confirm_estimate_usd: number | string;
+        };
+        /** FootprintSectionOut */
+        FootprintSectionOut: {
+            /** Answers */
+            answers: number;
+            /** Label */
+            label: string;
+            /** Pages */
+            pages: number;
+        };
+        /** FootprintSourceMixOut */
+        FootprintSourceMixOut: {
+            /** Competitor */
+            competitor: number;
+            /** Own */
+            own: number;
+            /**
+             * Shares
+             * @description Own, competitor, third; null with no links.
+             */
+            shares: number[] | null;
+            /** Third */
+            third: number;
+            /** Total */
+            total: number;
+        };
+        /** FootprintSourceOut */
+        FootprintSourceOut: {
+            /** Domain */
+            domain: string;
+            /**
+             * Owner
+             * @enum {string}
+             */
+            owner: "own" | "competitor" | "third";
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
+        /** FootprintStrip */
+        FootprintStrip: {
+            /** Answers */
+            answers: number;
+            /** Answers By Platform */
+            answers_by_platform: {
+                [key: string]: number;
+            };
+            /** Other Domains */
+            other_domains: number;
+            /** Pages */
+            pages: number;
+            /**
+             * Seen Recently
+             * @description Answers the sample saw again in the 30 days before the read.
+             */
+            seen_recently: number;
+            /**
+             * Top Share
+             * @description Share of answers citing the two most cited pages; null with no answers.
+             */
+            top_share: number | null;
+            /**
+             * Volume
+             * @description Null under `all` (two algorithms) and with no answers.
+             */
+            volume: number | null;
+            /** Volume By Platform */
+            volume_by_platform: {
+                [key: string]: number;
+            };
+        };
         /** ForecastResponse */
         ForecastResponse: {
             /**
@@ -12657,6 +13394,7 @@ export interface components {
             entity_config_version: number;
             internal_links?: components["schemas"]["InternalLinksSettings"];
             seo?: components["schemas"]["SeoSettings"];
+            site_footprint?: components["schemas"]["SiteFootprintSettings"];
             /**
              * Version
              * @default 1
@@ -12672,6 +13410,7 @@ export interface components {
         ProjectSettingsPatch: {
             internal_links?: components["schemas"]["InternalLinksSettingsPatch"];
             seo?: components["schemas"]["SeoSettingsPatch"];
+            site_footprint?: components["schemas"]["SiteFootprintSettingsPatch"];
         };
         /** ProjectSettingsResponse */
         ProjectSettingsResponse: {
@@ -14913,6 +15652,20 @@ export interface components {
              * @enum {string}
              */
             status: "signed_in" | "totp_required";
+        };
+        /** SiteFootprintSettings */
+        SiteFootprintSettings: {
+            /**
+             * Enabled
+             * @description The project's whole-site footprint in AI answers is read every month (DataForSEO LLM Mentions, paid per call, within the budget of the `llm_mentions` group). Off until someone turns it on.
+             * @default false
+             */
+            enabled: boolean;
+        };
+        /** SiteFootprintSettingsPatch */
+        SiteFootprintSettingsPatch: {
+            /** Enabled */
+            enabled?: boolean;
         };
         /** SiteProperty */
         SiteProperty: {
@@ -21218,6 +21971,446 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunBulkResponse"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    overview_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_get: {
+        parameters: {
+            query?: {
+                /** @description A domain the project holds: its own site (the default), a tracked competitor or a site added on this page. Any other is a 404. */
+                brand?: string | null;
+                /** @description `all` (the default) or one engine of the platform select. The source holds Google AI Overview and ChatGPT only; the others answer `in_source: false`. */
+                platform?: "all" | "chatgpt_web" | "google_ai_overview" | "gemini_web" | "google_ai_mode";
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FootprintOverview"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    brands_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_brands_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FootprintBrandList"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    add_brand_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_brands_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FootprintBrandAdd"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FootprintBrandRow"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_brand_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_brands_delete: {
+        parameters: {
+            query: {
+                domain: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    competition_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_competition_get: {
+        parameters: {
+            query?: {
+                /** @description A domain the project holds: its own site (the default), a tracked competitor or a site added on this page. Any other is a 404. */
+                brand?: string | null;
+                /** @description `all` (the default) or one engine of the platform select. The source holds Google AI Overview and ChatGPT only; the others answer `in_source: false`. */
+                platform?: "all" | "chatgpt_web" | "google_ai_overview" | "gemini_web" | "google_ai_mode";
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FootprintCompetition"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    first_party_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_first_party_get: {
+        parameters: {
+            query?: {
+                /** @description A domain the project holds: its own site (the default), a tracked competitor or a site added on this page. Any other is a 404. */
+                brand?: string | null;
+                /** @description `all` (the default) or one engine of the platform select. The source holds Google AI Overview and ChatGPT only; the others answer `in_source: false`. */
+                platform?: "all" | "chatgpt_web" | "google_ai_overview" | "gemini_web" | "google_ai_mode";
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FootprintFirstParty"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    pages_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_pages_get: {
+        parameters: {
+            query?: {
+                scope?: "own" | "cited-with";
+                q?: string | null;
+                sort?: "-answers" | "answers" | "-volume" | "volume" | "-last_seen" | "last_seen" | "page" | "-page";
+                /** @description A domain the project holds: its own site (the default), a tracked competitor or a site added on this page. Any other is a 404. */
+                brand?: string | null;
+                /** @description `all` (the default) or one engine of the platform select. The source holds Google AI Overview and ChatGPT only; the others answer `in_source: false`. */
+                platform?: "all" | "chatgpt_web" | "google_ai_overview" | "gemini_web" | "google_ai_mode";
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FootprintPageList"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    page_detail_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_pages__page_id__get: {
+        parameters: {
+            query?: {
+                /** @description A domain the project holds: its own site (the default), a tracked competitor or a site added on this page. Any other is a 404. */
+                brand?: string | null;
+                /** @description `all` (the default) or one engine of the platform select. The source holds Google AI Overview and ChatGPT only; the others answer `in_source: false`. */
+                platform?: "all" | "chatgpt_web" | "google_ai_overview" | "gemini_web" | "google_ai_mode";
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                page_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FootprintPageDetail"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    prompts_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_prompts_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                sort?: "-volume" | "volume" | "-last_seen" | "last_seen" | "-pages" | "pages" | "prompt" | "-prompt";
+                /** @description A domain the project holds: its own site (the default), a tracked competitor or a site added on this page. Any other is a 404. */
+                brand?: string | null;
+                /** @description `all` (the default) or one engine of the platform select. The source holds Google AI Overview and ChatGPT only; the others answer `in_source: false`. */
+                platform?: "all" | "chatgpt_web" | "google_ai_overview" | "gemini_web" | "google_ai_mode";
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FootprintPromptList"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    prompt_detail_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_prompts__answer_id__get: {
+        parameters: {
+            query?: {
+                /** @description A domain the project holds: its own site (the default), a tracked competitor or a site added on this page. Any other is a 404. */
+                brand?: string | null;
+                /** @description `all` (the default) or one engine of the platform select. The source holds Google AI Overview and ChatGPT only; the others answer `in_source: false`. */
+                platform?: "all" | "chatgpt_web" | "google_ai_overview" | "gemini_web" | "google_ai_mode";
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                answer_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FootprintPromptDetail"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    refresh_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FootprintRefreshRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FootprintRefreshAccepted"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    refresh_estimate_api_v1_workspaces__workspace_id__projects__project_id__ai_site_footprint_refresh_estimate_get: {
+        parameters: {
+            query?: {
+                brand?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FootprintRefreshEstimate"];
                 };
             };
             /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
@@ -27579,6 +28772,16 @@ export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiPromptsSummaryG
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiPromptsSummaryGetParametersQueryCompareValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/prompts-summary"]["get"]["parameters"]["query"]["compare"]> = ["none", "previous_period", "previous_year"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiPromptsSummaryGetParametersQueryRowsAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/prompts-summary"]["get"]["parameters"]["query"]["rows"]> = ["topics", "none"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiPromptsSummaryGetParametersQueryFilterOutcomeAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/prompts-summary"]["get"]["parameters"]["query"]["filter[outcome]"]> = ["mentioned_and_cited", "mentioned_only", "cited_only", "neither"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiSiteFootprintGetParametersQueryPlatformValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint"]["get"]["parameters"]["query"]["platform"]> = ["all", "chatgpt_web", "google_ai_overview", "gemini_web", "google_ai_mode"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiSiteFootprintCompetitionGetParametersQueryPlatformValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/competition"]["get"]["parameters"]["query"]["platform"]> = ["all", "chatgpt_web", "google_ai_overview", "gemini_web", "google_ai_mode"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiSiteFootprintFirstPartyGetParametersQueryPlatformValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/first-party"]["get"]["parameters"]["query"]["platform"]> = ["all", "chatgpt_web", "google_ai_overview", "gemini_web", "google_ai_mode"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiSiteFootprintPagesGetParametersQueryScopeValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/pages"]["get"]["parameters"]["query"]["scope"]> = ["own", "cited-with"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiSiteFootprintPagesGetParametersQuerySortValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/pages"]["get"]["parameters"]["query"]["sort"]> = ["-answers", "answers", "-volume", "volume", "-last_seen", "last_seen", "page", "-page"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiSiteFootprintPagesGetParametersQueryPlatformValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/pages"]["get"]["parameters"]["query"]["platform"]> = ["all", "chatgpt_web", "google_ai_overview", "gemini_web", "google_ai_mode"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiSiteFootprintPagesPage_idGetParametersQueryPlatformValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/pages/{page_id}"]["get"]["parameters"]["query"]["platform"]> = ["all", "chatgpt_web", "google_ai_overview", "gemini_web", "google_ai_mode"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiSiteFootprintPromptsGetParametersQuerySortValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/prompts"]["get"]["parameters"]["query"]["sort"]> = ["-volume", "volume", "-last_seen", "last_seen", "-pages", "pages", "prompt", "-prompt"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiSiteFootprintPromptsGetParametersQueryPlatformValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/prompts"]["get"]["parameters"]["query"]["platform"]> = ["all", "chatgpt_web", "google_ai_overview", "gemini_web", "google_ai_mode"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiSiteFootprintPromptsAnswer_idGetParametersQueryPlatformValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/prompts/{answer_id}"]["get"]["parameters"]["query"]["platform"]> = ["all", "chatgpt_web", "google_ai_overview", "gemini_web", "google_ai_mode"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiSourcesChangesGetParametersQueryKindValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/sources/changes"]["get"]["parameters"]["query"]["kind"]> = ["new", "lost"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiSourcesChangesGetParametersQueryFilterDomain_role_inAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/sources/changes"]["get"]["parameters"]["query"]["filter[domain_role_in]"]> = ["own", "competitor", "third_party"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiSourcesDiversityGetParametersQueryIncludeAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/sources/diversity"]["get"]["parameters"]["query"]["include"]> = ["series", "ads"];
@@ -27686,7 +28889,7 @@ export const breakdownDimensionValues: ReadonlyArray<FlattenedDeepRequired<compo
 export const budgetAction_on_hardValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Budget"]["action_on_hard"]> = ["pause", "alert_only"];
 export const budgetWorkloadValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Budget"]["workload"]> = ["seo_rank", "ai_prompt", "keyword_research", "ai_benchmark", "extraction_llm", "first_party", "all"];
 export const budgetCreateAction_on_hardAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BudgetCreate"]["action_on_hard"]> = ["pause", "alert_only"];
-export const budgetCreateWorkloadValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BudgetCreate"]["workload"]> = ["seo_rank", "ai_prompt", "keyword_research", "ai_benchmark", "extraction_llm", "first_party", "site_crawl", "all"];
+export const budgetCreateWorkloadValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BudgetCreate"]["workload"]> = ["seo_rank", "ai_prompt", "keyword_research", "ai_benchmark", "extraction_llm", "first_party", "site_crawl", "llm_mentions", "all"];
 export const budgetStatusStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BudgetStatus"]["state"]> = ["ok", "soft_exceeded", "hard_exceeded"];
 export const budgetUpdateAction_on_hardValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BudgetUpdate"]["action_on_hard"]> = ["pause", "alert_only"];
 export const cannKeywordDeviceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannKeyword"]["device"]> = ["desktop", "mobile"];
@@ -27718,7 +28921,7 @@ export const configVersionDepth_profileValues: ReadonlyArray<FlattenedDeepRequir
 export const connectionAuth_methodValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Connection"]["auth_method"]> = ["oauth", "api_key", "api_token", "service_account"];
 export const connectionProductValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Connection"]["product"]> = ["google", "bing_wmt", "cloudflare"];
 export const connectionStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Connection"]["status"]> = ["active", "reauth_required", "revoked", "error"];
-export const costWorkloadValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CostWorkload"]> = ["seo_rank", "ai_prompt", "ai_mode_keyword", "keyword_metrics", "discovery", "ai_benchmark", "gsc_sync", "bing_sync", "ga4_sync", "cloudflare_sync", "ai_overview", "extraction_llm", "keyword_research", "first_party", "site_crawl"];
+export const costWorkloadValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CostWorkload"]> = ["seo_rank", "ai_prompt", "ai_mode_keyword", "keyword_metrics", "discovery", "ai_benchmark", "gsc_sync", "bing_sync", "ga4_sync", "cloudflare_sync", "ai_overview", "extraction_llm", "keyword_research", "first_party", "site_crawl", "llm_mentions"];
 export const crawlRunEnrich_stateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CrawlRun"]["enrich_state"]> = ["pending", "running", "done", "failed"];
 export const crawlRunStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CrawlRun"]["state"]> = ["queued", "crawling", "processing", "ready", "stopped_at_ceiling", "failed", "cancelled"];
 export const crawlRunTriggerValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CrawlRun"]["trigger"]> = ["website_added", "schedule", "manual", "ceiling_retry"];
@@ -27748,6 +28951,25 @@ export const filterList_Literal__manual____csv_import____api____gsc_import____di
 export const filterList_Literal__numeric____new____lost____unchanged_beyond____consistent_beyond____first_check___Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FilterList_Literal__numeric____new____lost____unchanged_beyond____consistent_beyond____first_check___"]> = ["numeric", "new", "lost", "unchanged_beyond", "consistent_beyond", "first_check"];
 export const filterList_Literal__question____comparison____recommendation____how_to____definition____local____transactional____other___Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FilterList_Literal__question____comparison____recommendation____how_to____definition____local____transactional____other___"]> = ["question", "comparison", "recommendation", "how_to", "definition", "local", "transactional", "other"];
 export const filterList_Literal__tofu____mofu____bofu____retention____unknown___Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FilterList_Literal__tofu____mofu____bofu____retention____unknown___"]> = ["tofu", "mofu", "bofu", "retention", "unknown"];
+export const footprintBrandRefKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FootprintBrandRef"]["kind"]> = ["own", "competitor", "added"];
+export const footprintBrandRowKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FootprintBrandRow"]["kind"]> = ["own", "competitor", "added"];
+export const footprintBrandRowStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FootprintBrandRow"]["state"]> = ["disabled", "no_market", "market_unavailable", "no_read", "reading", "ready"];
+export const footprintCompetitorOutOwnerValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FootprintCompetitorOut"]["owner"]> = ["own", "competitor", "third"];
+export const footprintDemandBandOutPlatformValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FootprintDemandBandOut"]["platform"]> = ["google", "chat_gpt"];
+export const footprintDomainOutOwnerValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FootprintDomainOut"]["owner"]> = ["own", "competitor", "third"];
+export const footprintFirstPartySourceStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FootprintFirstPartySource"]["state"]> = ["not_available_through_api", "unknown", "own_site_only"];
+export const footprintLastReadTriggerValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FootprintLastRead"]["trigger"]> = ["monthly", "manual"];
+export const footprintMarketOutPlatformValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FootprintMarketOut"]["platform"]> = ["google", "chat_gpt"];
+export const footprintMonthPointPlatformValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FootprintMonthPoint"]["platform"]> = ["google", "chat_gpt"];
+export const footprintOverviewPlatformValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FootprintOverview"]["platform"]> = ["all", "chatgpt_web", "google_ai_overview", "gemini_web", "google_ai_mode"];
+export const footprintOverviewStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FootprintOverview"]["state"]> = ["disabled", "no_market", "market_unavailable", "no_read", "reading", "ready"];
+export const footprintPageRowOutOwnerValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FootprintPageRowOut"]["owner"]> = ["own", "competitor", "third"];
+export const footprintPageRowOutPlatformsValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FootprintPageRowOut"]["platforms"]> = ["google", "chat_gpt"];
+export const footprintPagesMetaScopeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FootprintPagesMeta"]["scope"]> = ["own", "cited-with"];
+export const footprintPlatformChoiceEngineValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FootprintPlatformChoice"]["engine"]> = ["all", "chatgpt_web", "google_ai_overview", "gemini_web", "google_ai_mode"];
+export const footprintPlatformCountPlatformValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FootprintPlatformCount"]["platform"]> = ["google", "chat_gpt"];
+export const footprintPromptRowOutPlatformsValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FootprintPromptRowOut"]["platforms"]> = ["google", "chat_gpt"];
+export const footprintSourceOutOwnerValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FootprintSourceOut"]["owner"]> = ["own", "competitor", "third"];
 export const generatedFromTemplateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["GeneratedFrom"]["template"]> = ["recommendation", "comparison", "how_to", "procurement"];
 export const gscBlockStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["GscBlock"]["state"]> = ["ok", "pending", "not_connected"];
 export const gscPageStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["GscPage"]["state"]> = ["ok", "pending", "not_connected"];
