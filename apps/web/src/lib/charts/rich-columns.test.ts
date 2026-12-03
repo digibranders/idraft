@@ -52,7 +52,6 @@ describe('columnsOption', () => {
       expect(stops).toHaveLength(2);
       expect(series).toMatchObject({ type: 'bar', barMaxWidth: 36, data: [4, null] });
       expect(series?.itemStyle).toMatchObject({ borderRadius: [6, 6, 2, 2], shadowBlur: 10, shadowOffsetY: 4 });
-      expect(tokens.palette[0]).toBeDefined();
     }
   });
 

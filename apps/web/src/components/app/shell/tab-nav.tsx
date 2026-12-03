@@ -14,7 +14,7 @@ export interface TabNavItem {
   count?: string | undefined;
   current: boolean;
   /**
-   * A count after the label in the `segmented` variant (WP-77). `text` is what is drawn, already formatted;
+   * A count after the label (Citations, Cannibalization). `text` is what is drawn, already formatted;
    * `spoken` is what a screen reader hears in its place: ", 61 gaps".
    */
   badge?: { text: string; spoken: string } | undefined;
@@ -30,8 +30,8 @@ export interface TabNavProps {
   label: string;
   items: readonly TabNavItem[];
   /**
-   * `underline` (default): page tabs under a header. `segmented` (WP-77): two to four route tabs as a joined
-   * pair at the start of a table's toolbar (Citations, C 263 to 285). It does not offer `unavailable`.
+   * `underline` (default): page tabs in a row of their own above the panel (as on Competitors). `segmented`: two to
+   * four route tabs as a joined pair inside a toolbar; no page uses it now. It does not offer `unavailable`.
    */
   variant?: 'underline' | 'segmented' | undefined;
 }
@@ -96,7 +96,7 @@ export function TabNav({ label, items, variant = 'underline' }: TabNavProps): Re
     );
   }
   return (
-    <nav data-slot="tab-nav" aria-label={label} className="min-w-0 overflow-x-auto">
+    <nav data-slot="tab-nav" aria-label={label} className="min-w-0 shrink-0 overflow-x-auto">
       <ul className="flex gap-6 border-b border-border">
         {items.map((item) => (
           <li key={item.label} className="flex shrink-0">
@@ -115,6 +115,14 @@ export function TabNav({ label, items, variant = 'underline' }: TabNavProps): Re
                 <ReservedLabel label={item.label} />
                 {item.count === undefined ? null : (
                   <span className="num type-micro text-foreground-tertiary">{item.count}</span>
+                )}
+                {item.badge === undefined ? null : (
+                  <>
+                    <span aria-hidden="true" className="num type-micro text-foreground-tertiary">
+                      {item.badge.text}
+                    </span>
+                    <span className="sr-only">{item.badge.spoken}</span>
+                  </>
                 )}
               </Link>
             ) : (

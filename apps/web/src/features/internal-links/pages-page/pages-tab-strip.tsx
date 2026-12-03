@@ -21,7 +21,7 @@ export function PagesTabStrip({ workspaceSlug, projectSlug, current, hrefOf }: P
   const t = useTranslations('pages');
   return (
     <TabNav
-      variant="segmented"
+      variant="underline"
       label={t('tabs.label')}
       items={livePagesTabs().map(({ id }) => {
         const route = pagesTabPath(workspaceSlug, projectSlug, id);

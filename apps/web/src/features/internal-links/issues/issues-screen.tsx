@@ -333,7 +333,7 @@ function IssuesContent({ workspaceId, workspaceSlug, project, promptDrawer }: In
     }
     return (
       <Tabs<IssuesTab>
-        variant="segmented"
+        variant="underline"
         label={t('labels.issueTypes')}
         value={state.tab}
         // The tab is a move of the page that makes a history entry. A `check` in the address would hold the tab
@@ -342,11 +342,11 @@ function IssuesContent({ workspaceId, workspaceSlug, project, promptDrawer }: In
           setSearch({ tab: next === 'technical' ? null : next, check: null }, { history: 'push' })
         }
         items={tabItems}
-        className="overflow-hidden rounded-lg border border-border bg-surface"
-        renderList={(list) => (
+        className="gap-3"
+      >
+        {/* The tabs are a row of their own above the panel, as on Competitors */}
+        <div className="overflow-hidden rounded-lg border border-border bg-surface">
           <div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border-subtle px-3 py-2">
-            {list}
-            <span aria-hidden="true" className="hidden h-5 border-l border-border md:block" />
             <InputGroup leadingIcon={Search} size="sm" className="w-64 max-w-full min-w-0">
               <Input
                 size="sm"
@@ -376,35 +376,34 @@ function IssuesContent({ workspaceId, workspaceSlug, project, promptDrawer }: In
               label={t('list.showPassed')}
             />
           </div>
-        )}
-      >
-        <TabsPanel value={state.tab}>
-          {visible.length === 0 ? (
-            <EmptyState
-              variant="table"
-              title={t('list.noChecks.title')}
-              reason={t('list.noChecks.hint')}
-              headingLevel={2}
-              primaryAction={
-                <Button variant="secondary" size="sm" onClick={clearFilters}>
-                  {t('list.noChecks.clear')}
-                </Button>
-              }
-            />
-          ) : (
-            <ChecksTable
-              checks={visible}
-              pagesCrawled={issues.data.summary.pages_crawled}
-              gsc={issues.data.meta.gsc.state}
-              integrationsHref={integrationsHref}
-              caption={t('labels.checksOfTab', { tab: tabLabel })}
-              onOpen={open}
-            />
-          )}
-          <p className="min-h-12 border-t border-border-subtle px-3 py-2 num type-meta">
-            {t('list.footer', { count: visible.length, total: formatInteger(inTab) })}
-          </p>
-        </TabsPanel>
+          <TabsPanel value={state.tab}>
+            {visible.length === 0 ? (
+              <EmptyState
+                variant="table"
+                title={t('list.noChecks.title')}
+                reason={t('list.noChecks.hint')}
+                headingLevel={2}
+                primaryAction={
+                  <Button variant="secondary" size="sm" onClick={clearFilters}>
+                    {t('list.noChecks.clear')}
+                  </Button>
+                }
+              />
+            ) : (
+              <ChecksTable
+                checks={visible}
+                pagesCrawled={issues.data.summary.pages_crawled}
+                gsc={issues.data.meta.gsc.state}
+                integrationsHref={integrationsHref}
+                caption={t('labels.checksOfTab', { tab: tabLabel })}
+                onOpen={open}
+              />
+            )}
+            <p className="min-h-12 border-t border-border-subtle px-3 py-2 num type-meta">
+              {t('list.footer', { count: visible.length, total: formatInteger(inTab) })}
+            </p>
+          </TabsPanel>
+        </div>
       </Tabs>
     );
   };

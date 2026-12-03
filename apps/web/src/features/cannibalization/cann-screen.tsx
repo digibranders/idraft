@@ -141,7 +141,7 @@ function CannContent({ workspaceId, workspaceSlug, project, tab, keywordInspecto
   const switchCount = switches.data?.headline.switches.value;
   const tabs = (
     <TabNav
-      variant="segmented"
+      variant="underline"
       label={t('tabs.label')}
       items={[
         {

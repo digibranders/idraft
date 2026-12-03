@@ -252,7 +252,7 @@ function InternalLinksContent({
         <div className={PAGE_CLASS}>
           {ready ? (
             <Tabs
-              variant="segmented"
+              variant="underline"
               label={t('tabs.label')}
               value={tab?.id ?? 'journey'}
               // The tab is the one change of the page that makes a history entry

@@ -55,7 +55,7 @@ export function BreakdownTabs({ scope, urlId, period, metric, tab, onTabChange }
   return (
     <InspectorSection title={t('whatChanged')} status="ready">
       <Tabs<PanelTab>
-        variant="segmented"
+        variant="underline"
         label={t('whatChanged')}
         value={tab}
         onValueChange={onTabChange}
