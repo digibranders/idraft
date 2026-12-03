@@ -20,6 +20,7 @@ export const WORKLOAD_KEYS = {
   keyword_research: 'keywordResearch',
   first_party: 'firstParty',
   site_crawl: 'siteCrawl',
+  llm_mentions: 'llmMentions',
 } as const satisfies Record<CostWorkload, string>;
 
 /** Whether an API workload code is one this client has a name for. */
