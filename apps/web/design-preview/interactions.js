@@ -439,6 +439,8 @@
   // EngineLogo (07 section 5): a 16 px mark beside the engine's name. Decorative, because the name is always there.
   // Both Google surfaces use the Google mark; the monochrome OpenAI mark is inverted in the dark theme.
   const ENGINE_LOGOS = { ChatGPT: 'chatgpt', Gemini: 'gemini', 'AI Mode': 'google', 'AI Overview': 'google', 'Google AI Mode': 'google', 'Google AI Overview': 'google' };
+  /** Whether `name` is an engine with a mark: a ring row that is not an engine ("Answers citing you") has none. */
+  const hasEngineLogo = (name) => Object.hasOwn(ENGINE_LOGOS, name);
   function engineLogo(name) {
     const img = document.createElement('img');
     img.src = `./vendor/logos/${ENGINE_LOGOS[name]}.svg`;
@@ -1659,6 +1661,7 @@
     addLeaveGuard: (guard) => leaveGuards.push(guard),
     wireDialog,
     engineLogo,
+    hasEngineLogo,
     badge,
     registerInspectorType: (name, definition) => {
       INSPECTOR_TYPES[name] = definition;

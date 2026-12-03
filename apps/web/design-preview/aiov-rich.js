@@ -230,7 +230,9 @@ export function ringTable({ rows, segments }) {
       // and the rings above carry the names in the same order (the two Google platforms share one mark)
       const th = el('th', 'type-micro font-normal pl-1 pb-1');
       const mark = el('span', 'flex justify-end', null);
-      mark.append(window.PreviewUI.engineLogo(row.label), el('span', 'sr-only', row.label));
+      // A row that is not an engine (Site footprint: "Answers citing you") has no mark, so its words show instead
+      const known = window.PreviewUI.hasEngineLogo(row.label);
+      mark.append(...(known ? [window.PreviewUI.engineLogo(row.label)] : []), el('span', known ? 'sr-only' : 'truncate', row.label));
       th.dataset.tip = row.label;
       th.append(mark);
       return th;
