@@ -74,7 +74,7 @@ export function VolumeTrendCards({ context, refetching }: { context: TabContext;
         header: entry.name,
         cell: (index) => {
           const value = entry.values[index];
-          return value === null || value === undefined ? t('measures.na') : formatInteger(value);
+          return typeof value === 'number' ? formatInteger(value) : t('measures.na');
         },
       })),
     ],
