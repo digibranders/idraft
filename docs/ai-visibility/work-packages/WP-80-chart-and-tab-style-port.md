@@ -4,7 +4,7 @@
 |---|---|
 | Wave | X: owner request of 2026-12-03 (made while building the Site footprint preview) |
 | Kind | web, plus design-system docs |
-| Status | **blocked on two owner decisions (section 2)**; the coordinator adds it to `docs/ai-visibility/tracker.json` after the yes |
+| Status | unblocked: the owner confirmed Q-1 (keep the style) and Q-3 (move the other segmented tabs too) on 2026-12-03; Q-2 stays as proposed (bars and columns only). The coordinator adds it to `docs/ai-visibility/tracker.json` |
 | Branch and worktree | `ai/wp-80-chart-tab-style` in `.claude/worktrees/wp-80` |
 | Depends on | none; independent of WP-78 and WP-79, which build with the current components and pick the style up through shared pieces |
 | Estimate | 6 Sonnet-agent tasks, about 5 hours with one task in flight |
@@ -23,7 +23,7 @@
 | Q-2 | Which charts take the style? | Proposed: bars and columns only (the preview's current state). Lines, rings and sparklines stay flat. If the owner wants all of them, the preview has to change first |
 | Q-3 | Move the segmented tabs of the other pages to underline too? | The preview did it for the seven pages above. In the real app `variant="segmented"` is also used by `page-search/panel/breakdown-tabs.tsx` and `costs/cost-breakdown.tsx`, which the preview did not change. Proposed: the seven pages of the preview only; the other two are left until the owner says |
 
-Until Q-1 is answered nothing in this package starts. A "no" means the preview is reverted to the flat look instead (a preview task, not an app task).
+Answers of 2026-12-03: Q-1 yes, Q-3 yes (task 4 also covers `page-search/panel/breakdown-tabs.tsx` and `costs/cost-breakdown.tsx`; the preview must change those two pages first, per the rule of 2026-12-02), Q-2 as proposed.
 
 ## 3. Tasks (after a yes to Q-1)
 
