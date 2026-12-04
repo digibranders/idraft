@@ -178,11 +178,12 @@ describe('the keyword inspector', () => {
     ).toBeVisible();
   });
 
-  it('has two tabs, Evidence and Timeline, and no Options card', async () => {
+  it('has three tabs, Evidence, Timeline and Notes, and no Options card', async () => {
     serve();
     render({ searchParams: 'inspect=cann-keyword:alpha&itab=pages' });
     const drawer = await screen.findByRole('complementary', { name: 'alpha' });
-    expect(within(drawer).getAllByRole('tab')).toHaveLength(2);
+    expect(within(drawer).getAllByRole('tab')).toHaveLength(3);
+    expect(within(drawer).getByRole('tab', { name: 'Notes' })).toBeVisible();
     expect(within(drawer).getByRole('tab', { name: 'Evidence' })).toBeVisible();
     expect(within(drawer).getByRole('tab', { name: 'Timeline' })).toBeVisible();
     expect(within(drawer).queryByRole('tab', { name: 'Pages' })).not.toBeInTheDocument();
@@ -272,6 +273,47 @@ describe('the keyword inspector, part 2', () => {
     await screen.findByRole('complementary', { name: 'alpha' });
     expect(await screen.findByText('Setting a target page needs permission to edit keywords.')).toBeVisible();
     expect(screen.queryByRole('button', { name: /target page/ })).not.toBeInTheDocument();
+  });
+
+  it('lists the notes of the keyword on the Notes tab and adds one', async () => {
+    serve();
+    const NOTES = `*/api/v1/workspaces/${MOCK_WORKSPACE.workspace_id}/projects/${fynix.project_id}/tracked-keywords/alpha/notes`;
+    const note = (id: string, body: string) => ({
+      id,
+      author: { id: 'u1', name: 'Asha Rao' },
+      body,
+      mentions: [],
+      created_at: '2026-11-20T10:00:00Z',
+      edited_at: null,
+      can_edit: true,
+      can_delete: true,
+    });
+    const stored = [note('n1', 'Merged the two guides')];
+    const bodies: unknown[] = [];
+    server.use(
+      http.get(NOTES, () =>
+        HttpResponse.json({
+          data: stored,
+          meta: { limit: 20, next_cursor: null, has_more: false, total: stored.length },
+        }),
+      ),
+      http.post(NOTES, async ({ request }) => {
+        const body = (await request.json()) as { body: string };
+        bodies.push(body);
+        const added = note('n2', body.body);
+        stored.unshift(added);
+        return HttpResponse.json({ data: added }, { status: 201 });
+      }),
+    );
+    const user = userEvent.setup();
+    render({ searchParams: 'inspect=cann-keyword:alpha' });
+    const drawer = await screen.findByRole('complementary', { name: 'alpha' });
+    await user.click(await within(drawer).findByRole('tab', { name: 'Notes' }));
+    expect(await within(drawer).findByText('Merged the two guides')).toBeVisible();
+    await user.type(within(drawer).getByRole('textbox', { name: 'Add a note to alpha' }), 'Set the target page');
+    await user.click(within(drawer).getByRole('button', { name: 'Add note' }));
+    await waitFor(() => expect(bodies).toEqual([{ body: 'Set the target page' }]));
+    expect(await within(drawer).findByText('Set the target page')).toBeVisible();
   });
 
   it('closes when the keyword is not in the table any more', async () => {

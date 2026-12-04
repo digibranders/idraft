@@ -193,4 +193,5 @@ export const cannDetail = (keyword: CannKeyword, checks: readonly CannCheck[] = 
   keyword,
   urls: keyword.pages.map((page) => ({ url_id: page.url_id, url: page.url, path: page.path, title: page.title })),
   checks: [...checks],
+  note_count: 0,
 });

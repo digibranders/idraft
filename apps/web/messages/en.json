@@ -8998,7 +8998,17 @@
       "loadFailedReason": "The server returned an error. The page behind this drawer is unchanged.",
       "tabs": {
         "overview": "Evidence",
-        "timeline": "Timeline"
+        "timeline": "Timeline",
+        "notes": "Notes"
+      },
+      "notes": {
+        "addLabel": "Add a note to {keyword}",
+        "placeholder": "What you changed for this keyword, what is planned, what to check later.",
+        "empty": "No notes on this keyword yet.",
+        "emptyWhy": "Write down what you changed and when, so the next move in its rank has a reason beside it.",
+        "footer": "Everyone in this workspace can read these notes. They stay with this keyword on this device and location.",
+        "loadFailed": "The notes of this keyword could not be loaded",
+        "loadFailedReason": "The server returned an error. Nothing else in this drawer changed."
       },
       "sentence": {
         "likely": "{a} and {b} took turns as the ranking page {count, plural, one {# time} other {# times}}. When {b} ranked, the keyword sat {gap, plural, one {# place} other {# places}} lower.",

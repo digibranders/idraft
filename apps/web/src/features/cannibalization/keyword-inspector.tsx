@@ -9,6 +9,7 @@ import { useKeywordDetail, type CannScope } from './cann-reads';
 import { useCannState } from './cann-state';
 import { EarlySignBadge, VerdictBadge } from './cann-parts';
 import { InspectorEvidence } from './inspector-evidence';
+import { InspectorNotes } from './inspector-notes';
 import { InspectorPages } from './inspector-pages';
 import { InspectorTimeline } from './inspector-timeline';
 import { Inspector } from '@/components/app/inspector/inspector';
@@ -31,7 +32,7 @@ export interface CannKeywordInspectorProps {
 
 /** Wide enough for the pages table and its Search Console columns; the person can still drag it between 480 and 960. */
 const CANN_DRAWER_WIDTH = 800;
-const TAB_IDS = [DEFAULT_INSPECTOR_TAB, 'timeline'] as const;
+const TAB_IDS = [DEFAULT_INSPECTOR_TAB, 'timeline', 'notes'] as const;
 type TabId = (typeof TAB_IDS)[number];
 const isTabId = (value: string): value is TabId => TAB_IDS.some((id) => id === value);
 
@@ -123,7 +124,11 @@ function KeywordDrawer({
         label={t('tabsLabel')}
         value={current}
         onValueChange={(next) => inspector.setTab(next)}
-        items={TAB_IDS.map((id) => ({ value: id, label: t(`tabs.${id}`) }))}
+        items={TAB_IDS.map((id) => ({
+          value: id,
+          label: t(`tabs.${id}`),
+          ...(id === 'notes' && detail.note_count > 0 ? { count: formatInteger(detail.note_count) } : {}),
+        }))}
       >
         <InspectorPanel<TabId> value="overview">
           <InspectorEvidence
@@ -145,6 +150,15 @@ function KeywordDrawer({
         </InspectorPanel>
         <InspectorPanel<TabId> value="timeline">
           <InspectorTimeline lanes={lanes} switches={switches} oneCheckChanges={keyword.one_check_changes} />
+        </InspectorPanel>
+        <InspectorPanel<TabId> value="notes">
+          <InspectorNotes
+            scope={scope}
+            keywordId={keywordId}
+            keyword={keyword.keyword}
+            active={current === 'notes'}
+            onChanged={read.retry}
+          />
         </InspectorPanel>
       </InspectorTabs>
     );
