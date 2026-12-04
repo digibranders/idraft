@@ -8334,6 +8334,7 @@
         "site": "Site",
         "type": "Type",
         "answers": "Answers",
+        "bar": "Answers compared with the most cited site",
         "volume": "AI search volume"
       },
       "you": "{own, select, true {Your site} other {{domain}}}",
@@ -8417,16 +8418,6 @@
       "failed": "The read could not be queued. Nothing was spent.",
       "estimateFailed": "The cost could not be loaded. Nothing was spent.",
       "retry": "Try again"
-    },
-    "lastRead": {
-      "label": "Last read",
-      "line": "Last read {date}, {trigger}, {cost}, {rows}",
-      "never": "Not read yet",
-      "rows": "{platform}: {stored, number} of {total, number} {total, plural, one {answer} other {answers}} stored",
-      "triggers": {
-        "monthly": "monthly read",
-        "manual": "Read now"
-      }
     },
     "brandActions": {
       "remove": "Remove brand",

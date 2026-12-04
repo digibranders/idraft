@@ -139,15 +139,6 @@ describe('the paid read controls', () => {
     );
   });
 
-  it('shows the last read with its time, how it started, cost and the rows stored against the totals', async () => {
-    renderFootprint('viewer');
-    expect(
-      await screen.findByText(
-        /^Last read Dec 2, \d\d:\d\d, monthly read, \$1\.18, Google AI Overview: 82 of 82 answers stored; ChatGPT: 12 of 12 answers stored$/,
-      ),
-    ).toBeVisible();
-  });
-
   it('removes an added brand with no read and goes back to the own site', async () => {
     await mockBrowser('owner').call('POST', `${P}/brands`, { domain: 'newsite.io' });
     const onUrlUpdate = vi.fn<OnUrlUpdateFunction>();
