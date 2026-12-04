@@ -50,7 +50,8 @@ async def _ingested(worker_db: Ledger, pg: PostgresServer, world: AiWorld) -> in
 async def _brands(pg: PostgresServer, observation_id: int) -> list[dict[str, Any]]:
     rows = await fetch(
         pg,
-        "SELECT brand_key, display_name, mention_count, rule, is_current, derivation_id "
+        "SELECT brand_key, display_name, mention_count, rule, is_current, derivation_id, "
+        "is_recommended "
         "FROM ai.observation_brands WHERE observation_id = $1 "
         "ORDER BY derivation_id, first_char_offset",
         observation_id,
@@ -122,3 +123,27 @@ async def test_a_run_replaces_the_brands_and_keeps_the_old_rows_as_history(
     assert again is not None
     assert again.candidates == 0
     assert await _brands(migrated, observation_id) == brands
+
+
+async def test_the_recommendation_of_each_brand_is_stored_and_reported(
+    worker_db: Ledger, migrated: PostgresServer, world: AiWorld
+) -> None:
+    observation_id = await _ingested(worker_db, migrated, world)
+
+    brands = await _brands(migrated, observation_id)
+    own = await fetch(
+        migrated,
+        "SELECT is_recommended FROM ai.entity_mentions WHERE observation_id = $1 AND role = 'own'",
+        observation_id,
+    )
+
+    # The three names are the first places of a numbered list a suggestion line introduces
+    assert [b["is_recommended"] for b in brands] == [True, True]
+    assert [row["is_recommended"] for row in own] == [True]
+
+    await _stale(migrated, world)
+    report = await cli.rederive_facts(
+        to_sqlalchemy_url(migrated.url("migrator")), world.project.id, dry_run=True
+    )
+    assert report is not None
+    assert dict(report.recommended_brands) == {"Zeta Guard": 1, "Orbit Shield": 1}

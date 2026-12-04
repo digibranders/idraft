@@ -68,6 +68,8 @@ class RederiveReport:
     # many answers name each, so a dry run shows how noisy the rules are on real answers.
     brands: int = 0
     top_brands: Counter[str] = field(default_factory=Counter)
+    # Of those, the brands an answer recommends (the same count by answers, valid ones).
+    recommended_brands: Counter[str] = field(default_factory=Counter)
 
 
 async def rederive_project(
@@ -188,6 +190,10 @@ async def _again(
     report.mention_changes += int(fact.own_mentioned != row["own_mentioned"])
     report.brands += len(facts.brands)
     report.top_brands.update(brand.display_name for brand in facts.brands)
+    if fact.is_valid:
+        report.recommended_brands.update(
+            brand.display_name for brand in facts.brands if brand.is_recommended
+        )
     report.recommended += int(fact.own_recommended and fact.is_valid)
     if fact.own_sentiment is not None and fact.is_valid:
         report.sentiment[fact.own_sentiment] += 1

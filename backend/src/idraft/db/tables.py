@@ -1707,6 +1707,8 @@ ai_observation_brands = Table(
     Column("mention_count", SmallInteger, nullable=False),
     Column("first_char_offset", Integer, nullable=False),
     Column("rule", Text, nullable=False),
+    # Null for a row an extractor before version 4 wrote: no verdict, not a "no"
+    Column("is_recommended", Boolean),
     Column("is_current", Boolean, nullable=False, server_default=FetchedValue()),
     _answer_key(),
     ForeignKeyConstraint(

@@ -196,6 +196,7 @@ async def insert_mentions(
                 "prominence": Decimal(str(mention.prominence)),
                 "match_method": mention.match_method,
                 "mention_status": mention.status,
+                "is_recommended": mention.is_recommended,
                 "confidence": Decimal(str(mention.confidence)),
                 "evidence_spans": [
                     Range(start, end, bounds="[)") for start, end in mention.evidence_spans
@@ -237,6 +238,7 @@ async def insert_brands(
                 "mention_count": min(brand.mention_count, SMALLINT_MAX),
                 "first_char_offset": brand.first_char_offset,
                 "rule": brand.rule,
+                "is_recommended": brand.is_recommended,
                 "is_current": True,
             }
             for brand in facts.brands
