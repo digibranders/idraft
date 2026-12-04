@@ -7,7 +7,7 @@ nothing is updated or deleted by the runtime roles. The provider does not tie a 
 that found it, so there is no fan-out sequence column.
 
 Revision ID: 0059
-Revises: 0057
+Revises: 0058
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from alembic import op
 from idraft.db.ddl import grants, statements, tenant_isolation
 
 revision: str = "0059"
-down_revision: str | None = "0057"
+down_revision: str | None = "0058"
 branch_labels: str | tuple[str, ...] | None = None
 depends_on: str | tuple[str, ...] | None = None
 
