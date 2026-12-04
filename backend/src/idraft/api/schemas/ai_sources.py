@@ -22,7 +22,19 @@ SourceDomainInclude = Literal["series", "cited_with", "by_role_by_engine"]
 SourcePageInclude = Literal["series"]
 SourceChangeKind = Literal["new", "lost"]
 DiversityInclude = Literal["series", "ads"]
-FanoutInclude = Literal["topics"]
+FanoutInclude = Literal["topics", "retrieval", "weeks"]
+FanoutSort = Literal[
+    "-observations",
+    "observations",
+    "-prompts",
+    "prompts",
+    "-last_seen_at",
+    "last_seen_at",
+    "query_text",
+    "-query_text",
+]
+FanoutOwn = Literal["none", "retrieved", "cited"]
+OwnState = Literal["cited", "retrieved", "none"]
 _NOT_RETURNED = "Not returned yet: absent from every response until it is built."
 
 TITLE_MAX = 300
@@ -480,6 +492,39 @@ class FanoutQueryRow(BaseModel):
         "issued it, the most answers first, then by term id, at most 10; an empty list when no "
         "such prompt is tagged with a topic. Absent unless `include=topics`.",
     )
+    own_state: OwnState | None = Field(
+        default=None,
+        exclude_if=_absent,
+        description="With `include=retrieval`: `cited` if an answer that issued it cited your "
+        "site, else `retrieved` if one retrieved it, else `none`. An association over those "
+        "answers: which query found which page is not stored. Absent unless asked for.",
+    )
+    own_retrieved: int | None = Field(
+        default=None,
+        exclude_if=_absent,
+        description="With `include=retrieval`: answers that issued it and retrieved a page of "
+        "your site (a cited page counts as retrieved).",
+    )
+    own_cited: int | None = Field(
+        default=None,
+        exclude_if=_absent,
+        description="With `include=retrieval`: answers that issued it and cited a page of your "
+        "site.",
+    )
+    pages_retrieved: int | None = Field(
+        default=None,
+        exclude_if=_absent,
+        description="With `include=retrieval`: different pages retrieved in the answers that "
+        "issued it (stored retrieved pages only: an answer ingested before they were kept has "
+        "none).",
+    )
+    weeks: list[int] | None = Field(
+        default=None,
+        exclude_if=_absent,
+        max_length=SERIES_MAX,
+        description="With `include=weeks`: the answers that issued it in each week, aligned "
+        "with `meta.weeks`.",
+    )
 
 
 class FanoutMeta(BaseModel):
@@ -500,6 +545,20 @@ class FanoutMeta(BaseModel):
     )
     engines_without_fanout: list[EngineCode] = Field(
         description="Engines that do not show the queries they issue: not exposed, never zero."
+    )
+    weeks: list[date] | None = Field(
+        default=None,
+        exclude_if=_absent,
+        max_length=SERIES_MAX,
+        description="With `include=weeks`: the Monday of each week of the window in the "
+        "project's zone, oldest first; each row's `weeks` is aligned with it.",
+    )
+    answers_with_retrieval: int | None = Field(
+        default=None,
+        exclude_if=_absent,
+        description="With `include=retrieval`: of the answers in scope, those with at least one "
+        "stored retrieved page. The rest were ingested before pages were kept, or retrieved "
+        "none: their counts say nothing.",
     )
 
 

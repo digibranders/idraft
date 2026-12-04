@@ -65,6 +65,7 @@ TENANT_TABLES: dict[str, str] = {
     "ai.derivations": "workspace_id",
     "ai.observations": "workspace_id",
     "ai.citations": "workspace_id",
+    "ai.retrieval_results": "workspace_id",
     "ai.entity_mentions": "workspace_id",
     "ai.observation_brands": "workspace_id",
     "ai.observation_facts": "workspace_id",
@@ -1062,6 +1063,18 @@ async def seed_ai(
         "project_id, engine_code, url_id, domain_id, raw_url, citation_kind, domain_role, "
         "role_entity_id) VALUES ($1, $2, 1, $3, $4, 'chatgpt_web', $5, $6, "
         "'https://example.com/crm', 'source_list', 'own', $7)",
+        observation_id,
+        observed_at,
+        workspace_id,
+        project_id,
+        url["id"],
+        url["domain_id"],
+        entity_id,
+    )
+    await db.execute(
+        "INSERT INTO ai.retrieval_results (observation_id, observed_at, result_index, "
+        "workspace_id, project_id, engine_code, url_id, domain_id, was_cited, domain_role, "
+        "role_entity_id) VALUES ($1, $2, 1, $3, $4, 'chatgpt_web', $5, $6, true, 'own', $7)",
         observation_id,
         observed_at,
         workspace_id,

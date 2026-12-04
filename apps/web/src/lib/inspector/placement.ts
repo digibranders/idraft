@@ -24,6 +24,9 @@ export const INSPECTOR_TYPES = [
   // The Site footprint page's drawers (WP-79): a page the answers cite and a prompt of the sample, by their API ids
   'footprint-page',
   'footprint-prompt',
+  // The Fan-out queries page's drawers: a query by `<engine>:<encoded normalized text>`, a prompt by its API id
+  'fanout-query',
+  'fanout-prompt',
   // The Cannibalization page's keyword drawer (docs/33 section 7.2), by tracked keyword id
   'cann-keyword',
   'run',

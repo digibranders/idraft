@@ -9838,6 +9838,204 @@
         ],
         "type": "integer"
       },
+      "FanoutAddedWord": {
+        "properties": {
+          "observations": {
+            "description": "Answers that issued one of those queries.",
+            "title": "Observations",
+            "type": "integer"
+          },
+          "queries": {
+            "description": "Different fan-out queries that add the word.",
+            "title": "Queries",
+            "type": "integer"
+          },
+          "word": {
+            "title": "Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "word",
+          "queries",
+          "observations"
+        ],
+        "title": "FanoutAddedWord",
+        "type": "object"
+      },
+      "FanoutAnswerPage": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/FanoutAnswerRow"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/FanoutMeta"
+          },
+          "page": {
+            "$ref": "#/components/schemas/OffsetPageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "page",
+          "meta"
+        ],
+        "title": "FanoutAnswerPage",
+        "type": "object"
+      },
+      "FanoutAnswerRow": {
+        "properties": {
+          "engine_code": {
+            "$ref": "#/components/schemas/EngineCode"
+          },
+          "fanout_count": {
+            "description": "Queries issued, before the 16 KB bound.",
+            "title": "Fanout Count",
+            "type": "integer"
+          },
+          "observation_id": {
+            "description": "The answer's 64-bit id, as a string.",
+            "title": "Observation Id",
+            "type": "string"
+          },
+          "observed_at": {
+            "format": "date-time",
+            "title": "Observed At",
+            "type": "string"
+          },
+          "own_cited": {
+            "title": "Own Cited",
+            "type": "boolean"
+          },
+          "own_retrieved": {
+            "title": "Own Retrieved",
+            "type": "boolean"
+          },
+          "queries": {
+            "description": "The stored list, in the order issued.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Queries",
+            "type": "array"
+          },
+          "retrieved": {
+            "description": "Stored retrieved pages.",
+            "title": "Retrieved",
+            "type": "integer"
+          },
+          "truncated": {
+            "description": "The stored list is shorter than `fanout_count`.",
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "observation_id",
+          "observed_at",
+          "engine_code",
+          "fanout_count",
+          "queries",
+          "truncated",
+          "retrieved",
+          "own_retrieved",
+          "own_cited"
+        ],
+        "title": "FanoutAnswerRow",
+        "type": "object"
+      },
+      "FanoutBrand": {
+        "properties": {
+          "entity_id": {
+            "format": "uuid",
+            "title": "Entity Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "own",
+              "competitor"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entity_id",
+          "name",
+          "role"
+        ],
+        "title": "FanoutBrand",
+        "type": "object"
+      },
+      "FanoutBrandCount": {
+        "properties": {
+          "entity_id": {
+            "format": "uuid",
+            "title": "Entity Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "queries": {
+            "description": "Different fan-out queries that name the brand.",
+            "title": "Queries",
+            "type": "integer"
+          },
+          "role": {
+            "enum": [
+              "own",
+              "competitor"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entity_id",
+          "name",
+          "role",
+          "queries"
+        ],
+        "title": "FanoutBrandCount",
+        "type": "object"
+      },
+      "FanoutBucket": {
+        "properties": {
+          "answers": {
+            "title": "Answers",
+            "type": "integer"
+          },
+          "bucket": {
+            "enum": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5+"
+            ],
+            "title": "Bucket",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bucket",
+          "answers"
+        ],
+        "title": "FanoutBucket",
+        "type": "object"
+      },
       "FanoutCitedDomain": {
         "properties": {
           "citation_units": {
@@ -9879,6 +10077,148 @@
         "title": "FanoutCitedDomain",
         "type": "object"
       },
+      "FanoutCoIssued": {
+        "properties": {
+          "normalized_text": {
+            "title": "Normalized Text",
+            "type": "string"
+          },
+          "observations": {
+            "description": "Answers that issued both queries.",
+            "title": "Observations",
+            "type": "integer"
+          },
+          "query_text": {
+            "title": "Query Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query_text",
+          "normalized_text",
+          "observations"
+        ],
+        "title": "FanoutCoIssued",
+        "type": "object"
+      },
+      "FanoutDetailPage": {
+        "properties": {
+          "cited": {
+            "description": "Of those, the answers that cited it.",
+            "title": "Cited",
+            "type": "integer"
+          },
+          "domain_role": {
+            "enum": [
+              "own",
+              "competitor",
+              "third_party"
+            ],
+            "title": "Domain Role",
+            "type": "string"
+          },
+          "registrable_domain": {
+            "title": "Registrable Domain",
+            "type": "string"
+          },
+          "retrieved": {
+            "description": "Answers that issued the query and retrieved the page.",
+            "title": "Retrieved",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "url_id": {
+            "title": "Url Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "url_id",
+          "url",
+          "registrable_domain",
+          "domain_role",
+          "retrieved",
+          "cited"
+        ],
+        "title": "FanoutDetailPage",
+        "type": "object"
+      },
+      "FanoutDetailPrompt": {
+        "properties": {
+          "observations": {
+            "description": "Answers of the prompt that issued the query.",
+            "title": "Observations",
+            "type": "integer"
+          },
+          "prompt_id": {
+            "format": "uuid",
+            "title": "Prompt Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt_id",
+          "text",
+          "observations"
+        ],
+        "title": "FanoutDetailPrompt",
+        "type": "object"
+      },
+      "FanoutEngineRow": {
+        "properties": {
+          "answers": {
+            "title": "Answers",
+            "type": "integer"
+          },
+          "answers_with_fanout": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for a platform that does not show its searches: not exposed, not zero.",
+            "title": "Answers With Fanout"
+          },
+          "engine_code": {
+            "$ref": "#/components/schemas/EngineCode"
+          },
+          "exposes_fanout": {
+            "title": "Exposes Fanout",
+            "type": "boolean"
+          },
+          "fanout_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mean queries per answer that issued one; null when the platform does not show its searches or no answer did.",
+            "title": "Fanout Mean"
+          }
+        },
+        "required": [
+          "engine_code",
+          "exposes_fanout",
+          "answers",
+          "answers_with_fanout",
+          "fanout_mean"
+        ],
+        "title": "FanoutEngineRow",
+        "type": "object"
+      },
       "FanoutMeta": {
         "properties": {
           "answers": {
@@ -9895,6 +10235,18 @@
             "description": "Of those, the answers that issued a query (docs/16 F1).",
             "title": "Answers With Fanout",
             "type": "integer"
+          },
+          "answers_with_retrieval": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `include=retrieval`: of the answers in scope, those with at least one stored retrieved page. The rest were ingested before pages were kept, or retrieved none: their counts say nothing.",
+            "title": "Answers With Retrieval"
           },
           "engine_codes": {
             "items": {
@@ -9919,6 +10271,23 @@
             "title": "Min Support",
             "type": "integer"
           },
+          "weeks": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "date",
+                  "type": "string"
+                },
+                "maxItems": 14,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `include=weeks`: the Monday of each week of the window in the project's zone, oldest first; each row's `weeks` is aligned with it.",
+            "title": "Weeks"
+          },
           "window": {
             "$ref": "#/components/schemas/MetricWindow"
           }
@@ -9934,6 +10303,368 @@
           "engines_without_fanout"
         ],
         "title": "FanoutMeta",
+        "type": "object"
+      },
+      "FanoutOverview": {
+        "properties": {
+          "added_words": {
+            "description": "Words the queries add to their prompts, most queries first, at most 12.",
+            "items": {
+              "$ref": "#/components/schemas/FanoutAddedWord"
+            },
+            "title": "Added Words",
+            "type": "array"
+          },
+          "brands": {
+            "description": "Brands the queries name, most queries first, at most 10.",
+            "items": {
+              "$ref": "#/components/schemas/FanoutBrandCount"
+            },
+            "title": "Brands",
+            "type": "array"
+          },
+          "engines": {
+            "description": "Every platform a prompt is asked on, the ones that show searches first.",
+            "items": {
+              "$ref": "#/components/schemas/FanoutEngineRow"
+            },
+            "title": "Engines",
+            "type": "array"
+          },
+          "histogram": {
+            "description": "Answers by number of queries issued: always the six buckets, in order.",
+            "items": {
+              "$ref": "#/components/schemas/FanoutBucket"
+            },
+            "title": "Histogram",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/FanoutMeta"
+          },
+          "queries_scanned": {
+            "description": "The fan-out queries `added_words` and `brands` were read from: the most issued ones, fewer than `totals.distinct_queries` when there are many.",
+            "title": "Queries Scanned",
+            "type": "integer"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/FanoutTotalsOut"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/FanoutOverviewWeek"
+            },
+            "title": "Weeks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "meta",
+          "totals",
+          "weeks",
+          "histogram",
+          "engines",
+          "added_words",
+          "brands",
+          "queries_scanned"
+        ],
+        "title": "FanoutOverview",
+        "type": "object"
+      },
+      "FanoutOverviewWeek": {
+        "properties": {
+          "answers": {
+            "title": "Answers",
+            "type": "integer"
+          },
+          "answers_with_fanout": {
+            "title": "Answers With Fanout",
+            "type": "integer"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "answers",
+          "answers_with_fanout"
+        ],
+        "title": "FanoutOverviewWeek",
+        "type": "object"
+      },
+      "FanoutOwn": {
+        "properties": {
+          "answers": {
+            "description": "Answers that issued the query.",
+            "title": "Answers",
+            "type": "integer"
+          },
+          "answers_with_retrieval": {
+            "description": "Of those, the answers whose retrieved pages are stored or that cited your site: the denominator of `retrieved`. An answer ingested before pages were stored says nothing about whether it retrieved your site.",
+            "title": "Answers With Retrieval",
+            "type": "integer"
+          },
+          "cited": {
+            "description": "Of those, the answers that cited a page of your site.",
+            "title": "Cited",
+            "type": "integer"
+          },
+          "retrieved": {
+            "description": "Of those, the answers that retrieved or cited a page of your site.",
+            "title": "Retrieved",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "answers",
+          "retrieved",
+          "cited",
+          "answers_with_retrieval"
+        ],
+        "title": "FanoutOwn",
+        "type": "object"
+      },
+      "FanoutPromptPage": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/FanoutPromptRow"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/FanoutMeta"
+          },
+          "page": {
+            "$ref": "#/components/schemas/OffsetPageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "page",
+          "meta"
+        ],
+        "title": "FanoutPromptPage",
+        "type": "object"
+      },
+      "FanoutPromptRow": {
+        "properties": {
+          "answers": {
+            "description": "Valid answers of the prompt in scope.",
+            "title": "Answers",
+            "type": "integer"
+          },
+          "answers_with_fanout": {
+            "description": "Of those, the answers that issued a query (F1).",
+            "title": "Answers With Fanout",
+            "type": "integer"
+          },
+          "distinct_queries": {
+            "description": "Different normalized query texts the answers stored (a cut list keeps its first queries only).",
+            "title": "Distinct Queries",
+            "type": "integer"
+          },
+          "fanout_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mean queries issued over the answers that issued any (F2); null when none.",
+            "title": "Fanout Mean"
+          },
+          "own_cited": {
+            "description": "Answers that issued a query and cited your site.",
+            "title": "Own Cited",
+            "type": "integer"
+          },
+          "own_retrieved": {
+            "description": "Answers that issued a query and retrieved your site (a cited page was read).",
+            "title": "Own Retrieved",
+            "type": "integer"
+          },
+          "prompt_id": {
+            "format": "uuid",
+            "title": "Prompt Id",
+            "type": "string"
+          },
+          "stable_queries": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Queries stored by every answer that issued one; null when fewer than 2 answers issued one.",
+            "title": "Stable Queries"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "top_query": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The most common spelling of the most issued query.",
+            "title": "Top Query"
+          },
+          "top_query_observations": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Answers that issued `top_query`.",
+            "title": "Top Query Observations"
+          }
+        },
+        "required": [
+          "prompt_id",
+          "text",
+          "answers",
+          "answers_with_fanout",
+          "fanout_mean",
+          "distinct_queries",
+          "stable_queries",
+          "top_query",
+          "top_query_observations",
+          "own_retrieved",
+          "own_cited"
+        ],
+        "title": "FanoutPromptRow",
+        "type": "object"
+      },
+      "FanoutQueryDetail": {
+        "properties": {
+          "added_words": {
+            "description": "The words of the query that none of its prompts contain.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Added Words",
+            "type": "array"
+          },
+          "brands": {
+            "description": "The project's brand and competitors the query names.",
+            "items": {
+              "$ref": "#/components/schemas/FanoutBrand"
+            },
+            "title": "Brands",
+            "type": "array"
+          },
+          "co_issued": {
+            "description": "The other queries those answers issued, most answers first, at most 10.",
+            "items": {
+              "$ref": "#/components/schemas/FanoutCoIssued"
+            },
+            "title": "Co Issued",
+            "type": "array"
+          },
+          "engine_code": {
+            "$ref": "#/components/schemas/EngineCode"
+          },
+          "first_seen_at": {
+            "format": "date-time",
+            "title": "First Seen At",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "normalized_text": {
+            "title": "Normalized Text",
+            "type": "string"
+          },
+          "observations": {
+            "description": "Answers that issued the query.",
+            "title": "Observations",
+            "type": "integer"
+          },
+          "own": {
+            "$ref": "#/components/schemas/FanoutOwn"
+          },
+          "pages": {
+            "description": "The pages those answers retrieved, most first, at most 20.",
+            "items": {
+              "$ref": "#/components/schemas/FanoutDetailPage"
+            },
+            "title": "Pages",
+            "type": "array"
+          },
+          "prompts": {
+            "description": "The prompts whose answers issued it, most answers first, at most 50.",
+            "items": {
+              "$ref": "#/components/schemas/FanoutDetailPrompt"
+            },
+            "title": "Prompts",
+            "type": "array"
+          },
+          "query_text": {
+            "description": "The most common spelling of the query.",
+            "title": "Query Text",
+            "type": "string"
+          },
+          "weeks": {
+            "description": "Every week of the window, quiet ones as 0.",
+            "items": {
+              "$ref": "#/components/schemas/FanoutWeek"
+            },
+            "title": "Weeks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "query_text",
+          "normalized_text",
+          "engine_code",
+          "observations",
+          "first_seen_at",
+          "last_seen_at",
+          "prompts",
+          "co_issued",
+          "pages",
+          "own",
+          "weeks",
+          "added_words",
+          "brands"
+        ],
+        "title": "FanoutQueryDetail",
+        "type": "object"
+      },
+      "FanoutQueryDetailResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/FanoutQueryDetail"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/FanoutMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "FanoutQueryDetailResponse",
         "type": "object"
       },
       "FanoutQueryPage": {
@@ -9993,6 +10724,59 @@
             "title": "Observations",
             "type": "integer"
           },
+          "own_cited": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `include=retrieval`: answers that issued it and cited a page of your site.",
+            "title": "Own Cited"
+          },
+          "own_retrieved": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `include=retrieval`: answers that issued it and retrieved a page of your site (a cited page counts as retrieved).",
+            "title": "Own Retrieved"
+          },
+          "own_state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cited",
+                  "retrieved",
+                  "none"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `include=retrieval`: `cited` if an answer that issued it cited your site, else `retrieved` if one retrieved it, else `none`. An association over those answers: which query found which page is not stored. Absent unless asked for.",
+            "title": "Own State"
+          },
+          "pages_retrieved": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `include=retrieval`: different pages retrieved in the answers that issued it (stored retrieved pages only: an answer ingested before they were kept has none).",
+            "title": "Pages Retrieved"
+          },
           "prompt_ids": {
             "description": "The prompts whose answers issued it.",
             "items": {
@@ -10026,6 +10810,22 @@
             ],
             "description": "With `include=topics`: the topic terms tagged on the prompts whose answers issued it, the most answers first, then by term id, at most 10; an empty list when no such prompt is tagged with a topic. Absent unless `include=topics`.",
             "title": "Topics"
+          },
+          "weeks": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 14,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `include=weeks`: the answers that issued it in each week, aligned with `meta.weeks`.",
+            "title": "Weeks"
           }
         },
         "required": [
@@ -10060,6 +10860,114 @@
           "observations"
         ],
         "title": "FanoutTopic",
+        "type": "object"
+      },
+      "FanoutTotalsOut": {
+        "properties": {
+          "answers": {
+            "description": "Valid answers in scope on the platforms that show searches.",
+            "title": "Answers",
+            "type": "integer"
+          },
+          "answers_not_stored": {
+            "description": "Answers whose provider listed search results but none is stored yet.",
+            "title": "Answers Not Stored",
+            "type": "integer"
+          },
+          "answers_truncated": {
+            "description": "Of those, the answers whose stored list is shorter than the queries they issued.",
+            "title": "Answers Truncated",
+            "type": "integer"
+          },
+          "answers_with_fanout": {
+            "description": "Of those, the answers that issued a query (F1).",
+            "title": "Answers With Fanout",
+            "type": "integer"
+          },
+          "answers_with_retrieval": {
+            "description": "Answers with at least one stored retrieved page.",
+            "title": "Answers With Retrieval",
+            "type": "integer"
+          },
+          "distinct_queries": {
+            "description": "Different fan-out queries (normalized text).",
+            "title": "Distinct Queries",
+            "type": "integer"
+          },
+          "fanout_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The most queries one answer issued; null when no answer did.",
+            "title": "Fanout Max"
+          },
+          "fanout_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mean queries per answer that issued at least one (F2); null when none did.",
+            "title": "Fanout Mean"
+          },
+          "own_cited": {
+            "description": "Answers that searched and cited your site.",
+            "title": "Own Cited",
+            "type": "integer"
+          },
+          "own_retrieved": {
+            "description": "Answers that searched and retrieved your site (a cited page counts).",
+            "title": "Own Retrieved",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "answers",
+          "answers_with_fanout",
+          "answers_truncated",
+          "fanout_mean",
+          "fanout_max",
+          "distinct_queries",
+          "answers_with_retrieval",
+          "answers_not_stored",
+          "own_retrieved",
+          "own_cited"
+        ],
+        "title": "FanoutTotalsOut",
+        "type": "object"
+      },
+      "FanoutWeek": {
+        "properties": {
+          "answers": {
+            "description": "Answers in scope that week.",
+            "title": "Answers",
+            "type": "integer"
+          },
+          "observations": {
+            "description": "Answers that issued the query that week.",
+            "title": "Observations",
+            "type": "integer"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "observations",
+          "answers"
+        ],
+        "title": "FanoutWeek",
         "type": "object"
       },
       "FeatureCheck": {
@@ -26509,6 +27417,208 @@
           "data"
         ],
         "title": "ResolvedLayoutResponse",
+        "type": "object"
+      },
+      "RetrievalMeta": {
+        "properties": {
+          "answers": {
+            "description": "Valid answers in scope.",
+            "title": "Answers",
+            "type": "integer"
+          },
+          "answers_not_stored": {
+            "description": "Of those, the answers whose search the provider listed results for and that have none stored: the backfill has not reached them, so the rows are partial.",
+            "title": "Answers Not Stored",
+            "type": "integer"
+          },
+          "answers_with_fanout": {
+            "description": "Of those, the answers that issued a query.",
+            "title": "Answers With Fanout",
+            "type": "integer"
+          },
+          "answers_with_retrieval": {
+            "description": "Of those, the answers with a stored retrieved page: the denominator of `retrieved`.",
+            "title": "Answers With Retrieval",
+            "type": "integer"
+          },
+          "engine_codes": {
+            "items": {
+              "$ref": "#/components/schemas/EngineCode"
+            },
+            "title": "Engine Codes",
+            "type": "array"
+          },
+          "engines_without_fanout": {
+            "description": "Engines that do not show their searches: not exposed, never zero.",
+            "items": {
+              "$ref": "#/components/schemas/EngineCode"
+            },
+            "title": "Engines Without Fanout",
+            "type": "array"
+          },
+          "level": {
+            "enum": [
+              "domain",
+              "page"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "window": {
+            "$ref": "#/components/schemas/MetricWindow"
+          }
+        },
+        "required": [
+          "window",
+          "engine_codes",
+          "level",
+          "answers",
+          "answers_with_fanout",
+          "answers_with_retrieval",
+          "answers_not_stored",
+          "engines_without_fanout"
+        ],
+        "title": "RetrievalMeta",
+        "type": "object"
+      },
+      "RetrievalPage": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/RetrievalRow"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/RetrievalMeta"
+          },
+          "page": {
+            "$ref": "#/components/schemas/OffsetPageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "page",
+          "meta"
+        ],
+        "title": "RetrievalPage",
+        "type": "object"
+      },
+      "RetrievalRow": {
+        "properties": {
+          "cited": {
+            "description": "Of those, the answers that cited it (at domain level, any of its pages).",
+            "title": "Cited",
+            "type": "integer"
+          },
+          "domain_role": {
+            "enum": [
+              "own",
+              "competitor",
+              "third_party"
+            ],
+            "title": "Domain Role",
+            "type": "string"
+          },
+          "fanout_queries": {
+            "description": "Different fan-out queries issued in the answers that retrieved it. The provider does not say which query found which page: an association, not a cause.",
+            "title": "Fanout Queries",
+            "type": "integer"
+          },
+          "first_seen_at": {
+            "format": "date-time",
+            "title": "First Seen At",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`level=domain` only: different pages retrieved.",
+            "title": "Pages"
+          },
+          "registrable_domain": {
+            "maxLength": 253,
+            "title": "Registrable Domain",
+            "type": "string"
+          },
+          "retrieved": {
+            "description": "Answers that retrieved it.",
+            "title": "Retrieved",
+            "type": "integer"
+          },
+          "role_entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Entity Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`level=page` only: the newest title an answer gave the page.",
+            "title": "Title"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`level=page` only: the canonical URL.",
+            "title": "Url"
+          },
+          "url_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`level=page` only.",
+            "title": "Url Id"
+          }
+        },
+        "required": [
+          "registrable_domain",
+          "domain_role",
+          "role_entity_id",
+          "retrieved",
+          "cited",
+          "fanout_queries",
+          "first_seen_at",
+          "last_seen_at"
+        ],
+        "title": "RetrievalRow",
         "type": "object"
       },
       "Role": {
@@ -43013,9 +44123,582 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/fanout-answers": {
+      "get": {
+        "description": "The counted answers of the prompt `filter[prompt_id]` names (required: `422` without it; the prompt may be archived or branded), newest first, offset pages of at most 50. Per answer: the queries issued (`fanout_count`, before the 16 KB bound), the stored list in the order issued (`truncated` when it is shorter), the retrieved pages stored for it (0 for an answer ingested before they were kept, which says nothing of whether it searched) and whether it retrieved and cited your site.",
+        "operationId": "fanout_answers_api_v1_workspaces__workspace_id__projects__project_id__ai_fanout_answers_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "filter[engine_code_in]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/EngineCode"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "maxLength": 4,
+              "title": "Filter[Engine Code In]"
+            }
+          },
+          {
+            "description": "One prompt's answers, whether it is active, archived or branded.",
+            "in": "query",
+            "name": "filter[prompt_id]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One prompt's answers, whether it is active, archived or branded.",
+              "title": "Filter[Prompt Id]"
+            }
+          },
+          {
+            "description": "The prompts given the term or one under it.",
+            "in": "query",
+            "name": "filter[term]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The prompts given the term or one under it.",
+              "title": "Filter[Term]"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_branded",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Branded",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FanoutAnswerPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "The answers of one prompt with the fan-out queries each issued",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/fanout-overview": {
+      "get": {
+        "description": "Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`). The answers the prompts summary counts: valid, current and not superseded, of the active prompts, branded ones only with `include_branded`; `filter[prompt_id]` reads one prompt's answers whatever its state, and `filter[term]` the prompts given the term or one under it. A citation unit is a distinct canonical URL per answer (docs/16 C2). Aggregated by query over `ai.citations` (no rollup table: a 28 day window of a full project is about 3,600 answers). Totals over the answers of the platforms that show their searches (ChatGPT): the answers that issued a query, the mean and the most issued by one answer (`fanout_mean` is null when no answer searched), the different queries, the answers with stored retrieved pages, the answers whose provider listed results that are not stored yet (`answers_not_stored`), and the answers that searched and retrieved or cited your site. `weeks` and `histogram` (six buckets, in order) split the same answers. `engines` lists every platform a prompt is asked on, those that show searches first; the others have null fan-out columns, never zero. `added_words` and `brands` are read from the wording of at most 2,000 distinct queries, the most issued (`queries_scanned`, against `totals.distinct_queries`).",
+        "operationId": "fanout_overview_api_v1_workspaces__workspace_id__projects__project_id__ai_fanout_overview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "filter[engine_code_in]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/EngineCode"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "maxLength": 4,
+              "title": "Filter[Engine Code In]"
+            }
+          },
+          {
+            "description": "One prompt's answers, whether it is active, archived or branded.",
+            "in": "query",
+            "name": "filter[prompt_id]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One prompt's answers, whether it is active, archived or branded.",
+              "title": "Filter[Prompt Id]"
+            }
+          },
+          {
+            "description": "The prompts given the term or one under it.",
+            "in": "query",
+            "name": "filter[term]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The prompts given the term or one under it.",
+              "title": "Filter[Term]"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_branded",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Branded",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FanoutOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "How often answers searched, how many queries they issued and what the queries say",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/fanout-prompts": {
+      "get": {
+        "description": "One row per prompt with at least one counted answer in the window (the answers the prompts summary counts, on the engines that show their searches: ChatGPT; `filter[engine_code_in]` naming another is `422 engine_has_no_fanout`). Per prompt: its answers, those that issued a fan-out query (`answers_with_fanout`) and the mean number they issued (`fanout_mean`, null when none did, never 0), and from the stored lists the different queries, those every searching answer issued (`stable_queries`, null when fewer than 2 answers searched) and the most issued one. A list the 16 KB bound cut keeps its first queries, so those counts read what was stored. `own_retrieved` and `own_cited` count the answers that searched and retrieved or cited your site (a cited page was read). `sort` orders the rows (default `-answers_with_fanout`, ties by prompt id; a null mean is last either way); `filter[q]` keeps the prompts whose text holds the given text, case folded. Offset pages. `meta` counts all the answers in scope, not those the search keeps.",
+        "operationId": "fanout_prompts_api_v1_workspaces__workspace_id__projects__project_id__ai_fanout_prompts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "-answers_with_fanout",
+              "enum": [
+                "-answers_with_fanout",
+                "answers_with_fanout",
+                "-distinct_queries",
+                "distinct_queries",
+                "-fanout_mean",
+                "fanout_mean",
+                "text",
+                "-text"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "filter[q]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter[Q]"
+            }
+          },
+          {
+            "description": "The answers of the prompts of one market, ISO 3166-1 alpha-2 in capitals; prompts with no market are left out. Also narrows `meta` and every share.",
+            "in": "query",
+            "name": "filter[country_iso]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Z]{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The answers of the prompts of one market, ISO 3166-1 alpha-2 in capitals; prompts with no market are left out. Also narrows `meta` and every share.",
+              "title": "Filter[Country Iso]"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "filter[engine_code_in]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/EngineCode"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "maxLength": 4,
+              "title": "Filter[Engine Code In]"
+            }
+          },
+          {
+            "description": "One prompt's answers, whether it is active, archived or branded.",
+            "in": "query",
+            "name": "filter[prompt_id]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One prompt's answers, whether it is active, archived or branded.",
+              "title": "Filter[Prompt Id]"
+            }
+          },
+          {
+            "description": "The prompts given the term or one under it.",
+            "in": "query",
+            "name": "filter[term]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The prompts given the term or one under it.",
+              "title": "Filter[Term]"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_branded",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Branded",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FanoutPromptPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "The prompts whose answers ChatGPT searched for, with what each searched",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/fanout-queries": {
       "get": {
-        "description": "Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`). The answers the prompts summary counts: valid, current and not superseded, of the active prompts, branded ones only with `include_branded`; `filter[prompt_id]` reads one prompt's answers whatever its state, and `filter[term]` the prompts given the term or one under it. A citation unit is a distinct canonical URL per answer (docs/16 C2). Aggregated by query over `ai.citations` (no rollup table: a 28 day window of a full project is about 3,600 answers). Read from the lists ingest stored with each answer (engines that show them: ChatGPT; `filter[engine_code_in]` naming another is `422 engine_has_no_fanout`, and `meta.engines_without_fanout` lists them so they read as not exposed, never zero). One row per normalized text (lower case, trimmed, inner whitespace as one space) and engine, the most issued first: the most common spelling, the answers and prompts that issued it, when it was first and last seen, and the 5 registrable domains with the most citation units in those answers (an association: which query found which source is not stored). A query issued by fewer than `min_support` answers (default 2) is left out. `meta.answers` is the denominator; `meta.answers_truncated` counts the answers whose stored list is shorter than the queries they issued (the 16 KB bound keeps the first ones). `include=topics` adds the topic terms (of a `topic` vocabulary of the project or of the workspace) tagged on the prompts that issued each query, the most answers first, at most 10. Offset pages.",
+        "description": "Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`). The answers the prompts summary counts: valid, current and not superseded, of the active prompts, branded ones only with `include_branded`; `filter[prompt_id]` reads one prompt's answers whatever its state, and `filter[term]` the prompts given the term or one under it. A citation unit is a distinct canonical URL per answer (docs/16 C2). Aggregated by query over `ai.citations` (no rollup table: a 28 day window of a full project is about 3,600 answers). Read from the lists ingest stored with each answer (engines that show them: ChatGPT; `filter[engine_code_in]` naming another is `422 engine_has_no_fanout`, and `meta.engines_without_fanout` lists them so they read as not exposed, never zero). One row per normalized text (lower case, trimmed, inner whitespace as one space) and engine, the most issued first: the most common spelling, the answers and prompts that issued it, when it was first and last seen, and the 5 registrable domains with the most citation units in those answers (an association: which query found which source is not stored). A query issued by fewer than `min_support` answers (default 2) is left out. `meta.answers` is the denominator; `meta.answers_truncated` counts the answers whose stored list is shorter than the queries they issued (the 16 KB bound keeps the first ones). `include=topics` adds the topic terms (of a `topic` vocabulary of the project or of the workspace) tagged on the prompts that issued each query, the most answers first, at most 10. `include=retrieval` adds, on each row, how many of those answers retrieved a page of your site (`own_retrieved`; a cited page counts) and cited one (`own_cited`), the different pages they retrieved (`pages_retrieved`) and `own_state` (`cited`, `retrieved` or `none`), and `meta.answers_with_retrieval`; `include=weeks` adds the answers per week (`weeks`, aligned with `meta.weeks`). These are associations over the answers that issued the query: which query found which page is not stored. `filter[own]` keeps the queries by that state, `q` the queries whose normalized text contains it (case folded, at most 200 characters), and `sort` orders them (ties by normalized text, then engine; `query_text` orders by the normalized text). Offset pages.",
         "operationId": "fanout_queries_api_v1_workspaces__workspace_id__projects__project_id__ai_fanout_queries_get",
         "parameters": [
           {
@@ -43053,7 +44736,7 @@
             }
           },
           {
-            "description": "Blocks to add: `topics` (on each row, the topic terms tagged on the prompts whose answers issued the query).",
+            "description": "Blocks to add: `topics` (on each row, the topic terms tagged on the prompts whose answers issued the query), `retrieval` (what those answers did with your site) and `weeks` (the answers per week).",
             "in": "query",
             "name": "include",
             "required": false,
@@ -43061,7 +44744,11 @@
               "anyOf": [
                 {
                   "items": {
-                    "const": "topics",
+                    "enum": [
+                      "topics",
+                      "retrieval",
+                      "weeks"
+                    ],
                     "type": "string"
                   },
                   "type": "array"
@@ -43070,9 +44757,69 @@
                   "type": "null"
                 }
               ],
-              "description": "Blocks to add: `topics` (on each row, the topic terms tagged on the prompts whose answers issued the query).",
-              "maxLength": 1,
+              "description": "Blocks to add: `topics` (on each row, the topic terms tagged on the prompts whose answers issued the query), `retrieval` (what those answers did with your site) and `weeks` (the answers per week).",
+              "maxLength": 3,
               "title": "Include"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "-observations",
+              "enum": [
+                "-observations",
+                "observations",
+                "-prompts",
+                "prompts",
+                "-last_seen_at",
+                "last_seen_at",
+                "query_text",
+                "-query_text"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "description": "Keep the queries whose answers never retrieved your site (`none`), retrieved it but never cited it (`retrieved`), or cited it (`cited`).",
+            "in": "query",
+            "name": "filter[own]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "none",
+                    "retrieved",
+                    "cited"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keep the queries whose answers never retrieved your site (`none`), retrieved it but never cited it (`retrieved`), or cited it (`cited`).",
+              "title": "Filter[Own]"
             }
           },
           {
@@ -43244,6 +44991,194 @@
           }
         },
         "summary": "The queries ChatGPT issued while answering, by how many answers issued them",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/fanout-queries/detail": {
+      "get": {
+        "description": "Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`). The answers the prompts summary counts: valid, current and not superseded, of the active prompts, branded ones only with `include_branded`; `filter[prompt_id]` reads one prompt's answers whatever its state, and `filter[term]` the prompts given the term or one under it. A citation unit is a distinct canonical URL per answer (docs/16 C2). Aggregated by query over `ai.citations` (no rollup table: a 28 day window of a full project is about 3,600 answers). The query is named by `normalized_text`, as `/fanout-queries` returns it. `404` when no counted answer in scope issued it; `filter[engine_code_in]` naming an engine that does not show its queries is `422 engine_has_no_fanout`. Gives the answers that issued it, the prompts (at most 50) and the other queries (at most 10) of those answers, the pages they retrieved (at most 20, with the answers that cited each: which query found which page is not stored, so these are the pages of the answers that issued it), what they did about your site (`own.answers_with_retrieval` is the denominator of `own.retrieved`: an answer ingested before retrieved pages were stored says nothing about it), the answers per week of the window, the words it adds to its prompts and the brands it names.",
+        "operationId": "fanout_query_detail_api_v1_workspaces__workspace_id__projects__project_id__ai_fanout_queries_detail_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The query's normalized text: lower case, trimmed, inner whitespace as one space.",
+            "in": "query",
+            "name": "normalized_text",
+            "required": true,
+            "schema": {
+              "description": "The query's normalized text: lower case, trimmed, inner whitespace as one space.",
+              "maxLength": 1000,
+              "minLength": 1,
+              "title": "Normalized Text",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The answers of the prompts of one market, ISO 3166-1 alpha-2 in capitals; prompts with no market are left out. Also narrows `meta` and every share.",
+            "in": "query",
+            "name": "filter[country_iso]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Z]{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The answers of the prompts of one market, ISO 3166-1 alpha-2 in capitals; prompts with no market are left out. Also narrows `meta` and every share.",
+              "title": "Filter[Country Iso]"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "filter[engine_code_in]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/EngineCode"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "maxLength": 4,
+              "title": "Filter[Engine Code In]"
+            }
+          },
+          {
+            "description": "One prompt's answers, whether it is active, archived or branded.",
+            "in": "query",
+            "name": "filter[prompt_id]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One prompt's answers, whether it is active, archived or branded.",
+              "title": "Filter[Prompt Id]"
+            }
+          },
+          {
+            "description": "The prompts given the term or one under it.",
+            "in": "query",
+            "name": "filter[term]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The prompts given the term or one under it.",
+              "title": "Filter[Term]"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_branded",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Branded",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FanoutQueryDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "One fan-out query: its prompts, its pages and whether they reached your site",
         "tags": [
           "ai"
         ]
@@ -45190,6 +47125,284 @@
           }
         },
         "summary": "Mentioned, Cited, outcomes and Share of voice per prompt, engine and topic",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/retrieval-results": {
+      "get": {
+        "description": "Over `from` to `to` (default the 28 days ending today; at most 92, `422 window_too_large`), the answers the prompts summary counts. Engines that show their searches: ChatGPT; `filter[engine_code_in]` naming another is `422 engine_has_no_fanout`, and `meta.engines_without_fanout` lists them so they read as not exposed, never zero. One row per registrable domain (`level=domain`, default) or per page (`level=page`), by role and entity: `retrieved` is the answers that retrieved it and `cited` those that went on to cite it (an answer once, whatever the pages). `filter[cited]=never` keeps what was retrieved and cited in no answer. `q` searches the registrable domain, or the URL of a page. `fanout_queries` is how many different queries the answers that retrieved it issued: which query found which page is not stored. `meta.answers_with_retrieval` is the denominator of `retrieved`; `meta.answers_not_stored` counts the answers the provider listed results for and that have none stored (the backfill has not reached them), so the rows are partial. Offset pages; `sort` is `-retrieved` (default), `retrieved`, `-cited`, `cited`, `-fanout_queries`, `fanout_queries`, `name` or `-name`.",
+        "operationId": "retrieval_results_api_v1_workspaces__workspace_id__projects__project_id__ai_retrieval_results_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "default": "domain",
+              "enum": [
+                "domain",
+                "page"
+              ],
+              "title": "Level",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Roles to keep, commas.",
+            "in": "query",
+            "name": "filter[domain_role]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "enum": [
+                      "own",
+                      "competitor",
+                      "third_party"
+                    ],
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Roles to keep, commas.",
+              "maxLength": 3,
+              "title": "Filter[Domain Role]"
+            }
+          },
+          {
+            "description": "`never`: retrieved and cited in no answer.",
+            "in": "query",
+            "name": "filter[cited]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "never",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`never`: retrieved and cited in no answer.",
+              "title": "Filter[Cited]"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "-retrieved",
+              "enum": [
+                "-retrieved",
+                "retrieved",
+                "-cited",
+                "cited",
+                "-fanout_queries",
+                "fanout_queries",
+                "name",
+                "-name"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "filter[engine_code_in]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/EngineCode"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "maxLength": 4,
+              "title": "Filter[Engine Code In]"
+            }
+          },
+          {
+            "description": "One prompt's answers, whether it is active, archived or branded.",
+            "in": "query",
+            "name": "filter[prompt_id]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One prompt's answers, whether it is active, archived or branded.",
+              "title": "Filter[Prompt Id]"
+            }
+          },
+          {
+            "description": "The prompts given the term or one under it.",
+            "in": "query",
+            "name": "filter[term]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The prompts given the term or one under it.",
+              "title": "Filter[Term]"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_branded",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Branded",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetrievalPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "The domains or pages ChatGPT retrieved while answering, and whether it cited them",
         "tags": [
           "ai"
         ]

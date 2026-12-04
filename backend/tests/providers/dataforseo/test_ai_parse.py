@@ -14,6 +14,7 @@ import pytest
 from idraft.providers.dataforseo.ai_parse import (
     EXTRAS_MAX_BYTES,
     READS_PATHS,
+    RETRIEVED_MAX,
     AiSchemaMismatchError,
     NormalizedAnswer,
     _bounded,
@@ -38,6 +39,100 @@ def _parse(engine_code: str, path: Path) -> NormalizedAnswer:
 
 def _answer(result: Any, *, status_code: int = 20000) -> dict[str, Any]:
     return {"status_code": 20000, "tasks": [{"status_code": status_code, "result": result}]}
+
+
+# The pages the engine's search returned.
+
+_LONG_TEXT = "Acme SOC runs a 24x7 security operations centre in Mumbai and Pune."
+
+
+def _retrieving(search_results: list[dict[str, Any]] | None, **more: Any) -> dict[str, Any]:
+    result: dict[str, Any] = {"markdown": _LONG_TEXT, "items": [], **more}
+    if search_results is not None:
+        result["search_results"] = search_results
+    return _answer([result])
+
+
+def _hit(url: str | None, title: str | None = "A page") -> dict[str, Any]:
+    return {"type": "chatgpt_search_result", "url": url, "title": title}
+
+
+def test_retrieved_pages_follow_the_search_results() -> None:
+    answer = _parse("chatgpt_web", CAPTURED / "chatgpt_scraper_answer.json")
+
+    assert len(answer.retrieved) == 12
+    first = answer.retrieved[0]
+    assert first.url.host.name == "www.itechguides.com"
+    assert first.title == "Top 12 Managed Security Service Providers (MSSP) in India 2026"
+    assert answer.retrieved[3].url.host.name == "eventussecurity.com"
+    assert answer.provider_extras is not None
+    assert answer.provider_extras["search_results"] == 12
+
+
+def test_retrieved_pages_once_per_canonical_url() -> None:
+    body = _retrieving(
+        [
+            _hit("https://acme-soc.example/a/", "First"),
+            _hit("https://acme-soc.example/a/?utm_source=chatgpt.com", "Second"),
+            _hit("https://acme-soc.example/b/"),
+        ]
+    )
+
+    answer = parse_ai_answer("chatgpt_web", body)
+
+    assert [(page.url.url, page.title) for page in answer.retrieved] == [
+        ("https://acme-soc.example/a", "First"),
+        ("https://acme-soc.example/b", "A page"),
+    ]
+
+
+def test_retrieved_skips_missing_and_unreadable_urls() -> None:
+    body = _retrieving(
+        [
+            _hit(None),
+            _hit(""),
+            _hit("javascript:void(0)"),
+            _hit("https://acme-soc.example/"),
+        ]
+    )
+
+    answer = parse_ai_answer("chatgpt_web", body)
+
+    assert [page.raw_url for page in answer.retrieved] == ["https://acme-soc.example/"]
+    assert answer.provider_extras is not None
+    assert answer.provider_extras["search_results"] == 4
+
+
+def test_retrieved_skips_advertised_urls() -> None:
+    ad = {
+        "type": "chat_gpt_ad",
+        "markdown": "Sponsored: Rival Watch.",
+        "url": "https://rival-watch.example/offer",
+    }
+    body = _retrieving(
+        [
+            _hit("https://rival-watch.example/offer?utm_source=chatgpt.com"),
+            _hit("https://a.example/"),
+        ],
+        items=[ad],
+    )
+
+    answer = parse_ai_answer("chatgpt_web", body)
+
+    assert [page.raw_url for page in answer.retrieved] == ["https://a.example/"]
+
+
+def test_retrieved_stops_at_the_cap() -> None:
+    body = _retrieving([_hit(f"https://acme-soc.example/{n}/") for n in range(250)])
+
+    answer = parse_ai_answer("chatgpt_web", body)
+
+    assert len(answer.retrieved) == RETRIEVED_MAX == 200
+    assert answer.retrieved[-1].url.url == "https://acme-soc.example/199"
+
+
+def test_no_search_results_key_gives_no_retrieved_pages() -> None:
+    assert parse_ai_answer("chatgpt_web", _retrieving(None)).retrieved == ()
 
 
 # The captured answers (S-04, 2026-11-11).

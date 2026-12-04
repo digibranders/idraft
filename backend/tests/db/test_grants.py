@@ -502,6 +502,7 @@ MATRIX: dict[str, tuple[Access, Access]] = {
     "ai.derivations": (READ, access("SELECT, INSERT")),
     "ai.observations": (READ, access("SELECT, INSERT")),
     "ai.citations": (READ, access("SELECT, INSERT")),
+    "ai.retrieval_results": (READ, access("SELECT, INSERT")),
     "ai.entity_mentions": (READ, access("SELECT, INSERT")),
     "ai.observation_brands": (READ, access("SELECT, INSERT")),
     "ai.observation_facts": (READ, access("SELECT, INSERT")),

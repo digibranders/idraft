@@ -83,6 +83,14 @@ describe('useFanoutReads', () => {
     expect(previous?.has('include')).toBe(false);
   });
 
+  it('asks the current and the previous read for include=retrieval when retrieval is true, and not otherwise', async () => {
+    const seen = watch();
+    const { result } = hook({ filters: FILTERS, options: { ...OPTIONS, retrieval: true } });
+    await waitFor(() => expect(result.current.previous.status).toBe('ready'));
+    expect(seen).toHaveLength(2);
+    for (const url of seen) expect(url.searchParams.getAll('include')).toEqual(['retrieval']);
+  });
+
   it('does not read the previous page while previous is false', async () => {
     const seen = watch();
     const { result } = hook({ filters: FILTERS, options: { ...OPTIONS, previous: false } });

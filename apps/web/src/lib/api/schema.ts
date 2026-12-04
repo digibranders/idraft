@@ -1410,6 +1410,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/fanout-answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The answers of one prompt with the fan-out queries each issued
+         * @description The counted answers of the prompt `filter[prompt_id]` names (required: `422` without it; the prompt may be archived or branded), newest first, offset pages of at most 50. Per answer: the queries issued (`fanout_count`, before the 16 KB bound), the stored list in the order issued (`truncated` when it is shorter), the retrieved pages stored for it (0 for an answer ingested before they were kept, which says nothing of whether it searched) and whether it retrieved and cited your site.
+         */
+        get: operations["fanout_answers_api_v1_workspaces__workspace_id__projects__project_id__ai_fanout_answers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/fanout-overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How often answers searched, how many queries they issued and what the queries say
+         * @description Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`). The answers the prompts summary counts: valid, current and not superseded, of the active prompts, branded ones only with `include_branded`; `filter[prompt_id]` reads one prompt's answers whatever its state, and `filter[term]` the prompts given the term or one under it. A citation unit is a distinct canonical URL per answer (docs/16 C2). Aggregated by query over `ai.citations` (no rollup table: a 28 day window of a full project is about 3,600 answers). Totals over the answers of the platforms that show their searches (ChatGPT): the answers that issued a query, the mean and the most issued by one answer (`fanout_mean` is null when no answer searched), the different queries, the answers with stored retrieved pages, the answers whose provider listed results that are not stored yet (`answers_not_stored`), and the answers that searched and retrieved or cited your site. `weeks` and `histogram` (six buckets, in order) split the same answers. `engines` lists every platform a prompt is asked on, those that show searches first; the others have null fan-out columns, never zero. `added_words` and `brands` are read from the wording of at most 2,000 distinct queries, the most issued (`queries_scanned`, against `totals.distinct_queries`).
+         */
+        get: operations["fanout_overview_api_v1_workspaces__workspace_id__projects__project_id__ai_fanout_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/fanout-prompts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The prompts whose answers ChatGPT searched for, with what each searched
+         * @description One row per prompt with at least one counted answer in the window (the answers the prompts summary counts, on the engines that show their searches: ChatGPT; `filter[engine_code_in]` naming another is `422 engine_has_no_fanout`). Per prompt: its answers, those that issued a fan-out query (`answers_with_fanout`) and the mean number they issued (`fanout_mean`, null when none did, never 0), and from the stored lists the different queries, those every searching answer issued (`stable_queries`, null when fewer than 2 answers searched) and the most issued one. A list the 16 KB bound cut keeps its first queries, so those counts read what was stored. `own_retrieved` and `own_cited` count the answers that searched and retrieved or cited your site (a cited page was read). `sort` orders the rows (default `-answers_with_fanout`, ties by prompt id; a null mean is last either way); `filter[q]` keeps the prompts whose text holds the given text, case folded. Offset pages. `meta` counts all the answers in scope, not those the search keeps.
+         */
+        get: operations["fanout_prompts_api_v1_workspaces__workspace_id__projects__project_id__ai_fanout_prompts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/fanout-queries": {
         parameters: {
             query?: never;
@@ -1419,9 +1479,29 @@ export interface paths {
         };
         /**
          * The queries ChatGPT issued while answering, by how many answers issued them
-         * @description Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`). The answers the prompts summary counts: valid, current and not superseded, of the active prompts, branded ones only with `include_branded`; `filter[prompt_id]` reads one prompt's answers whatever its state, and `filter[term]` the prompts given the term or one under it. A citation unit is a distinct canonical URL per answer (docs/16 C2). Aggregated by query over `ai.citations` (no rollup table: a 28 day window of a full project is about 3,600 answers). Read from the lists ingest stored with each answer (engines that show them: ChatGPT; `filter[engine_code_in]` naming another is `422 engine_has_no_fanout`, and `meta.engines_without_fanout` lists them so they read as not exposed, never zero). One row per normalized text (lower case, trimmed, inner whitespace as one space) and engine, the most issued first: the most common spelling, the answers and prompts that issued it, when it was first and last seen, and the 5 registrable domains with the most citation units in those answers (an association: which query found which source is not stored). A query issued by fewer than `min_support` answers (default 2) is left out. `meta.answers` is the denominator; `meta.answers_truncated` counts the answers whose stored list is shorter than the queries they issued (the 16 KB bound keeps the first ones). `include=topics` adds the topic terms (of a `topic` vocabulary of the project or of the workspace) tagged on the prompts that issued each query, the most answers first, at most 10. Offset pages.
+         * @description Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`). The answers the prompts summary counts: valid, current and not superseded, of the active prompts, branded ones only with `include_branded`; `filter[prompt_id]` reads one prompt's answers whatever its state, and `filter[term]` the prompts given the term or one under it. A citation unit is a distinct canonical URL per answer (docs/16 C2). Aggregated by query over `ai.citations` (no rollup table: a 28 day window of a full project is about 3,600 answers). Read from the lists ingest stored with each answer (engines that show them: ChatGPT; `filter[engine_code_in]` naming another is `422 engine_has_no_fanout`, and `meta.engines_without_fanout` lists them so they read as not exposed, never zero). One row per normalized text (lower case, trimmed, inner whitespace as one space) and engine, the most issued first: the most common spelling, the answers and prompts that issued it, when it was first and last seen, and the 5 registrable domains with the most citation units in those answers (an association: which query found which source is not stored). A query issued by fewer than `min_support` answers (default 2) is left out. `meta.answers` is the denominator; `meta.answers_truncated` counts the answers whose stored list is shorter than the queries they issued (the 16 KB bound keeps the first ones). `include=topics` adds the topic terms (of a `topic` vocabulary of the project or of the workspace) tagged on the prompts that issued each query, the most answers first, at most 10. `include=retrieval` adds, on each row, how many of those answers retrieved a page of your site (`own_retrieved`; a cited page counts) and cited one (`own_cited`), the different pages they retrieved (`pages_retrieved`) and `own_state` (`cited`, `retrieved` or `none`), and `meta.answers_with_retrieval`; `include=weeks` adds the answers per week (`weeks`, aligned with `meta.weeks`). These are associations over the answers that issued the query: which query found which page is not stored. `filter[own]` keeps the queries by that state, `q` the queries whose normalized text contains it (case folded, at most 200 characters), and `sort` orders them (ties by normalized text, then engine; `query_text` orders by the normalized text). Offset pages.
          */
         get: operations["fanout_queries_api_v1_workspaces__workspace_id__projects__project_id__ai_fanout_queries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/fanout-queries/detail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One fan-out query: its prompts, its pages and whether they reached your site
+         * @description Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`). The answers the prompts summary counts: valid, current and not superseded, of the active prompts, branded ones only with `include_branded`; `filter[prompt_id]` reads one prompt's answers whatever its state, and `filter[term]` the prompts given the term or one under it. A citation unit is a distinct canonical URL per answer (docs/16 C2). Aggregated by query over `ai.citations` (no rollup table: a 28 day window of a full project is about 3,600 answers). The query is named by `normalized_text`, as `/fanout-queries` returns it. `404` when no counted answer in scope issued it; `filter[engine_code_in]` naming an engine that does not show its queries is `422 engine_has_no_fanout`. Gives the answers that issued it, the prompts (at most 50) and the other queries (at most 10) of those answers, the pages they retrieved (at most 20, with the answers that cited each: which query found which page is not stored, so these are the pages of the answers that issued it), what they did about your site (`own.answers_with_retrieval` is the denominator of `own.retrieved`: an answer ingested before retrieved pages were stored says nothing about it), the answers per week of the window, the words it adds to its prompts and the brands it names.
+         */
+        get: operations["fanout_query_detail_api_v1_workspaces__workspace_id__projects__project_id__ai_fanout_queries_detail_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1646,6 +1726,26 @@ export interface paths {
          * @description Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`). Each cell counts valid, current answers: `numerator` of `denominator`, with `n_observations` every answer of the cell and `value` null when the denominator is 0. Share of voice is doc 16 section 5 per observation: the own brand's share of the tracked entities each answer names, over the answers that name one; the response lists the entity set once. Branded prompts are left out unless `include_branded` is true; `branded_only` keeps them alone. A prompt of two topics counts in both; prompts without a topic share a row with `term_id` null. `filter[country_iso]` keeps the prompts of one market and `filter[term]` the prompts given the term or one under it; the topic rows then hold only those prompts, and under `filter[term]` they are the term and the topics below it, with no row for prompts without a topic. Each row says when its last counted answer and its last valid one came. `include=series` adds a point for each week the window touches (weeks start on Monday in the project's timezone), with Mentioned, Cited and Share of voice over the week's answers. The first and last weeks may be partial (cut at the window bounds; the first `week_start` can precede `window.from`). A point of a prompt row always holds the trailing four weeks to its week, and one of a topic, total or country row does when fewer than 10 of its prompts answered that week (`is_pooled`, `pool`, `prompts`): a pooled point never reaches outside the window, so the first points hold fewer weeks, and the points of a prompt row do not add up to its window cell. `include=entities` adds, per engine, a Mentioned and a Share of voice cell for each tracked entity (the own ones first, at most 20); across all the entities an answer names, its shares add up to 1. With `include=series` too, each point also holds those cells over the very weeks the point holds (its own week, or the weeks it pools), as `entities`, without `previous`. `compare=previous_period` (as many days just before the window), `compare=previous_year` (the same dates a year earlier; 29 February becomes the 28th) or `compare_from` with `compare_to` (both or neither, at most 92 days, any position; they win over `compare`) add `compare_window` and `previous_answers` (the valid answers in scope there), and `previous` beside each engine's cells, and beside each entity's with `include=entities`: null when none of the row's prompts has an answer of the engine in that window, cells with a denominator of 0 when it has answers and none valid. `include=total` adds `total`: every prompt in scope as one row, aggregated as a topic row is, with the `previous`, `series` and `entities` blocks when asked. `rows=topics` leaves the prompt rows out and `rows=none` both row lists; `total` does not depend on `rows`. `include=co_mentions` adds `co_mentions`: per engine shown, the valid answers in scope and, for each pair of the tracked entities (the own ones first, at most 20) named in the same valid answer, how many answers name both; it does not depend on `rows`. `include=cells` adds `detail` to every engine of the rows, `total` and `by_country`: Cited among the answers with citations, the own share of the citation units, First mention (the own brand named before any other tracked entity, of the answers that name it) and the fan-out presence and mean (null on an engine that does not expose fan-out), over the window alone, with `metric_context.detail`. `include=facts` adds `latest` to every engine of the prompt rows: the newest valid answer in the window and the state of its screenshot (the other facts of the page contract come with their own requests). Blocks not asked for are left out. `filter[outcome]=O` keeps a prompt row when at least one of its valid answers in the window, on the engines shown, had outcome O; `filter[opportunity]` keeps it by the same rule: `named_not_cited` is outcome `mentioned_only`, `cited_not_named` is `cited_only`, `nobody_named` is no tracked entity named, `lost_to:<entity_id>` is that competitor named and the own brand not (an id that is not a competitor of the project keeps no row and is not an error). With both, a row must pass each. They narrow `prompts` only: cells, topic rows, `total`, `co_mentions` and `prompt_count` still count every prompt in scope. `group_by=country` adds `by_country`: one entry per market of the prompts in scope (the prompt's own, sorted by code), with the engines built as a topic row of those prompts and the blocks the rows carry when asked; a prompt without a market is in no entry, and the block does not depend on `rows`, the outcome or opportunity filters.
          */
         get: operations["prompts_summary_api_v1_workspaces__workspace_id__projects__project_id__ai_prompts_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/retrieval-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The domains or pages ChatGPT retrieved while answering, and whether it cited them
+         * @description Over `from` to `to` (default the 28 days ending today; at most 92, `422 window_too_large`), the answers the prompts summary counts. Engines that show their searches: ChatGPT; `filter[engine_code_in]` naming another is `422 engine_has_no_fanout`, and `meta.engines_without_fanout` lists them so they read as not exposed, never zero. One row per registrable domain (`level=domain`, default) or per page (`level=page`), by role and entity: `retrieved` is the answers that retrieved it and `cited` those that went on to cite it (an answer once, whatever the pages). `filter[cited]=never` keeps what was retrieved and cited in no answer. `q` searches the registrable domain, or the URL of a page. `fanout_queries` is how many different queries the answers that retrieved it issued: which query found which page is not stored. `meta.answers_with_retrieval` is the denominator of `retrieved`; `meta.answers_not_stored` counts the answers the provider listed results for and that have none stored (the backfill has not reached them), so the rows are partial. Offset pages; `sort` is `-retrieved` (default), `retrieved`, `-cited`, `cited`, `-fanout_queries`, `fanout_queries`, `name` or `-name`.
+         */
+        get: operations["retrieval_results_api_v1_workspaces__workspace_id__projects__project_id__ai_retrieval_results_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8712,6 +8812,111 @@ export interface components {
         };
         /** @enum {integer} */
         ExpiryDays: 7 | 30 | 90;
+        /** FanoutAddedWord */
+        FanoutAddedWord: {
+            /**
+             * Observations
+             * @description Answers that issued one of those queries.
+             */
+            observations: number;
+            /**
+             * Queries
+             * @description Different fan-out queries that add the word.
+             */
+            queries: number;
+            /** Word */
+            word: string;
+        };
+        /** FanoutAnswerPage */
+        FanoutAnswerPage: {
+            /** Data */
+            data: components["schemas"]["FanoutAnswerRow"][];
+            meta: components["schemas"]["FanoutMeta"];
+            page: components["schemas"]["OffsetPageInfo"];
+        };
+        /** FanoutAnswerRow */
+        FanoutAnswerRow: {
+            engine_code: components["schemas"]["EngineCode"];
+            /**
+             * Fanout Count
+             * @description Queries issued, before the 16 KB bound.
+             */
+            fanout_count: number;
+            /**
+             * Observation Id
+             * @description The answer's 64-bit id, as a string.
+             */
+            observation_id: string;
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+            /** Own Cited */
+            own_cited: boolean;
+            /** Own Retrieved */
+            own_retrieved: boolean;
+            /**
+             * Queries
+             * @description The stored list, in the order issued.
+             */
+            queries: string[];
+            /**
+             * Retrieved
+             * @description Stored retrieved pages.
+             */
+            retrieved: number;
+            /**
+             * Truncated
+             * @description The stored list is shorter than `fanout_count`.
+             */
+            truncated: boolean;
+        };
+        /** FanoutBrand */
+        FanoutBrand: {
+            /**
+             * Entity Id
+             * Format: uuid
+             */
+            entity_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "own" | "competitor";
+        };
+        /** FanoutBrandCount */
+        FanoutBrandCount: {
+            /**
+             * Entity Id
+             * Format: uuid
+             */
+            entity_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Queries
+             * @description Different fan-out queries that name the brand.
+             */
+            queries: number;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "own" | "competitor";
+        };
+        /** FanoutBucket */
+        FanoutBucket: {
+            /** Answers */
+            answers: number;
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "0" | "1" | "2" | "3" | "4" | "5+";
+        };
         /** FanoutCitedDomain */
         FanoutCitedDomain: {
             /** Citation Units */
@@ -8725,6 +8930,75 @@ export interface components {
             registrable_domain: string;
             /** Role Entity Id */
             role_entity_id: string | null;
+        };
+        /** FanoutCoIssued */
+        FanoutCoIssued: {
+            /** Normalized Text */
+            normalized_text: string;
+            /**
+             * Observations
+             * @description Answers that issued both queries.
+             */
+            observations: number;
+            /** Query Text */
+            query_text: string;
+        };
+        /** FanoutDetailPage */
+        FanoutDetailPage: {
+            /**
+             * Cited
+             * @description Of those, the answers that cited it.
+             */
+            cited: number;
+            /**
+             * Domain Role
+             * @enum {string}
+             */
+            domain_role: "own" | "competitor" | "third_party";
+            /** Registrable Domain */
+            registrable_domain: string;
+            /**
+             * Retrieved
+             * @description Answers that issued the query and retrieved the page.
+             */
+            retrieved: number;
+            /** Url */
+            url: string;
+            /** Url Id */
+            url_id: number;
+        };
+        /** FanoutDetailPrompt */
+        FanoutDetailPrompt: {
+            /**
+             * Observations
+             * @description Answers of the prompt that issued the query.
+             */
+            observations: number;
+            /**
+             * Prompt Id
+             * Format: uuid
+             */
+            prompt_id: string;
+            /** Text */
+            text: string;
+        };
+        /** FanoutEngineRow */
+        FanoutEngineRow: {
+            /** Answers */
+            answers: number;
+            /**
+             * Answers With Fanout
+             * @description Null for a platform that does not show its searches: not exposed, not zero.
+             */
+            answers_with_fanout: number | null;
+            engine_code: components["schemas"]["EngineCode"];
+            /** Exposes Fanout */
+            exposes_fanout: boolean;
+            /**
+             * Fanout Mean
+             * @description Mean queries per answer that issued one; null when the platform does not show its searches or no answer did.
+             */
+            fanout_mean: number | null;
         };
         /** FanoutMeta */
         FanoutMeta: {
@@ -8743,6 +9017,11 @@ export interface components {
              * @description Of those, the answers that issued a query (docs/16 F1).
              */
             answers_with_fanout: number;
+            /**
+             * Answers With Retrieval
+             * @description With `include=retrieval`: of the answers in scope, those with at least one stored retrieved page. The rest were ingested before pages were kept, or retrieved none: their counts say nothing.
+             */
+            answers_with_retrieval?: number | null;
             /** Engine Codes */
             engine_codes: components["schemas"]["EngineCode"][];
             /**
@@ -8754,7 +9033,203 @@ export interface components {
             include_branded: boolean;
             /** Min Support */
             min_support: number;
+            /**
+             * Weeks
+             * @description With `include=weeks`: the Monday of each week of the window in the project's zone, oldest first; each row's `weeks` is aligned with it.
+             */
+            weeks?: string[] | null;
             window: components["schemas"]["MetricWindow"];
+        };
+        /** FanoutOverview */
+        FanoutOverview: {
+            /**
+             * Added Words
+             * @description Words the queries add to their prompts, most queries first, at most 12.
+             */
+            added_words: components["schemas"]["FanoutAddedWord"][];
+            /**
+             * Brands
+             * @description Brands the queries name, most queries first, at most 10.
+             */
+            brands: components["schemas"]["FanoutBrandCount"][];
+            /**
+             * Engines
+             * @description Every platform a prompt is asked on, the ones that show searches first.
+             */
+            engines: components["schemas"]["FanoutEngineRow"][];
+            /**
+             * Histogram
+             * @description Answers by number of queries issued: always the six buckets, in order.
+             */
+            histogram: components["schemas"]["FanoutBucket"][];
+            meta: components["schemas"]["FanoutMeta"];
+            /**
+             * Queries Scanned
+             * @description The fan-out queries `added_words` and `brands` were read from: the most issued ones, fewer than `totals.distinct_queries` when there are many.
+             */
+            queries_scanned: number;
+            totals: components["schemas"]["FanoutTotalsOut"];
+            /** Weeks */
+            weeks: components["schemas"]["FanoutOverviewWeek"][];
+        };
+        /** FanoutOverviewWeek */
+        FanoutOverviewWeek: {
+            /** Answers */
+            answers: number;
+            /** Answers With Fanout */
+            answers_with_fanout: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+        };
+        /** FanoutOwn */
+        FanoutOwn: {
+            /**
+             * Answers
+             * @description Answers that issued the query.
+             */
+            answers: number;
+            /**
+             * Answers With Retrieval
+             * @description Of those, the answers whose retrieved pages are stored or that cited your site: the denominator of `retrieved`. An answer ingested before pages were stored says nothing about whether it retrieved your site.
+             */
+            answers_with_retrieval: number;
+            /**
+             * Cited
+             * @description Of those, the answers that cited a page of your site.
+             */
+            cited: number;
+            /**
+             * Retrieved
+             * @description Of those, the answers that retrieved or cited a page of your site.
+             */
+            retrieved: number;
+        };
+        /** FanoutPromptPage */
+        FanoutPromptPage: {
+            /** Data */
+            data: components["schemas"]["FanoutPromptRow"][];
+            meta: components["schemas"]["FanoutMeta"];
+            page: components["schemas"]["OffsetPageInfo"];
+        };
+        /** FanoutPromptRow */
+        FanoutPromptRow: {
+            /**
+             * Answers
+             * @description Valid answers of the prompt in scope.
+             */
+            answers: number;
+            /**
+             * Answers With Fanout
+             * @description Of those, the answers that issued a query (F1).
+             */
+            answers_with_fanout: number;
+            /**
+             * Distinct Queries
+             * @description Different normalized query texts the answers stored (a cut list keeps its first queries only).
+             */
+            distinct_queries: number;
+            /**
+             * Fanout Mean
+             * @description Mean queries issued over the answers that issued any (F2); null when none.
+             */
+            fanout_mean: number | null;
+            /**
+             * Own Cited
+             * @description Answers that issued a query and cited your site.
+             */
+            own_cited: number;
+            /**
+             * Own Retrieved
+             * @description Answers that issued a query and retrieved your site (a cited page was read).
+             */
+            own_retrieved: number;
+            /**
+             * Prompt Id
+             * Format: uuid
+             */
+            prompt_id: string;
+            /**
+             * Stable Queries
+             * @description Queries stored by every answer that issued one; null when fewer than 2 answers issued one.
+             */
+            stable_queries: number | null;
+            /** Text */
+            text: string;
+            /**
+             * Top Query
+             * @description The most common spelling of the most issued query.
+             */
+            top_query: string | null;
+            /**
+             * Top Query Observations
+             * @description Answers that issued `top_query`.
+             */
+            top_query_observations: number | null;
+        };
+        /** FanoutQueryDetail */
+        FanoutQueryDetail: {
+            /**
+             * Added Words
+             * @description The words of the query that none of its prompts contain.
+             */
+            added_words: string[];
+            /**
+             * Brands
+             * @description The project's brand and competitors the query names.
+             */
+            brands: components["schemas"]["FanoutBrand"][];
+            /**
+             * Co Issued
+             * @description The other queries those answers issued, most answers first, at most 10.
+             */
+            co_issued: components["schemas"]["FanoutCoIssued"][];
+            engine_code: components["schemas"]["EngineCode"];
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Normalized Text */
+            normalized_text: string;
+            /**
+             * Observations
+             * @description Answers that issued the query.
+             */
+            observations: number;
+            own: components["schemas"]["FanoutOwn"];
+            /**
+             * Pages
+             * @description The pages those answers retrieved, most first, at most 20.
+             */
+            pages: components["schemas"]["FanoutDetailPage"][];
+            /**
+             * Prompts
+             * @description The prompts whose answers issued it, most answers first, at most 50.
+             */
+            prompts: components["schemas"]["FanoutDetailPrompt"][];
+            /**
+             * Query Text
+             * @description The most common spelling of the query.
+             */
+            query_text: string;
+            /**
+             * Weeks
+             * @description Every week of the window, quiet ones as 0.
+             */
+            weeks: components["schemas"]["FanoutWeek"][];
+        };
+        /** FanoutQueryDetailResponse */
+        FanoutQueryDetailResponse: {
+            data: components["schemas"]["FanoutQueryDetail"];
+            meta: components["schemas"]["FanoutMeta"];
         };
         /** FanoutQueryPage */
         FanoutQueryPage: {
@@ -8792,6 +9267,26 @@ export interface components {
              */
             observations: number;
             /**
+             * Own Cited
+             * @description With `include=retrieval`: answers that issued it and cited a page of your site.
+             */
+            own_cited?: number | null;
+            /**
+             * Own Retrieved
+             * @description With `include=retrieval`: answers that issued it and retrieved a page of your site (a cited page counts as retrieved).
+             */
+            own_retrieved?: number | null;
+            /**
+             * Own State
+             * @description With `include=retrieval`: `cited` if an answer that issued it cited your site, else `retrieved` if one retrieved it, else `none`. An association over those answers: which query found which page is not stored. Absent unless asked for.
+             */
+            own_state?: ("cited" | "retrieved" | "none") | null;
+            /**
+             * Pages Retrieved
+             * @description With `include=retrieval`: different pages retrieved in the answers that issued it (stored retrieved pages only: an answer ingested before they were kept has none).
+             */
+            pages_retrieved?: number | null;
+            /**
              * Prompt Ids
              * @description The prompts whose answers issued it.
              */
@@ -8808,6 +9303,11 @@ export interface components {
              * @description With `include=topics`: the topic terms tagged on the prompts whose answers issued it, the most answers first, then by term id, at most 10; an empty list when no such prompt is tagged with a topic. Absent unless `include=topics`.
              */
             topics?: components["schemas"]["FanoutTopic"][] | null;
+            /**
+             * Weeks
+             * @description With `include=weeks`: the answers that issued it in each week, aligned with `meta.weeks`.
+             */
+            weeks?: number[] | null;
         };
         /** FanoutTopic */
         FanoutTopic: {
@@ -8821,6 +9321,77 @@ export interface components {
              * Format: uuid
              */
             term_id: string;
+        };
+        /** FanoutTotalsOut */
+        FanoutTotalsOut: {
+            /**
+             * Answers
+             * @description Valid answers in scope on the platforms that show searches.
+             */
+            answers: number;
+            /**
+             * Answers Not Stored
+             * @description Answers whose provider listed search results but none is stored yet.
+             */
+            answers_not_stored: number;
+            /**
+             * Answers Truncated
+             * @description Of those, the answers whose stored list is shorter than the queries they issued.
+             */
+            answers_truncated: number;
+            /**
+             * Answers With Fanout
+             * @description Of those, the answers that issued a query (F1).
+             */
+            answers_with_fanout: number;
+            /**
+             * Answers With Retrieval
+             * @description Answers with at least one stored retrieved page.
+             */
+            answers_with_retrieval: number;
+            /**
+             * Distinct Queries
+             * @description Different fan-out queries (normalized text).
+             */
+            distinct_queries: number;
+            /**
+             * Fanout Max
+             * @description The most queries one answer issued; null when no answer did.
+             */
+            fanout_max: number | null;
+            /**
+             * Fanout Mean
+             * @description Mean queries per answer that issued at least one (F2); null when none did.
+             */
+            fanout_mean: number | null;
+            /**
+             * Own Cited
+             * @description Answers that searched and cited your site.
+             */
+            own_cited: number;
+            /**
+             * Own Retrieved
+             * @description Answers that searched and retrieved your site (a cited page counts).
+             */
+            own_retrieved: number;
+        };
+        /** FanoutWeek */
+        FanoutWeek: {
+            /**
+             * Answers
+             * @description Answers in scope that week.
+             */
+            answers: number;
+            /**
+             * Observations
+             * @description Answers that issued the query that week.
+             */
+            observations: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
         };
         /** FeatureCheck */
         FeatureCheck: {
@@ -14931,6 +15502,106 @@ export interface components {
         /** ResolvedLayoutResponse */
         ResolvedLayoutResponse: {
             data: components["schemas"]["ResolvedLayout"];
+        };
+        /** RetrievalMeta */
+        RetrievalMeta: {
+            /**
+             * Answers
+             * @description Valid answers in scope.
+             */
+            answers: number;
+            /**
+             * Answers Not Stored
+             * @description Of those, the answers whose search the provider listed results for and that have none stored: the backfill has not reached them, so the rows are partial.
+             */
+            answers_not_stored: number;
+            /**
+             * Answers With Fanout
+             * @description Of those, the answers that issued a query.
+             */
+            answers_with_fanout: number;
+            /**
+             * Answers With Retrieval
+             * @description Of those, the answers with a stored retrieved page: the denominator of `retrieved`.
+             */
+            answers_with_retrieval: number;
+            /** Engine Codes */
+            engine_codes: components["schemas"]["EngineCode"][];
+            /**
+             * Engines Without Fanout
+             * @description Engines that do not show their searches: not exposed, never zero.
+             */
+            engines_without_fanout: components["schemas"]["EngineCode"][];
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "domain" | "page";
+            window: components["schemas"]["MetricWindow"];
+        };
+        /** RetrievalPage */
+        RetrievalPage: {
+            /** Data */
+            data: components["schemas"]["RetrievalRow"][];
+            meta: components["schemas"]["RetrievalMeta"];
+            page: components["schemas"]["OffsetPageInfo"];
+        };
+        /** RetrievalRow */
+        RetrievalRow: {
+            /**
+             * Cited
+             * @description Of those, the answers that cited it (at domain level, any of its pages).
+             */
+            cited: number;
+            /**
+             * Domain Role
+             * @enum {string}
+             */
+            domain_role: "own" | "competitor" | "third_party";
+            /**
+             * Fanout Queries
+             * @description Different fan-out queries issued in the answers that retrieved it. The provider does not say which query found which page: an association, not a cause.
+             */
+            fanout_queries: number;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /**
+             * Pages
+             * @description `level=domain` only: different pages retrieved.
+             */
+            pages?: number | null;
+            /** Registrable Domain */
+            registrable_domain: string;
+            /**
+             * Retrieved
+             * @description Answers that retrieved it.
+             */
+            retrieved: number;
+            /** Role Entity Id */
+            role_entity_id: string | null;
+            /**
+             * Title
+             * @description `level=page` only: the newest title an answer gave the page.
+             */
+            title?: string | null;
+            /**
+             * Url
+             * @description `level=page` only: the canonical URL.
+             */
+            url?: string | null;
+            /**
+             * Url Id
+             * @description `level=page` only.
+             */
+            url_id?: number | null;
         };
         /**
          * Role
@@ -21791,13 +22462,148 @@ export interface operations {
             };
         };
     };
+    fanout_answers_api_v1_workspaces__workspace_id__projects__project_id__ai_fanout_answers_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                "filter[engine_code_in]"?: components["schemas"]["EngineCode"][] | null;
+                /** @description One prompt's answers, whether it is active, archived or branded. */
+                "filter[prompt_id]"?: string | null;
+                /** @description The prompts given the term or one under it. */
+                "filter[term]"?: string | null;
+                include_branded?: boolean;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FanoutAnswerPage"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    fanout_overview_api_v1_workspaces__workspace_id__projects__project_id__ai_fanout_overview_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                "filter[engine_code_in]"?: components["schemas"]["EngineCode"][] | null;
+                /** @description One prompt's answers, whether it is active, archived or branded. */
+                "filter[prompt_id]"?: string | null;
+                /** @description The prompts given the term or one under it. */
+                "filter[term]"?: string | null;
+                include_branded?: boolean;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FanoutOverview"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    fanout_prompts_api_v1_workspaces__workspace_id__projects__project_id__ai_fanout_prompts_get: {
+        parameters: {
+            query?: {
+                sort?: "-answers_with_fanout" | "answers_with_fanout" | "-distinct_queries" | "distinct_queries" | "-fanout_mean" | "fanout_mean" | "text" | "-text";
+                "filter[q]"?: string | null;
+                /** @description The answers of the prompts of one market, ISO 3166-1 alpha-2 in capitals; prompts with no market are left out. Also narrows `meta` and every share. */
+                "filter[country_iso]"?: string | null;
+                from?: string | null;
+                to?: string | null;
+                "filter[engine_code_in]"?: components["schemas"]["EngineCode"][] | null;
+                /** @description One prompt's answers, whether it is active, archived or branded. */
+                "filter[prompt_id]"?: string | null;
+                /** @description The prompts given the term or one under it. */
+                "filter[term]"?: string | null;
+                include_branded?: boolean;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FanoutPromptPage"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     fanout_queries_api_v1_workspaces__workspace_id__projects__project_id__ai_fanout_queries_get: {
         parameters: {
             query?: {
                 /** @description The fewest answers a query is listed for. */
                 min_support?: number;
-                /** @description Blocks to add: `topics` (on each row, the topic terms tagged on the prompts whose answers issued the query). */
-                include?: "topics"[] | null;
+                /** @description Blocks to add: `topics` (on each row, the topic terms tagged on the prompts whose answers issued the query), `retrieval` (what those answers did with your site) and `weeks` (the answers per week). */
+                include?: ("topics" | "retrieval" | "weeks")[] | null;
+                sort?: "-observations" | "observations" | "-prompts" | "prompts" | "-last_seen_at" | "last_seen_at" | "query_text" | "-query_text";
+                q?: string | null;
+                /** @description Keep the queries whose answers never retrieved your site (`none`), retrieved it but never cited it (`retrieved`), or cited it (`cited`). */
+                "filter[own]"?: ("none" | "retrieved" | "cited") | null;
                 /** @description The answers of the prompts of one market, ISO 3166-1 alpha-2 in capitals; prompts with no market are left out. Also narrows `meta` and every share. */
                 "filter[country_iso]"?: string | null;
                 from?: string | null;
@@ -21827,6 +22633,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FanoutQueryPage"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    fanout_query_detail_api_v1_workspaces__workspace_id__projects__project_id__ai_fanout_queries_detail_get: {
+        parameters: {
+            query: {
+                /** @description The query's normalized text: lower case, trimmed, inner whitespace as one space. */
+                normalized_text: string;
+                /** @description The answers of the prompts of one market, ISO 3166-1 alpha-2 in capitals; prompts with no market are left out. Also narrows `meta` and every share. */
+                "filter[country_iso]"?: string | null;
+                from?: string | null;
+                to?: string | null;
+                "filter[engine_code_in]"?: components["schemas"]["EngineCode"][] | null;
+                /** @description One prompt's answers, whether it is active, archived or branded. */
+                "filter[prompt_id]"?: string | null;
+                /** @description The prompts given the term or one under it. */
+                "filter[term]"?: string | null;
+                include_branded?: boolean;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FanoutQueryDetailResponse"];
                 };
             };
             /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
@@ -22352,6 +23203,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PromptsSummaryResponse"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    retrieval_results_api_v1_workspaces__workspace_id__projects__project_id__ai_retrieval_results_get: {
+        parameters: {
+            query?: {
+                level?: "domain" | "page";
+                /** @description Roles to keep, commas. */
+                "filter[domain_role]"?: ("own" | "competitor" | "third_party")[] | null;
+                /** @description `never`: retrieved and cited in no answer. */
+                "filter[cited]"?: "never" | null;
+                q?: string | null;
+                sort?: "-retrieved" | "retrieved" | "-cited" | "cited" | "-fanout_queries" | "fanout_queries" | "name" | "-name";
+                from?: string | null;
+                to?: string | null;
+                "filter[engine_code_in]"?: components["schemas"]["EngineCode"][] | null;
+                /** @description One prompt's answers, whether it is active, archived or branded. */
+                "filter[prompt_id]"?: string | null;
+                /** @description The prompts given the term or one under it. */
+                "filter[term]"?: string | null;
+                include_branded?: boolean;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetrievalPage"];
                 };
             };
             /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
@@ -29397,6 +30298,10 @@ export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiCitedPagesGetPa
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiCitedPagesGetParametersQuerySortValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/cited-pages"]["get"]["parameters"]["query"]["sort"]> = ["-citations", "citations", "-change", "change", "-prompts", "prompts", "-last_cited", "last_cited", "page", "-page"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiCompetitorsGetParametersQueryIncludeAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/competitors"]["get"]["parameters"]["query"]["include"]> = ["lost_prompts", "top_sources"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiCompetitorsGetParametersQueryCompareValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/competitors"]["get"]["parameters"]["query"]["compare"]> = ["none", "previous_period", "previous_year"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiFanoutPromptsGetParametersQuerySortValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/fanout-prompts"]["get"]["parameters"]["query"]["sort"]> = ["-answers_with_fanout", "answers_with_fanout", "-distinct_queries", "distinct_queries", "-fanout_mean", "fanout_mean", "text", "-text"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiFanoutQueriesGetParametersQueryIncludeAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/fanout-queries"]["get"]["parameters"]["query"]["include"]> = ["topics", "retrieval", "weeks"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiFanoutQueriesGetParametersQuerySortValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/fanout-queries"]["get"]["parameters"]["query"]["sort"]> = ["-observations", "observations", "-prompts", "prompts", "-last_seen_at", "last_seen_at", "query_text", "-query_text"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiFanoutQueriesGetParametersQueryFilterOwnAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/fanout-queries"]["get"]["parameters"]["query"]["filter[own]"]> = ["none", "retrieved", "cited"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiMetricsOverviewGetParametersQueryCompareValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/metrics/overview"]["get"]["parameters"]["query"]["compare"]> = ["none", "previous_period", "previous_year"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiMetricsMetricGetParametersQueryCompareValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/metrics/{metric}"]["get"]["parameters"]["query"]["compare"]> = ["none", "previous_period", "previous_year"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiMetricsMetricBreakdownGetParametersQueryDimensionValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/metrics/{metric}/breakdown"]["get"]["parameters"]["query"]["dimension"]> = ["topic", "intent", "funnel_stage", "engine", "country", "language", "persona", "prompt_type"];
@@ -29406,6 +30311,9 @@ export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiPromptsSummaryG
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiPromptsSummaryGetParametersQueryCompareValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/prompts-summary"]["get"]["parameters"]["query"]["compare"]> = ["none", "previous_period", "previous_year"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiPromptsSummaryGetParametersQueryRowsAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/prompts-summary"]["get"]["parameters"]["query"]["rows"]> = ["topics", "none"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiPromptsSummaryGetParametersQueryFilterOutcomeAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/prompts-summary"]["get"]["parameters"]["query"]["filter[outcome]"]> = ["mentioned_and_cited", "mentioned_only", "cited_only", "neither"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiRetrievalResultsGetParametersQueryLevelValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/retrieval-results"]["get"]["parameters"]["query"]["level"]> = ["domain", "page"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiRetrievalResultsGetParametersQueryFilterDomain_roleAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/retrieval-results"]["get"]["parameters"]["query"]["filter[domain_role]"]> = ["own", "competitor", "third_party"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiRetrievalResultsGetParametersQuerySortValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/retrieval-results"]["get"]["parameters"]["query"]["sort"]> = ["-retrieved", "retrieved", "-cited", "cited", "-fanout_queries", "fanout_queries", "name", "-name"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiSiteFootprintGetParametersQueryPlatformValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint"]["get"]["parameters"]["query"]["platform"]> = ["all", "chatgpt_web", "google_ai_overview", "gemini_web", "google_ai_mode"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiSiteFootprintCompetitionGetParametersQueryPlatformValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/competition"]["get"]["parameters"]["query"]["platform"]> = ["all", "chatgpt_web", "google_ai_overview", "gemini_web", "google_ai_mode"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiSiteFootprintFirstPartyGetParametersQueryPlatformValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/site-footprint/first-party"]["get"]["parameters"]["query"]["platform"]> = ["all", "chatgpt_web", "google_ai_overview", "gemini_web", "google_ai_mode"];
@@ -29582,7 +30490,12 @@ export const entityRefEntity_typeValues: ReadonlyArray<FlattenedDeepRequired<com
 export const entityRefRoleAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["EntityRef"]["role"]> = ["own", "competitor", "watch"];
 export const entityUpdateEntity_typeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["EntityUpdate"]["entity_type"]> = ["brand", "product", "organization", "person", "other"];
 export const expiryDaysValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ExpiryDays"]> = [7, 30, 90];
+export const fanoutBrandRoleValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FanoutBrand"]["role"]> = ["own", "competitor"];
+export const fanoutBrandCountRoleValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FanoutBrandCount"]["role"]> = ["own", "competitor"];
+export const fanoutBucketBucketValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FanoutBucket"]["bucket"]> = ["0", "1", "2", "3", "4", "5+"];
 export const fanoutCitedDomainDomain_roleValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FanoutCitedDomain"]["domain_role"]> = ["own", "competitor", "third_party"];
+export const fanoutDetailPageDomain_roleValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FanoutDetailPage"]["domain_role"]> = ["own", "competitor", "third_party"];
+export const fanoutQueryRowOwn_stateAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FanoutQueryRow"]["own_state"]> = ["cited", "retrieved", "none"];
 export const filterList_Literal__absent____present_not_cited____present_cited____not_loaded____unknown___Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FilterList_Literal__absent____present_not_cited____present_cited____not_loaded____unknown___"]> = ["absent", "present_not_cited", "present_cited", "not_loaded", "unknown"];
 export const filterList_Literal__informational____navigational____commercial____transactional____local____unknown___Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FilterList_Literal__informational____navigational____commercial____transactional____local____unknown___"]> = ["informational", "navigational", "commercial", "transactional", "local", "unknown"];
 export const filterList_Literal__light____standard____deep____full____weekly____weekly_light____until_own_match_100___Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["FilterList_Literal__light____standard____deep____full____weekly____weekly_light____until_own_match_100___"]> = ["light", "standard", "deep", "full", "weekly", "weekly_light", "until_own_match_100"];
@@ -29739,6 +30652,8 @@ export const reservedProjectSlugValues: ReadonlyArray<FlattenedDeepRequired<comp
 export const reservedWorkspaceSlugValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ReservedWorkspaceSlug"]> = ["account", "admin", "api", "assets", "design-system", "docs", "favicon", "forgot-password", "health", "healthz", "help", "icon", "invite", "login", "logout", "new", "null", "onboarding", "public", "reset-password", "robots", "settings", "sign-in", "sign-up", "signup", "sitemap", "static", "two-factor", "undefined", "verify-email", "www"];
 export const resolvedLayoutScreenValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ResolvedLayout"]["screen"]> = ["overview", "ai_overview", "rankings", "prompts", "citations", "sources", "pages", "inspector.keyword", "inspector.prompt", "inspector.page", "inspector.citation", "inspector.topic"];
 export const resolvedLayoutSourceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ResolvedLayout"]["source"]> = ["personal", "team", "builtin"];
+export const retrievalMetaLevelValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RetrievalMeta"]["level"]> = ["domain", "page"];
+export const retrievalRowDomain_roleValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RetrievalRow"]["domain_role"]> = ["own", "competitor", "third_party"];
 export const roleValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Role"]> = ["owner", "admin", "editor", "analyst", "viewer", "billing"];
 export const roleUnitsDomain_roleValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RoleUnits"]["domain_role"]> = ["own", "competitor", "third_party"];
 export const routeStepPlacementAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RouteStep"]["placement"]> = ["content", "auto_generated", "navigation", "header", "footer", "sidebar", "breadcrumb"];

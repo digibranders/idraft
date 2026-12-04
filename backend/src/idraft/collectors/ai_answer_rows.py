@@ -8,7 +8,7 @@ Every write names the workspace, because the worker bypasses row-level security.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Final
@@ -27,6 +27,7 @@ from idraft.db.tables import (
     ai_entity_mentions,
     ai_observation_brands,
     ai_observation_facts,
+    ai_retrieval_results,
 )
 from idraft.extraction.ai_facts import (
     EXTRACTOR_VERSION,
@@ -37,7 +38,7 @@ from idraft.extraction.ai_facts import (
 from idraft.extraction.aliases import TooManyMatchesError
 from idraft.extraction.recommendation import RECOMMENDATION_VERSION
 from idraft.extraction.sentiment import SENTIMENT_VERSION
-from idraft.providers.dataforseo.ai_parse import CitedSource
+from idraft.providers.dataforseo.ai_parse import CitedSource, RetrievedPage
 
 # What a smallint column holds.
 SMALLINT_MAX: Final = 32_767
@@ -93,9 +94,11 @@ async def insert_citations(
     observed_at: datetime,
     kept: Sequence[CitedSource],
     facts: AnswerFacts,
-) -> None:
+) -> set[int]:
+    """Writes the citations; returns the `url_id` of each, for flagging cited pages among the
+    pages the answer retrieved."""
     if not facts.citations:
-        return
+        return set()
     rows = await dictionaries.urls_for(db, [citation.url for citation in facts.citations])
     await db.execute(
         insert(ai_citations),
@@ -125,6 +128,47 @@ async def insert_citations(
             for source, citation in zip(kept, facts.citations, strict=True)
         ],
     )
+    return {rows[citation.url.url_hash].id for citation in facts.citations}
+
+
+async def insert_retrieved(
+    db: AsyncSession,
+    *,
+    workspace_id: uuid.UUID,
+    project_id: uuid.UUID,
+    engine_code: str,
+    observation_id: int,
+    observed_at: datetime,
+    retrieved: Sequence[RetrievedPage],
+    cited_url_ids: Collection[int],
+    context: AiContext,
+) -> int:
+    """The pages the answer's search returned. Returns the rows written."""
+    if not retrieved:
+        return 0
+    rows = await dictionaries.urls_for(db, [page.url for page in retrieved])
+    values = []
+    for number, page in enumerate(retrieved, 1):
+        resolution = context.resolver.resolve_url(page.url)
+        row = rows[page.url.url_hash]
+        values.append(
+            {
+                "observation_id": observation_id,
+                "observed_at": observed_at,
+                "result_index": number,
+                "workspace_id": workspace_id,
+                "project_id": project_id,
+                "engine_code": engine_code,
+                "url_id": row.id,
+                "domain_id": row.domain_id,
+                "title": page.title,
+                "was_cited": row.id in cited_url_ids,
+                "domain_role": resolution.domain_role,
+                "role_entity_id": resolution.entity_id,
+            }
+        )
+    await db.execute(insert(ai_retrieval_results), values)
+    return len(values)
 
 
 async def current_derivation(

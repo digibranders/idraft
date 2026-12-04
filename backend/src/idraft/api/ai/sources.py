@@ -17,6 +17,12 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from idraft.api.ai import source_repository as repository
+from idraft.api.ai.fanout_list_repository import (
+    QueryReach,
+    answers_with_retrieval,
+    fanout_reach,
+    fanout_weeks,
+)
 from idraft.api.ai.source_repository import (
     CitationFilter,
     Counted,
@@ -319,6 +325,23 @@ def domain_row(
         series=series,
         cited_with=cited_with,
     )
+
+
+def _reach_fields(
+    reach: dict[tuple[str, str], QueryReach] | None, key: tuple[str, str]
+) -> dict[str, Any]:
+    """The `include=retrieval` fields of a fan-out row; none unless asked for. A query of the
+    page has a row of its answers, so a missing one is a query with nothing retrieved."""
+    if reach is None:
+        return {}
+    found = reach.get(key, QueryReach(0, 0, 0))
+    state = "cited" if found.own_cited else "retrieved" if found.own_retrieved else "none"
+    return {
+        "own_state": state,
+        "own_retrieved": found.own_retrieved,
+        "own_cited": found.own_cited,
+        "pages_retrieved": found.pages_retrieved,
+    }
 
 
 def top_entity(found: list[tuple[UUID, int]] | None) -> CitedWith | None:
@@ -1006,11 +1029,16 @@ class SourceService:
         *,
         min_support: int,
         include: Collection[str] = (),
+        sort: str = "-observations",
+        search: str | None = None,
+        own: str | None = None,
         page: OffsetParams,
     ) -> FanoutQueryPage:
-        """The queries the engines issued while answering (docs/16 F4), the most issued first;
-        with `include=topics` each names the topics of the prompts that issued it. An engine
-        that does not show them is refused, never read as zero."""
+        """The queries the engines issued while answering (docs/16 F4), the most issued first
+        unless `sort` says otherwise; with `include=topics` each names the topics of the prompts
+        that issued it, with `retrieval` what its answers did with the project's own site, with
+        `weeks` its answers per week. An engine that does not show them is refused, never read
+        as zero."""
         engines = shown_engines(query.engine_codes) if query.engine_codes else list(FANOUT_ENGINES)
         async with self._transaction(access) as db:
             # The project is looked up first: an unknown or deleted one is 404 whatever engines
@@ -1022,7 +1050,14 @@ class SourceService:
                     "These engines do not show the queries they issue.", engine_codes=refused
                 )
             rows, total = await repository.fanout_counts(
-                db, now.scope, min_support=min_support, offset=page.offset, limit=page.limit
+                db,
+                now.scope,
+                min_support=min_support,
+                offset=page.offset,
+                limit=page.limit,
+                sort=sort,
+                search=search,
+                own=own,
             )
             cited = await repository.fanout_cited(
                 db,
@@ -1040,7 +1075,18 @@ class SourceService:
                 if "topics" in include
                 else None
             )
+            keys = [(row.normalized_text, row.engine_code) for row in rows]
+            reach = await fanout_reach(db, now.scope, keys) if "retrieval" in include else None
+            with_retrieval = (
+                await answers_with_retrieval(db, now.scope) if "retrieval" in include else None
+            )
+            weekly = (
+                await fanout_weeks(db, now.scope, keys, now.window.timezone)
+                if "weeks" in include
+                else None
+            )
             counts = await repository.fanout_totals(db, now.scope)
+        weeks = summary_weeks(now.first, now.last) if weekly is not None else None
         return FanoutQueryPage(
             data=[
                 FanoutQueryRow(
@@ -1071,6 +1117,15 @@ class SourceService:
                             )
                         ]
                     ),
+                    **_reach_fields(reach, (row.normalized_text, row.engine_code)),
+                    weeks=(
+                        None
+                        if weekly is None or weeks is None
+                        else [
+                            weekly.get((row.normalized_text, row.engine_code), {}).get(week, 0)
+                            for week in weeks
+                        ]
+                    ),
                 )
                 for row in rows
             ],
@@ -1086,5 +1141,7 @@ class SourceService:
                 engines_without_fanout=[
                     EngineCode(code) for code in NO_FANOUT if EngineCode(code) in PROMPT_ENGINES
                 ],
+                weeks=weeks,
+                answers_with_retrieval=with_retrieval,
             ),
         )

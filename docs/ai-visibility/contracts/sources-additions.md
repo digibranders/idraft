@@ -383,6 +383,41 @@ The routes, parameters and fields above are built, except `SourceDomainRow.categ
 one grouped statement, with a statement count test; a foreign or deleted project answers `404` from the
 service; the new blocks stay absent unless asked for (`include`).
 
+## Fan-out queries page (2026-12-04)
+
+Reads of the page at `{P}/ai/fanout`. All are `data:read`, take the answer scope of `fanout-queries`
+(`from`, `to`, `filter[engine_code_in]`, `filter[prompt_id]`, `filter[term]`, `include_branded`), read
+only platforms that show fan-out (`422 engine_has_no_fanout` otherwise; today `chatgpt_web`), and answer
+`404` for a foreign or deleted project. Shapes are in `backend/openapi/v1.json`.
+
+| Route | Returns | Parameters of its own |
+|---|---|---|
+| `GET {P}/ai/fanout-queries` | as before, plus the fields below | `sort` (`-observations` default, `observations`, `-prompts`, `prompts`, `-last_seen_at`, `last_seen_at`, `query_text`, `-query_text`), `q` (substring of the normalized text), `filter[own]` (`none`, `retrieved`, `cited`), `include` values `retrieval` and `weeks` |
+| `GET {P}/ai/fanout-queries/detail` | `{data: FanoutQueryDetail, meta}`: prompts (50), co-issued queries (10), retrieved pages (20), your site, weeks, added words, brands named | `normalized_text` (required, as the list returns it); `404` when no counted answer issued it |
+| `GET {P}/ai/fanout-prompts` | `FanoutPromptRow` per prompt | `sort` (`-answers_with_fanout` default, `answers_with_fanout`, `-distinct_queries`, `distinct_queries`, `-fanout_mean`, `fanout_mean`, `text`, `-text`), `filter[q]` |
+| `GET {P}/ai/fanout-answers` | `FanoutAnswerRow` per answer, newest first, at most 50 a page | `filter[prompt_id]` required (`422` without) |
+| `GET {P}/ai/retrieval-results` | `RetrievalRow` per domain or page | `level` (`domain` default, `page`), `filter[domain_role]`, `filter[cited]=never`, `q`, `sort` (`-retrieved` default, `retrieved`, `-cited`, `cited`, `-fanout_queries`, `fanout_queries`, `name`, `-name`) |
+| `GET {P}/ai/fanout-overview` | totals, weeks, histogram (`0` to `5+`), platforms, added words (12), brands (10) | none |
+
+Rules that hold across them:
+
+- `fanout-queries` with no new parameter answers exactly as before; the new row fields (`own_state`,
+  `own_retrieved`, `own_cited`, `pages_retrieved`, `weeks`) and meta fields (`weeks`,
+  `answers_with_retrieval`) are absent unless `include` asks for them.
+- Retrieved pages come from `ai.retrieval_results`, stored at ingest with the role the URL had then. An
+  answer collected before the table existed has none until `backfill-retrieval-results` has run;
+  `answers_not_stored` counts the answers whose provider listed search results with none stored, and
+  `answers_with_retrieval` is the denominator of a row's `retrieved` (the pages list and one query).
+  The exception is `fanout-overview`: `totals.own_retrieved` counts answers that searched, a cited page
+  included, so it is a share of `answers_with_fanout`, and a lower bound while `answers_not_stored` is
+  above 0. The page says so beside the number.
+- An answer that cited the project's own site counts as having retrieved it, listed or not.
+- A mean with no answer behind it is null, never 0; a platform without fan-out has null fan-out columns.
+- Added words and brands named are read by rule from the query text (`fanout_wording.py`): English stop
+  words, whole-word brand names and aliases. The overview reads at most 2,000 distinct queries
+  (`queries_scanned`).
+- Every aggregate is one grouped statement, with a statement count test.
+
 ## Change log
 
 Newest last; one line per change, in the form `date package: change`.
@@ -400,3 +435,4 @@ Newest last; one line per change, in the form `date package: change`.
 2026-11-13 WP-14: `include=series` on `sources/pages` fills `meta.series` too, with the weekly answers, citation units and registrable domains of the scope (the row filters narrow the rows, not these)
 2026-11-13 WP-14: the 16 KB bound of the stored extras (`ai_parse._bounded`, BE-FANOUT-03) now cuts the other lists (ads, brand entities) before the fan-out queries, for answers collected from now on; `meta.answers_truncated` is unchanged
 2026-11-13 WP-14: built every addition of this note: `sources/changes`, `sources/diversity`, `sources/domains/{registrable_domain}`, `sources/prompts`, `include`, `min_support`, `filter[country_iso]`, the flag toggles and fan-out `include=topics`; the note reads as built, and only `category` and `category_source` stay unreturned (WP-60)
+2026-12-04 fan-out page: added `sort`, `q`, `filter[own]` and `include` values `retrieval` and `weeks` to `fanout-queries` (defaults unchanged); added `GET {P}/ai/fanout-queries/detail`, `GET {P}/ai/fanout-prompts`, `GET {P}/ai/fanout-answers`, `GET {P}/ai/retrieval-results` and `GET {P}/ai/fanout-overview`; retrieved pages are stored in `ai.retrieval_results` (migration 0059) and filled for older answers by `backfill-retrieval-results`

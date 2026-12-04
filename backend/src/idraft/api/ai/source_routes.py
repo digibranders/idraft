@@ -21,7 +21,9 @@ from idraft.api.schemas.ai_sources import (
     DiversityInclude,
     DomainRole,
     FanoutInclude,
+    FanoutOwn,
     FanoutQueryPage,
+    FanoutSort,
     PromptOwnPagesPage,
     SourceChangeKind,
     SourceChangePage,
@@ -459,7 +461,16 @@ async def citation_list(
     "denominator; `meta.answers_truncated` counts the answers whose stored list is shorter than "
     "the queries they issued (the 16 KB bound keeps the first ones). `include=topics` adds the "
     "topic terms (of a `topic` vocabulary of the project or of the workspace) tagged on the "
-    "prompts that issued each query, the most answers first, at most 10. Offset pages.",
+    "prompts that issued each query, the most answers first, at most 10. `include=retrieval` "
+    "adds, on each row, how many of those answers retrieved a page of your site "
+    "(`own_retrieved`; a cited page counts) and cited one (`own_cited`), the different pages "
+    "they retrieved (`pages_retrieved`) and `own_state` (`cited`, `retrieved` or `none`), and "
+    "`meta.answers_with_retrieval`; `include=weeks` adds the answers per week (`weeks`, aligned "
+    "with `meta.weeks`). These are associations over the answers that issued the query: which "
+    "query found which page is not stored. `filter[own]` keeps the queries by that state, "
+    "`q` the queries whose normalized text contains it (case folded, at most 200 characters), "
+    "and `sort` orders them (ties by normalized text, then engine; `query_text` orders by the "
+    "normalized text). Offset pages.",
 )
 async def fanout_queries(
     project_id: UUID,
@@ -474,9 +485,20 @@ async def fanout_queries(
         list[FanoutInclude] | None,
         Commas,
         Query(
-            max_length=1,
+            max_length=3,
             description="Blocks to add: `topics` (on each row, the topic terms tagged on the "
-            "prompts whose answers issued the query).",
+            "prompts whose answers issued the query), `retrieval` (what those answers did with "
+            "your site) and `weeks` (the answers per week).",
+        ),
+    ] = None,
+    sort: FanoutSort = "-observations",
+    q: Annotated[Annotated[str, AfterValidator(printable)] | None, Query(max_length=200)] = None,
+    own: Annotated[
+        FanoutOwn | None,
+        Query(
+            alias="filter[own]",
+            description="Keep the queries whose answers never retrieved your site (`none`), "
+            "retrieved it but never cited it (`retrieved`), or cited it (`cited`).",
         ),
     ] = None,
     country_iso: CountryFilter = None,
@@ -487,5 +509,8 @@ async def fanout_queries(
         replace(scope, country_iso=country_iso),
         min_support=min_support,
         include=include or (),
+        sort=sort,
+        search=q,
+        own=own,
         page=page,
     )

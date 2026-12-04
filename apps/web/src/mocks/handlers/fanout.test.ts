@@ -119,8 +119,8 @@ describe('the fan-out route of the mock', () => {
     for (const row of page.data) expect(row).not.toHaveProperty('topics');
   });
 
-  it('keeps fanoutHandlers empty: the route is answered where WP-33 tested it', () => {
-    expect(fanoutHandlers).toEqual([]);
+  it('answers the list route in ai-overview.ts and the five other routes of the page in fanoutHandlers', () => {
+    expect(fanoutHandlers).toHaveLength(5);
     expect(aiOverviewHandlers).toHaveLength(1);
   });
 
@@ -333,5 +333,179 @@ describe('truncatedAnswerIds', () => {
 
   it('cuts nothing from no answers', () => {
     expect(truncatedAnswerIds([]).size).toBe(0);
+  });
+});
+
+/** The routes of the Fan-out queries page, answered from the world of ../data/fanout-page.ts (Eventus). */
+describe('the routes of the Fan-out queries page', () => {
+  const RETRIEVAL_ROW: z.ZodType<Schemas['RetrievalRow']> = z.strictObject({
+    cited: z.number(),
+    domain_role: ROLE,
+    fanout_queries: z.number(),
+    first_seen_at: z.string(),
+    last_seen_at: z.string(),
+    pages: z.number().exactOptional(),
+    registrable_domain: z.string(),
+    retrieved: z.number(),
+    role_entity_id: z.string().nullable(),
+    title: z.string().exactOptional(),
+    url: z.string().exactOptional(),
+    url_id: z.number().exactOptional(),
+  });
+  const PROMPT_ROW: z.ZodType<Schemas['FanoutPromptRow']> = z.strictObject({
+    answers: z.number(),
+    answers_with_fanout: z.number(),
+    distinct_queries: z.number(),
+    fanout_mean: z.number().nullable(),
+    own_cited: z.number(),
+    own_retrieved: z.number(),
+    prompt_id: z.string(),
+    stable_queries: z.number().nullable(),
+    text: z.string(),
+    top_query: z.string().nullable(),
+    top_query_observations: z.number().nullable(),
+  });
+  const ANSWER_ROW: z.ZodType<Schemas['FanoutAnswerRow']> = z.strictObject({
+    engine_code: ENGINE,
+    fanout_count: z.number(),
+    observation_id: z.string(),
+    observed_at: z.string(),
+    own_cited: z.boolean(),
+    own_retrieved: z.boolean(),
+    queries: z.array(z.string()),
+    retrieved: z.number(),
+    truncated: z.boolean(),
+  });
+  const PAGE = z.object({ page: z.object({ total: z.number() }) });
+
+  const call = (path: string): Promise<Answer> => get(`${EVENTUS}/${path}`);
+  const ok = async (path: string): Promise<Answer> => {
+    const answer = await call(path);
+    expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+    return answer;
+  };
+  const q = `${WINDOW}&limit=200`;
+
+  it('answers the list with the page columns only when asked, and honours sort, q and filter[own]', async () => {
+    const plain = (await ok(`fanout-queries?${q}&min_support=1&sort=-observations`))
+      .body as unknown as Schemas['FanoutQueryPage'];
+    for (const row of plain.data) expect(row).not.toHaveProperty('own_state');
+    expect(plain.meta).not.toHaveProperty('weeks');
+    expect(plain.meta).not.toHaveProperty('answers_with_retrieval');
+    const full = (await ok(`fanout-queries?${q}&min_support=1&include=retrieval&include=weeks`))
+      .body as unknown as Schemas['FanoutQueryPage'];
+    expect(full.meta.weeks).toHaveLength(5);
+    expect(full.meta.answers_with_retrieval).toBeGreaterThan(0);
+    for (const row of full.data) {
+      expect(row.weeks).toHaveLength(5);
+      expect(['none', 'retrieved', 'cited']).toContain(row.own_state);
+    }
+    const ascending = (await ok(`fanout-queries?${q}&min_support=1&sort=observations`))
+      .body as unknown as Schemas['FanoutQueryPage'];
+    expect(ascending.data[0]?.observations).toBeLessThanOrEqual(ascending.data.at(-1)?.observations ?? 0);
+    const found = (await ok(`fanout-queries?${q}&min_support=1&q=retainer`))
+      .body as unknown as Schemas['FanoutQueryPage'];
+    expect(found.data.length).toBeGreaterThan(0);
+    for (const row of found.data) expect(row.normalized_text).toContain('retainer');
+    const cited = (await ok(`fanout-queries?${q}&min_support=1&include=retrieval&filter[own]=cited`))
+      .body as unknown as Schemas['FanoutQueryPage'];
+    expect(cited.data.length).toBeGreaterThan(0);
+    for (const row of cited.data) expect(row.own_state).toBe('cited');
+    expect((await call(`fanout-queries?${q}&sort=nope`)).status).toBe(422);
+  });
+
+  it('keeps the overview, the prompts, the list and the detail in agreement', async () => {
+    const overview = (await ok(`fanout-overview?${WINDOW}`)).body as unknown as Schemas['FanoutOverview'];
+    const prompts = (await ok(`fanout-prompts?${q}`)).body;
+    const rows = z.array(PROMPT_ROW).parse(prompts.data);
+    expect(rows.reduce((total, row) => total + row.answers_with_fanout, 0)).toBe(overview.totals.answers_with_fanout);
+    expect(rows.reduce((total, row) => total + row.answers, 0)).toBe(overview.totals.answers);
+    const list = (await ok(`fanout-queries?${q}&min_support=1&include=retrieval`))
+      .body as unknown as Schemas['FanoutQueryPage'];
+    expect(list.page.total).toBe(overview.totals.distinct_queries);
+    expect(list.meta.answers_with_fanout).toBe(overview.totals.answers_with_fanout);
+    const row = list.data[0];
+    const detail = (
+      await ok(`fanout-queries/detail?${WINDOW}&normalized_text=${encodeURIComponent(row?.normalized_text ?? '')}`)
+    ).body as unknown as Schemas['FanoutQueryDetailResponse'];
+    expect(detail.data.observations).toBe(row?.observations);
+    expect(detail.data.own.retrieved).toBe(row?.own_retrieved);
+    expect(detail.meta.answers).toBe(overview.totals.answers);
+    expect(overview.engines.find((engine) => !engine.exposes_fanout)).toMatchObject({ answers_with_fanout: null });
+  });
+
+  it('answers 404 for a query nobody issued, 422 without its text, and 422 for a platform that shows no searches', async () => {
+    expect((await call(`fanout-queries/detail?${WINDOW}&normalized_text=nothing+like+it`)).status).toBe(404);
+    expect((await call(`fanout-queries/detail?${WINDOW}`)).status).toBe(422);
+    for (const path of ['fanout-overview', 'fanout-prompts', 'retrieval-results']) {
+      expect((await call(`${path}?${WINDOW}&filter[engine_code_in]=gemini_web`)).status, path).toBe(422);
+    }
+  });
+
+  it('searches and sorts the prompts, and pages them', async () => {
+    const sorted = z.array(PROMPT_ROW).parse((await ok(`fanout-prompts?${q}&sort=text`)).body.data);
+    expect(sorted.map((row) => row.text)).toEqual(
+      [...sorted.map((row) => row.text)].sort((a, b) => compare(a.toLowerCase(), b.toLowerCase())),
+    );
+    const found = z.array(PROMPT_ROW).parse((await ok(`fanout-prompts?${q}&filter[q]=ransomware`)).body.data);
+    expect(found.length).toBeGreaterThan(0);
+    const page = PAGE.parse((await ok(`fanout-prompts?${WINDOW}&limit=3&offset=3`)).body);
+    expect(page.page.total).toBeGreaterThan(3);
+  });
+
+  it('lists the answers of one prompt, an empty page for an unknown prompt, and holds the limit and the required prompt', async () => {
+    const prompts = z.array(PROMPT_ROW).parse((await ok(`fanout-prompts?${q}`)).body.data);
+    const prompt = prompts[0];
+    const answers = z
+      .array(ANSWER_ROW)
+      .parse((await ok(`fanout-answers?${WINDOW}&filter[prompt_id]=${prompt?.prompt_id ?? ''}&limit=50`)).body.data);
+    expect(answers).toHaveLength(prompt?.answers ?? -1);
+    expect(answers.filter((answer) => answer.fanout_count > 0)).toHaveLength(prompt?.answers_with_fanout ?? -1);
+    expect(answers.some((answer) => answer.truncated)).toBeDefined();
+    const unknown = PAGE.parse(
+      (await ok(`fanout-answers?${WINDOW}&filter[prompt_id]=0192d1a8-e000-7a10-8e00-000000000999`)).body,
+    );
+    expect(unknown.page.total).toBe(0);
+    expect((await call(`fanout-answers?${WINDOW}`)).status).toBe(422);
+    expect((await call(`fanout-answers?${WINDOW}&filter[prompt_id]=${prompt?.prompt_id ?? ''}&limit=51`)).status).toBe(
+      422,
+    );
+  });
+
+  it('reads the retrieved domains and pages: roles, never cited, search, and the stored counts in meta', async () => {
+    const domains = await ok(`retrieval-results?${q}`);
+    const rows = z.array(RETRIEVAL_ROW).parse(domains.body.data);
+    expect(rows.every((row) => row.pages !== undefined && row.url === undefined)).toBe(true);
+    const meta = domains.body.meta as Schemas['RetrievalMeta'];
+    expect(meta).toMatchObject({ level: 'domain', engine_codes: ['chatgpt_web'] });
+    expect(meta.answers_not_stored).toBeGreaterThan(0);
+    const own = z
+      .array(RETRIEVAL_ROW)
+      .parse((await ok(`retrieval-results?${q}&level=page&filter[domain_role]=own`)).body.data);
+    expect(own.length).toBeGreaterThan(0);
+    expect(own.every((row) => row.domain_role === 'own' && row.url !== undefined)).toBe(true);
+    const mixed = z
+      .array(RETRIEVAL_ROW)
+      .parse((await ok(`retrieval-results?${q}&filter[domain_role]=own,competitor`)).body.data);
+    expect(new Set(mixed.map((row) => row.domain_role))).toEqual(new Set(['own', 'competitor']));
+    const never = z
+      .array(RETRIEVAL_ROW)
+      .parse((await ok(`retrieval-results?${q}&filter[cited]=never&sort=name`)).body.data);
+    expect(never.length).toBeGreaterThan(0);
+    expect(never.every((row) => row.cited === 0)).toBe(true);
+    const found = z.array(RETRIEVAL_ROW).parse((await ok(`retrieval-results?${q}&q=rbi.org`)).body.data);
+    expect(found.map((row) => row.registrable_domain)).toEqual(['rbi.org.in']);
+    expect((await call(`retrieval-results?${q}&filter[cited]=always`)).status).toBe(422);
+  });
+
+  it('has an empty well-formed world for another project', async () => {
+    const overview = (await ok(`fanout-overview?${WINDOW}`)).body as unknown as Schemas['FanoutOverview'];
+    expect(overview.totals.answers).toBeGreaterThan(0);
+    const other = (await get(`${FYNIX}/fanout-overview?${WINDOW}`)).body as unknown as Schemas['FanoutOverview'];
+    expect(other.totals).toMatchObject({ answers: 0, answers_with_fanout: 0, fanout_mean: null, fanout_max: null });
+    expect(other.histogram).toHaveLength(6);
+    const list = (await get(`${FYNIX}/fanout-queries?${q}&include=retrieval`))
+      .body as unknown as Schemas['FanoutQueryPage'];
+    expect(list.data).toEqual([]);
   });
 });

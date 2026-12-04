@@ -1194,13 +1194,58 @@ def _issued(scope: SourceScope) -> Any:
     )
 
 
+def like_contains(text: str) -> str:
+    """A `LIKE` pattern for texts that contain `text`, `%` and `_` read as themselves (use it
+    with `escape="\\"`)."""
+    return "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+
+
+def fanout_order(sort: str, issued: Any) -> list[Any]:
+    """A fan-out sort as an `ORDER BY`: the sort's column, then the query's keys, so a page
+    boundary never moves. `query_text` orders by the normalized text, which the keys end in."""
+    descending = sort.startswith("-")
+    name = sort.removeprefix("-")
+    text, engine = issued.c.normalized_text, issued.c.engine_code
+    if name == "query_text":
+        return [text.desc() if descending else text, engine]
+    column: Any = literal_column(name)
+    return [column.desc() if descending else column, text, engine]
+
+
 async def fanout_counts(
-    db: AsyncSession, scope: SourceScope, *, min_support: int, offset: int, limit: int
+    db: AsyncSession,
+    scope: SourceScope,
+    *,
+    min_support: int,
+    offset: int,
+    limit: int,
+    sort: str = "-observations",
+    search: str | None = None,
+    own: str | None = None,
 ) -> tuple[list[FanoutCount], int]:
-    """A page of queries by (normalized text, engine), the most issued first, and how many
-    there are. A query an answer lists twice counts once for it."""
+    """A page of queries by (normalized text, engine), the most issued first unless `sort` says
+    otherwise, and how many there are. A query an answer lists twice counts once for it.
+    `search` keeps the queries whose normalized text contains it (case folded, spaces as one);
+    `own` (`none`, `retrieved`, `cited`) keeps the queries by what the answers that issued them
+    did with the project's own site (`fanout_repository.answer_reach`)."""
     issued = _issued(scope)
     observations = func.count(issued.c.observation_id.distinct())
+    source: Any = issued
+    having = [observations >= min_support]
+    if own is not None:
+        # Imported here: `fanout_repository` imports this module.
+        from idraft.api.ai.fanout_repository import answer_reach
+
+        reach = answer_reach(scope)
+        source = issued.join(
+            reach,
+            and_(
+                reach.c.observation_id == issued.c.observation_id,
+                reach.c.observed_at == issued.c.observed_at,
+            ),
+        )
+        retrieved, cited = func.bool_or(reach.c.own_retrieved), func.bool_or(reach.c.own_cited)
+        having.append({"cited": cited, "retrieved": retrieved & ~cited, "none": ~retrieved}[own])
     grouped = (
         select(
             issued.c.normalized_text,
@@ -1212,17 +1257,15 @@ async def fanout_counts(
             func.min(issued.c.observed_at).label("first_seen_at"),
             func.max(issued.c.observed_at).label("last_seen_at"),
         )
+        .select_from(source)
         .where(issued.c.normalized_text != "")
         .group_by(issued.c.normalized_text, issued.c.engine_code)
-        .having(observations >= min_support)
+        .having(*having)
     )
-    rows, total = await page_of(
-        db,
-        grouped,
-        [desc(literal_column("observations")), issued.c.normalized_text, issued.c.engine_code],
-        offset=offset,
-        limit=limit,
-    )
+    if search:
+        pattern = like_contains(" ".join(search.split()).lower())
+        grouped = grouped.where(issued.c.normalized_text.like(pattern, escape="\\"))
+    rows, total = await page_of(db, grouped, fanout_order(sort, issued), offset=offset, limit=limit)
     return [
         FanoutCount(
             normalized_text=row.normalized_text,
