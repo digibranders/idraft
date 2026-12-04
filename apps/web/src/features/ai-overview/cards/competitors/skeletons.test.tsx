@@ -6,7 +6,6 @@ import { CARD_TYPES } from '@/lib/layouts';
 
 /** D-13 of the plan: the height of the body of each card of the family. */
 const EXPECTED: Record<string, number> = {
-  'ai.share_of_voice': 280,
   'ai.lost_to_competitor': 240,
   'ai.opportunities': 240,
   'ai.competitor_trend': 240,
@@ -44,7 +43,6 @@ describe('the skeletons of the competitors family', () => {
 
   /** The whole panel of the card once loaded, at the default options (the breakdown is in `skeletons.tsx`). */
   const TOTALS: Record<string, number> = {
-    'ai.share_of_voice': 514,
     'ai.lost_to_competitor': 382,
     'ai.opportunities': 542,
     'ai.competitor_trend': 422,
@@ -66,7 +64,6 @@ describe('the skeletons of the competitors family', () => {
    * element with no lines yet (still one 12 px gap).
    */
   const LOADING_BODIES: Record<string, number> = {
-    'ai.share_of_voice': 444,
     'ai.lost_to_competitor': 312,
     'ai.opportunities': 420,
     'ai.competitor_trend': 352,
@@ -95,7 +92,7 @@ describe('the skeletons of the competitors family', () => {
   });
 
   it('draws the panel of the pending card: a border, a title line and a body, hidden from assistive technology', () => {
-    const panel = panelOf('ai.share_of_voice');
+    const panel = panelOf('ai.lost_to_competitor');
     expect(panel.className).toContain('border-border');
     const parts = panel.querySelectorAll('[data-slot="skeleton"]');
     expect(parts).toHaveLength(2);

@@ -508,3 +508,17 @@ async def test_observation_brands_is_a_range_partitioned_and_registered_table(
             "WHERE parent = 'ai.observation_brands'::regclass"
         )
     assert (strategy, registered) == ("r", 1)
+
+
+async def test_observation_brands_has_a_recommendation_that_is_unknown_until_derived(
+    migrated: PostgresServer,
+) -> None:
+    async with connection(migrated) as db:
+        column = await db.fetchrow(
+            "SELECT data_type, is_nullable FROM information_schema.columns "
+            "WHERE table_schema = 'ai' AND table_name = 'observation_brands' "
+            "AND column_name = 'is_recommended'"
+        )
+    # Nullable: a row an older extractor wrote has no verdict, and that is not a "no"
+    assert column is not None
+    assert (column["data_type"], column["is_nullable"]) == ("boolean", "YES")

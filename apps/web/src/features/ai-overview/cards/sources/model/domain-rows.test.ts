@@ -44,6 +44,8 @@ describe('domainRows', () => {
     expect(figures).toHaveLength(2);
     expect(new Set(figures.map((row) => row.id)).size).toBe(2);
     expect(figures.map((row) => row.role)).toEqual(['third_party', 'competitor']);
+    // Only a competitor's row names its entity
+    expect(figures.map((row) => row.entityId)).toEqual([null, 'e-2']);
   });
 
   it('gives a share over no unit as null with the state unknown, never 0', () => {

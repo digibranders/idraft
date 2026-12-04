@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse, delay } from 'msw';
 import { useEffect, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -88,7 +88,7 @@ function Reader(): ReactElement {
 }
 
 function renderCard({
-  rows = '8',
+  rows = '10',
   role = 'all',
   world = 'fynix',
 }: { rows?: string; role?: string; world?: OverviewWorld } = {}): ReturnType<typeof renderWithProviders> {
@@ -105,11 +105,11 @@ function renderCard({
   });
 }
 
-const barList = (): Promise<HTMLElement> => screen.findByRole('table', { name: CAPTION });
+const barList = (): Promise<HTMLElement> => screen.findByRole('list', { name: CAPTION });
 const labelsOf = (list: HTMLElement): string[] =>
   within(list)
-    .getAllByRole('row')
-    .map((item) => item.querySelector('th a, th > span > span')?.textContent ?? '');
+    .getAllByRole('listitem')
+    .map((item) => item.querySelector('.truncate')?.textContent ?? '');
 
 describe('the top cited domains card', () => {
   it('shows a skeleton at its height, then one line per domain with yours in chart-1', async () => {
@@ -126,16 +126,47 @@ describe('the top cited domains card', () => {
     const list = await barList();
     expect(labelsOf(list)).toEqual(['g2.com', 'fynix.com', 'capterra.com', 'hubspot.com']);
     const fills = within(list)
-      .getAllByRole('row')
-      .map((item) => item.querySelector('[data-slot="domain-bar"]')?.className ?? '');
-    expect(at(fills, 1)).toContain('bg-chart-1');
-    for (const index of [0, 2, 3]) expect(at(fills, index)).not.toContain('bg-chart-1');
+      .getAllByRole('listitem')
+      .map(
+        (item) =>
+          item.querySelector<HTMLElement>('[data-slot="leader-bar"]')?.style.getPropertyValue('--bar-color') ?? '',
+      );
+    expect(at(fills, 1)).toBe('var(--chart-1)');
+    for (const index of [0, 2, 3]) expect(at(fills, index)).toBe('var(--chart-bar-neutral)');
+  });
+
+  it('draws a competitor domain in the colour of that competitor and every other third party in neutral', async () => {
+    server.use(
+      http.get('*/api/v1/workspaces/:w/projects/:p/entities', () =>
+        HttpResponse.json({
+          data: [
+            {
+              entity: { entity_id: 'e-2', canonical_name: 'HubSpot' },
+              role: 'competitor',
+              color_index: 3,
+              removed_at: null,
+            },
+          ],
+        }),
+      ),
+    );
+    serve(page());
+    renderCard();
+    const items = within(await barList()).getAllByRole('listitem');
+    const color = (index: number): string =>
+      at(items, index).querySelector<HTMLElement>('[data-slot="leader-bar"]')?.style.getPropertyValue('--bar-color') ??
+      '';
+    await waitFor(() => {
+      expect(color(3)).toBe('var(--chart-3)');
+    });
+    expect(color(0)).toBe('var(--chart-bar-neutral)');
+    expect(color(1)).toBe('var(--chart-1)');
   });
 
   it('badges your site and a competitor beside the domain and leaves a third party bare', async () => {
     serve(page());
     renderCard();
-    const items = within(await barList()).getAllByRole('row');
+    const items = within(await barList()).getAllByRole('listitem');
     expect(within(at(items, 0)).queryByText('Third party')).not.toBeInTheDocument();
     expect(within(at(items, 1)).getByText('Your site')).toBeInTheDocument();
     expect(within(at(items, 3)).getByText('Competitor')).toBeInTheDocument();
@@ -144,7 +175,7 @@ describe('the top cited domains card', () => {
   it('writes the share of citation units with one decimal and the units of the scope in the meta line', async () => {
     serve(page());
     renderCard();
-    const items = within(await barList()).getAllByRole('row');
+    const items = within(await barList()).getAllByRole('listitem');
     expect(within(at(items, 0)).getByText('10.4%')).toBeInTheDocument();
     expect(within(at(items, 1)).getByText('8.1%')).toBeInTheDocument();
     expect(await screen.findByText('of 18,420 citation units')).toBeInTheDocument();
@@ -174,7 +205,7 @@ describe('the top cited domains card', () => {
   it('shows a share over fewer than 4 answers as its answers, never as a percent', async () => {
     serve(page({ valid: 3 }));
     renderCard();
-    const items = within(await barList()).getAllByRole('row');
+    const items = within(await barList()).getAllByRole('listitem');
     expect(within(at(items, 0)).queryByText(/%/)).toBeNull();
     expect(within(at(items, 0)).getByText(/3 answers/)).toBeInTheDocument();
   });
@@ -213,7 +244,7 @@ describe('the top cited domains card', () => {
       />,
     );
     expect(await screen.findByText('No platform is on for this project')).toBeInTheDocument();
-    expect(screen.queryByRole('table', { name: CAPTION })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: CAPTION })).not.toBeInTheDocument();
     expect(asked).not.toHaveBeenCalled();
   });
 

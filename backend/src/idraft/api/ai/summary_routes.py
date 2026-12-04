@@ -21,6 +21,7 @@ from idraft.api.schemas.ai import (
     SummaryInclude,
     SummaryRows,
 )
+from idraft.api.schemas.ai_brand_leaders import BrandLeadersResponse, BrandMeasure
 from idraft.api.workspaces.access import WorkspaceAccess
 from idraft.api.workspaces.dependencies import require_permission
 
@@ -212,4 +213,54 @@ async def prompts_summary(
                 group_by=group_by,
             ),
         )
+    )
+
+
+@router.get(
+    "/brands/leaders",
+    summary="The brands the answers name or recommend most",
+    description="Over `from` to `to` (as `prompts-summary`) and the same scope filters: "
+    "`filter[engine_code_in]`, `include_branded`, `branded_only`, `filter[country_iso]`, "
+    "`filter[term]`. Ranks every brand the valid answers present, not only the tracked ones: the "
+    "own brand and the competitors from the entity mentions, other names from the names no "
+    "tracked entity claims (found by rules; a name counts when a list rule found it, or at least "
+    "3 answers over at least 2 prompts name it). `measure=mentions` counts the answers that "
+    "name a brand, `recommendations` those that recommend it. `share` is `count` over "
+    "`meta.total`, the counts of every brand, never over answers. `data` is cut to `limit`; "
+    "`meta.own` is the own brand with its rank over the whole list, also when it is not in "
+    "`data`. `meta.coverage` says how many of the scope's answers an extractor that reads these "
+    "names derived: older answers hold tracked brands only until `rederive-facts` has run.",
+)
+async def brand_leaders(
+    project_id: UUID,
+    access: ReadData,
+    summaries: Summaries,
+    start: Annotated[date | None, Query(alias="from")] = None,
+    end: Annotated[date | None, Query(alias="to")] = None,
+    engine_codes: Annotated[
+        list[str] | None, Commas, Query(alias="filter[engine_code_in]", max_length=10)
+    ] = None,
+    include_branded: bool = False,
+    branded_only: bool = False,
+    country_iso: Annotated[
+        str | None, Query(alias="filter[country_iso]", pattern=r"^[A-Z]{2}$")
+    ] = None,
+    term_id: Annotated[UUID | None, Query(alias="filter[term]")] = None,
+    measure: BrandMeasure = "mentions",
+    limit: Annotated[int, Query(ge=1, le=25)] = 10,
+) -> BrandLeadersResponse:
+    return await summaries.brand_leaders(
+        access,
+        project_id,
+        SummaryQuery(
+            start=start,
+            end=end,
+            engine_codes=engine_codes,
+            include_branded=include_branded,
+            branded_only=branded_only,
+            country_iso=country_iso,
+            term_id=term_id,
+        ),
+        measure=measure,
+        limit=limit,
     )

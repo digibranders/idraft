@@ -2,6 +2,7 @@ import { ACTIVITY_CARDS } from './activity';
 import { COMPETITOR_CARDS } from './competitors';
 import { ENGINE_CARDS } from './engines';
 import { HEADLINE_CARDS } from './headline';
+import { LEADER_CARDS } from './leaders';
 import { PendingSkeleton } from './pending-skeleton';
 import { SOURCE_CARDS } from './sources';
 import { TOPIC_CARDS } from './topics';
@@ -42,6 +43,7 @@ export const AI_OVERVIEW_CARDS = defineCards(
     HEADLINE_CARDS,
     ENGINE_CARDS,
     COMPETITOR_CARDS,
+    LEADER_CARDS,
     TOPIC_CARDS,
     SOURCE_CARDS,
     TRACKING_CARDS,

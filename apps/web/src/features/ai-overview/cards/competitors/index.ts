@@ -7,10 +7,6 @@ import type { CardRegistration } from '@/features/layouts';
  * docs/superpowers/plans/2026-11-13-ai-wp-33-overview-shell.md.
  */
 export const COMPETITOR_CARDS: Readonly<Record<string, CardRegistration>> = {
-  'ai.share_of_voice': {
-    load: () => import('./share-of-voice-card'),
-    skeleton: COMPETITOR_SKELETONS['ai.share_of_voice'],
-  },
   'ai.lost_to_competitor': {
     load: () => import('./lost-to-card'),
     skeleton: COMPETITOR_SKELETONS['ai.lost_to_competitor'],

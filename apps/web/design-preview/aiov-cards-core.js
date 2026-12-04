@@ -354,21 +354,63 @@ function entityLabel(entity) {
   return entity.own ? `${entity.name} (you)` : entity.name;
 }
 
-export function sovCard(ctx) {
-  const entities = entitiesFor(ctx.model);
-  if (entities[0].sov === null) return cardFrame({ key: 'ai.share_of_voice', title: 'Share of voice', body: emptyBody('No rate yet', 'Too few answers on this platform.') });
-  // Every tracked brand ranked, you in `chart-1` and the others in their own color (`chart-other` past the palette), as bars
-  const rows = [...entities]
-    .sort((a, b) => (b.sov ?? 0) - (a.sov ?? 0))
-    .map((entity) => ({ label: entityLabel(entity), onClick: entity.own ? undefined : (opener) => ctx.openCompetitor?.(entity.name.toLowerCase(), opener), value: entity.sov, strong: entity.own, token: entity.token, barToken: entity.token, note: ctx.scope.platform === 'all' ? undefined : `${formatInteger(entity.answers)} of ${formatInteger(entity.answersOfTracked)}`, tip: ctx.scope.platform === 'all' ? `${entity.name}: ${pct0(entity.sov)}, average of ${entity.platforms} platforms, each counting once. Brand mentions: ${entity.platformCounts.map((entry) => `${engineName(entry.code)} ${formatInteger(entry.k)} of ${formatInteger(entry.n)}`).join(' and ')}` : `${entity.name}: ${formatInteger(entity.answers)} of ${formatInteger(entity.answersOfTracked)} brand mentions` }));
-  const total = entities[0].answersOfTracked;
-  return cardFrame({
-    key: 'ai.share_of_voice',
-    title: 'Share of voice',
-    meta: ctx.scope.platform === 'all' ? `average of ${entities[0].platforms} platforms` : `of ${formatInteger(total)} brand mentions`,
-    body: barList(rows, { always: true }),
-  });
+/**
+ * The names the answers present that no tracked entity claims, with sample weights of the tracked mentions and of the
+ * recommendations (a fixture: the real card reads them from the API, `GET ai/brands/leaders`).
+ */
+const OTHER_BRANDS = [
+  ['ActiveCampaign', 0.22, 0.3],
+  ['Copper', 0.18, 0.24],
+  ['Insightly', 0.15, 0.2],
+  ['Keap', 0.12, 0.18],
+  ['Close', 0.1, 0.15],
+  ['Nutshell', 0.08, 0.12],
+  ['Bitrix24', 0.06, 0.1],
+  ['Capsule', 0.05, 0.08],
+  ['Streak', 0.04, 0.06],
+  ['Less Annoying CRM', 0.03, 0.05],
+];
+/** Sample share of each tracked brand's mentions that recommend it, you first. */
+const RECOMMENDED_OF_MENTIONS = [0.34, 0.41, 0.3, 0.27, 0.22, 0.2, 0.18];
+const TOP_BRANDS = 10;
+
+/** Every brand the answers present, most first, with the total the shares are of. `null` when no share can be told. */
+function brandLeaders(model, measure) {
+  const entities = entitiesFor(model);
+  if (entities[0].sov === null) return null;
+  const base = entities[0].answersOfTracked;
+  const counted = [
+    ...entities.map((entity, index) => ({ name: entity.name, own: entity.own, token: entity.token, count: measure === 'mentions' ? entity.answers : Math.round(entity.answers * RECOMMENDED_OF_MENTIONS[index % RECOMMENDED_OF_MENTIONS.length]) })),
+    ...OTHER_BRANDS.map(([name, mentions, recommended]) => ({ name, own: false, token: null, count: Math.round(base * (measure === 'mentions' ? mentions : recommended * 0.5)) })),
+  ]
+    .filter((brand) => brand.count > 0)
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  const total = counted.reduce((sum, brand) => sum + brand.count, 0);
+  return { ranked: counted.map((brand, index) => ({ ...brand, rank: index + 1, share: brand.count / total })), total };
 }
+
+/** Top mentioned brands and Top recommended brands: ten brands, you added under them with your place when outside the ten. */
+function topBrandsCard(ctx, { key, title, measure, what, empty }) {
+  const leaders = brandLeaders(ctx.model, measure);
+  if (leaders === null || leaders.ranked.length === 0) return cardFrame({ key, title, body: emptyBody('No rate yet', empty) });
+  const shown = leaders.ranked.slice(0, TOP_BRANDS);
+  const own = leaders.ranked.find((brand) => brand.own);
+  if (own && !shown.includes(own)) shown.push(own);
+  const rows = shown.map((brand) => ({
+    label: brand.own ? `${brand.name} (you)` : brand.name,
+    onClick: brand.own || brand.token === null ? undefined : (opener) => ctx.openCompetitor?.(brand.name.toLowerCase(), opener),
+    value: brand.share,
+    strong: brand.own,
+    token: brand.token ?? 'chart-bar-neutral',
+    barToken: brand.token ?? 'chart-bar-neutral',
+    note: brand.own && brand.rank > TOP_BRANDS ? `place ${brand.rank}` : undefined,
+    tip: `${brand.name}: ${pct0(brand.share)}, ${what} in ${formatInteger(brand.count)} of ${formatInteger(leaders.total)}, place ${brand.rank} of ${leaders.ranked.length}`,
+  }));
+  return cardFrame({ key, title, meta: `of ${formatInteger(leaders.total)} ${measure === 'mentions' ? 'brand mentions' : 'recommendations'}`, body: barList(rows, { always: true }) });
+}
+
+export const topMentionedCard = (ctx) => topBrandsCard(ctx, { key: 'ai.top_mentioned_brands', title: 'Top mentioned brands', measure: 'mentions', what: 'mentioned', empty: 'Too few answers on this platform.' });
+export const topRecommendedCard = (ctx) => topBrandsCard(ctx, { key: 'ai.top_recommended_brands', title: 'Top recommended brands', measure: 'recommendations', what: 'recommended', empty: 'No answer recommends a brand in this scope.' });
 
 /**
  * One brand's week with the brand mentions behind the share (D17). `text` is the tooltip row ("40.0%, 8 of 20 brand mentions"),

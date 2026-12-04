@@ -1087,7 +1087,7 @@ AO `ai_overview`, OV project `overview`, IT `inspector.topic` (one column, no wi
 | `ai.by_engine` (existing; add AO) | AI by engine | table (A1, A2, A3, A7 per engine, equal-weight line) | ai | H, 2T, F | 1 | none | prompt rows | AO, OV | 1 |
 | `ai.outcome_mix` (new) | Named and cited | CH-03 | ai | T, H | 1 | none | `outcomes` | AO, OV, IT, IP | 1 |
 | `ai.answer_funnel` (new) | From answer to citation | CH-36 | ai | T, H | 1 | none | prompt rows | AO, IT, IP | 1 |
-| `ai.share_of_voice` (new) | Share of voice, one engine | CH-02 | ai | H, T | 4 (engine) | Engine (ChatGPT); Rows: 5, 10 (10) | `include=entities` | AO, IT | 1 |
+| `ai.share_of_voice` (new; the card became `ai.top_mentioned_brands` on 2026-12-04, with `ai.top_recommended_brands` beside it: docs/superpowers/plans/2026-12-04-top-brands-row.md) | Share of voice, one engine | CH-02 | ai | H, T | 4 (engine) | Engine (ChatGPT); Rows: 5, 10 (10) | `include=entities` | AO, IT | 1 |
 | `competitors.share_of_voice` (existing) | Share of voice (search or AI) | CH-02 | cross | T, H | 1 | Channel (search) | as built | OV | 1 |
 | `ai.competitor_trend` (new) | You vs top competitors | CH-06 | ai | H, 2T, F | 4 (engine) | Engine (ChatGPT); Competitors: 3, 5 (3) | N3 | AO, IT | 2 |
 | `ai.competitor_table` (new) | Competitors by engine | table: entity rows, engine columns | ai | H, 2T, F | 1 | Metric: mention, share of voice (mention); Rows: 5, 10 (5) | `include=entities` | AO | 1 |

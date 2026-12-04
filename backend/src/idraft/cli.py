@@ -350,6 +350,9 @@ def _rederive_facts(arguments: argparse.Namespace) -> int:
         return _fail(f"This command must connect as {OWNER_ROLE}. Check DATABASE_URL.")
     sentiment = ", ".join(f"{tone} {count}" for tone, count in sorted(report.sentiment.items()))
     top = ", ".join(f"{name} {count}" for name, count in report.top_brands.most_common(15))
+    recommended = ", ".join(
+        f"{name} {count}" for name, count in report.recommended_brands.most_common(15)
+    )
     lines = [
         f"{'dry run: nothing written' if arguments.dry_run else 'derived again'}",
         f"answers to derive: {report.candidates}",
@@ -359,6 +362,7 @@ def _rederive_facts(arguments: argparse.Namespace) -> int:
         f"valid answers by tone of the own brand: {sentiment or 'none'}",
         f"brand names no tracked brand claims: {report.brands}",
         f"most named: {top or 'none'}",
+        f"most recommended: {recommended or 'none'}",
     ]
     sys.stdout.write("\n".join(lines) + "\n")
     return 0

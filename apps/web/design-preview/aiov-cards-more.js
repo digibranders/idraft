@@ -14,6 +14,7 @@ import {
   WEEK_LABELS,
   buildModel,
   domainsFor,
+  entitiesFor,
   fanoutFor,
   gapFor,
   groupRows,
@@ -262,15 +263,18 @@ const ROLE_BADGE = {
 export function domainsCard(ctx) {
   const domains = domainsFor(ctx.model);
   if (domains.rows.length === 0) return cardFrame({ key: 'sources.top_domains', title: 'Top cited domains', body: emptyBody('No citations yet', 'No answers cited a page in this scope.') });
-  const rows = domains.rows.slice(0, 8).map((row) => {
+  // A competitor's domain takes the colour of that competitor on the brand cards beside it
+  const tokenOfDomain = new Map(entitiesFor(ctx.model).map((entity) => [entity.domain, entity.token]));
+  const rows = domains.rows.slice(0, 10).map((row) => {
     const badge = ROLE_BADGE[row.role] === undefined ? undefined : el('span', ROLE_BADGE[row.role], row.role);
-    return { label: row.domain, value: row.share, strong: row.role === 'Your site', badge, barToken: row.role === 'Your site' ? 'chart-1' : 'chart-bar-neutral', valueText: (v) => `${(v * 100).toFixed(1)}%` };
+    const competitorToken = row.role === 'Competitor' ? tokenOfDomain.get(row.domain) : undefined;
+    return { label: row.domain, value: row.share, strong: row.role === 'Your site', badge, barToken: row.role === 'Your site' ? 'chart-1' : (competitorToken ?? 'chart-bar-neutral'), valueText: (v) => `${(v * 100).toFixed(1)}%` };
   });
   return cardFrame({
     key: 'sources.top_domains',
     title: 'Top cited domains',
     meta: `of ${formatInteger(domains.total)} citation units`,
-    body: barList(rows, { valueText: (value) => `${(value * 100).toFixed(1)}%` }),
+    body: barList(rows, { always: true, valueText: (value) => `${(value * 100).toFixed(1)}%` }),
   });
 }
 

@@ -22,6 +22,8 @@ export interface DomainFigures {
   role: DomainRole;
   /** The row is the project's own domain. */
   own: boolean;
+  /** The tracked competitor the domain belongs to; `null` for any other row. */
+  entityId: string | null;
   units: number;
   /** Answers that cite it. */
   answers: number;
@@ -62,6 +64,7 @@ export function domainRows(
       domain: row.registrable_domain,
       role: row.domain_role,
       own: row.domain_role === 'own',
+      entityId: row.role_entity_id ?? null,
       units: row.citation_units,
       answers: row.observations,
       prompts: row.prompts,
