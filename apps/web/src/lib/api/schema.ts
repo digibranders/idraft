@@ -4382,6 +4382,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/{tracked_keyword_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One tracked keyword: its notes, newest first
+         * @description The notes that are not deleted. `can_edit` and `can_delete` say what the caller may do with each. `404 not_found` for a tracked keyword that is not in the project; a paused or archived one still shows its notes.
+         */
+        get: operations["list_keyword_notes_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__notes_get"];
+        put?: never;
+        /**
+         * Add a note to a tracked keyword
+         * @description Plain text, 1 to 2,000 characters once trimmed; line breaks inside are kept. Mentions are `user` or `page`; any other type is `422 mention_not_allowed`.
+         */
+        post: operations["create_keyword_note_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/{tracked_keyword_id}/notes/{note_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a note
+         * @description The one who wrote it, an owner or an admin. The one who deleted can bring it back with `POST .../restore`. Deleting a deleted note is `404 not_found`.
+         */
+        delete: operations["delete_keyword_note_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__notes__note_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change your note
+         * @description Only the one who wrote the note; anyone else gets `403 forbidden`. `edited_at` is set only when the body or the mentions really changed.
+         */
+        patch: operations["update_keyword_note_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__notes__note_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/{tracked_keyword_id}/notes/{note_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring a deleted note back
+         * @description Only the one who deleted it. A note that is not deleted is `404 not_found`.
+         */
+        post: operations["restore_keyword_note_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__notes__note_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/{tracked_keyword_id}/rank-history": {
         parameters: {
             query?: never;
@@ -6486,6 +6554,11 @@ export interface components {
             checks: components["schemas"]["CannCheck"][];
             keyword: components["schemas"]["CannKeyword"];
             meta: components["schemas"]["CannMeta"];
+            /**
+             * Note Count
+             * @description The keyword's notes that are not deleted.
+             */
+            note_count: number;
             /** Urls */
             urls: components["schemas"]["CannUrl"][];
         };
@@ -10578,6 +10651,67 @@ export interface components {
         /** KeywordMetricsHistoryResponse */
         KeywordMetricsHistoryResponse: {
             data: components["schemas"]["KeywordMetricsHistory"];
+        };
+        /** KeywordNote */
+        KeywordNote: {
+            author: components["schemas"]["PageNoteAuthor"];
+            /** Body */
+            body: string;
+            /** Can Delete */
+            can_delete: boolean;
+            /** Can Edit */
+            can_edit: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Edited At */
+            edited_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Mentions
+             * @default []
+             */
+            mentions: components["schemas"]["PageNoteMention"][];
+        };
+        /** KeywordNoteList */
+        KeywordNoteList: {
+            /** Data */
+            data: components["schemas"]["KeywordNote"][];
+            meta: components["schemas"]["KeywordNoteListMeta"];
+        };
+        /** KeywordNoteListMeta */
+        KeywordNoteListMeta: {
+            /** Has More */
+            has_more: boolean;
+            /** Limit */
+            limit: number;
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /** KeywordNoteResponse */
+        KeywordNoteResponse: {
+            data: components["schemas"]["KeywordNote"];
+        };
+        /**
+         * KeywordNoteWrite
+         * @description The body of a create and of a change: trimmed, 1 to 2,000 characters, no null character.
+         *     `mentions` omitted on a change: the stored ones whose label is still in the text stay. Only
+         *     `user` and `page` mentions are accepted; the service refuses the others with
+         *     `mention_not_allowed`.
+         */
+        KeywordNoteWrite: {
+            /** Body */
+            body: string;
+            /** Mentions */
+            mentions?: components["schemas"]["PageNoteMentionIn"][] | null;
         };
         /** KeywordPage */
         KeywordPage: {
@@ -28567,6 +28701,184 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConfigHistory"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_keyword_notes_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__notes_get: {
+        parameters: {
+            query?: {
+                /** @description `meta.next_cursor` of the previous page. */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                tracked_keyword_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeywordNoteList"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_keyword_note_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                tracked_keyword_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeywordNoteWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeywordNoteResponse"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_keyword_note_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__notes__note_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                tracked_keyword_id: string;
+                note_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    update_keyword_note_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__notes__note_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                tracked_keyword_id: string;
+                note_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeywordNoteWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeywordNoteResponse"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    restore_keyword_note_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__notes__note_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                tracked_keyword_id: string;
+                note_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeywordNoteResponse"];
                 };
             };
             /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
