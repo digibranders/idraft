@@ -478,7 +478,6 @@
     overlay: { top: 'calc(var(--size-topbar) + 0.75rem)', height: '' },
     sheet: { top: '', height: '' },
   };
-  const INSPECTOR_MARGIN = 12;
   const ALL_MODE_CLASSES = [...new Set(Object.values(MODES).flat())];
 
   function inspectorMode() {

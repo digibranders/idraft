@@ -32,7 +32,6 @@ let page = null;
 let disposeRank = null;
 let asTable = false;
 
-const SMALL_BUTTON = 'h-control-sm px-2 rounded-md border border-border bg-surface inline-flex items-center gap-1.5 whitespace-nowrap type-body-strong text-foreground hover:bg-surface-hover focus-visible:focus-ring';
 
 function rowOf(id) {
   return page.rows().find((row) => row.id === id);
