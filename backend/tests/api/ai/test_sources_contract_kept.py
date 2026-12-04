@@ -77,7 +77,16 @@ OPTIONS: list[tuple[str, dict[str, str]]] = [
     ),
     ("sources/changes", {"kind": "lost", "min_support": "1", **COUNTRY, **FLAGS}),
     ("citations", COUNTRY),
-    ("fanout-queries", {"include": "topics", "min_support": "1", **COUNTRY}),
+    (
+        "fanout-queries",
+        {
+            "include": "topics,retrieval,weeks",
+            "min_support": "1",
+            "filter[own]": "none",
+            "q": "crm",
+            **COUNTRY,
+        },
+    ),
     ("sources/diversity", {"include": "series,ads", **COUNTRY, **FLAGS}),
     ("sources/domains/g2.com", {**COUNTRY, **FLAGS}),
     ("sources/prompts", {"filter[own_cited]": "false", **COUNTRY, **FLAGS}),
@@ -126,7 +135,7 @@ def _bounds() -> list[Any]:
         _case("sources/domains/" + "a" * 250 + ".com", {}),
         # The include lists.
         _case("sources/domains", {"include": "topics"}),
-        _case("fanout-queries", {"include": "topics,topics"}),
+        _case("fanout-queries", {"include": "topics,retrieval,weeks,topics"}),
         _case("sources/diversity", {"include": "series,ads,ads"}),
         # `min_support` from 1 to 1,000.
         _case("sources/domains", {"min_support": "0"}),
@@ -528,7 +537,7 @@ def test_the_api_document_has_the_new_source_routes() -> None:
     diversity = paths[f"{prefix}/sources/diversity"]["get"]
     fanout = paths[f"{prefix}/fanout-queries"]["get"]
     assert _parameter(diversity, "include")["schema"]["maxLength"] == 2
-    assert _parameter(fanout, "include")["schema"]["maxLength"] == 1
+    assert _parameter(fanout, "include")["schema"]["maxLength"] == 3
     prompts = paths[f"{prefix}/sources/prompts"]["get"]
     assert "filter[own_cited]" in _parameters(prompts)
     # The rows have no array bound: the keyset page's `limit` is what bounds them.
