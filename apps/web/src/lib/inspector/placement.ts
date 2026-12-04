@@ -44,7 +44,7 @@ export const INSPECTOR_VIEWPORT_SHARE = 0.6;
 /** The card's distance from the window's right and bottom edges and from the top bar. */
 export const INSPECTOR_EDGE = 12;
 /** Below this viewport width the inspector is a full-width sheet. */
-export const SHEET_BELOW = 900;
+export const SHEET_BELOW = 768;
 /** Dragged widths snap to this many pixels. */
 const SNAP = 8;
 /** An id is an opaque token of the API: no spaces, and not longer than this. */
@@ -90,7 +90,7 @@ export interface InspectorPlacement {
 }
 
 /**
- * Where the inspector goes: a sheet below 900 px, otherwise a card over the page at the preferred width, kept to
+ * Where the inspector goes: a sheet below 768 px, otherwise a card over the page at the preferred width, kept to
  * what the frame allows. `frameWidth` is the viewport unless the inspector sits in a boxed preview.
  */
 export function inspectorPlacement({

@@ -42,7 +42,7 @@ Defined in `tokens.css`. Components use tokens, never literal durations or cubic
 | Toast | 150 ms | 100 ms | standard / exit | `opacity`, `transform` (8 px); stack reflow uses `transform` |
 | Dialog and alert dialog | 200 ms | 150 ms | standard / exit | Dialog `opacity`, `transform` (8 px); scrim `opacity` |
 | Command palette | 150 ms | 100 ms | standard / exit | `opacity`, `transform` (4 px); scrim `opacity` |
-| Overlay inspector (900 px and wider) | none | none | n/a | The card appears and disappears at once; no enter or exit animation today (section 4.5) |
+| Overlay inspector (768 px and wider) | none | none | n/a | The card appears and disappears at once; no enter or exit animation today (section 4.5) |
 | Sidebar navigation drawer | 200 ms | 150 ms | standard / exit | `transform` (full width from the left edge); scrim `opacity` |
 | Mobile sheets (filter, inspector, full-screen dialogs, bottom sheets) | 200 ms | 150 ms | standard / exit | `transform` (from the bottom edge), `opacity` |
 | Determinate progress bar value | 200 ms | n/a | standard | `transform: scaleX()` |

@@ -134,7 +134,7 @@ Vertical budget at 1440 x 900 without tabs: top bar 52, header offset 20, title 
 
 **URL state:** all filter keys, `q`, `sort`, `view`, `tab`, `by`, `inspect`, `itab`, `stats`.
 
-**Responsive:** column tiers by viewport width ([19-responsive-behavior.md](19-responsive-behavior.md) section 6.1; section 9.3 shows the sets), the inspector lays over the page at every width from 900 px and is a full-width sheet below 900 px, filter bar collapses to "Filters (3)" below 768 px.
+**Responsive:** column tiers by viewport width ([19-responsive-behavior.md](19-responsive-behavior.md) section 6.1; section 9.3 shows the sets), the inspector lays over the page at every width from 768 px and is a full-width sheet below 768 px, filter bar collapses to "Filters (3)" below 768 px.
 
 ## 5. T3 Detail
 
@@ -826,7 +826,7 @@ Layout on the T3 grid (section 5), Overview tab: the rate table and the per-engi
 | Rate table | `SimpleTable` with `ConfidenceIndicator` text under each rate | 100% stacked outcome bar per engine, never collapsed |
 | Trends | Small multiples, shared axes, `echarts.connect` crosshair | Version and model boundaries drawn |
 
-As built (Citations tab, 2026-11-13, WP-21): the Citations tab sits in the prompt inspector (the overlay aside, a sheet below 900 px), not on a detail page route. It is the third of the five tabs the inspector lists today: Latest, History, Citations, Competitors and Stats (Fan-out joins with WP-24). The seam `features/prompts/seams/inspector-tabs.ts` took two lines, the import and the `citationsTab` entry, placed after History; `prompt-inspector.tsx` is untouched. At 390 px the row shows Latest, History, Citations and Competitors and puts Stats under More tabs (measured in the e2e run). Code: `apps/web/src/features/prompts/inspector/citations/`. The reads, types and share model are in `apps/web/src/lib/citations/`, which the Citations page imports too, because a feature may not import another feature.
+As built (Citations tab, 2026-11-13, WP-21): the Citations tab sits in the prompt inspector (the overlay aside, a sheet below 768 px), not on a detail page route. It is the third of the five tabs the inspector lists today: Latest, History, Citations, Competitors and Stats (Fan-out joins with WP-24). The seam `features/prompts/seams/inspector-tabs.ts` took two lines, the import and the `citationsTab` entry, placed after History; `prompt-inspector.tsx` is untouched. At 390 px the row shows Latest, History, Citations and Competitors and puts Stats under More tabs (measured in the e2e run). Code: `apps/web/src/features/prompts/inspector/citations/`. The reads, types and share model are in `apps/web/src/lib/citations/`, which the Citations page imports too, because a feature may not import another feature.
 
 As built (what the tab says, 2026-11-13, WP-21), top to bottom:
 
