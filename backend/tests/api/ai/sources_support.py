@@ -161,11 +161,15 @@ async def answer(
     fan_out: Sequence[str] | None = None,
     extras: dict[str, Any] | None = None,
     fanout_count: int | None = None,
+    found: Sequence[Cite] = (),
+    found_stored: bool = True,
 ) -> int:
     """One answer to the prompt `days_ago` days before now, with its fact row (valid or not,
     current or not) and its citations in order. The stored extras are `extras`, or the `fan_out`
-    queries as the parser stores them; `fanout_count` defaults to their number. Returns the
-    observation's id."""
+    queries as the parser stores them; `fanout_count` defaults to their number. `found` are the
+    pages its search retrieved, in order: the extras count them and `ai.retrieval_results` holds
+    them, flagged cited when `cites` has the same URL (`found_stored=False` leaves the rows out,
+    as for an answer ingested before the table). Returns the observation's id."""
     endpoint = ai.ENGINE_ENDPOINTS[engine]
     raw = await fetchrow(
         pg,
@@ -179,7 +183,7 @@ async def answer(
         endpoint,
     )
     if extras is None and fan_out is not None:
-        extras = {"fan_out_queries": list(fan_out), "search_results": 0}
+        extras = {"fan_out_queries": list(fan_out), "search_results": len(found)}
     issued = fanout_count if fanout_count is not None else len(fan_out or ())
     observation = await fetchrow(
         pg,
@@ -255,6 +259,28 @@ async def answer(
             cite.occurrences,
             cite.role,
             cite.entity,
+        )
+    cited = {cite.url for cite in cites}
+    for index, page in enumerate(found if found_stored else (), 1):
+        url_id, domain_id = await page_ids(pg, page.url)
+        await execute(
+            pg,
+            "INSERT INTO ai.retrieval_results (observation_id, observed_at, result_index, "
+            "workspace_id, project_id, engine_code, url_id, domain_id, title, was_cited, "
+            "domain_role, role_entity_id) "
+            "VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+            observation_id,
+            observed_at,
+            index,
+            world.project.workspace_id,
+            world.project.id,
+            engine,
+            url_id,
+            domain_id,
+            page.title,
+            page.url in cited,
+            page.role,
+            page.entity,
         )
     if superseded:
         await execute(

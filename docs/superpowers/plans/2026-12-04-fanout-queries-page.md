@@ -302,6 +302,44 @@ CLI: `backfill-retrieval-results [--project UUID]`, copied from `backfill_ai_ove
 **Done when:** the five tests pass. Running the command against the server is the owner's or the ops
 session's step, not this task's.
 
+## Tasks 3 to 7 run in parallel: who owns which file
+
+The owner asked on 2026-12-04 for several agents at once. Tasks 3 to 7 run at the same time in the one
+worktree, so each agent writes only the files in its row. This table overrides the "Files" list of each
+task below wherever they differ. Shared and already committed, read only for every agent:
+`backend/src/idraft/api/ai/fanout_repository.py` (`answer_reach(scope)`: one row per counted answer with
+`pages_retrieved`, `own_retrieved`, `own_cited`; `retrieval_bounds(scope)`; `brands(db, scope)`),
+`backend/src/idraft/api/ai/fanout_wording.py` (`words`, `added_words`, `brands_named`,
+`added_word_counts`, `brand_counts`, tested in `tests/api/ai/test_fanout_wording.py`), and the test helper
+`answer(..., found=[Cite(...)], found_stored=True)` in `backend/tests/api/ai/sources_support.py`, which
+seeds an answer's retrieved pages.
+
+| Task | Routes | Service | Statements | Schemas | Tests |
+|---|---|---|---|---|---|
+| 3 | `api/ai/source_routes.py` (the existing `fanout_queries` route) | `api/ai/sources.py` | `api/ai/source_repository.py`, new `api/ai/fanout_list_repository.py` | `api/schemas/ai_sources.py` | `tests/api/ai/test_fanout_sort_search.py` |
+| 4 | new `api/ai/fanout_detail_routes.py` | new `api/ai/fanout_detail.py` | new `api/ai/fanout_detail_repository.py` | new `api/schemas/ai_fanout_detail.py` | `tests/api/ai/test_fanout_detail.py` |
+| 5 | new `api/ai/fanout_prompt_routes.py` | new `api/ai/fanout_prompts.py` | new `api/ai/fanout_prompt_repository.py` | new `api/schemas/ai_fanout_prompts.py` | `tests/api/ai/test_fanout_prompts.py` |
+| 6 | `api/ai/retrieval_routes.py` (the empty router) | new `api/ai/retrieval.py` | new `api/ai/retrieval_repository.py` | new `api/schemas/ai_retrieval.py` | `tests/api/ai/test_retrieval_results.py` |
+| 7 | new `api/ai/fanout_overview_routes.py` | new `api/ai/fanout_overview.py` | new `api/ai/fanout_overview_repository.py` | new `api/schemas/ai_fanout_overview.py` | `tests/api/ai/test_fanout_overview.py` |
+
+Rules of the parallel run:
+- A new router is included in `backend/src/idraft/api/main.py` by its own agent with one added line next to
+  the include of `retrieval_routes`, and gets its line in `backend/tests/api/test_route_access.py`. Those
+  two files are shared: add your own lines with an exact-match edit, change nothing else in them.
+- A new service gets its database transaction, access check and scope the way `Sources` in
+  `api/ai/sources.py` does (read `Sources.fanout` and `scoped`); import what it needs, do not copy it. Tasks
+  4 to 7 do not edit `sources.py`, `source_routes.py`, `source_repository.py` or `ai_sources.py`: Task 3 is
+  changing them. Import `FanoutMeta` and the shared types from `ai_sources.py` as they are; a task that
+  needs a meta field Task 3 adds (`weeks`, `answers_with_retrieval`) puts that number in its own model.
+- Nobody touches `backend/openapi/v1.json` or `docs/ai-visibility/contracts/sources-additions.md`: the
+  coordinator regenerates and writes them once after the five tasks.
+- Nobody commits and nobody runs `git add`, `git stash` or `git checkout`: the coordinator reviews and
+  commits each task's files. Leave your work in the working tree.
+- Other agents are editing other files while you work. An import error or a failing test that comes from a
+  file you do not own is theirs: wait a minute and run again, and report it if it stays. Never fix, format
+  or revert a file you do not own. Run ruff, format and mypy on your own files only.
+- Run only your own test file (plus `tests/api/test_route_access.py` once at the end), `-n 0 --no-cov`.
+
 ## Task 3: fan-out queries read: sort, search, your site, weekly counts
 
 **Files:**
