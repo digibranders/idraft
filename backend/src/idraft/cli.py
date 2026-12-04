@@ -33,6 +33,10 @@ connects as `migrator`, and a second run finds nothing to do.
 `backfill-ai-overview` writes an AI observation for each stored rank check that showed a Google AI
 Overview and has none, from the stored payloads (no provider is called). It connects with the
 worker's database and raw storage settings, and a second run writes nothing new.
+
+`backfill-retrieval-results [--project UUID]` stores the pages that stored AI answers retrieved
+(`ai.retrieval_results`), read again from their stored bodies (no provider is called). It
+connects as `backfill-ai-overview` does, and a second run reads only what the first could not.
 """
 
 from __future__ import annotations
@@ -65,6 +69,7 @@ from idraft.api.auth.passwords import (
 from idraft.api.schemas.common import Email, Name
 from idraft.collectors.ai_overview_ingest import BackfillReport, backfill
 from idraft.collectors.ai_rederive import ProjectNotFoundError, RederiveReport, rederive_project
+from idraft.collectors.retrieval_backfill import RetrievalBackfillReport, backfill_retrieved
 from idraft.config.settings import Settings, load_migrator_settings, load_settings
 from idraft.db.engine import create_engine, create_session_factory
 from idraft.devseed.guard import NotDevelopmentError, check_development
@@ -403,6 +408,45 @@ def _backfill_ai_overview(arguments: argparse.Namespace) -> int:
     return 0
 
 
+async def backfill_retrieval_results(
+    settings: Settings, project_id: uuid.UUID | None
+) -> RetrievalBackfillReport:
+    """The retrieved pages of stored answers that have none stored."""
+    if (
+        settings.r2_raw_endpoint is None
+        or settings.r2_raw_access_key_id is None
+        or settings.r2_raw_secret_access_key is None
+    ):
+        raise ValueError("raw storage is not configured")
+    engine = create_engine(settings)
+    try:
+        async with open_raw_store(
+            endpoint=settings.r2_raw_endpoint,
+            bucket=settings.r2_raw_bucket,
+            access_key_id=settings.r2_raw_access_key_id.get_secret_value(),
+            secret_access_key=settings.r2_raw_secret_access_key.get_secret_value(),
+        ) as store:
+            return await backfill_retrieved(
+                create_session_factory(engine), store, project_id=project_id
+            )
+    finally:
+        await engine.dispose()
+
+
+def _backfill_retrieval_results(arguments: argparse.Namespace) -> int:
+    try:
+        report = asyncio.run(backfill_retrieval_results(load_settings(), arguments.project))
+    except ValueError as error:
+        return _fail(str(error))
+    except (OSError, TimeoutError, SQLAlchemyError) as error:
+        return _fail(_database_problem(error))
+    sys.stdout.write(
+        f"answers to read: {report.candidates}\nanswers filled: {report.written}\n"
+        f"left as they were: {report.skipped}\n"
+    )
+    return 0
+
+
 # The place a prompt's keyword is measured at: its country, else the project's default location
 # (the same rule as `idraft.keywords.prompt_links.prompt_location_id`).
 _PROMPT_PLACE = """
@@ -717,6 +761,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="write AI observations for stored rank checks that showed an AI Overview",
     )
     overview.set_defaults(run=_backfill_ai_overview)
+    retrieval = commands.add_parser(
+        "backfill-retrieval-results",
+        help="store the pages that stored AI answers retrieved, from their stored bodies",
+    )
+    retrieval.add_argument("--project", type=uuid.UUID, default=None)
+    retrieval.set_defaults(run=_backfill_retrieval_results)
     link = commands.add_parser(
         "link-prompt-keywords",
         help="link every live prompt without a keyword to a keyword that has a search volume",
