@@ -26,6 +26,7 @@ import {
 const SHORT_WIDTH: Readonly<Record<string, Width>> = { T: 'third', H: 'half', '2T': 'two_thirds', F: 'full' };
 const RELEASED = '2026-11-13';
 const REDESIGN_RELEASED = '2026-11-16';
+const BRAND_TOPS_RELEASED = '2026-12-04';
 
 interface Opt {
   name: string;
@@ -90,8 +91,9 @@ const NEW: readonly Row[] = [
   ]),
   row('ai.outcome_mix', 'Outcome split by platform', 'ai', 'T H', 1),
   row('ai.answer_funnel', 'From answer to citation', 'ai', 'T H', 1),
-  // The three competitor cards follow the page scope, so they have no engine option and one instance.
-  row('ai.share_of_voice', 'Share of voice', 'ai', 'H T', 1, [rows(['5', '10'], '10')]),
+  // The cards that follow the page scope have no engine option and one instance.
+  row('ai.top_mentioned_brands', 'Top mentioned brands', 'ai', 'T H', 1, [], { released: BRAND_TOPS_RELEASED }),
+  row('ai.top_recommended_brands', 'Top recommended brands', 'ai', 'T H', 1, [], { released: BRAND_TOPS_RELEASED }),
   row('ai.competitor_trend', 'You vs top competitors', 'ai', 'H 2T F', PER_ENGINE, [
     ENGINE,
     opt('competitors', ['3', '5'], '3'),
@@ -149,7 +151,7 @@ const NEW: readonly Row[] = [
   row('ai.country_breakdown', 'By location', 'ai', 'H 2T', PER_METRIC, [METRIC]),
   row('sources.top_domains', 'Top cited domains', 'ai', 'H T', 1, [
     opt('role', ['all', 'third_party', 'competitor'], 'all'),
-    rows(['5', '8', '10'], '8'),
+    rows(['5', '8', '10'], '10'),
   ]),
   row('sources.own_pages', 'Your pages cited', 'ai', 'H T', 1, [rows(['5', '8', '10'], '8')]),
   row('sources.new_lost', 'New and lost domains', 'ai', 'H T', 1),
@@ -193,9 +195,9 @@ const widthsOf = (short: string): Width[] =>
   });
 
 describe('every card of inventory 9.4 for ai_overview', () => {
-  it('is 5 reused and 43 new types', () => {
+  it('is 5 reused and 44 new types', () => {
     expect(EXISTING).toHaveLength(5);
-    expect(NEW).toHaveLength(43);
+    expect(NEW).toHaveLength(44);
   });
 
   it.each(TABLE.map((entry) => [entry.key, entry] as const))(
@@ -242,12 +244,12 @@ describe('every card of inventory 9.4 for ai_overview', () => {
     for (const key of PLANNED) expect(cardType(key)).toBeUndefined();
   });
 
-  it('gives the 43 new types a release date, so the catalog shows New for 30 days', () => {
+  it('gives the 44 new types a release date, so the catalog shows New for 30 days', () => {
     for (const entry of NEW) {
       const type = cardType(entry.key);
       const released = entry.released ?? RELEASED;
       expect(type && isNewCardType(type, released)).toBe(true);
-      expect(type && isNewCardType(type, '2026-12-17')).toBe(false);
+      expect(type && isNewCardType(type, '2027-01-10')).toBe(false);
     }
   });
 
@@ -280,7 +282,12 @@ describe('reusable card types', () => {
   });
 
   it('give the competitor cards that follow the page scope no engine and one instance', () => {
-    for (const key of ['ai.share_of_voice', 'ai.sov_over_time', 'ai.lost_to_competitor']) {
+    for (const key of [
+      'ai.top_mentioned_brands',
+      'ai.top_recommended_brands',
+      'ai.sov_over_time',
+      'ai.lost_to_competitor',
+    ]) {
       const type = cardType(key);
       expect(type?.maxInstances, key).toBe(1);
       expect(Object.keys(type?.options ?? {}), key).not.toContain('engine');
@@ -293,13 +300,13 @@ describe('reusable card types', () => {
       schema: 1,
       cards: (['chatgpt_web', 'gemini_web'] as const).map((engine, index) => ({
         id: `c${index}`,
-        type: 'ai.share_of_voice',
+        type: 'ai.lost_to_competitor',
         width: 'half',
         options: { engine, rows: '5' },
       })),
     };
     expect(sanitizeLayout(stored, 'ai_overview').document.cards).toEqual([
-      { id: 'c0', type: 'ai.share_of_voice', width: 'half', options: { rows: '5' } },
+      { id: 'c0', type: 'ai.lost_to_competitor', width: 'half', options: { rows: '5' } },
     ]);
   });
 
@@ -423,25 +430,26 @@ describe('the numbers of inventory 9.3, wave 1', () => {
 describe('the built-in layout of ai_overview', () => {
   const { builtin } = SCREENS.ai_overview;
 
-  it('is the Default of the redesign: ten cards in order, every option written out', () => {
+  it('is the Default of the redesign: nine cards in order, every option written out', () => {
     // The headline card replaced the numbers strip: the screen has no numbers zone and the Default no numbers
     expect(SCREENS.ai_overview.zones.numbers).toBe(false);
     expect(builtin.numbers).toBeUndefined();
     expect(builtin.cards?.map((card) => [card.type, card.width])).toEqual([
       ['ai.visibility_split', 'full'],
-      ['ai.rate_trend_by_engine', 'two_thirds'],
-      ['ai.outcome_mix', 'third'],
-      ['ai.share_of_voice', 'half'],
-      ['sources.top_domains', 'half'],
+      ['ai.rate_trend_by_engine', 'full'],
+      ['ai.outcome_mix', 'half'],
+      ['ai.sentiment_by_engine', 'half'],
+      ['ai.top_mentioned_brands', 'third'],
+      ['sources.top_domains', 'third'],
+      ['ai.top_recommended_brands', 'third'],
       ['ai.topic_heatmap', 'full'],
-      ['ai.position_distribution', 'third'],
-      ['ai.sentiment_by_engine', 'third'],
-      ['ai.fanout_top', 'third'],
       ['traffic.ai_referrals', 'full'],
     ]);
     // The trend and the heat map open on AI Visibility
     expect(builtin.cards?.[1]?.options).toEqual({ metric: 'visibility' });
-    expect(builtin.cards?.[5]?.options).toEqual({ metric: 'visibility', rows: '10', level: 'top', sort: 'prompts' });
+    expect(builtin.cards?.[7]?.options).toEqual({ metric: 'visibility', rows: '10', level: 'top', sort: 'prompts' });
+    // The row of three tops shows ten each
+    expect(builtin.cards?.[5]?.options).toEqual({ role: 'all', rows: '10' });
   });
 
   it('leaves Lost to competitor out of the Default, and still offers it in the catalog', () => {

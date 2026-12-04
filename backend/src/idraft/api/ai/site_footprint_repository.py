@@ -98,6 +98,39 @@ async def latest_read(
     return ReadRow(row.id, row.trigger, row.finished_at, row.cost_usd)
 
 
+@dataclass(frozen=True, slots=True)
+class FailedRead:
+    finished_at: datetime | None
+    kind: str | None
+    cost_usd: Decimal | None
+
+
+async def latest_failure(
+    db: AsyncSession, workspace_id: UUID, project_id: UUID, brand: str
+) -> FailedRead | None:
+    """The brand's newest read, when it failed: a later queued, posted or done read hides it."""
+    row = (
+        await db.execute(
+            select(
+                footprint_reads.c.state,
+                footprint_reads.c.finished_at,
+                footprint_reads.c.failure_kind,
+                footprint_reads.c.cost_usd,
+            )
+            .where(
+                footprint_reads.c.workspace_id == workspace_id,
+                footprint_reads.c.project_id == project_id,
+                footprint_reads.c.site_domain == brand,
+            )
+            .order_by(footprint_reads.c.created_at.desc(), footprint_reads.c.id.desc())
+            .limit(1)
+        )
+    ).one_or_none()
+    if row is None or row.state != "failed":
+        return None
+    return FailedRead(row.finished_at, row.failure_kind, row.cost_usd)
+
+
 async def read_under_way(
     db: AsyncSession, workspace_id: UUID, project_id: UUID, brand: str
 ) -> bool:

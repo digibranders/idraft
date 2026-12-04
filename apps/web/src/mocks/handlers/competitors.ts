@@ -14,7 +14,7 @@ import {
   type EntityConfig,
 } from '../competitors-model';
 import { isActiveRole } from '../entities-state';
-import { ENGINE_CODES } from '../prompt-fixtures';
+import { ANSWER_ENGINE_CODES, MAX_ANSWER_ENGINES } from '../prompt-fixtures';
 import { promptsOf } from '../prompts-state';
 import { invalid, mock, requestIdOf } from '../respond';
 import { shiftIsoDate } from '../serp-views';
@@ -36,7 +36,6 @@ import { REQUEST_ID_HEADER } from '@/lib/request-id';
 
 const P = '/api/v1/workspaces/{workspace_id}/projects/{project_id}';
 const MAX_ENTITY_IDS = 20;
-const MAX_ENGINES = 3;
 const MAX_LOST_LIMIT = 10;
 const MAX_SOURCES_LIMIT = 5;
 const DEFAULT_LOST_LIMIT = 5;
@@ -70,18 +69,20 @@ const listOf = (url: URL, name: string): string[] =>
     .flatMap((value) => value.split(','))
     .filter((value) => value !== '');
 
-const isEngine = (value: string): value is EngineCode => ENGINE_CODES.some((code) => code === value);
+const isEngine = (value: string): value is EngineCode => ANSWER_ENGINE_CODES.some((code) => code === value);
 
-/** The engine filter, as c5 has it: at most 3, each one of the three (stricter than the summary, c8 C-23). */
+/** The engine filter, as c5 has it: at most 4, each one of the answer platforms (stricter than the summary, c8 C-23). */
 function engineErrors(url: URL): ValidationItem[] {
   const name = 'filter[engine_code_in]';
   const values = listOf(url, name);
   return [
-    ...(values.length > MAX_ENGINES
-      ? [queryError(name, 'too_long', `List should have at most ${String(MAX_ENGINES)} items.`)]
+    ...(values.length > MAX_ANSWER_ENGINES
+      ? [queryError(name, 'too_long', `List should have at most ${String(MAX_ANSWER_ENGINES)} items.`)]
       : []),
     ...values.flatMap((value, place) =>
-      isEngine(value) ? [] : [queryError(`${name}.${String(place)}`, 'enum', `Allowed: ${ENGINE_CODES.join(', ')}.`)],
+      isEngine(value)
+        ? []
+        : [queryError(`${name}.${String(place)}`, 'enum', `Allowed: ${ANSWER_ENGINE_CODES.join(', ')}.`)],
     ),
   ];
 }

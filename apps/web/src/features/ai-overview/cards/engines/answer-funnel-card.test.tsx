@@ -38,7 +38,9 @@ interface Funnel {
   observations?: number;
 }
 
-/** One prompt on the two engines Fynix has on: `named` of `valid` valid answers name the brand, `both` also cite it. */
+/**
+ * One prompt on the two engines Fynix has on (it has Google AI Overview on too, with no answer in this mock, so its
+ * group is the third, with every step unknown): `named` of `valid` valid answers name the brand, `both` also cite it. */
 function serve(chatgpt: Funnel, gemini: Funnel = { valid: 8, named: 4, both: 2 }): void {
   const cells = (code: 'chatgpt_web' | 'gemini_web', { valid, named, both, observations }: Funnel) =>
     engineCells(code, {
@@ -87,12 +89,16 @@ describe('AnswerFunnelCard', () => {
     renderCard();
     const frame = await section();
     await waitFor(() => {
-      expect(groups(frame)).toHaveLength(2);
+      expect(groups(frame)).toHaveLength(3);
     });
-    const [chatgpt, gemini] = groups(frame);
+    const [chatgpt, gemini, overview] = groups(frame);
     expect(chatgpt).toHaveTextContent('ChatGPT');
     expect(gemini).toHaveTextContent('Gemini');
-    for (const group of groups(frame)) {
+    // No answer of Google AI Overview in the mock: its steps are unknown and draw no bar, never a zero
+    expect(overview).toHaveTextContent('Google AI Overview');
+    expect(overview?.querySelectorAll('[data-slot="step-bar"]')).toHaveLength(0);
+    for (const group of [chatgpt, gemini]) {
+      if (group === undefined) throw new Error('A platform has no group');
       const bars = [...group.querySelectorAll('[data-slot="step-bar"]')];
       expect(bars).toHaveLength(4);
       expect(bars.map((bar) => bar.className.includes('bg-chart-1'))).toEqual([false, false, true, true]);
@@ -105,7 +111,7 @@ describe('AnswerFunnelCard', () => {
     renderCard();
     const frame = await section();
     await waitFor(() => {
-      expect(groups(frame)).toHaveLength(2);
+      expect(groups(frame)).toHaveLength(3);
     });
     const [chatgpt] = groups(frame);
     expect(chatgpt).toHaveTextContent('Answers');
@@ -121,10 +127,10 @@ describe('AnswerFunnelCard', () => {
     const { user } = renderCard();
     const frame = await section();
     await waitFor(() => {
-      expect(groups(frame)).toHaveLength(2);
+      expect(groups(frame)).toHaveLength(3);
     });
     const spoken = [...frame.querySelectorAll('[data-slot="step-group"] li .sr-only')].map((node) => node.textContent);
-    expect(spoken).toHaveLength(8);
+    expect(spoken).toHaveLength(12);
     await user.click(within(frame).getByRole('button', { name: 'Table' }));
     const rows = within(frame).getAllByRole('row').slice(1);
     const written = rows.map((row) => {
@@ -140,7 +146,7 @@ describe('AnswerFunnelCard', () => {
     renderCard();
     const frame = await section();
     await waitFor(() => {
-      expect(groups(frame)).toHaveLength(2);
+      expect(groups(frame)).toHaveLength(3);
     });
     const widthOf = (group: HTMLElement | undefined): string | undefined =>
       group?.querySelector<HTMLElement>('[data-slot="step-bar"]')?.style.width;
@@ -154,7 +160,7 @@ describe('AnswerFunnelCard', () => {
     renderCard();
     const frame = await section();
     await waitFor(() => {
-      expect(groups(frame)).toHaveLength(2);
+      expect(groups(frame)).toHaveLength(3);
     });
     const [chatgpt] = groups(frame);
     expect(chatgpt).toHaveTextContent('3 answers');
@@ -166,7 +172,7 @@ describe('AnswerFunnelCard', () => {
     renderCard();
     const frame = await section();
     await waitFor(() => {
-      expect(groups(frame)).toHaveLength(2);
+      expect(groups(frame)).toHaveLength(3);
     });
     const [chatgpt] = groups(frame);
     expect(chatgpt).toHaveTextContent('0.0%, 0 of 10 answers, 10 not valid');
@@ -233,14 +239,14 @@ describe('AnswerFunnelCard', () => {
     const { queryClient } = renderCard();
     const frame = await section();
     await waitFor(() => {
-      expect(groups(frame)).toHaveLength(2);
+      expect(groups(frame)).toHaveLength(3);
     });
     server.use(http.get(SUMMARY, () => failing('req-later')));
     await act(async () => {
       await queryClient.invalidateQueries();
     });
     expect(await within(frame).findByText('Stale: these are the last figures read')).toBeInTheDocument();
-    expect(groups(frame)).toHaveLength(2);
+    expect(groups(frame)).toHaveLength(3);
   });
 
   it('downloads the Table view as CSV with the counts and an empty cell for an unknown step', async () => {
@@ -248,7 +254,7 @@ describe('AnswerFunnelCard', () => {
     const { user } = renderCard();
     const frame = await section();
     await waitFor(() => {
-      expect(groups(frame)).toHaveLength(2);
+      expect(groups(frame)).toHaveLength(3);
     });
     await user.click(within(frame).getByRole('button', { name: /More actions/ }));
     await user.click(await screen.findByRole('menuitem', { name: 'Download CSV' }));
@@ -283,7 +289,7 @@ describe('AnswerFunnelCard', () => {
     const [block] = read().blocks;
     expect(block?.id).toBe(CARD_ID);
     expect(block?.header).toEqual(['engine', 'step', 'count', 'of', 'share_percent', 'status']);
-    expect(block?.rows).toHaveLength(8);
+    expect(block?.rows).toHaveLength(12);
     expect(block?.rows[2]).toEqual(['ChatGPT', 'Mentioning you', 612, 1800, 34, 'ok']);
     expect(block?.rows[0]).toEqual(['ChatGPT', 'Answers', 1836, null, null, 'ok']);
   });
@@ -293,7 +299,7 @@ describe('AnswerFunnelCard', () => {
     const { container } = renderCard();
     const frame = await section();
     await waitFor(() => {
-      expect(groups(frame)).toHaveLength(2);
+      expect(groups(frame)).toHaveLength(3);
     });
     expect(await axe(container)).toHaveNoViolations();
   });

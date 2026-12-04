@@ -127,6 +127,8 @@ export function wireOverview(input: {
     markets: MARKETS,
     estimate_usd: money(ESTIMATE_USD),
     known_answers: input.knownAnswers,
+    // The mock never has a read that failed
+    failed_read: null,
     strip:
       view?.strip == null
         ? null

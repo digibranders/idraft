@@ -14,7 +14,7 @@ import { fieldCodes, mockBrowser, type Answer, type MockBrowser } from '@/test/m
  * Every body is read through a strict shape declared against the generated type: a member the mock leaves out or
  * adds fails the parse (`strictObject`), and a change to the schema breaks this file at compile time.
  */
-const ENGINE = z.enum(['chatgpt_web', 'gemini_web', 'google_ai_mode']);
+const ENGINE = z.enum(['chatgpt_web', 'gemini_web', 'google_ai_mode', 'google_ai_overview']);
 const ROLE = z.enum(['own', 'competitor']);
 const WINDOW: z.ZodType<Schemas['MetricWindow']> = z.strictObject({
   from: z.string(),
@@ -225,6 +225,8 @@ async function summary(base: string, query = '') {
   return SUMMARY.parse(answer.body).data;
 }
 const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0);
+/** The mock world holds answers for the three asked platforms only: Google AI Overview is listed with zeros. */
+const hasMockAnswers = (code: string): boolean => code !== 'google_ai_overview';
 
 describe('ai/competitors rows', () => {
   it('lists the own entities first, then the competitors by name, at most 20, with the engines sorted by code', async () => {
@@ -320,7 +322,7 @@ describe('ai/competitors rows', () => {
   it('adds the share of voice numerators of the tracked set up to the denominator of an engine with answers', async () => {
     for (const { name, base } of PROJECTS) {
       const body = await competitors(base);
-      for (const code of body.meta.engine_codes) {
+      for (const code of body.meta.engine_codes.filter(hasMockAnswers)) {
         const cells = body.data.map((row) => row.by_engine.find((engine) => engine.engine_code === code));
         const denominator = cells[0]?.share_of_voice.denominator ?? 0;
         expect(denominator, `${name} ${code}`).toBeGreaterThan(0);
@@ -395,7 +397,7 @@ describe('ai/competitors top competitor', () => {
   it('is on a row of every engine of Fynix, where competitors are named', async () => {
     const body = await competitors(FYNIX);
     expect(body.meta.engine_codes.length).toBeGreaterThan(0);
-    for (const code of body.meta.engine_codes) {
+    for (const code of body.meta.engine_codes.filter(hasMockAnswers)) {
       expect(
         body.data.filter((row) => row.by_engine.find((engine) => engine.engine_code === code)?.is_top_competitor),
       ).toHaveLength(1);
@@ -625,9 +627,9 @@ describe('ai/competitors validation', () => {
     expect(wide.code).toBe('window_too_large');
   });
 
-  it('is 422 for more than three engines', async () => {
-    const four = 'chatgpt_web,gemini_web,google_ai_mode,chatgpt_web';
-    expect(fieldCodes(await get(`${FYNIX}/ai/competitors?filter[engine_code_in]=${four}`))).toEqual([
+  it('is 422 for more than four engines', async () => {
+    const five = 'chatgpt_web,gemini_web,google_ai_mode,google_ai_overview,chatgpt_web';
+    expect(fieldCodes(await get(`${FYNIX}/ai/competitors?filter[engine_code_in]=${five}`))).toEqual([
       'filter[engine_code_in]:too_long',
     ]);
   });
@@ -765,7 +767,7 @@ describe('the series route', () => {
   it('gives share of voice points no pooled and a denominator of the answers naming a tracked brand', async () => {
     const { data, meta } = await series(FYNIX, 'ai.share_of_voice', `?entity_ids=${(await ids(FYNIX)).join(',')}`);
     const rows = (await summary(FYNIX)).total.engines;
-    for (const entry of data) {
+    for (const entry of data.filter((candidate) => hasMockAnswers(candidate.engine_code))) {
       for (const point of entry.points) {
         expect(point).not.toHaveProperty('pooled');
         expect(point.denominator).not.toBeNull();
@@ -795,7 +797,7 @@ describe('the series route', () => {
     // Fynix has 23 prompts out of branded ones: the weeks that 10 prompts answered are plain, the first week (no run
     // in the window yet) pools, and it has no value, never 0
     const wide = await series(FYNIX, 'ai.share_of_voice', `?${listed}`);
-    for (const entry of wide.data) {
+    for (const entry of wide.data.filter((candidate) => hasMockAnswers(candidate.engine_code))) {
       const [first, ...rest] = entry.points;
       expect(first).toMatchObject({ t: '2026-10-12', is_partial: true, is_pooled: true, value: null, denominator: 0 });
       expect(first?.pool).toEqual({
@@ -811,7 +813,7 @@ describe('the series route', () => {
     }
     // One prompt in India: every point pools, the trailing weeks together and never outside the window
     const narrow = await series(FYNIX, 'ai.share_of_voice', `?${listed}&filter[country_iso]=IN`);
-    for (const entry of narrow.data) {
+    for (const entry of narrow.data.filter((candidate) => hasMockAnswers(candidate.engine_code))) {
       expect(entry.points.every((point) => point.is_pooled && point.pool !== undefined && point.pool !== null)).toBe(
         true,
       );

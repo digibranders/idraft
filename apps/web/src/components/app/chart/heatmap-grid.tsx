@@ -492,11 +492,11 @@ export function HeatmapGrid({
 function HeatKey({ scale }: { scale: HeatScale }): ReactElement {
   const t = useTranslations('chart.heatmap');
   const bins = scale === 'sequential' ? SEQUENTIAL_BINS : DIVERGING_BINS;
-  const swatch = 'size-4 shrink-0 rounded-xs border border-border-subtle forced-color-adjust-none';
-  // Always 9 items (7 bins and 2 cells without a bin): three even columns wrap to 3 rows, never one left over
-  const item = 'flex w-1/3 items-start gap-1.5 pr-3';
+  const swatch = 'size-3 shrink-0 rounded-xs border border-border-subtle forced-color-adjust-none';
+  // The 9 items (7 bins and 2 cells without a bin) run in one row and wrap to a second on a narrow card
+  const item = 'flex items-center gap-1.5 whitespace-nowrap';
   return (
-    <ul aria-label={t('key')} className="flex max-w-dialog-md flex-wrap gap-y-2 type-meta">
+    <ul aria-label={t('key')} className="flex flex-wrap gap-x-4 gap-y-1 type-meta">
       {bins.map((bin) => (
         <li key={bin.key} className={item}>
           <span aria-hidden="true" className={cn(swatch, bin.fill)} />

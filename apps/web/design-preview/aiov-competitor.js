@@ -399,7 +399,7 @@ export function initCompetitorDrawer() {
   ui.registerInspectorType('competitor', {
     noun: 'competitor',
     back: 'Overview',
-    width: 440,
+    width: 640,
     defaultTab: 'comp-overview',
     has: (id) => indexOf(id) >= 0,
     fill,

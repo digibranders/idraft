@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useMemo, type ReactElement } from 'react';
 
+import { engineLabel } from '../engines/engine-role';
 import { useCardData } from '../engines/use-card-data';
 import { useCardExport } from '../engines/use-card-seams';
 import { useFrameState } from '../engines/use-frame-state';
@@ -147,7 +148,7 @@ export default function HeadlineCard({ item, live }: CardProps): ReactElement {
       nameOf: (code) =>
         code in PLATFORM_NAMES
           ? t(`platforms.${PLATFORM_NAMES[code as keyof typeof PLATFORM_NAMES]}`)
-          : common('unknownEngine'),
+          : (engineLabel(code) ?? common('unknownEngine')),
       list: formatList,
       formatValue: percent,
     }),

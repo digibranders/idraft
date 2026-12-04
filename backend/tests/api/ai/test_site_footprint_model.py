@@ -458,6 +458,45 @@ async def test_a_read_under_way_without_a_finished_one_is_reading(
     assert overview.state == "reading"
 
 
+async def test_a_failed_read_is_shown_with_a_reason_until_a_newer_read_replaces_it(
+    migrated: PostgresServer,
+    worker_db: Sessions,
+    service: SiteFootprintService,
+) -> None:
+    world = await build_world(migrated, worker_db, read=False)
+    access = access_for(world.workspace)
+    await execute(
+        migrated,
+        "INSERT INTO ai.footprint_reads (workspace_id, project_id, trigger, state, site_domain, "
+        "location_code, language_code, estimate_usd, failure_kind, finished_at) "
+        "VALUES ($1, $2, 'manual', 'failed', $3, 2356, 'en', 1, 'invalid_request', now())",
+        world.workspace.id,
+        world.project,
+        OWN,
+    )
+    overview = await service.overview(access, world.project, _q())
+    assert overview.state == "no_read"
+    assert overview.failed_read is not None
+    assert overview.failed_read.kind == "invalid_request"
+    assert overview.failed_read.cost_usd is None
+    assert overview.failed_read.reason == (
+        "The data source rejected the request. Nothing was charged."
+    )
+    assert overview.state_reason == overview.failed_read.reason
+    # A read someone asks for next hides it, so the page says "reading", not "failed".
+    await execute(
+        migrated,
+        "INSERT INTO ai.footprint_reads (workspace_id, project_id, trigger, state, site_domain, "
+        "location_code, language_code, estimate_usd) "
+        "VALUES ($1, $2, 'manual', 'queued', $3, 2356, 'en', 1)",
+        world.workspace.id,
+        world.project,
+        OWN,
+    )
+    again = await service.overview(access, world.project, _q())
+    assert (again.state, again.failed_read) == ("reading", None)
+
+
 async def test_another_workspaces_project_is_not_found(
     world: World, service: SiteFootprintService, migrated: PostgresServer
 ) -> None:

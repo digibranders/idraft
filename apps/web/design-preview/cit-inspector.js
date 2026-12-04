@@ -357,7 +357,7 @@ export function initCitationInspector(options) {
   ui.registerInspectorType('cited-page', {
     noun: 'page',
     back: 'Citations',
-    width: 440,
+    width: 640,
     defaultTab: 'cit-page-prompts',
     has: (url) => pageRows(page.scope()).some((row) => row.id === url),
     fill: fillPage,
@@ -366,7 +366,7 @@ export function initCitationInspector(options) {
   ui.registerInspectorType('gap-prompt', {
     noun: 'prompt',
     back: 'Citations',
-    width: 440,
+    width: 640,
     defaultTab: 'cit-gap',
     has: (id) => gapRows(page.scope()).some((row) => row.id === id),
     fill: fillGap,

@@ -116,6 +116,8 @@ async def list_observations(
             _O.observed_at >= since,
             _O.observed_at < until,
             _O.superseded_by.is_(None),
+            # The subject of these reads is a prompt: a Google AI Overview answer has none.
+            _O.prompt_id.is_not(None),
         )
     )
     if given.engine_codes:

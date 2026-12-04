@@ -40,7 +40,7 @@ from tests.collectors.support import Project
 from tests.conftest import PostgresServer
 
 NOT_FOUND = (404, "not_found")
-ENGINES = ["chatgpt_web", "gemini_web", "google_ai_mode"]
+ENGINES = ["chatgpt_web", "gemini_web", "google_ai_mode", "google_ai_overview"]
 PLAIN_ENGINE_KEYS = {
     "engine_code",
     "answers",
@@ -419,8 +419,10 @@ async def test_diversity_is_one_statement_and_each_include_one_more(
     assert sum(entry["answers"] for entry in engines.values()) == FULL_ANSWERS
     assert sum(entry["citation_units"] for entry in engines.values()) == FULL_ANSWERS * 10
     assert body["meta"]["distinct_domains"] == 20
+    # Google AI Overview has no answers here: its cell has no value
     for entry in engines.values():
-        assert 1 <= entry["effective_sources"]["value"] <= 20
+        if entry["answers"]:
+            assert 1 <= entry["effective_sources"]["value"] <= 20
     counts: dict[str, tuple[int, int]] = {}
     for include in ({}, {"include": "series"}, {"include": "ads"}):
         await _diversity(scene.world, api, **include)

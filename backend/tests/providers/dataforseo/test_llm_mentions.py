@@ -94,7 +94,7 @@ async def test_answers_are_parsed_and_a_malformed_row_is_skipped_and_counted(
             "target": [
                 {
                     "domain": "eventussecurity.com",
-                    "search_scope": "sources",
+                    "search_scope": ["sources"],
                     "include_subdomains": True,
                 }
             ],

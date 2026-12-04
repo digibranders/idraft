@@ -44,6 +44,18 @@ describe('parseScope', () => {
     expect(parseScope({ engine: 'google_ai_mode' }, ['chatgpt_web', 'gemini_web']).engines).toEqual([]);
   });
 
+  it('keeps Google AI Overview among the platforms in scope, last, and lets it be the engine of a tab', () => {
+    const four = [...ALL, 'google_ai_overview'] as const;
+    const everything = parseScope({}, four);
+    expect(everything.engineScope).toEqual([...four]);
+    expect(parseScope({ engine: 'google_ai_overview,chatgpt_web' }, four).engines).toEqual([
+      'google_ai_overview',
+      'chatgpt_web',
+    ]);
+    expect(parseScope({ eng: 'google_ai_overview' }, four).eng).toBe('google_ai_overview');
+    expect(parseScope({}, [...ALL]).engineScope).toEqual([...ALL]);
+  });
+
   it('the engines in scope are the engines that are on, in the fixed engine order', () => {
     expect(parseScope({ engine: 'google_ai_mode,chatgpt_web' }, ALL).engineScope).toEqual([
       'chatgpt_web',

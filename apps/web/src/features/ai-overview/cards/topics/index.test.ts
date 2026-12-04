@@ -33,7 +33,8 @@ const FOREIGN_KEYS = [
   'ai.engine_agreement',
   'ai.country_breakdown',
   // WP-35, competitors
-  'ai.share_of_voice',
+  'ai.top_mentioned_brands',
+  'ai.top_recommended_brands',
   'ai.competitor_trend',
   'ai.competitor_table',
   'ai.lost_to_competitor',

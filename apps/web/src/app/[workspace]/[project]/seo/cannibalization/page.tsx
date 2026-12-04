@@ -9,9 +9,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('title') };
 }
 
-/** SEO > Cannibalization (docs/33 section 7.1: `/seo/cannibalization`). The Switching tab is the sibling route. */
+/** SEO > Cannibalization (docs/33 section 7.1: `/seo/cannibalization`). */
 export default function CannibalizationPage({
   params,
 }: PageProps<'/[workspace]/[project]/seo/cannibalization'>): Promise<ReactNode> {
-  return CannibalizationRoute({ params, tab: 'cannibalization' });
+  return CannibalizationRoute({ params });
 }

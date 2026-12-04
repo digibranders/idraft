@@ -52,8 +52,8 @@ export interface CardPlatforms {
 }
 
 /**
- * The platforms of a card that follows the page scope (`ai.share_of_voice`, `ai.sov_over_time`,
- * `ai.lost_to_competitor`): no engine option and no in-card picker. A leftover `engine` option of an older saved
+ * The platforms of a card that follows the page scope (`ai.top_mentioned_brands`,
+ * `ai.sov_over_time`, `ai.lost_to_competitor`): no engine option and no in-card picker. A leftover `engine` option of an older saved
  * layout is not read.
  */
 export function useCardPlatforms(): CardPlatforms {

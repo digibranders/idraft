@@ -199,3 +199,12 @@ def test_a_display_name_is_at_most_eighty_characters() -> None:
     # Many interior apostrophes: a long name whose key (apostrophes dropped) is short
     (fact,) = discover_brands("We use " + "A'" * 48 + "z today.", [])
     assert 2 <= len(fact.display_name) <= 80
+
+
+def test_a_brand_keeps_the_span_of_every_place_it_is_named() -> None:
+    text = "1. **HubSpot** - the leader.\nPick HubSpot when you start.\n"
+
+    (fact,) = discover_brands(text, [])
+
+    assert [text[start:end] for start, end in fact.spans] == ["HubSpot", "HubSpot"]
+    assert fact.is_recommended is False

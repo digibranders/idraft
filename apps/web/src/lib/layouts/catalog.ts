@@ -95,6 +95,8 @@ const NONE: { all: Channel[]; any: Channel[] } = { all: [], any: [] };
 const ORIGINAL = '2026-06-01';
 const RELEASE = '2026-09-30';
 const AI_RELEASE = '2026-11-13';
+/** The row of three tops (mentioned brands, recommended brands) on the AI visibility page. */
+const BRAND_TOPS_RELEASE = '2026-12-04';
 /** The cards the Overview redesign adds (spec 2026-11-16-ai-overview-redesign-design.md section 5). */
 const REDESIGN_RELEASE = '2026-11-16';
 
@@ -225,14 +227,23 @@ const AI_OVERVIEW_CARDS: ReadonlyArray<CardTypeDefinition> = [
     'ai',
     ['third', 'half'],
   ),
-  // The three competitor cards follow the page scope (platform and group), so they have no engine of their own.
+  // The two brand tops rank every brand the answers present, not only the tracked ones. Like the competitor cards
+  // they follow the page scope (platform and group), so they have no engine of their own.
   aiCard(
-    'ai.share_of_voice',
-    'Share of voice',
-    'Your share of tracked-brand mentions beside each competitor.',
+    'ai.top_mentioned_brands',
+    'Top mentioned brands',
+    'The brands AI answers name most, with you marked among them.',
     'ai',
-    ['half', 'third'],
-    { options: { rows: countOption('Rows', 'rows', ['5', '10'], '10') } },
+    ['third', 'half'],
+    { addedOn: BRAND_TOPS_RELEASE },
+  ),
+  aiCard(
+    'ai.top_recommended_brands',
+    'Top recommended brands',
+    'The brands AI answers recommend most, with you marked among them.',
+    'ai',
+    ['third', 'half'],
+    { addedOn: BRAND_TOPS_RELEASE },
   ),
   aiCard(
     'ai.competitor_trend',
@@ -540,7 +551,7 @@ const AI_OVERVIEW_CARDS: ReadonlyArray<CardTypeDefinition> = [
           ],
           'all',
         ),
-        rows: countOption('Rows', 'rows', ['5', '8', '10'], '8'),
+        rows: countOption('Rows', 'rows', ['5', '8', '10'], '10'),
       },
     },
   ),
@@ -940,20 +951,20 @@ export const SCREENS: Readonly<Record<ScreenKey, ScreenDefinition>> = {
       schema: 1,
       cards: [
         { id: 'visibility-split', type: 'ai.visibility_split', width: 'full' },
-        { id: 'rate-trend', type: 'ai.rate_trend_by_engine', width: 'two_thirds', options: { metric: 'visibility' } },
-        { id: 'outcome-mix', type: 'ai.outcome_mix', width: 'third' },
-        { id: 'share-of-voice', type: 'ai.share_of_voice', width: 'half', options: { rows: '10' } },
-        // Lost to competitor left the Default layout (2026-12-03): the Competitors page carries the prompts lost
-        { id: 'top-domains', type: 'sources.top_domains', width: 'half', options: { role: 'all', rows: '8' } },
+        { id: 'rate-trend', type: 'ai.rate_trend_by_engine', width: 'full', options: { metric: 'visibility' } },
+        { id: 'outcome-mix', type: 'ai.outcome_mix', width: 'half' },
+        { id: 'sentiment-by-engine', type: 'ai.sentiment_by_engine', width: 'half' },
+        // The row of three tops, ten each. Lost to competitor left the Default layout (2026-12-03): the Competitors
+        // page carries the prompts lost.
+        { id: 'top-mentioned-brands', type: 'ai.top_mentioned_brands', width: 'third' },
+        { id: 'top-domains', type: 'sources.top_domains', width: 'third', options: { role: 'all', rows: '10' } },
+        { id: 'top-recommended-brands', type: 'ai.top_recommended_brands', width: 'third' },
         {
           id: 'topic-heatmap',
           type: 'ai.topic_heatmap',
           width: 'full',
           options: { metric: 'visibility', rows: '10', level: 'top', sort: 'prompts' },
         },
-        { id: 'position-distribution', type: 'ai.position_distribution', width: 'third' },
-        { id: 'sentiment-by-engine', type: 'ai.sentiment_by_engine', width: 'third' },
-        { id: 'fanout-top', type: 'ai.fanout_top', width: 'third', options: { rows: '5' } },
         { id: 'ai-referrals', type: 'traffic.ai_referrals', width: 'full' },
       ],
     },
@@ -999,8 +1010,12 @@ export function isEngineCode(value: unknown): value is EngineCode {
   return typeof value === 'string' && ENGINE_CODES.has(value);
 }
 
-/** The ENGINES label of a code, else the code itself. */
+/** Google AI Overview is not a platform a layout may name (it is read from keywords), but the pages that count it name it. */
+const KEYWORD_LEVEL_LABEL = { code: 'google_ai_overview', label: 'Google AI Overview' } as const;
+
+/** The label of a code (the ENGINES and Google AI Overview), else the code itself. */
 export function engineLabel(code: string): string {
+  if (code === KEYWORD_LEVEL_LABEL.code) return KEYWORD_LEVEL_LABEL.label;
   return ENGINES.find((engine) => engine.code === code)?.label ?? code;
 }
 

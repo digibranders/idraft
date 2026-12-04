@@ -259,6 +259,25 @@ async def _competitor_table(read: Reader, world: Summary) -> None:
     assert "seo_other_domains" not in overview
 
 
+async def _brand_leaders(read: Reader, world: Summary) -> None:
+    mentions = await read.get("{P}/ai/brands/leaders", measure="mentions", limit=25)
+    by_name = {row["name"]: row for row in mentions["data"]}
+    # The tracked brands and the names the answers present beyond them, ranked in one list
+    assert {OWN_NAME, RIVAL_NAME} <= by_name.keys()
+    assert by_name[OWN_NAME]["kind"] == "own"
+    assert by_name[RIVAL_NAME]["kind"] == "competitor"
+    assert {row["kind"] for name, row in by_name.items() if name not in {OWN_NAME, RIVAL_NAME}} <= {
+        "other"
+    }
+    assert sum(row["count"] for row in mentions["data"]) == mentions["meta"]["total"]
+    assert sum(row["share"] for row in mentions["data"]) == pytest.approx(1)
+    assert mentions["meta"]["measure"] == "mentions"
+    assert mentions["meta"]["own"]["entity_id"] == str(world.own)
+    recommended = await read.get("{P}/ai/brands/leaders", measure="recommendations")
+    assert recommended["meta"]["measure"] == "recommendations"
+    assert recommended["meta"]["total"] <= mentions["meta"]["total"]
+
+
 async def _lost_to_competitor(read: Reader, world: Summary) -> None:
     body = await read.get("{P}/ai/competitors", include="lost_prompts")
     rival = entry(row_of(body, world.rival), CHATGPT)
@@ -375,14 +394,10 @@ CARD_READS = [
     Card(("ai.mention_trend", "ai.rate_trend_by_engine"), _mention_trend),
     Card(("ai.competitor_trend", "ai.sov_over_time"), _competitor_trend),
     Card(
-        (
-            "ai.share_of_voice",
-            "ai.competitor_table",
-            "competitors.share_of_voice",
-            "competitors.summary",
-        ),
+        ("ai.competitor_table", "competitors.share_of_voice", "competitors.summary"),
         _competitor_table,
     ),
+    Card(("ai.top_mentioned_brands", "ai.top_recommended_brands"), _brand_leaders),
     Card(("ai.lost_to_competitor",), _lost_to_competitor),
     Card(("ai.country_breakdown",), _country_breakdown),
     Card(("ai.topic_heatmap", "ai.topic_trends"), _topic_cards),

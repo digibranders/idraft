@@ -63,6 +63,8 @@ import { noteHandlers } from './notes';
 import { competitorHandlers } from './competitors';
 // The competitor drawer of the AI visibility Overview: citation share of each entity, and the sources overlap fixture
 import { aiCompetitorHandlers } from './ai-competitors';
+// The brands the answers name or recommend most (contract C9), a fixture
+import { aiBrandLeaderHandlers } from './ai-brand-leaders';
 // WP-41 prompt-versions
 import { promptVersionHandlers } from './prompt-versions';
 // WP-43 panels
@@ -174,6 +176,7 @@ export const handlers: readonly HttpHandler[] = [
   // WP-39 competitors
   ...competitorHandlers,
   ...aiCompetitorHandlers,
+  ...aiBrandLeaderHandlers,
   // WP-41 prompt-versions
   ...promptVersionHandlers,
   // WP-43 panels

@@ -167,7 +167,12 @@ describe('domainDetailOf', () => {
 
   it('has a weekly series for each engine in scope, with the engine totals of the week as the denominator', () => {
     const detail = domainDetailOf(WORLD, scopeFor(), 'g2.com');
-    expect(detail.engines.map((engine) => engine.engine_code)).toEqual(['chatgpt_web', 'gemini_web', 'google_ai_mode']);
+    expect(detail.engines.map((engine) => engine.engine_code)).toEqual([
+      'chatgpt_web',
+      'gemini_web',
+      'google_ai_mode',
+      'google_ai_overview',
+    ]);
     const weeks = (code: string): unknown[][] =>
       (detail.engines.find((engine) => engine.engine_code === code)?.series ?? []).map((week) => [
         week.week_start,
@@ -186,7 +191,9 @@ describe('domainDetailOf', () => {
       ['2026-11-02', 0, 0, 0, 0],
       ['2026-11-09', 1, 1, 2, 1],
     ]);
-    expect(weeks('google_ai_mode').every((week) => week.slice(1).every((value) => value === 0))).toBe(true);
+    for (const code of ['google_ai_mode', 'google_ai_overview']) {
+      expect(weeks(code).every((week) => week.slice(1).every((value) => value === 0))).toBe(true);
+    }
   });
 
   it('keeps only the engines asked for', () => {

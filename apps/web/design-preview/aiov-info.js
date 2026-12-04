@@ -20,9 +20,13 @@ export const CARD_INFO = {
     what: 'What happens to your brand in each platform\'s answers.',
     how: 'Each valid answer is mentioned and cited, mentioned only, cited only, or neither. The four shares add up to 100%. Mentioned only means your brand is mentioned and none of your pages is cited.',
   },
-  'ai.share_of_voice': {
-    what: 'How much of the brand talk in answers is about you, compared with your competitors.',
-    how: 'Your brand’s mentions over all tracked-brand mentions: x of y brand mentions, where y adds up the mentions of you and of every tracked competitor. It depends on which competitors are tracked: adding one lowers every other share. Watched brands do not count. A share needs at least 4 brand mentions. For All platforms it is the average of the platforms, each counting once. Click a competitor to open it.',
+  'ai.top_mentioned_brands': {
+    what: 'The brands AI answers name most, with you marked among them.',
+    how: 'Every brand the valid answers mention, not only the ones you track. A brand’s share is the answers that mention it over the answers that mention every brand. Brands you do not track are found in the text of the answers by rules, so a few may not be brands. Click a tracked competitor to open it.',
+  },
+  'ai.top_recommended_brands': {
+    what: 'The brands AI answers recommend most, with you marked among them.',
+    how: 'Every brand the valid answers recommend, not only the ones you track. A brand is recommended in an answer when the answer lists it among the first choices of a list of suggestions or endorses it. A brand’s share is the answers that recommend it over all recommendations. This is read by rules, so it can miss or over count.',
   },
   'ai.sov_over_time': {
     what: 'How the split of brand mentions between you and your competitors changes week by week.',

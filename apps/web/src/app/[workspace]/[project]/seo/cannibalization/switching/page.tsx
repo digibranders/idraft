@@ -1,17 +1,11 @@
-import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
-import type { ReactNode } from 'react';
+import { redirect } from 'next/navigation';
 
-import { CannibalizationRoute } from '../cannibalization-route';
+import { projectPath } from '@/lib/routes/paths';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('cannibalization');
-  return { title: t('title') };
-}
-
-/** SEO > Cannibalization, Switching (docs/33 section 7.1: `/seo/cannibalization/switching`). */
-export default function CannibalizationSwitchingPage({
+/** The Switching tab is gone; a saved link to it opens Cannibalization. */
+export default async function CannibalizationSwitchingPage({
   params,
-}: PageProps<'/[workspace]/[project]/seo/cannibalization/switching'>): Promise<ReactNode> {
-  return CannibalizationRoute({ params, tab: 'switching' });
+}: PageProps<'/[workspace]/[project]/seo/cannibalization/switching'>): Promise<never> {
+  const { workspace, project } = await params;
+  redirect(projectPath(workspace, project, '/seo/cannibalization'));
 }

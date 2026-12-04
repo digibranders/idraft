@@ -13,6 +13,7 @@ import { server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 import { ACTIVITY_CARDS } from './cards/activity';
 import { COMPETITOR_CARDS } from './cards/competitors';
+import { LEADER_CARDS } from './cards/leaders';
 import { ENGINE_CARDS } from './cards/engines';
 import { HEADLINE_CARDS } from './cards/headline';
 import { SOURCE_CARDS } from './cards/sources';
@@ -37,6 +38,7 @@ const FAMILIES: readonly Readonly<Record<string, unknown>>[] = [
   HEADLINE_CARDS,
   ENGINE_CARDS,
   COMPETITOR_CARDS,
+  LEADER_CARDS,
   TOPIC_CARDS,
   SOURCE_CARDS,
   TRACKING_CARDS,
@@ -137,13 +139,13 @@ describe('the AI visibility page of a project with platforms on', () => {
     expect(await screen.findByText('Link copied')).toBeInTheDocument();
   });
 
-  it('shows the ten cards of the built-in layout, each card a pending card with its catalog title until its family builds it', async () => {
+  it('shows the nine cards of the built-in layout, each card a pending card with its catalog title until its family builds it', async () => {
     renderWithProviders(overviewAs('admin'));
     const layout = SCREENS.ai_overview.builtin.cards ?? [];
-    expect(layout).toHaveLength(10);
+    expect(layout).toHaveLength(9);
     // The referral card says GA4 is not connected itself, so the page keeps it in its place with the others
     const cards = layout.filter((card) => cardType(card.type)?.integration === null);
-    expect(cards).toHaveLength(10);
+    expect(cards).toHaveLength(9);
     // A card that a family registers replaces its placeholder: only the others are pending
     const built = new Set(FAMILIES.flatMap((family) => Object.keys(family)));
     const pending = cards.filter((card) => !built.has(card.type));
@@ -309,7 +311,7 @@ describe('the headline of the AI visibility page', () => {
     renderWithProviders(overviewAs('admin'));
     expect(await screen.findByText('Could not load AI visibility rate (headline)')).toBeInTheDocument();
     await waitFor(() => {
-      expect(cardIds()).toHaveLength(10);
+      expect(cardIds()).toHaveLength(9);
     });
   });
 
@@ -401,7 +403,7 @@ describe('the presets of the AI visibility page', () => {
     const { user } = renderWithProviders(overviewAs('admin'));
     await startCustomizing(user);
     await waitFor(() => {
-      expect(cardIds()).toHaveLength(10);
+      expect(cardIds()).toHaveLength(9);
     });
     const before = cardIds();
     await user.click(within(await openMenu(user)).getByRole('menuitem', { name: 'Executive' }));
@@ -425,7 +427,7 @@ describe('a card inside the overview harness', () => {
       return <p>{`${project.slug} with ${String(enabledEngines.length)} platforms`}</p>;
     }
     renderWithProviders(cardInOverview({ type: 'ai.outcome_mix', Card }));
-    expect(await screen.findByText('fynix with 2 platforms')).toBeInTheDocument();
+    expect(await screen.findByText('fynix with 3 platforms')).toBeInTheDocument();
     expect(document.querySelector(`[data-layout-card="${CARD_ID}"]`)).not.toBeNull();
   });
 });

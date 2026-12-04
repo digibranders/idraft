@@ -1230,6 +1230,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/brands/leaders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The brands the answers name or recommend most
+         * @description Over `from` to `to` (as `prompts-summary`) and the same scope filters: `filter[engine_code_in]`, `include_branded`, `branded_only`, `filter[country_iso]`, `filter[term]`. Ranks every brand the valid answers present, not only the tracked ones: the own brand and the competitors from the entity mentions, other names from the names no tracked entity claims (found by rules; a name counts when a list rule found it, or at least 3 answers over at least 2 prompts name it). `measure=mentions` counts the answers that name a brand, `recommendations` those that recommend it. `share` is `count` over `meta.total`, the counts of every brand, never over answers. `data` is cut to `limit`; `meta.own` is the own brand with its rank over the whole list, also when it is not in `data`. `meta.coverage` says how many of the scope's answers an extractor that reads these names derived: older answers hold tracked brands only until `rederive-facts` has run.
+         */
+        get: operations["brand_leaders_api_v1_workspaces__workspace_id__projects__project_id__ai_brands_leaders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/citation-gaps": {
         parameters: {
             query?: never;
@@ -6006,6 +6026,82 @@ export interface components {
              */
             state: "cited" | "mentioned" | "not" | "none";
         };
+        /** BrandLeader */
+        BrandLeader: {
+            /**
+             * Count
+             * @description The valid answers that name the brand (`mentions`) or recommend it (`recommendations`).
+             */
+            count: number;
+            /**
+             * Entity Id
+             * @description The tracked entity; null for `other`.
+             */
+            entity_id: string | null;
+            /**
+             * Key
+             * @description `entity:<id>` for a tracked entity, `brand:<key>` for the rest.
+             */
+            key: string;
+            /**
+             * Kind
+             * @description `own` and `competitor` are tracked; `other` is a name the answers present that no tracked entity claims.
+             * @enum {string}
+             */
+            kind: "own" | "competitor" | "watch" | "other";
+            /** Name */
+            name: string;
+            /**
+             * Rank
+             * @description 1 is the most; over every brand of the list, not the cut.
+             */
+            rank: number;
+            /**
+             * Share
+             * @description `count` over `meta.total`, 0 to 1.
+             */
+            share: number;
+        };
+        /** BrandLeadersCoverage */
+        BrandLeadersCoverage: {
+            /**
+             * Answers
+             * @description The valid answers of the scope.
+             */
+            answers: number;
+            /**
+             * Read
+             * @description Of those, the answers an extractor that finds names no tracked entity claims (`mentions`, version 3) and judges every brand (`recommendations`, version 4) derived. Older answers count tracked brands only until `rederive-facts` has run.
+             */
+            read: number;
+        };
+        /** BrandLeadersMeta */
+        BrandLeadersMeta: {
+            coverage: components["schemas"]["BrandLeadersCoverage"];
+            /**
+             * Measure
+             * @enum {string}
+             */
+            measure: "mentions" | "recommendations";
+            /** @description The own brand with its rank, also when it is outside `data`. */
+            own: components["schemas"]["BrandLeader"] | null;
+            /**
+             * Ranked
+             * @description How many brands have a count before the cut to `limit`.
+             */
+            ranked: number;
+            /**
+             * Total
+             * @description What the shares are of: the counts of every brand.
+             */
+            total: number;
+        };
+        /** BrandLeadersResponse */
+        BrandLeadersResponse: {
+            /** Data */
+            data: components["schemas"]["BrandLeader"][];
+            meta: components["schemas"]["BrandLeadersMeta"];
+        };
         /** BrandOnPrompt */
         BrandOnPrompt: {
             /**
@@ -8721,6 +8817,26 @@ export interface components {
             /** Volume */
             volume: number | null;
         };
+        /** FootprintFailedRead */
+        FootprintFailedRead: {
+            /**
+             * Cost Usd
+             * @description Null when nothing was charged.
+             */
+            cost_usd: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Kind
+             * @description `invalid_request`, `auth`, `gate_budget`, and so on.
+             */
+            kind: string;
+            /**
+             * Reason
+             * @description A sentence for the page, with what the read cost.
+             */
+            reason: string;
+        };
         /** FootprintFirstParty */
         FootprintFirstParty: {
             bing: components["schemas"]["FootprintFirstPartySource"];
@@ -8827,6 +8943,8 @@ export interface components {
              * @description The most one read can cost now.
              */
             estimate_usd: string;
+            /** @description The brand's newest read when it failed and nothing newer is under way or done. */
+            failed_read: components["schemas"]["FootprintFailedRead"] | null;
             /** In Source */
             in_source: boolean;
             /** In Source Reason */
@@ -11937,7 +12055,7 @@ export interface components {
              * Engine Code
              * @enum {string}
              */
-            engine_code: "chatgpt_web" | "gemini_web" | "google_ai_mode";
+            engine_code: "chatgpt_web" | "gemini_web" | "google_ai_mode" | "google_ai_overview";
             /** Label */
             label: string;
             /** Previous Answers Citing */
@@ -11974,7 +12092,7 @@ export interface components {
              * Engine Code
              * @enum {string}
              */
-            engine_code: "chatgpt_web" | "gemini_web" | "google_ai_mode";
+            engine_code: "chatgpt_web" | "gemini_web" | "google_ai_mode" | "google_ai_overview";
             /** Label */
             label: string;
         };
@@ -21016,6 +21134,48 @@ export interface operations {
             };
         };
     };
+    brand_leaders_api_v1_workspaces__workspace_id__projects__project_id__ai_brands_leaders_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                "filter[engine_code_in]"?: string[] | null;
+                include_branded?: boolean;
+                branded_only?: boolean;
+                "filter[country_iso]"?: string | null;
+                "filter[term]"?: string | null;
+                measure?: "mentions" | "recommendations";
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandLeadersResponse"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     citation_gaps_api_v1_workspaces__workspace_id__projects__project_id__ai_citation_gaps_get: {
         parameters: {
             query: {
@@ -28773,6 +28933,7 @@ export const pathsApiV1WorkspacesWorkspace_idCostsGetParametersQueryGroup_byAnyO
 export const pathsApiV1WorkspacesWorkspace_idEntitiesGetParametersQueryFilterEntity_typeAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/entities"]["get"]["parameters"]["query"]["filter[entity_type]"]> = ["brand", "product", "organization", "person", "other"];
 export const pathsApiV1WorkspacesWorkspace_idEntitiesGetParametersQueryFilterRoleAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/entities"]["get"]["parameters"]["query"]["filter[role]"]> = ["own", "competitor", "watch"];
 export const pathsApiV1WorkspacesWorkspace_idKeywordsKeyword_idMetricsHistoryGetParametersQuerySourceValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/keywords/{keyword_id}/metrics-history"]["get"]["parameters"]["query"]["source"]> = ["dataforseo_labs", "dataforseo_google_ads", "dataforseo_clickstream"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiBrandsLeadersGetParametersQueryMeasureValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/brands/leaders"]["get"]["parameters"]["query"]["measure"]> = ["mentions", "recommendations"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiCitationsGetParametersQueryFilterDomain_role_inAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/citations"]["get"]["parameters"]["query"]["filter[domain_role_in]"]> = ["own", "competitor", "third_party"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiCitedPagesGetParametersQueryFilterDomain_role_inAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/cited-pages"]["get"]["parameters"]["query"]["filter[domain_role_in]"]> = ["own", "competitor", "third_party"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idAiCitedPagesGetParametersQuerySortValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/cited-pages"]["get"]["parameters"]["query"]["sort"]> = ["-citations", "citations", "-change", "change", "-prompts", "prompts", "-last_cited", "last_cited", "page", "-page"];
@@ -28900,6 +29061,8 @@ export const aliasUpdateMatch_modeValues: ReadonlyArray<FlattenedDeepRequired<co
 export const analyticsPropertyProperty_typeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["AnalyticsProperty"]["property_type"]> = ["ordinary", "subproperty", "rollup", "unspecified"];
 export const annotationKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Annotation"]["kind"]> = ["model_changed", "entity_set_changed", "extractor_changed", "prompt_set_changed"];
 export const brandCellStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BrandCell"]["state"]> = ["cited", "mentioned", "not", "none"];
+export const brandLeaderKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BrandLeader"]["kind"]> = ["own", "competitor", "watch", "other"];
+export const brandLeadersMetaMeasureValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BrandLeadersMeta"]["measure"]> = ["mentions", "recommendations"];
 export const breakdownDimensionValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BreakdownDimension"]> = ["query", "country", "device"];
 export const budgetAction_on_hardValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Budget"]["action_on_hard"]> = ["pause", "alert_only"];
 export const budgetWorkloadValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Budget"]["workload"]> = ["seo_rank", "ai_prompt", "keyword_research", "ai_benchmark", "extraction_llm", "first_party", "all"];
@@ -29050,8 +29213,8 @@ export const outlineTextStateValues: ReadonlyArray<FlattenedDeepRequired<compone
 export const overviewSitemapStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OverviewSitemap"]["state"]> = ["read", "no_sitemap"];
 export const pageAiStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PageAi"]["state"]> = ["ready", "no_prompts", "no_answers"];
 export const pageAiAlongsideDomain_roleValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PageAiAlongside"]["domain_role"]> = ["own", "competitor", "third_party"];
-export const pageAiPlatformEngine_codeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PageAiPlatform"]["engine_code"]> = ["chatgpt_web", "gemini_web", "google_ai_mode"];
-export const pageAiPromptPlatformEngine_codeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PageAiPromptPlatform"]["engine_code"]> = ["chatgpt_web", "gemini_web", "google_ai_mode"];
+export const pageAiPlatformEngine_codeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PageAiPlatform"]["engine_code"]> = ["chatgpt_web", "gemini_web", "google_ai_mode", "google_ai_overview"];
+export const pageAiPromptPlatformEngine_codeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PageAiPromptPlatform"]["engine_code"]> = ["chatgpt_web", "gemini_web", "google_ai_mode", "google_ai_overview"];
 export const pageBreakdownMetaDimensionValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PageBreakdownMeta"]["dimension"]> = ["query", "country", "device"];
 export const pageBreakdownMetaStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PageBreakdownMeta"]["state"]> = ["ok", "pending", "not_connected", "reauth_required", "no_access"];
 export const pageChangeDepth_stateAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PageChange"]["depth_state"]> = ["lost", "found"];

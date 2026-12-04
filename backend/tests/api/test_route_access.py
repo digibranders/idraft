@@ -721,6 +721,10 @@ EXPECTED: dict[tuple[str, str], str] = {
     ("GET", "/api/v1/workspaces/{workspace_id}/projects/{project_id}/overview/competitors"): (
         "data:read"
     ),
+    # Brand leaders (the top mentioned and top recommended brands)
+    ("GET", "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/brands/leaders"): (
+        "data:read"
+    ),
     # WP-38 notes-annotations
     # WP-41 versions
     # WP-42 panels-api

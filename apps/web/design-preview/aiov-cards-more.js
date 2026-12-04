@@ -14,6 +14,7 @@ import {
   WEEK_LABELS,
   buildModel,
   domainsFor,
+  entitiesFor,
   fanoutFor,
   gapFor,
   groupRows,
@@ -25,7 +26,7 @@ import {
   unlinkedPrompts,
 } from './aiov-data.js';
 import { chartHost, mountChart } from './aiov-charts.js';
-import { chartWithTable, plain, richLineOption, richTreemapOption, ringsOption, ringTable, stackedColumnsOption } from './aiov-rich.js';
+import { chartWithTable, plain, richLineOption, richTreemapOption, stackedColumnsOption } from './aiov-rich.js';
 import { HEAT_METRICS, setScope } from './aiov-controls.js';
 import { segmented } from './aiov-cards-core.js';
 import { NEUTRAL_BADGE, barList, cardFrame, countsText, el, emptyBody, engineName, gapIcon, gapSentence, heatBin, icon, insufficientText, orderText, pct0, plural, platformLabel, sampleBadge, shareCountsText, stackedRows } from './aiov-parts.js';
@@ -262,15 +263,18 @@ const ROLE_BADGE = {
 export function domainsCard(ctx) {
   const domains = domainsFor(ctx.model);
   if (domains.rows.length === 0) return cardFrame({ key: 'sources.top_domains', title: 'Top cited domains', body: emptyBody('No citations yet', 'No answers cited a page in this scope.') });
-  const rows = domains.rows.slice(0, 8).map((row) => {
+  // A competitor's domain takes the colour of that competitor on the brand cards beside it
+  const tokenOfDomain = new Map(entitiesFor(ctx.model).map((entity) => [entity.domain, entity.token]));
+  const rows = domains.rows.slice(0, 10).map((row) => {
     const badge = ROLE_BADGE[row.role] === undefined ? undefined : el('span', ROLE_BADGE[row.role], row.role);
-    return { label: row.domain, value: row.share, strong: row.role === 'Your site', badge, barToken: row.role === 'Your site' ? 'chart-1' : 'chart-bar-neutral', valueText: (v) => `${(v * 100).toFixed(1)}%` };
+    const competitorToken = row.role === 'Competitor' ? tokenOfDomain.get(row.domain) : undefined;
+    return { label: row.domain, value: row.share, strong: row.role === 'Your site', badge, barToken: row.role === 'Your site' ? 'chart-1' : (competitorToken ?? 'chart-bar-neutral'), valueText: (v) => `${(v * 100).toFixed(1)}%` };
   });
   return cardFrame({
     key: 'sources.top_domains',
     title: 'Top cited domains',
     meta: `of ${formatInteger(domains.total)} citation units`,
-    body: barList(rows, { valueText: (value) => `${(value * 100).toFixed(1)}%` }),
+    body: barList(rows, { always: true, valueText: (value) => `${(value * 100).toFixed(1)}%` }),
   });
 }
 
@@ -374,17 +378,13 @@ export function sentimentCard(ctx) {
     if (cell.state === 'unavailable') return { label: platformLabel(code), shares: null, note: 'not classified' };
     if (cell.state !== 'ok') return { label: platformLabel(code), shares: null, note: 'too few mentions' };
     const { positive, neutral, negative, mixed } = cell.shares;
-    return { label: platformLabel(code), shares: [positive, neutral, negative, mixed], note: `${Math.round(cell.coverage * 100)}% of mentions classified` };
+    return { label: platformLabel(code), shares: [positive, neutral, negative, mixed], note: `${formatInteger(cell.counts?.n ?? cell.observations ?? 0)} mentions`, tip: `${Math.round(cell.coverage * 100)}% of mentions classified` };
   });
   if (rows.every((row) => row.shares === null)) {
     return cardFrame({ key: 'ai.sentiment_by_engine', title: 'Sentiment by platform', body: emptyBody('Not classified on this platform', 'Sentiment is classified on ChatGPT and Gemini answers. Pick another platform to see it.') });
   }
-  // One ring per platform with the positive share in the middle; the table under the rings holds every share
-  const rings = rows.map((row) => ({ label: plain(row.label), shares: row.shares, center: row.shares === null ? 'n/a' : pct0(row.shares[0]) }));
-  const host = chartHost(176, `Sentiment by platform: ${rings.map((ring) => (ring.shares === null ? `${ring.label} not available` : `${ring.label} ${ring.center} positive`)).join(', ')}`);
-  mountChart(host, () => ringsOption({ rows: rings, segments: SENTIMENT_SEGMENTS, width: host.clientWidth, height: 176, unit: 'mentions' }), { redrawOnResize: true });
-  const body = el('div', 'flex flex-col gap-3');
-  body.append(host, ringTable({ rows: rings, segments: SENTIMENT_SEGMENTS }));
+  // One 100% bar per platform with the positive share on the right and the shares inside the segments
+  const body = stackedRows({ rows: rows.map((row) => ({ ...row, headline: row.shares === null ? null : pct0(row.shares[0]) })), segments: SENTIMENT_SEGMENTS, empty: 'Not classified', inline: true });
   return cardFrame({
     key: 'ai.sentiment_by_engine',
     title: 'Sentiment by platform',

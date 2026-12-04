@@ -189,7 +189,7 @@ def _day(value: object) -> date | None:
 
 def _entity(domain: str) -> dict[str, object]:
     # `sources`: answers that cite the site, not answers that only name it.
-    return {"domain": domain, "search_scope": "sources", "include_subdomains": True}
+    return {"domain": domain, "search_scope": ["sources"], "include_subdomains": True}
 
 
 def _source(raw: object) -> SourceLink | None:

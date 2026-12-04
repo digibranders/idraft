@@ -137,7 +137,7 @@ async def test_uncited_page_is_ready_with_zeros(
     data = response.json()["data"]
     _assert_invariants(data, site.url_ids[UNCITED_PATH])
     assert data["state"] == "ready"
-    assert (data["answers"], data["answers_citing"]) == (8, 0)
+    assert (data["answers"], data["answers_citing"]) == (9, 0)
     assert len(data["trend"]) == 28
     assert data["prompts"] == []
     assert data["prompts_total"] == 0
@@ -244,7 +244,7 @@ async def test_date_range_parameters_and_validation(
     assert narrow.status_code == 200
     narrow_data = narrow.json()["data"]
     assert narrow_data["days"] == 7
-    assert narrow_data["answers_citing"] == 3
+    assert narrow_data["answers_citing"] == 4
 
     # Only `from` or only `to` is accepted.
     only_from = await _read(

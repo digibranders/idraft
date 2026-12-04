@@ -106,6 +106,11 @@ class BrandFact:
     mention_count: int
     first_char_offset: int
     rule: DiscoveryRule
+    # Every place the name is shown, as half-open code point ranges: the recommendation rules
+    # read them, and they are not stored.
+    spans: tuple[tuple[int, int], ...] = ()
+    # Whether the answer recommends the brand; set by `extract_answer_facts`, which has the text.
+    is_recommended: bool = False
 
 
 class _Candidate(NamedTuple):
@@ -250,7 +255,10 @@ def discover_brands(shown: str, claimed: Sequence[tuple[int, int]]) -> tuple[Bra
         kept = found.get(key)
         if kept is None:
             if len(found) < MAX_BRANDS_PER_ANSWER:
-                found[key] = BrandFact(key, name[:_MAX_NAME], 1, start, candidate.rule)
+                span = (start, start + len(name))
+                found[key] = BrandFact(
+                    key, name[:_MAX_NAME], 1, start, candidate.rule, spans=(span,)
+                )
             continue
         found[key] = BrandFact(
             key,
@@ -258,5 +266,6 @@ def discover_brands(shown: str, claimed: Sequence[tuple[int, int]]) -> tuple[Bra
             kept.mention_count + 1,
             min(kept.first_char_offset, start),
             kept.rule,
+            spans=(*kept.spans, (start, start + len(name))),
         )
     return tuple(sorted(found.values(), key=lambda fact: fact.first_char_offset))

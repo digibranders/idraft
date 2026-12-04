@@ -235,7 +235,8 @@ class ObservationService:
             row = await repository.get_observation(
                 db, access.workspace_id, project_id, observation_id, observed_at
             )
-            if row is None:
+            # This read's subject is a prompt: a Google AI Overview answer has none.
+            if row is None or row.prompt_id is None:
                 raise NotFoundError
             citations = await repository.citations_of(
                 db, access.workspace_id, row.id, row.observed_at

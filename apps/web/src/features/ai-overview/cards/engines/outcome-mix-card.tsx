@@ -23,7 +23,7 @@ import { EngineLogo } from '@/components/app/engine/engine-logo';
 import { PlainTable, type PlainColumn } from '@/components/app/table/plain-table';
 import type { CardProps } from '@/features/layouts';
 import { safeText, type CsvTable } from '@/lib/csv/csv-write';
-import { hasSummaryAnswers } from '@/lib/engines/keyword-level';
+import { hasAnswers } from '@/lib/engines/keyword-level';
 import { formatInteger, formatList, formatPercent } from '@/lib/format';
 
 const PART_WORDS = {
@@ -53,7 +53,7 @@ type Ok = Extract<EngineOutcome, { state: 'ok' }>;
 export default function OutcomeMixCard({ item, live }: CardProps): ReactElement {
   const t = useTranslations('aiOverview.engines.outcomeSplit');
   const common = useTranslations('aiOverview.engines.common');
-  const data = useCardData({ previous: 'none', withKeywordLevel: true, everyPlatform: true, subscribed: live });
+  const data = useCardData({ previous: 'none', everyPlatform: true, subscribed: live });
   const title = t('title');
   const unavailable = useScopeUnavailable(title);
 
@@ -69,7 +69,7 @@ export default function OutcomeMixCard({ item, live }: CardProps): ReactElement 
     () =>
       new Set(
         (data.engines.data ?? [])
-          .filter((engine) => hasSummaryAnswers(engine.engine))
+          .filter((engine) => hasAnswers(engine.engine))
           .map((engine) => engine.engine.engine_code),
       ),
     [data.engines.data],

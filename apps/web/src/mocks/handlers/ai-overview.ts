@@ -174,6 +174,7 @@ export const aiOverviewHandlers: HttpHandler[] = [
       from: window.range.firstDate,
       to: window.range.lastDate,
       engines,
+      defaultEngines: ENGINE_CODES,
       prompts: promptsOf(projectId).prompts,
       promptId,
       termIds: termId === null ? null : termSubtree(caller.world.terms, termId),

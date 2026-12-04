@@ -3160,6 +3160,8 @@
       "added": "Added",
       "pending": "Pending",
       "pendingTooltip": "Metrics arrive within minutes of adding a keyword",
+      "brands": "Brands",
+      "brandsTooltip": "The competitors that rank for this keyword, best rank first",
       "noData": "No data",
       "noDataTooltip": "DataForSEO Labs has no data for this keyword at this location"
     },
@@ -6322,47 +6324,6 @@
         "infoFormula": "{metric, select, share_of_voice {Your brand's mentions divided by all tracked-brand mentions, yours and your competitors', on each platform. An answer that names three tracked brands adds three mentions.} other {Each prompt gives the answers that mention the brand divided by its valid answers. The rate is the mean of the prompts, each counted once.}}"
       },
       "notAvailable": {},
-      "scopeShare": {
-        "title": "Share of voice",
-        "subject": "share of voice",
-        "metaAverage": "average of {count, plural, one {# platform} other {# platforms}}",
-        "metaOne": "of {count, number} brand mentions",
-        "caption": "Share of voice by brand",
-        "labelHeader": "Brand",
-        "valueHeader": "Share of voice",
-        "contextHeader": "Brand mentions",
-        "you": "{name} (you)",
-        "open": "Open {name}",
-        "ofBrandMentions": "{k, number} of {n, number} brand mentions",
-        "noteOf": "{k, number} of {n, number}",
-        "rowTipOne": "{name}: {value}, {k, number} of {n, number} brand mentions",
-        "platformCount": "{platform} {k, number} of {n, number}",
-        "rowTipAverage": "{name}: {value}, average of {count, plural, one {# platform} other {# platforms}}, each counting once. Brand mentions: {counts}",
-        "rowText": "{name}: {value}",
-        "rowTextUnknown": "{name}: no share",
-        "summary": "Share of voice, {list}.",
-        "emptyTitle": "Not enough data",
-        "emptyReason": "Too few answers on this platform.",
-        "noAnswersReason": "No valid answers in this scope yet.",
-        "notCollected": {
-          "title": "Not collected yet",
-          "reason": "The mentions of each tracked brand are not collected yet, so no share of voice is drawn."
-        },
-        "capped": {
-          "title": "More than 20 tracked brands",
-          "reason": "The API lists the mentions of the first 20 tracked brands, so the share of each brand cannot be read."
-        },
-        "moreRows": "{count, plural, one {# more brand is} other {# more brands are}} in the table view.",
-        "fileName": "share-of-voice",
-        "statusHeader": "Status",
-        "statusRead": "read",
-        "statusUnknown": "not enough answers",
-        "info": {
-          "what": "How much of the brand talk in answers is about you, compared with your competitors.",
-          "how": "Your brand's mentions over all tracked-brand mentions: x of y brand mentions, where y adds up the mentions of you and of every tracked competitor. It depends on which competitors are tracked: adding one lowers every other share. Watched brands do not count. A share needs at least 4 brand mentions. For All platforms it is the average of the platforms, each counting once. Click a competitor to open it."
-        },
-        "unknownValue": "n/a"
-      },
       "scopeGap": {
         "title": "Lost to competitor",
         "subject": "Lost to competitor",
@@ -6438,6 +6399,62 @@
         "capped": {
           "title": "More than 20 tracked brands",
           "reason": "The API lists the mentions of the first 20 tracked brands, so the share of each brand cannot be read and no layer is drawn."
+        }
+      }
+    },
+    "leaders": {
+      "common": {
+        "you": "{name} (you)",
+        "open": "Open {name}",
+        "rank": "place {rank}",
+        "rankHeader": "Place",
+        "kindHeader": "Kind",
+        "kindOwn": "You",
+        "kindTracked": "Tracked brand",
+        "kindOther": "Other brand"
+      },
+      "topMentionedBrands": {
+        "title": "Top mentioned brands",
+        "subject": "top mentioned brands",
+        "caption": "Brands mentioned in the answers, most first",
+        "labelHeader": "Brand",
+        "valueHeader": "Share of brand mentions",
+        "contextHeader": "Answers mentioning it",
+        "meta": "of {total} brand mentions",
+        "countOf": "{count, number} of {total, number}",
+        "rowTip": "{name}: {value}, mentioned in {count} of {total} brand mentions, place {rank} of {ranked}",
+        "rowText": "{name}: {value}, place {rank}",
+        "summary": "Top mentioned brands: {list}.",
+        "summaryNone": "Top mentioned brands. No brand is mentioned yet.",
+        "platforms": "{count, plural, one {Counted on {list}.} other {Counted over {list}, answers of all platforms together.}}",
+        "coverage": "Brands you do not track are counted on {read} of {answers} answers. The rest are read when the data is refreshed.",
+        "moreRows": "{count, plural, one {# more brand is} other {# more brands are}} not shown.",
+        "fileName": "top-mentioned-brands",
+        "info": {
+          "what": "The brands AI answers name most, with you marked among them.",
+          "how": "Every brand the valid answers mention, not only the ones you track. A brand's share is the answers that mention it over the answers that mention every brand. Brands you do not track are found in the text of the answers by rules, so a few may not be brands."
+        }
+      },
+      "topRecommendedBrands": {
+        "title": "Top recommended brands",
+        "subject": "top recommended brands",
+        "caption": "Brands recommended in the answers, most first",
+        "labelHeader": "Brand",
+        "valueHeader": "Share of recommendations",
+        "contextHeader": "Answers recommending it",
+        "meta": "of {total} recommendations",
+        "countOf": "{count, number} of {total, number}",
+        "rowTip": "{name}: {value}, recommended in {count} of {total} recommendations, place {rank} of {ranked}",
+        "rowText": "{name}: {value}, place {rank}",
+        "summary": "Top recommended brands: {list}.",
+        "summaryNone": "Top recommended brands. No brand is recommended yet.",
+        "platforms": "{count, plural, one {Counted on {list}.} other {Counted over {list}, answers of all platforms together.}}",
+        "coverage": "Brands you do not track are counted on {read} of {answers} answers. The rest are read when the data is refreshed.",
+        "moreRows": "{count, plural, one {# more brand is} other {# more brands are}} not shown.",
+        "fileName": "top-recommended-brands",
+        "info": {
+          "what": "The brands AI answers recommend most, with you marked among them.",
+          "how": "Every brand the valid answers recommend, not only the ones you track. A brand is recommended in an answer when the answer lists it among the first choices of a list of suggestions or endorses it. A brand's share is the answers that recommend it over all recommendations. This is read by rules, so it can miss or over count."
         }
       }
     },
@@ -7773,12 +7790,11 @@
         "negative": "Negative",
         "mixed": "Mixed",
         "coverage": "{share} of mentions classified",
+        "mentions": "{count, plural, one {# mention} other {# mentions}}",
         "notClassifiedChip": "Not classified",
-        "notClassifiedNote": "not classified",
-        "tooFewNote": "too few mentions",
+        "tooFewNote": "Too few mentions",
         "notCollectedChip": "Not collected yet",
-        "notCollectedNote": "not collected yet",
-        "noAnswersNote": "no answers yet",
+        "noAnswersNote": "No answers yet",
         "segmentTip": "{label}: {share}, {k, number} of {n, number} classified mentions",
         "emptyNoPromptsTitle": "No prompts in this scope",
         "emptyNoPromptsReason": "No prompt matches the filters of this page. Widen them to see answers.",
@@ -8795,47 +8811,16 @@
       "export": "Export",
       "exportLabel": "Export this table as CSV"
     },
-    "tabs": {
-      "label": "Cannibalization views",
-      "cannibalization": "Cannibalization",
-      "switching": "Switching",
-      "keywordsCount": ", {count, plural, one {# keyword} other {# keywords}}",
-      "switchesCount": ", {count, plural, one {# switch} other {# switches}}"
-    },
-    "views": {
-      "label": "Table",
-      "keywords": "By keyword",
-      "pairs": "By page pair",
-      "changes": "Changes"
-    },
     "show": {
       "label": "Show",
       "conflicts": "Conflicts",
       "likely": "Likely",
-      "coRanking": "Co-ranking",
-      "unstable": "Unstable",
       "early": "Early signs",
       "all": "All keywords"
     },
-    "switchShow": {
-      "label": "Show",
-      "all": "All switches",
-      "flipFlop": "Flip-flops",
-      "improved": "Rank improved",
-      "dropped": "Rank dropped",
-      "leftTarget": "Left the target"
-    },
-    "switched": {
-      "only": "Only keywords that switched"
-    },
     "search": {
       "label": "Search in table",
-      "keywords": "Search keywords",
-      "pages": "Search pages"
-    },
-    "pairFilter": {
-      "text": "{a} and {b}",
-      "clear": "Clear the page filter"
+      "keywords": "Search keywords"
     },
     "verdict": {
       "likely": {
@@ -8919,117 +8904,36 @@
         "howLive": "The median over {count, plural, one {# keyword} other {# keywords}} with likely cannibalization, in the last {days} days.",
         "none": "None yet"
       },
-      "switches": {
-        "label": "Confirmed switches",
-        "what": "Times the ranking page changed and stayed changed.",
-        "how": "A switch counts when the new page is also the ranking page on the next readable check. A change that lasts one check is not counted.",
-        "howLive": "A switch counts when the new page is also the ranking page on the next readable check. {count, plural, one {# one-check change} other {# one-check changes}} in the last {days} days {count, plural, one {was} other {were}} not counted."
-      },
-      "switchedKeywords": {
-        "label": "Keywords that switched",
-        "what": "Keywords with a verdict whose ranking page changed at least once in the period.",
-        "how": "A keyword has a verdict from 10 ranked checks in the period, and only while its ranking page sits within the top 30.",
-        "whatLive": "{count} of {ranked} keywords with a verdict changed their ranking page at least once in the period."
-      },
-      "flipFlops": {
-        "label": "Flip-flop keywords",
-        "what": "Keywords where a page took over and the page it replaced came back.",
-        "how": "The page returns within 14 days. The first move shows as Moved until the page returns."
-      },
-      "leftTarget": {
-        "label": "Left the target page",
-        "what": "Switches away from the page you set as the keyword’s target page.",
-        "how": "Only keywords with a target page count."
-      },
-      "improved": {
-        "label": "Rank improved after",
-        "what": "Switches after which the keyword ranked better than before.",
-        "how": "Compares the rank on the last check before the switch with the rank on the first check after."
-      },
-      "dropped": {
-        "label": "Rank dropped after",
-        "what": "Switches after which the keyword ranked worse than before.",
-        "how": "Compares the rank on the last check before the switch with the rank on the first check after."
-      },
       "notKnown": "Not known"
     },
     "columns": {
       "keyword": "Keyword",
-      "status": "Status",
-      "pages": "Pages",
+      "urls": "URLs",
       "rank": "Rank",
-      "gap": "Rank gap",
-      "switches": "Switches",
-      "together": "Together",
-      "volume": "Volume",
       "history": "Ranking page",
-      "pair": "Pages",
-      "pairKeywords": "Keywords",
-      "pairVolume": "Volume",
-      "pairLikely": "Likely",
-      "lead": "Which page ranks better",
-      "overlap": "Title overlap",
+      "remark": "Remark",
       "when": "When",
       "switch": "Switch",
       "rankChange": "Rank",
       "held": "Held",
-      "type": "Type",
-      "target": "Target page",
-      "now": "Ranking page now",
-      "switchCount": "Switches",
-      "flipFlops": "Flip-flops",
-      "pageCount": "Pages",
-      "heldNow": "Held now",
-      "longest": "Longest hold",
-      "evidence": "What the checks show"
+      "type": "Type"
     },
     "tips": {
-      "status": "The class of the detector: likely cannibalization, co-ranking, unstable page, or none. A keyword that is too early or too deep has no verdict.",
-      "pages": "Your pages that rank for the keyword, the page to compare with first. Colors match the history strip.",
+      "urls": "How many of your pages ranked for the keyword in the period. Open it for the list with addresses and numbers.",
       "rank": "Best rank of your pages on the last check.",
-      "gap": "Places lower the keyword ranks when another page, not the page to compare with, is the ranking page.",
-      "switches": "Times the ranking page changed and stayed changed in the period.",
-      "together": "Share of checks with two of your pages in the top 20.",
-      "volume": "Monthly searches, provider value.",
       "history": "Which page ranked on each day of the period, one slot per day. A faint slot is a day with no check. A color change is a switch.",
-      "pairKeywords": "Keywords with a conflict where both pages rank in the top 100.",
-      "pairVolume": "Monthly searches of those keywords.",
-      "pairLikely": "How many of the keywords are likely cannibalization.",
-      "lead": "On how many of the keywords each page has the better median rank.",
-      "overlap": "Share of title words the two pages have in common. A hint that the pages answer the same question, not a verdict.",
-      "when": "The first check on which the new page ranked.",
-      "switch": "The page that ranked, then the page that ranks now.",
-      "rankChange": "Rank on the last check before the switch, then on the first check after.",
-      "held": "Days the old page was the ranking page before the switch.",
-      "type": "Flip-flop: the page that took over returned the page it replaced within 14 days. Moved: any other confirmed switch.",
-      "target": "Whether the switch left or came back to the page set as the keyword’s target page.",
-      "now": "The page that ranks on the last check.",
-      "pagesCount": "Your pages that ranked for the keyword in the period.",
-      "heldNow": "Days the ranking page has held the best rank up to the last check.",
-      "longest": "The longest stretch of days one page held the best rank.",
-      "evidence": "One sentence of what the checks show. A keyword with no verdict has no rank gap, switch count or share of checks together; the figures are in the keyword details and in the export."
+      "remark": "The verdict (likely cannibalization, co-ranking, unstable page, or none) and one sentence of what the checks show. A keyword that is too early or too deep has no verdict. The figures are in the keyword details and in the export."
     },
     "cells": {
-      "gapValue": "+{count}",
-      "gapTip": "{count, plural, one {# place} other {# places}} lower when another page ranks",
       "pageName": "Page {letter}:",
-      "pageTip": "{title} ({path})",
       "notTarget": "Not the target page",
       "notTargetTip": "Ranks with {current}. The target page is {target}.",
-      "pagesLabel": "Pages for {keyword}: {pages}. Show the list with addresses and numbers.",
+      "pagesLabel": "{count, plural, one {# page} other {# pages}} for {keyword}: {pages}. Show the list with addresses and numbers.",
       "pageLabel": "page {letter}, {path}",
-      "more": "+{count}",
       "rankBefore": "{before} to {after}",
       "heldDays": "{count, plural, one {# day} other {# days}}",
       "moved": "Moved",
-      "flipFlop": "Flip-flop",
-      "leftTarget": "Left the target",
-      "leadsTip": "{a} ranks better on {aCount, plural, one {# keyword} other {# keywords}}, {b} on {bCount}.",
-      "leadSide": "keywords where page {letter} ranks better",
-      "improvedBy": "Improved by {count, plural, one {# place} other {# places}}",
-      "droppedBy": "Dropped by {count, plural, one {# place} other {# places}}",
-      "backOnTarget": "Back on target",
-      "notInvolved": "Not involved"
+      "flipFlop": "Flip-flop"
     },
     "strip": {
       "label": "{checks, plural, one {# check} other {# checks}} in the last {days} days: {pages}. {switches, plural, one {# switch} other {# switches}}",
@@ -9048,7 +8952,7 @@
       "details": "Open the evidence for this keyword"
     },
     "keywordTable": {
-      "caption": "Keywords where more than one of your pages competes",
+      "caption": "Tracked keywords and the pages of yours that rank for them",
       "rowLabel": "Open {keyword}",
       "footer": "{count, plural, one {# keyword} other {# keywords}}",
       "updated": "Updated {date} · daily checks",
@@ -9057,64 +8961,12 @@
       "showAll": "Show all keywords",
       "noMatchTitle": "No keywords match",
       "noMatchSearch": "No keyword contains “{query}”.",
-      "noMatchPair": "No keyword has both pages of this pair in the top 100.",
       "clearSearch": "Clear search",
-      "clearPair": "Clear the page filter",
       "truncated": "Showing the first {read} of {total} keywords",
       "tooEarly": "{count} too early to judge",
       "tooDeep": "{count} not ranking high enough to judge",
       "tooEarlyLine": "{collected} of {min} checks collected. Verdicts start when a keyword has {min} ranked checks, in about {days, plural, one {# day} other {# days}}.",
       "tooEarlyDone": "{collected} of {min} checks collected. Verdicts start when a keyword has {min} ranked checks."
-    },
-    "pairTable": {
-      "caption": "Pairs of your pages that compete",
-      "rowLabel": "Show the keywords of {a} and {b}",
-      "footer": "{count, plural, one {# page pair} other {# page pairs}}",
-      "hint": "Fix at page level: merge, redirect or differentiate one of the two.",
-      "emptyTitle": "No page pairs in this scope",
-      "emptyReason": "No two pages compete on three or more checks of any keyword.",
-      "noMatchTitle": "No pairs match",
-      "noMatchReason": "No pair has a page containing “{query}”."
-    },
-    "changesTable": {
-      "caption": "Confirmed switches of the ranking page",
-      "footer": "{count, plural, one {# switch} other {# switches}}",
-      "emptyTitle": "No switches in this scope",
-      "emptyReason": "The ranking page of no keyword changed and stayed changed in the last {days} days. Choose a longer period.",
-      "noMatchTitle": "No switches match",
-      "noMatchReason": "No switch fits this filter and search.",
-      "clearFilters": "Show all switches",
-      "truncated": "Showing the first {read} of {total} switches",
-      "footerNote": "The first move of a flip-flop shows as Moved until the page returns."
-    },
-    "switchKeywordTable": {
-      "caption": "Keywords and how their ranking page changed",
-      "footer": "{count, plural, one {# keyword} other {# keywords}} of {total} ranked",
-      "emptyTitle": "No keyword switched",
-      "emptyReason": "The ranking page of no keyword changed in the last {days} days. Choose a longer period, or look at all keywords.",
-      "showAll": "Show all keywords",
-      "notEnoughTitle": "Not enough checks yet",
-      "notEnoughReason": "A keyword needs 10 ranked checks in the period before its switches are read. Daily checks fill this in over the next days."
-    },
-    "chart": {
-      "title": "Switches per week",
-      "meta": "By what the new page did to the rank",
-      "weekOf": "Week of",
-      "improved": "Rank improved",
-      "same": "No change",
-      "dropped": "Rank dropped",
-      "total": "Total",
-      "summary": "Confirmed switches per week of the last {days} days: {weeks}.",
-      "week": "{label}: {improved} improved, {same} no change, {dropped} dropped",
-      "info": {
-        "what": "How many confirmed switches happened each week, by what the new page did to the rank.",
-        "how": "Each column splits a week’s switches into rank improved, no change and rank dropped. Many switches across many keywords in one week can be the sign of a Google update."
-      },
-      "emptyTitle": "No switches in this period",
-      "emptyReason": "Nothing to draw: no keyword changed its ranking page.",
-      "errorTitle": "Could not load the switches",
-      "errorReason": "The server returned an error. Your scope is unchanged.",
-      "retry": "Try again"
     },
     "states": {
       "loadFailedTitle": "Could not load cannibalization",
@@ -9135,8 +8987,7 @@
       "loadFailedReason": "The server returned an error. The page behind this drawer is unchanged.",
       "tabs": {
         "overview": "Evidence",
-        "timeline": "Timeline",
-        "pages": "Pages"
+        "timeline": "Timeline"
       },
       "sentence": {
         "likely": "{a} and {b} took turns as the ranking page {count, plural, one {# time} other {# times}}. When {b} ranked, the keyword sat {gap, plural, one {# place} other {# places}} lower.",
@@ -9149,6 +9000,8 @@
         "title": "What the checks show",
         "meta": "{count, plural, one {# ranked check} other {# ranked checks}}",
         "note": "{what} This is evidence of competition between your pages, not proof of cause.",
+        "aboutLabel": "About this evidence",
+        "aboutFigure": "About {name}",
         "gap": "Rank gap",
         "switches": "Switches",
         "together": "Together",
@@ -9157,8 +9010,7 @@
           "switches": "Confirmed switches in the last {days} days.",
           "switchesHeld": "Confirmed switches in the last {days} days. {count, plural, one {# one-check change was} other {# one-check changes were}} not counted.",
           "together": "Share of checks with two of your pages in the top 20."
-        },
-        "noFigures": "No verdict yet, so there is no rank gap, switch count or share of checks together to show."
+        }
       },
       "rank": {
         "title": "Rank by page",
@@ -9170,6 +9022,7 @@
       "causes": {
         "title": "Possible causes to check",
         "meta": "Hypotheses, not findings",
+        "aboutLabel": "About the possible causes",
         "titleOverlap": "The titles share {share} of their words: {a} and {b}.",
         "sameSection": "Same section of the site: both pages are under {section}, so they may answer the same question and leave Google no clear choice.",
         "differentSections": "Different sections of the site, {a} and {b}. The address is the only page type we have, so check which one the searcher wants.",
@@ -9178,26 +9031,13 @@
         "internalLinks": "Internal links and anchor text may point several pages at the same phrase. Check the links to each page."
       },
       "options": {
-        "title": "Options",
-        "meta": "You decide, nothing changes by itself",
-        "targetLabel": "Pages you can set as the target page",
-        "setTarget": "Set as target page",
-        "setTargetLabel": "Set {path} as target page",
-        "clearTarget": "Clear target page",
-        "clearTargetLabel": "Clear target page, now {path}",
-        "isTarget": "Target page",
-        "noAccess": "Setting a target page needs permission to edit keywords.",
         "targetSaved": "Target page set",
         "targetSavedText": "{keyword} now has {path} as its target page.",
         "targetCleared": "Target page cleared",
         "targetClearedText": "{keyword} has no target page.",
         "targetFailed": "Could not change the target page",
         "targetFailedReason": "The target page of {keyword} is unchanged. Try again.",
-        "targetFailedAccess": "You do not have permission to edit this keyword. Nothing changed.",
-        "plan": "Plan a merge or redirect",
-        "planNote": "Opens Internal links on the links between the two pages.",
-        "serp": "Open the SERP snapshot",
-        "serpNote": "Opens the keyword on the Keywords page, on its SERP snapshots."
+        "targetFailedAccess": "You do not have permission to edit this keyword. Nothing changed."
       },
       "timeline": {
         "lanesTitle": "Ranking page by day",
@@ -9221,15 +9061,26 @@
       "pages": {
         "title": "Your pages for this keyword",
         "meta": "{count, plural, one {# page} other {# pages}}",
-        "shareLabel": "Ranked on",
-        "rankingLabel": "Ranking page on",
-        "medianLabel": "Median rank",
-        "bestLabel": "Best rank",
+        "caption": "Your pages for this keyword, with how often each ranked and the button that sets the target page",
+        "columns": {
+          "url": "URL",
+          "ranked": "Ranked on",
+          "median": "Median rank",
+          "best": "Best rank",
+          "target": "Target"
+        },
         "share": "{share} of checks",
-        "rankingChecks": "{count, plural, one {# check} other {# checks}}",
         "emptyTitle": "No page ranks",
         "emptyReason": "None of your pages was in the top 100 in this period.",
-        "note": "A sub-result sits under another result at the same rank and is not a second result."
+        "setTarget": "Set as target page",
+        "setTargetLabel": "Set {path} as target page",
+        "clearTargetLabel": "Clear target page, now {path}",
+        "isTarget": "Target page",
+        "noAccess": "Setting a target page needs permission to edit keywords.",
+        "plan": "Plan a merge or redirect",
+        "planNote": "Opens Internal links on the links between the two pages.",
+        "serp": "Open the SERP snapshot",
+        "serpNote": "Opens the keyword on the Keywords page, on its SERP snapshots."
       },
       "groups": "{count, plural, one {Group} other {Groups}}: {names}",
       "notFoundTitle": "This keyword is not in the table",
@@ -9238,51 +9089,20 @@
     "export": {
       "done": "Exported {rows, plural, one {# row} other {# rows}} as {file}.",
       "truncatedKeywords": "The page read the first {read} of {total} keywords, so the file does not hold the rest.",
-      "truncatedSwitches": "The page read the first {read} of {total} switches, so the file does not hold the rest.",
       "failedTitle": "Could not export the table",
       "failedDescription": "Nothing was saved. Try again.",
       "keywordColumns": {
         "keyword": "Keyword",
-        "status": "Status",
+        "urls": "URLs",
         "pages": "Pages",
         "rank": "Rank",
+        "rankingPage": "Ranking page",
+        "status": "Status",
         "gap": "Rank gap (places)",
         "switches": "Switches",
         "together": "Together (percent of checks)",
-        "volume": "Volume",
-        "rankingPage": "Ranking page",
         "earlySign": "Early sign",
-        "evidence": "What the checks show"
-      },
-      "pairColumns": {
-        "pageA": "Page A",
-        "pageB": "Page B",
-        "keywords": "Keywords",
-        "volume": "Volume",
-        "likely": "Likely",
-        "aLeads": "Keywords where page A ranks better",
-        "bLeads": "Keywords where page B ranks better",
-        "overlap": "Title overlap (percent)"
-      },
-      "changeColumns": {
-        "keyword": "Keyword",
-        "when": "When",
-        "from": "From page",
-        "to": "To page",
-        "rankBefore": "Rank before",
-        "rankAfter": "Rank after",
-        "held": "Held (days)",
-        "type": "Type",
-        "target": "Target page"
-      },
-      "switchKeywordColumns": {
-        "keyword": "Keyword",
-        "now": "Ranking page now",
-        "switches": "Switches",
-        "flipFlops": "Flip-flops",
-        "pages": "Pages",
-        "heldNow": "Held now (days)",
-        "longest": "Longest hold (days)"
+        "evidence": "Remark"
       },
       "yes": "Yes",
       "no": "No"

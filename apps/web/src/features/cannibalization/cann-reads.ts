@@ -5,12 +5,10 @@ import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react
 import type { CannState } from './cann-model';
 import { isApiProblem } from '@/lib/api/problem';
 import { apiQuery } from '@/lib/api/query';
-import type { CannConflictList, CannKeywordDetail, CannPairList, CannSwitchList } from '@/lib/api/types';
+import type { CannConflictList, CannKeywordDetail } from '@/lib/api/types';
 import { useErrorId, type ErrorIdWords } from '@/lib/api/use-error-id';
 
 const BASE = '/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization';
-const PAIRS = `${BASE}/pairs` as const;
-const SWITCHES = `${BASE}/switches` as const;
 const KEYWORD = `${BASE}/keywords/{tracked_keyword_id}` as const;
 /** The most rows the API answers (it caps `limit` at this). Tables sort and filter the rows in memory; `meta.total` says when more exist. */
 export const ROWS_MAX = 500;
@@ -20,7 +18,7 @@ export interface CannScope {
   projectId: string;
 }
 
-/** What a tab's reads share: the device, the group and the period. */
+/** The scope of the page's read: the device, the group and the period. */
 type ScopeFilters = Pick<CannState, 'device' | 'group' | 'days'>;
 
 const common = (scope: CannScope, filters: ScopeFilters) => ({
@@ -55,7 +53,7 @@ function useRead<T>(query: UseQueryResult<T>): CannRead<T> {
   };
 }
 
-/** Every tracked keyword with its verdict, strip and pages: both tabs' By keyword views and the strip read it. */
+/** Every tracked keyword with its verdict, strip and pages: the table and the figures above it read it. */
 export function useConflicts(scope: CannScope, filters: ScopeFilters): CannRead<CannConflictList> {
   const { path, ...query } = common(scope, filters);
   return useRead(
@@ -63,30 +61,6 @@ export function useConflicts(scope: CannScope, filters: ScopeFilters): CannRead<
       ...apiQuery(BASE, { params: { path, query: { ...query, verdict: 'all', limit: ROWS_MAX } } }),
       select: (answer): CannConflictList => answer.data,
       placeholderData: keepPreviousData,
-    }),
-  );
-}
-
-export function usePairs(scope: CannScope, filters: ScopeFilters, enabled: boolean): CannRead<CannPairList> {
-  const { path, ...query } = common(scope, filters);
-  return useRead(
-    useQuery({
-      ...apiQuery(PAIRS, { params: { path, query } }),
-      select: (answer): CannPairList => answer.data,
-      placeholderData: keepPreviousData,
-      enabled,
-    }),
-  );
-}
-
-export function useSwitches(scope: CannScope, filters: ScopeFilters, enabled: boolean): CannRead<CannSwitchList> {
-  const { path, ...query } = common(scope, filters);
-  return useRead(
-    useQuery({
-      ...apiQuery(SWITCHES, { params: { path, query: { ...query, kind: 'all', limit: ROWS_MAX } } }),
-      select: (answer): CannSwitchList => answer.data,
-      placeholderData: keepPreviousData,
-      enabled,
     }),
   );
 }

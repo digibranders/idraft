@@ -15,7 +15,6 @@ import { Skeleton } from '@/components/ui/skeleton';
  * width the card is drawn at; it takes the catalog defaults and the width where the card is usually shown.
  */
 export const SKELETON_HEIGHTS: Readonly<Record<string, 240 | 280>> = {
-  'ai.share_of_voice': 280,
   'ai.lost_to_competitor': 240,
   'ai.opportunities': 240,
   'ai.competitor_trend': 240,
@@ -52,7 +51,6 @@ const listBody = (frame: number, rows: number): number => Math.max(frame, LIST_H
  * table cells wrap, and the co-mentions grid draws a square cell for each of the eight brands.
  */
 export const SKELETON_TOTALS: Readonly<Record<string, number>> = {
-  'ai.share_of_voice': panelHeight({ body: listBody(280, 10), notes: 3 }),
   'ai.lost_to_competitor': panelHeight({ body: listBody(240, 5), notes: 2 }),
   'ai.opportunities': 542,
   'ai.competitor_trend': 422,
@@ -72,7 +70,6 @@ const NOTE_GAP = 12;
  * number of lines it already says (the opportunities scope notes, the table's one note).
  */
 const LOADING_NOTES: Readonly<Record<string, number | null>> = {
-  'ai.share_of_voice': null,
   'ai.lost_to_competitor': null,
   'ai.opportunities': 2,
   'ai.competitor_trend': null,

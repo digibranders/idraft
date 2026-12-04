@@ -32,8 +32,8 @@ export type Branded = 'excluded' | 'included' | 'only';
 /** The metric of the by topic table: only these two exist per entity. */
 export type TopicMetric = 'mention' | 'sov';
 
-/** The most engines one read takes. */
-export const MAX_ENGINES = 3;
+/** The most engines one read takes: the platforms asked per prompt and Google AI Overview. */
+export const MAX_ENGINES = 4;
 
 /**
  * Every key of the page besides the date range's and the country's: the saved views govern these. The country is
@@ -88,7 +88,8 @@ export interface CompetitorsScope {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const CATALOG_ORDER: readonly EngineCode[] = ENGINES.map((engine) => engine.code);
+// The platforms in the order of the catalog, Google AI Overview last
+const CATALOG_ORDER: readonly EngineCode[] = [...ENGINES.map((engine) => engine.code), 'google_ai_overview'];
 
 /** A UUID lowercased, so equal ids share a query key; anything else is `null`. */
 const uuidOf = (value: string | null | undefined): string | null =>

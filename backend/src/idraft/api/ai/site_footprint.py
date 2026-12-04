@@ -38,6 +38,7 @@ from idraft.api.schemas.ai_site_footprint import (
     FootprintCoverageRow,
     FootprintDemandBandOut,
     FootprintDomainOut,
+    FootprintFailedRead,
     FootprintFirstParty,
     FootprintFirstPartySource,
     FootprintLastRead,
@@ -150,6 +151,36 @@ _REASON: Final[dict[FootprintState, str]] = {
 }
 
 
+_FAILURE_REASON: Final[dict[str, str]] = {
+    "invalid_request": "The data source rejected the request.",
+    "auth": "The data source did not accept the installation's credentials.",
+    "payment": "The data source account has no balance left.",
+    "account_limit": "The data source account has reached a limit.",
+    "rate_limited": "The data source was busy.",
+    "upstream_unavailable": "The data source was not available.",
+    "provider_error": "The data source reported an error.",
+    "schema_mismatch": "The data source answered in a shape this version cannot read.",
+    "may_have_been_charged": "The data source did not answer in time and the call may have been "
+    "charged, so it was not sent again.",
+    "ingest_failed": "The answers were received but could not be stored.",
+    "gate_budget": "The budget did not allow the read.",
+    "gate_flag_off": "Site footprint reads are switched off on this installation.",
+    "gate_project_off": "Site footprint is off for this project.",
+}
+
+
+def failure_reason(failure: repository.FailedRead) -> str:
+    """The sentence the page shows for a failed read. The provider's own message is in the log,
+    not here: it can name a field of a request."""
+    kind = failure.kind or ""
+    text = _FAILURE_REASON.get(kind, "The read failed.")
+    if kind.startswith("gate_") and kind not in _FAILURE_REASON:
+        text = "A rule on spending did not allow the read."
+    paid = failure.cost_usd
+    cost = "Nothing was charged." if paid is None or paid == 0 else f"It cost ${paid:.2f}."
+    return f"{text} {cost}"
+
+
 class MarketSource(Protocol):
     """The markets the data source covers (a free call)."""
 
@@ -194,6 +225,7 @@ class Loaded:
     rows: repository.ReadRows | None
     under_way: bool
     known_answers: int | None
+    failure: repository.FailedRead | None = None
 
 
 def page_id(url: str) -> str:
@@ -277,6 +309,7 @@ class SiteFootprintService:
         rows = None
         known = None
         under_way = False
+        failure = None
         if with_rows:
             read = await repository.latest_read(db, access.workspace_id, project_id, chosen)
             if read is not None:
@@ -289,8 +322,18 @@ class SiteFootprintService:
                     known = await repository.known_competitor_answers(
                         db, access.workspace_id, project_id, facts.own_domain, chosen
                     )
+            if not under_way:
+                failure = await repository.latest_failure(
+                    db, access.workspace_id, project_id, chosen
+                )
         return Loaded(
-            facts, sets, FootprintBrandRef(domain=chosen, kind=kind), rows, under_way, known
+            facts,
+            sets,
+            FootprintBrandRef(domain=chosen, kind=kind),
+            rows,
+            under_way,
+            known,
+            failure,
         )
 
     async def _state(self, loaded: Loaded) -> tuple[FootprintState, str | None]:
@@ -341,6 +384,16 @@ class SiteFootprintService:
         async with self._transaction(access) as db:
             loaded = await self._load(db, access, project_id, query.brand)
         state, reason = await self._state(loaded)
+        failed = None
+        if loaded.failure is not None and state in ("no_read", "ready"):
+            failed = FootprintFailedRead(
+                kind=loaded.failure.kind or "failed",
+                reason=failure_reason(loaded.failure),
+                finished_at=loaded.failure.finished_at,
+                cost_usd=loaded.failure.cost_usd,
+            )
+            if state == "no_read":
+                reason = failed.reason
         scope = self._usable(state, query.platform)
         in_source = _scope_of(query.platform) is not None
         facts = loaded.facts
@@ -412,6 +465,7 @@ class SiteFootprintService:
             markets=_markets_out(facts, rows),
             estimate_usd=estimate(self._settings),
             last_read=None if rows is None else _last_read(rows),
+            failed_read=failed,
             strip=strip,
             monthly=monthly,
             source_mix=mix,

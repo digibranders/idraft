@@ -12,7 +12,7 @@ import { fieldCodes, mockBrowser, type Answer } from '@/test/mock-api';
  * The answer is read through strict shapes declared against the generated types: a change to the schema breaks
  * this file at compile time, and a member the mock leaves out or adds fails the parse (`strictObject`).
  */
-const ENGINE = z.enum(['chatgpt_web', 'gemini_web', 'google_ai_mode']);
+const ENGINE = z.enum(['chatgpt_web', 'gemini_web', 'google_ai_mode', 'google_ai_overview']);
 const ROLE = z.enum(['own', 'competitor', 'third_party']);
 const WINDOW: z.ZodType<Schemas['MetricWindow']> = z.strictObject({
   from: z.string(),

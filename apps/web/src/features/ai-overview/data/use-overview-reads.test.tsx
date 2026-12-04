@@ -124,26 +124,20 @@ describe('useOverviewEngines', () => {
     expect(
       client.getQueryCache().findAll({ queryKey: ['ws', FYNIX.workspaceId, 'p', FYNIX.projectId, 'engines'] }),
     ).toHaveLength(1);
-    expect(result.current.engines.enabled).toEqual(result.current.layout.enabledEngines);
+    expect(result.current.engines.perPrompt).toEqual(result.current.layout.enabledEngines);
     expect(result.current.engines.data).toHaveLength(4);
   });
 
-  it('leaves Google AI Overview out of the enabled engines the answer based reads ask, though it is on', async () => {
+  it('names Google AI Overview among the platforms in view, and keeps it out of the platforms asked per prompt', async () => {
     const { result } = renderHook(() => useOverviewEngines(FYNIX), { wrapper });
     await waitFor(() => {
       expect(result.current.status).toBe('ready');
     });
     const overview = result.current.data?.find((row) => row.engine.engine_code === 'google_ai_overview');
     expect(overview?.is_enabled).toBe(true);
-    expect(result.current.enabled).not.toContain('google_ai_overview');
-  });
-
-  it('names Google AI Overview among the engines the prompts summary answers for, and no engine that is off', async () => {
-    const { result } = renderHook(() => useOverviewEngines(FYNIX), { wrapper });
-    await waitFor(() => {
-      expect(result.current.status).toBe('ready');
-    });
-    expect(result.current.answered).toEqual([...result.current.enabled, 'google_ai_overview']);
+    expect(result.current.enabled).toContain('google_ai_overview');
+    expect(result.current.perPrompt).not.toContain('google_ai_overview');
+    expect(result.current.enabled).toEqual([...result.current.perPrompt, 'google_ai_overview']);
   });
 
   it('names no enabled engine for a project with AI off', async () => {
@@ -152,7 +146,7 @@ describe('useOverviewEngines', () => {
       expect(result.current.status).toBe('ready');
     });
     expect(result.current.enabled).toEqual([]);
-    expect(result.current.answered).toEqual([]);
+    expect(result.current.perPrompt).toEqual([]);
   });
 });
 

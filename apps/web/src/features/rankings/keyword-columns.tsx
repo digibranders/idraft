@@ -50,6 +50,9 @@ export const SORT_FIELDS: ReadonlySet<string> = new Set([
   'created_at',
 ]);
 
+/** How many brand names the Brands cell lists before "+N". */
+const BRANDS_SHOWN = 3;
+
 /** The id of the Country column, which the table shows only while more than one country is in view. */
 export const COUNTRY_COLUMN = 'country';
 
@@ -222,6 +225,26 @@ export function useKeywordColumns(
           return cpc === null ? null : Number(cpc);
         },
         { header: t('cpc'), priority: 2, width: 112, unknown: missing },
+      ),
+      col.text<TrackedKeywordRow>(
+        'brands',
+        (row) => {
+          const ranked = (row.competitor_ranks ?? [])
+            .filter((entry) => entry.current.state === 'ranked' && entry.current.rank !== null)
+            .sort((a, b) => (a.current.rank ?? 0) - (b.current.rank ?? 0))
+            .map((entry) => entry.entity.canonical_name);
+          if (ranked.length === 0) return null;
+          const more = ranked.length - BRANDS_SHOWN;
+          return ranked.slice(0, BRANDS_SHOWN).join(', ') + (more > 0 ? ` +${more}` : '');
+        },
+        {
+          header: t('brands'),
+          headerTooltip: t('brandsTooltip'),
+          priority: 3,
+          width: 176,
+          sortable: false,
+          unknown: () => ({ label: t('none') }),
+        },
       ),
       ...competitorColumns,
       ranks.trend,

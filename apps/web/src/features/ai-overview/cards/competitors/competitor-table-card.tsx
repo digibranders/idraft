@@ -11,6 +11,7 @@ import { frameSummary, useFrameState, type DataSituation, type FrameState } from
 import { percentOf } from './parts/percent';
 import { TrackedFootnote } from './parts/tracked-footnote';
 import { loadingBodyHeight } from './skeletons';
+import { engineLabel } from '../engines/engine-role';
 import { useCardDrill, useCardExport } from '../engines/use-card-seams';
 import { askedEngines } from '../../data/overview-queries';
 import { useOverview } from '../../overview-context';
@@ -26,7 +27,6 @@ import type { CardProps } from '@/features/layouts';
 import { METHODOLOGY_HREF } from '@/lib/citations/methodology';
 import { deltaInput, rateChange, type RateChange } from '@/lib/compare/change-model';
 import { EMPTY_VALUE, formatDateRange, formatList, formatPointsDelta } from '@/lib/format';
-import { engineLabel } from '@/lib/layouts';
 import type { CsvCell } from '@/lib/csv/csv-write';
 import type { RateReading } from '@/lib/rates/strip-model';
 import { MIN_OBSERVATIONS, type RateState } from '@/lib/stats';
@@ -193,7 +193,7 @@ export default function CompetitorTableCard({ item, options, live }: CardProps):
     const now = current !== undefined && set !== null ? entityTotals(current, code, set) : null;
     return {
       code,
-      label: engineLabel(code),
+      label: engineLabel(code) ?? code,
       totals: now?.status === 'read' && now.validAnswers > 0 ? now : null,
       before: set === null ? null : previousEntityTotals(previousSummary, code, set),
     };

@@ -569,3 +569,51 @@ def test_a_tracked_name_the_matcher_doubts_is_still_not_a_brand() -> None:
 
     assert _facts(discarded).brands == ()
     assert "apex" not in [b.brand_key for b in _facts(mixed).brands]
+
+
+def test_every_brand_of_the_answer_is_judged_for_a_recommendation() -> None:
+    text = (
+        "The best SOC providers:\n\n"
+        "1. **Zeta Guard** - fast onboarding.\n"
+        "2. **Rival Watch** - round the clock.\n"
+        "3. **Acme SOC** - low cost.\n"
+        "4. **Orbit Shield** - new on the market.\n\n"
+        "Unlike Nova Wall, these are managed services."
+    )
+
+    facts = _facts(text)
+
+    # The first three places of a list a suggestion line introduces are recommendations
+    tracked = {mention.entity_id: mention.is_recommended for mention in facts.mentions}
+    assert (tracked[OWN], tracked[RIVAL]) == (True, True)
+    assert facts.fact.own_recommended is True
+    brands = {brand.brand_key: brand.is_recommended for brand in facts.brands}
+    # Fourth place is not a recommendation, and a brand named only as a baseline is not either
+    assert brands == {"zeta guard": True, "orbit shield": False, "nova wall": False}
+
+
+def test_a_brand_the_answer_speaks_against_is_not_recommended() -> None:
+    facts = _facts("We recommend Zeta Guard. Avoid Orbit Shield for small teams.")
+
+    assert {brand.brand_key: brand.is_recommended for brand in facts.brands} == {
+        "zeta guard": True,
+        "orbit shield": False,
+    }
+
+
+def test_a_place_name_between_the_own_brand_and_its_cue_does_not_block_the_recommendation() -> None:
+    facts = _facts("Acme SOC, based in London, is a great choice for small teams.")
+
+    own = next(mention for mention in facts.mentions if mention.entity_id == OWN)
+    # The two columns agree on the own brand, whatever a rule found in between
+    assert (own.is_recommended, facts.fact.own_recommended) == (True, True)
+
+
+def test_an_answer_too_large_to_judge_brand_by_brand_keeps_the_own_verdict_only() -> None:
+    text = "We recommend Acme SOC. " + "Zeta Guard and Orbit Shield are other providers. " * 2000
+
+    facts = _facts(text)
+
+    assert len(text) > 50_000
+    assert facts.fact.own_recommended is True
+    assert [brand.is_recommended for brand in facts.brands] == [False] * len(facts.brands)

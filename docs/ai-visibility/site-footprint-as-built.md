@@ -68,6 +68,14 @@ before anything is sent, so a read cut short is never sent again. A timeout is r
 and the read is marked failed, which frees the brand's slot. A schema mismatch records at least the request price.
 A cost above $5 or an absent cost is treated as unknown, not zero.
 
+## Failed reads
+
+A failed read keeps `failure_kind` (the provider's error kind, `may_have_been_charged`, `ingest_failed` or
+`gate_<reason>`). Every failed paid call logs `footprint call failed` with the endpoint, kind, the provider's
+`status_code` and its `status_message` (never the payload or credentials). The overview returns `failed_read`
+(`kind`, `reason`, `finished_at`, `cost_usd`) when the brand's newest read failed and nothing newer is under way or
+done; with no finished read, `state` stays `no_read` and `state_reason` carries the same sentence.
+
 ## Schedule
 
 D-7: every brand is read monthly. The own site and every live added brand are queued once a month; a tracked
@@ -101,6 +109,10 @@ call. Worst case per project and month with the own site and 5 added brands: 6 x
   `unknown` until the owner opens the report in a real account.
 
 ## Not verified
+
+- The request body of `search_mentions`. The first production read (2026-12-04) was rejected as `invalid_request`
+  on its first paid call. `search_scope` is now sent as a list (`["sources"]`), as the provider's documentation lists it
+  for target entities, and one live call on 2026-12-04 (`search_mentions`, Google, India, English, limit 1) was accepted: status 20000, cost $0.101, 1 item of 83 answers. The string form was never tried live, so the array is confirmed as accepted, not as the only form. The other three request types are still unconfirmed live.
 
 - Whether the provider's real answers match the synthesised fixtures in every field.
 - The full cross-tenant file was not run as one pass (about 70 minutes); targeted subsets passed and the full

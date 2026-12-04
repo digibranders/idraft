@@ -471,6 +471,15 @@ async def _paid[T: _Costed](
         result = await make()
     except ProviderCallError as failure:
         kind = failure.error.kind
+        # The provider's own status and message (a status line, never the payload or a secret).
+        _log.warning(
+            "footprint call failed",
+            read_id=str(run.id),
+            endpoint=name,
+            kind=kind.value,
+            provider_status=failure.error.provider_status,
+            provider_message=failure.error.message,
+        )
         if kind in _NOT_SENT:
             if spend.calls == 0:
                 raise _RequeueError from failure

@@ -18,6 +18,7 @@ const ENGINES = `${P}/engines` as const;
 const SUMMARY = `${P}/ai/prompts-summary` as const;
 
 const SOURCES = `${P}/ai/sources/domains` as const;
+const BRAND_LEADERS = `${P}/ai/brands/leaders` as const;
 const FANOUT = `${P}/ai/fanout-queries` as const;
 const SCHEDULES = `${P}/schedules` as const;
 
@@ -145,6 +146,40 @@ export function overviewSummaryQuery(
         ...scopeFilters(scope),
         ...(include.length === 0 ? {} : { include: [...include].sort() }),
         ...(rows === undefined ? {} : { rows }),
+      },
+    },
+  });
+}
+
+export interface BrandLeadersOptions {
+  /** `mentions`: the answers that name a brand. `recommendations`: those that recommend it. */
+  measure: 'mentions' | 'recommendations';
+  /** The brands listed; the own brand comes back on its own when it is outside them. */
+  limit: number;
+}
+
+/**
+ * `GET {P}/ai/brands/leaders` for the scope: the brands the valid answers name or recommend most, every brand and not
+ * only the tracked ones. The scope filters are the summary's, the engines always named (Google AI Overview counts
+ * only when it is asked for).
+ */
+export function overviewBrandLeadersQuery(
+  project: ProjectRef,
+  read: ReadScope,
+  { measure, limit }: BrandLeadersOptions,
+): ApiQueryOptions<typeof BRAND_LEADERS> {
+  const { scope } = read;
+  return apiQuery(BRAND_LEADERS, {
+    params: {
+      path: pathOf(project),
+      query: {
+        from: scope.range.from,
+        to: scope.range.to,
+        ...brandedParams(scope.branded),
+        ...namedEngineFilter(read),
+        ...scopeFilters(scope),
+        measure,
+        limit,
       },
     },
   });

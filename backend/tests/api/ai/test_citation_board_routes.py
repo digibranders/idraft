@@ -330,7 +330,12 @@ async def test_the_page_drawer_lists_its_prompts_engines_and_neighbours(
     (prompt,) = body["prompts"]
     assert (prompt["prompt_id"], prompt["cited"], prompt["answers"]) == (str(a.id), 1, 2)
     per_engine = {e["engine_code"]: (e["cited"], e["answers"]) for e in prompt["engines"]}
-    assert per_engine == {"chatgpt_web": (1, 1), "gemini_web": (0, 1), "google_ai_mode": (0, 0)}
+    assert per_engine == {
+        "chatgpt_web": (1, 1),
+        "gemini_web": (0, 1),
+        "google_ai_mode": (0, 0),
+        "google_ai_overview": (0, 0),
+    }
     # The guide (example.org) is listed in the answer that cites the page; the rival is not
     (beside,) = body["alongside"]
     assert (beside["registrable_domain"], beside["domain_role"], beside["answers"]) == (

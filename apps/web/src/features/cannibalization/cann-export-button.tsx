@@ -32,7 +32,6 @@ export function ExportButton({ spec }: { spec: ExportSpec | null }): ReactElemen
   const [done, setDone] = useState<Done | null>(null);
   const shown = spec !== null && done?.fileName === spec.fileName && done.rows === spec.rows;
   const truncated = shown ? spec.truncated : null;
-  const units = spec?.table === 'changes' ? 'truncatedSwitches' : 'truncatedKeywords';
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
       <Button
@@ -59,7 +58,7 @@ export function ExportButton({ spec }: { spec: ExportSpec | null }): ReactElemen
             {t('export.done', { rows: spec.rows, file: spec.fileName })}
             {truncated === null
               ? null
-              : ` ${t(`export.${units}`, { read: formatInteger(truncated.read), total: formatInteger(truncated.total) })}`}
+              : ` ${t('export.truncatedKeywords', { read: formatInteger(truncated.read), total: formatInteger(truncated.total) })}`}
           </>
         ) : null}
       </p>

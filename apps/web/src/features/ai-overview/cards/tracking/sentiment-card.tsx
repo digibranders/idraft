@@ -4,9 +4,8 @@ import { useTranslations } from 'next-intl';
 import { useMemo, type ReactElement } from 'react';
 
 import { percentTexts } from './percent-texts';
-import { ShareRings } from './share-charts';
-import { type ShareRow, type ShareSegment, type ShareToken } from './share-types';
 import { engineLabel } from '../engines/engine-role';
+import { OutcomeBars, type OutcomeRow, type OutcomeSegment, type OutcomeToken } from '../engines/outcome-bars';
 import { useCardData } from '../engines/use-card-data';
 import { useCardExport } from '../engines/use-card-seams';
 import { useFrameState } from '../engines/use-frame-state';
@@ -19,7 +18,7 @@ import { safeText, type CsvTable } from '@/lib/csv/csv-write';
 import { formatInteger, formatList, formatPercent } from '@/lib/format';
 import { namedAnswers, SENTIMENT_KEYS, sentimentOf, type SentimentReading } from '@/lib/prompt-facts';
 
-const TOKENS: Readonly<Record<(typeof SENTIMENT_KEYS)[number], ShareToken>> = {
+const TOKENS: Readonly<Record<(typeof SENTIMENT_KEYS)[number], OutcomeToken>> = {
   positive: 'chart-positive',
   neutral: 'chart-bar-neutral',
   negative: 'chart-negative',
@@ -84,40 +83,52 @@ export default function SentimentCard({ item, live }: CardProps): ReactElement {
     { name: title, empty },
   );
 
-  const segments: ShareSegment[] = SENTIMENT_KEYS.map((key) => ({ id: key, name: t(key), token: TOKENS[key] }));
-  const rows = tones.map(({ code, reading, coverage }): ShareRow => {
-    const base = { id: code, label: nameOf(code), icon: <EngineLogo engine={code} name="" /> };
+  const segments: OutcomeSegment[] = SENTIMENT_KEYS.map((key) => ({ id: key, name: t(key), token: TOKENS[key] }));
+  const rows = tones.map(({ code, reading, coverage }): OutcomeRow => {
+    const base = { id: code, label: nameOf(code), icon: <EngineLogo engine={code} name="" />, selected: false };
     if (reading.state === 'ok' && reading.shares !== null) {
       const { shares, mentions } = reading;
       const texts = percentTexts(SENTIMENT_KEYS.map((key) => shares[key]));
+      const positive = texts[0] ?? '';
       return {
         ...base,
-        note: coverage === null ? '' : t('coverage', { share: formatPercent(coverage, { decimals: 0 }) }),
-        body: {
+        value: {
           kind: 'shares',
-          cells: SENTIMENT_KEYS.map((key, index) => {
-            const share = shares[key];
-            const shareText = texts[index] ?? '';
-            return {
-              share,
-              shareText,
-              tip: t('segmentTip', { label: t(key), share: shareText, k: Math.round(share * mentions), n: mentions }),
-            };
+          // The share of positive mentions leads the row, as the visibility rate leads the outcome rows
+          rate: positive,
+          rateTip: t('segmentTip', {
+            label: t('positive'),
+            share: positive,
+            k: Math.round(shares.positive * mentions),
+            n: mentions,
           }),
+          answersText: t('mentions', { count: mentions }),
+          answersTip:
+            coverage === null ? undefined : t('coverage', { share: formatPercent(coverage, { decimals: 0 }) }),
+          label: t('summaryPlatform', {
+            platform: nameOf(code),
+            parts: formatList(
+              texts.map((share, index) => t('summaryPart', { name: t(SENTIMENT_KEYS[index] ?? 'positive'), share })),
+            ),
+          }),
+          shares: SENTIMENT_KEYS.map((key, index) => ({
+            segmentId: key,
+            share: shares[key],
+            shareText: texts[index] ?? '',
+            tip: t('segmentTip', {
+              label: t(key),
+              share: texts[index] ?? '',
+              k: Math.round(shares[key] * mentions),
+              n: mentions,
+            }),
+          })),
         },
       };
     }
-    if (reading.state === 'not_collected') {
-      return { ...base, note: t('notCollectedNote'), body: { kind: 'chip', text: t('notCollectedChip') } };
-    }
-    if (reading.state === 'none') {
-      return { ...base, note: t('notClassifiedNote'), body: { kind: 'chip', text: t('notClassifiedChip') } };
-    }
-    return {
-      ...base,
-      note: reading.state === 'unobserved' ? t('noAnswersNote') : t('tooFewNote'),
-      body: { kind: 'chip', text: t('notClassifiedChip') },
-    };
+    if (reading.state === 'not_collected') return { ...base, value: { kind: 'missing', text: t('notCollectedChip') } };
+    const missing =
+      reading.state === 'none' ? 'notClassifiedChip' : reading.state === 'unobserved' ? 'noAnswersNote' : 'tooFewNote';
+    return { ...base, value: { kind: 'missing', text: t(missing) } };
   });
 
   const columns: PlainColumn<PlatformTone>[] = [
@@ -177,7 +188,7 @@ export default function SentimentCard({ item, live }: CardProps): ReactElement {
       footnote={t('footnote')}
       height={240}
       summary={ready && empty === null ? summary : ''}
-      body={<ShareRings segments={segments} rows={rows} caption={t('caption')} label={summary} />}
+      body={<OutcomeBars segments={segments} rows={rows} caption={t('caption')} selectedText="" />}
       table={
         <PlainTable<PlatformTone>
           caption={t('caption')}

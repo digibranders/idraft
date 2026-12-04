@@ -33,7 +33,11 @@ describe('the Citations reads', () => {
   it('lists the enabled engines in code order with their labels', async () => {
     const { result } = renderHook(() => useBoardEngines(PROJECT), { wrapper });
     await waitFor(() => expect(result.current.engines).not.toBeNull());
-    expect(result.current.engines?.map((engine) => engine.code)).toEqual(['chatgpt_web', 'gemini_web']);
+    expect(result.current.engines?.map((engine) => engine.code)).toEqual([
+      'chatgpt_web',
+      'gemini_web',
+      'google_ai_overview',
+    ]);
   });
 
   it('lists the tracked competitors in Settings order and the own brand', async () => {

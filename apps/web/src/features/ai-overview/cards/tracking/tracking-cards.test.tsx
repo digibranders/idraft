@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import type { ComponentType, ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -112,7 +112,7 @@ describe('the mention position card', () => {
     renderCard(PositionDistributionCard, 'cmp=off');
     await screen.findByRole('img', { name: /Mentioned first 50%/ });
     expect(screen.getByText('Too few mentions')).toBeInTheDocument();
-    expect(screen.getByText('too few mentions')).toBeInTheDocument();
+    expect(screen.getByText('Too few mentions')).toBeInTheDocument();
   });
 
   it('has the preview info text behind its info button and passes axe', async () => {
@@ -128,18 +128,19 @@ describe('the mention position card', () => {
 const TONE: SentimentCounts = { positive: 12, neutral: 6, negative: 2, mixed: 2 };
 
 describe('the sentiment by platform card', () => {
-  it('draws a ring of the four shares for each platform that classifies, never one score, with the share of mentions classified', async () => {
+  it('draws a bar of the four shares for each platform that classifies, never one score, with the positive share and the classified mentions', async () => {
     serve(
       platform('chatgpt_web', { position: POSITION, sentiment: TONE }),
       platform('gemini_web', { position: POSITION, sentiment: TONE }),
     );
     renderCard(SentimentCard, 'cmp=off');
-    // The rings are one picture that says every platform's four shares in words
-    const rings = await screen.findByRole('img', { name: /ChatGPT.*Positive 55%.*Neutral 27%.*Negative 9%.*Mixed 9%/ });
-    expect(rings).toHaveAccessibleName(/Gemini.*Positive 55%/);
-    // The positive share is in the middle of each ring: 55% twice, and again in the table under them
-    expect(within(rings).getAllByText('55%')).toHaveLength(2);
-    expect(screen.getAllByText('100% of mentions classified').length).toBeGreaterThan(0);
+    // Each bar says its platform's four shares in words
+    const bar = await screen.findByRole('img', { name: /ChatGPT.*Positive 55%.*Neutral 27%.*Negative 9%.*Mixed 9%/ });
+    expect(bar).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /Gemini.*Positive 55%/ })).toBeInTheDocument();
+    // The positive share leads each row, beside the mentions it is read from
+    expect(screen.getAllByText('55%').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('22 mentions')).toHaveLength(2);
     expect(screen.queryByText('Sample data')).not.toBeInTheDocument();
   });
 
@@ -157,9 +158,8 @@ describe('the sentiment by platform card', () => {
     );
     renderCard(SentimentCard, 'cmp=off');
     await screen.findByRole('img', { name: /Positive 55%/ });
-    // Said under the empty ring and once in the table
+    // The platform keeps its row and says why it has no bar
     expect(screen.getAllByText('Not classified').length).toBeGreaterThan(0);
-    expect(screen.getByText('not classified')).toBeInTheDocument();
   });
 
   it('says the whole card is not classified when every platform in scope has no classification', async () => {
@@ -171,16 +171,16 @@ describe('the sentiment by platform card', () => {
     ).toBeInTheDocument();
   });
 
-  it('has no ring under 4 classified mentions and says why', async () => {
+  it('has no bar under 4 classified mentions and says why', async () => {
     serve(
       platform('chatgpt_web', { position: POSITION, sentiment: TONE }),
       platform('gemini_web', { position: POSITION, sentiment: { positive: 1, neutral: 1, negative: 0, mixed: 0 } }),
     );
     renderCard(SentimentCard, 'cmp=off');
-    const rings = await screen.findByRole('img', { name: /Positive 55%/ });
-    expect(screen.getByText('too few mentions')).toBeInTheDocument();
+    await screen.findByRole('img', { name: /Positive 55%/ });
+    expect(screen.getByText('Too few mentions')).toBeInTheDocument();
     // The platform is named but has no shares in the picture
-    expect(rings).not.toHaveAccessibleName(/Gemini.*Positive/);
-    expect(within(rings).getByText('Gemini')).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /Gemini.*Positive/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Gemini')).toBeInTheDocument();
   });
 });

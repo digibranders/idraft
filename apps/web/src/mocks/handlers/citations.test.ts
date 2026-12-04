@@ -15,7 +15,7 @@ import { fieldCodes, mockBrowser, type Answer } from '@/test/mock-api';
  * parse (`strictObject`). The optional blocks are `exactOptional`: they may be left out and nothing else may be
  * missing.
  */
-const ENGINE = z.enum(['chatgpt_web', 'gemini_web', 'google_ai_mode']);
+const ENGINE = z.enum(['chatgpt_web', 'gemini_web', 'google_ai_mode', 'google_ai_overview']);
 const ROLE = z.enum(['own', 'competitor', 'third_party']);
 const WINDOW: z.ZodType<Schemas['MetricWindow']> = z.strictObject({
   from: z.string(),
@@ -265,7 +265,9 @@ describe('citation reads answer what the generated schema says', () => {
     const page = await read(`${FYNIX}/sources/domains`, DOMAIN_PAGE);
     expect(page.data.length).toBeGreaterThan(0);
     expect(page.page).toEqual({ offset: 0, limit: 50, total: page.data.length });
-    expect(page.meta.engine_codes).toEqual(['chatgpt_web', 'gemini_web', 'google_ai_mode']);
+    // Google AI Overview counts by default; the mock world has no answers for it, so it is listed with zeros
+    expect(page.meta.engine_codes).toEqual(['chatgpt_web', 'gemini_web', 'google_ai_mode', 'google_ai_overview']);
+    expect(page.data[0]?.engines.find((engine) => engine.engine_code === 'google_ai_overview')?.citation_units).toBe(0);
     expect(page.meta.window).toEqual({ from: '2026-10-16', to: '2026-11-12', timezone: 'Europe/Berlin' });
     expect(page.data.some((row) => row.registrable_domain === 'fynix.digital' && row.domain_role === 'own')).toBe(true);
     // The rows add up to every unit in scope, each share is of the scope's units
@@ -383,7 +385,12 @@ describe('citation reads answer what the generated schema says', () => {
 
   it('diversity answers SourceDiversity with the engines in scope and an average that never pools', async () => {
     const all = await read(`${FYNIX}/sources/diversity?include=series`, DIVERSITY);
-    expect(all.data.map((engine) => engine.engine_code)).toEqual(['chatgpt_web', 'gemini_web', 'google_ai_mode']);
+    expect(all.data.map((engine) => engine.engine_code)).toEqual([
+      'chatgpt_web',
+      'gemini_web',
+      'google_ai_mode',
+      'google_ai_overview',
+    ]);
     const values = all.data.flatMap((engine) =>
       engine.effective_sources.value === null ? [] : [engine.effective_sources.value],
     );
@@ -453,7 +460,7 @@ describe('citation reads answer what the generated schema says', () => {
       '2026-11-02',
       '2026-11-09',
     ]);
-    expect(full.meta.by_role_by_engine).toHaveLength(3);
+    expect(full.meta.by_role_by_engine).toHaveLength(4);
     expect(full.meta.previous_answers).toBeGreaterThan(0);
     for (const row of full.data) expect(row.series).toHaveLength(full.meta.series?.length ?? -1);
     expect(full.data.some((row) => row.cited_with !== undefined)).toBe(true);
@@ -506,15 +513,20 @@ describe('citation reads answer what the generated schema says', () => {
     expect(rows.filter((row) => row.engine_code === 'chatgpt_web').every((row) => row.quote === null)).toBe(true);
   });
 
-  it('the mock lists no more than 3 engines and keeps their order', async () => {
+  it('the mock lists no more than 4 engines and keeps their order', async () => {
     const asked = await read(`${FYNIX}/sources/domains?filter[engine_code_in]=google_ai_mode,chatgpt_web`, DOMAIN_PAGE);
     expect(asked.meta.engine_codes).toEqual(['chatgpt_web', 'google_ai_mode']);
     expect(asked.data[0]?.engines.map((engine) => engine.engine_code)).toEqual(['chatgpt_web', 'google_ai_mode']);
-    const four = await get(
-      `${FYNIX}/sources/domains?filter[engine_code_in]=chatgpt_web,gemini_web,google_ai_mode,chatgpt_web`,
+    const withOverview = await read(
+      `${FYNIX}/sources/domains?filter[engine_code_in]=google_ai_overview,chatgpt_web`,
+      DOMAIN_PAGE,
     );
-    expect(four.status).toBe(422);
-    expect(fieldCodes(four)).toContain('filter[engine_code_in]:too_long');
+    expect(withOverview.meta.engine_codes).toEqual(['chatgpt_web', 'google_ai_overview']);
+    const five = await get(
+      `${FYNIX}/sources/domains?filter[engine_code_in]=chatgpt_web,gemini_web,google_ai_mode,google_ai_overview,chatgpt_web`,
+    );
+    expect(five.status).toBe(422);
+    expect(fieldCodes(five)).toContain('filter[engine_code_in]:too_long');
   });
 });
 

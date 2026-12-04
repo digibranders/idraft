@@ -68,13 +68,13 @@ function brandedParams(branded: Branded): { include_branded: boolean; branded_on
 
 /**
  * The engine filter of a read: the one engine of a single engine surface, always named (even when it is the only one
- * that is on); otherwise the engines in scope, and none when every engine that is on is asked, which is what leaving
- * it out means.
+ * that is on); otherwise the engines in scope, always named: leaving the filter out would count Google AI Overview even
+ * when the project has it off.
  */
 function engineFilter(read: ReadScope, only?: EngineCode): { 'filter[engine_code_in]'?: EngineCode[] } {
   if (only !== undefined) return { 'filter[engine_code_in]': [only] };
   const asked = sorted(read.engineScope);
-  return asked.length === read.enabledEngines.length ? {} : { 'filter[engine_code_in]': asked };
+  return asked.length === 0 ? {} : { 'filter[engine_code_in]': asked };
 }
 
 /** The filters every analytic read shares: the window, branded, the engines, the country and the topic. */

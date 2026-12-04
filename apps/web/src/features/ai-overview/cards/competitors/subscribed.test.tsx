@@ -7,7 +7,6 @@ import CompetitorTableCard from './competitor-table-card';
 import CompetitorTrendCard from './competitor-trend-card';
 import LostToCard from './lost-to-card';
 import OpportunitiesCard from './opportunities-card';
-import ShareOfVoiceCard from './share-of-voice-card';
 import SovOverTimeCard from './sov-over-time-card';
 import SovRankCard from './sov-rank-card';
 import type { CardProps } from '@/features/layouts';
@@ -34,7 +33,6 @@ interface Case {
 
 const ENGINE = { engine: 'chatgpt_web' };
 const CASES: readonly Case[] = [
-  { type: 'ai.share_of_voice', Card: ShareOfVoiceCard, options: { ...ENGINE, rows: '5' } },
   { type: 'ai.lost_to_competitor', Card: LostToCard, options: { ...ENGINE, rows: '5' } },
   { type: 'ai.opportunities', Card: OpportunitiesCard, options: { rows: '4' } },
   { type: 'ai.competitor_trend', Card: CompetitorTrendCard, options: { ...ENGINE, competitors: '3' } },
@@ -105,7 +103,6 @@ describe('the competitor cards in customize mode', () => {
 describe('the titles of the competitor cards', () => {
   const family = messages.aiOverview.competitors;
   const titles = [
-    family.scopeShare.title,
     family.lostTo.title,
     family.trend.title,
     family.scopeShareOverTime.title,
@@ -118,8 +115,7 @@ describe('the titles of the competitor cards', () => {
     expect(new Set(titles).size).toBe(titles.length);
   });
 
-  it('names share of voice over time as over time, apart from the share of voice of one engine', () => {
+  it('names share of voice over time as over time', () => {
     expect(family.scopeShareOverTime.title).toContain('over time');
-    expect(family.scopeShare.title).not.toContain('over time');
   });
 });

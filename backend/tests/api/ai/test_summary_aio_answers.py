@@ -248,3 +248,20 @@ async def test_the_engine_filter_and_the_other_engines_are_untouched(
         ][0]
     )
     assert both[CHATGPT]["mentioned"]["denominator"] == 1
+
+
+async def test_the_prompt_answers_list_leaves_out_an_overview_and_never_fails_on_one(
+    api: httpx.AsyncClient, recent_world: ShotWorld, migrated: PostgresServer
+) -> None:
+    # An overview has no prompt, so it is not a row of the prompt answers reads. As the newest
+    # answer it used to fail the whole list (500 on `limit=1`, the setup checklist's question).
+    tracked = await _tracked_world(migrated, recent_world, "present_not_cited")
+    overview = await _overview(migrated, recent_world, tracked, 0.01)
+    headers = recent_world.reader.headers
+
+    listed = await api.get(recent_world.url("observations"), params={"limit": 1}, headers=headers)
+    assert listed.status_code == 200, listed.text
+    assert str(overview) not in [row["observation_id"] for row in listed.json()["data"]]
+
+    one = await api.get(recent_world.url("observations", str(overview)), headers=headers)
+    assert one.status_code == 404, one.text
