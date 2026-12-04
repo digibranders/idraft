@@ -141,22 +141,22 @@ const NUMBER_DATA = {
   'seo.est_clicks': { value: '18.4K', delta: '+3.1%', tone: 'neutral', context: 'estimate, per month', href: '#/keywords' },
   'seo.aio_citation_rate': { value: '38.2%', delta: '+0.4 pts', tone: 'neutral', context: '157 of 411 checks', href: '#/keywords' },
   'seo.share_of_voice': { value: '18.2%', delta: '+0.6 pts', tone: 'neutral', context: 'among 5 tracked brands', href: '#/competitors' },
-  'ai.mention_rate|chatgpt_web': { value: '34%', delta: '+2.1 pts', tone: 'neutral', context: '612 of 1,800 answers', href: '#/prompts' },
-  'ai.mention_rate|gemini_web': { value: '29%', delta: '−0.8 pts', tone: 'neutral', context: '376 of 1,296 answers', href: '#/prompts' },
-  'ai.mention_rate|google_ai_mode': { value: '41%', delta: '−6.0 pts', tone: 'neg', context: '398 of 980 answers', href: '#/prompts' },
-  'ai.mention_rate|google_ai_overview': { value: '16%', delta: '+0.3 pts', tone: 'neutral', context: '62 of 384 Google AI Overviews', href: '#/prompts' },
-  'ai.citation_rate|chatgpt_web': { value: '21%', delta: '+3.4 pts', tone: 'pos', context: '378 of 1,800 answers', href: '#/prompts' },
-  'ai.citation_rate|gemini_web': { value: '14%', delta: '+0.2 pts', tone: 'neutral', context: '181 of 1,296 answers', href: '#/prompts' },
-  'ai.citation_rate|google_ai_mode': { value: '33%', delta: '−1.1 pts', tone: 'neutral', context: '323 of 980 answers', href: '#/prompts' },
-  'ai.citation_rate|google_ai_overview': { value: '41%', delta: '+0.5 pts', tone: 'neutral', context: '158 of 384 Google AI Overviews', href: '#/prompts' },
-  'ai.recommendation_rate|chatgpt_web': { value: '18%', delta: '+0.9 pts', tone: 'neutral', context: '324 of 1,800 answers', href: '#/prompts' },
-  'ai.recommendation_rate|gemini_web': { value: '15%', delta: '−0.4 pts', tone: 'neutral', context: '194 of 1,296 answers', href: '#/prompts' },
+  'ai.mention_rate|chatgpt_web': { value: '34%', delta: '+2.1 pts', tone: 'neutral', context: '133 of 392 answers', href: '#/prompts' },
+  'ai.mention_rate|gemini_web': { value: '29%', delta: '−0.8 pts', tone: 'neutral', context: '79 of 273 answers', href: '#/prompts' },
+  'ai.mention_rate|google_ai_mode': { value: '41%', delta: '−6.0 pts', tone: 'neg', context: '85 of 208 answers', href: '#/prompts' },
+  'ai.mention_rate|google_ai_overview': { value: '16%', delta: '+0.3 pts', tone: 'neutral', context: '14 of 85 Google AI Overviews', href: '#/prompts' },
+  'ai.citation_rate|chatgpt_web': { value: '21%', delta: '+3.4 pts', tone: 'pos', context: '82 of 392 answers', href: '#/prompts' },
+  'ai.citation_rate|gemini_web': { value: '14%', delta: '+0.2 pts', tone: 'neutral', context: '38 of 273 answers', href: '#/prompts' },
+  'ai.citation_rate|google_ai_mode': { value: '33%', delta: '−1.1 pts', tone: 'neutral', context: '69 of 208 answers', href: '#/prompts' },
+  'ai.citation_rate|google_ai_overview': { value: '41%', delta: '+0.5 pts', tone: 'neutral', context: '35 of 85 Google AI Overviews', href: '#/prompts' },
+  'ai.recommendation_rate|chatgpt_web': { value: '18%', delta: '+0.9 pts', tone: 'neutral', context: '71 of 392 answers', href: '#/prompts' },
+  'ai.recommendation_rate|gemini_web': { value: '15%', delta: '−0.4 pts', tone: 'neutral', context: '41 of 273 answers', href: '#/prompts' },
   'ai.recommendation_rate|google_ai_mode': { value: 'Not known', context: 'not classified for this platform', href: '#/prompts' },
   'ai.recommendation_rate|google_ai_overview': { value: 'Not known', context: 'not classified for this platform', href: '#/prompts' },
-  'ai.share_of_voice|chatgpt_web': { value: '27%', delta: '+1.0 pts', tone: 'neutral', context: '1,204 answers with a tracked brand', href: '#/prompts' },
-  'ai.share_of_voice|gemini_web': { value: '24%', delta: '−0.5 pts', tone: 'neutral', context: '842 answers with a tracked brand', href: '#/prompts' },
-  'ai.share_of_voice|google_ai_mode': { value: '31%', delta: '−2.2 pts', tone: 'neutral', context: '711 answers with a tracked brand', href: '#/prompts' },
-  'ai.share_of_voice|google_ai_overview': { value: '22%', delta: '+0.1 pts', tone: 'neutral', context: '251 Google AI Overviews with a tracked brand', href: '#/prompts' },
+  'ai.share_of_voice|chatgpt_web': { value: '27%', delta: '+1.0 pts', tone: 'neutral', context: '262 answers with a tracked brand', href: '#/prompts' },
+  'ai.share_of_voice|gemini_web': { value: '24%', delta: '−0.5 pts', tone: 'neutral', context: '177 answers with a tracked brand', href: '#/prompts' },
+  'ai.share_of_voice|google_ai_mode': { value: '31%', delta: '−2.2 pts', tone: 'neutral', context: '151 answers with a tracked brand', href: '#/prompts' },
+  'ai.share_of_voice|google_ai_overview': { value: '22%', delta: '+0.1 pts', tone: 'neutral', context: '56 Google AI Overviews with a tracked brand', href: '#/prompts' },
 };
 const numberKey = (number) => (number.engine ? `${number.metric}|${number.engine}` : number.metric);
 const numberLabel = (number) => {
@@ -166,31 +166,31 @@ const numberLabel = (number) => {
 const TONE_CLASS = { pos: 'text-positive-text', neg: 'text-negative-text', neutral: 'text-foreground-secondary' };
 
 const MOVERS = [
-  { keyword: 'best crm for startups', rank: 3, change: 6 },
-  { keyword: 'crm for small business', rank: 4, change: 5 },
-  { keyword: 'crm tools for startups', rank: 5, change: -4 },
-  { keyword: 'sales pipeline template', rank: 9, change: 4 },
-  { keyword: 'startup crm', rank: null, change: -9 },
-  { keyword: 'crm with email tracking', rank: 7, change: 3 },
-  { keyword: 'free crm for freelancers', rank: 14, change: -3 },
-  { keyword: 'lead management software', rank: 11, change: 3 },
-  { keyword: 'crm pricing comparison', rank: 18, change: -2 },
-  { keyword: 'simple crm', rank: 6, change: 2 },
+  { keyword: 'soc-as-a-service', rank: 64, change: 6 },
+  { keyword: 'ai driven soc', rank: 14, change: 4 },
+  { keyword: 'soc as a service vendor', rank: 26, change: -2 },
+  { keyword: 'best soc as a service', rank: 18, change: 3 },
+  { keyword: 'managed security service provider solutions', rank: null, change: -9 },
+  { keyword: 'socaas provider', rank: 12, change: 3 },
+  { keyword: 'soc service providers', rank: 21, change: -2 },
+  { keyword: 'managed soc providers', rank: 35, change: 3 },
+  { keyword: 'soc provider', rank: 31, change: -2 },
+  { keyword: 'security operations center as a service', rank: 9, change: 2 },
 ];
 
 const SHARE_OF_VOICE = {
-  seo: { note: 'Search, 986 keywords', rows: [['Northwind (you)', 18.2], ['HubSpot', 24.0], ['Pipedrive', 9.6], ['Zoho', 6.1], ['Attio', 4.4]] },
-  chatgpt_web: { note: '1,204 answers', rows: [['Northwind (you)', 27], ['HubSpot', 33], ['Pipedrive', 12], ['Zoho', 8], ['Attio', 6]] },
-  gemini_web: { note: '842 answers', rows: [['Northwind (you)', 24], ['HubSpot', 36], ['Pipedrive', 11], ['Zoho', 9], ['Attio', 5]] },
-  google_ai_mode: { note: '711 answers', rows: [['Northwind (you)', 31], ['HubSpot', 29], ['Pipedrive', 14], ['Zoho', 7], ['Attio', 6]] },
-  google_ai_overview: { note: '251 Google AI Overviews', rows: [['Northwind (you)', 22], ['HubSpot', 31], ['Pipedrive', 13], ['Zoho', 9], ['Attio', 5]] },
+  seo: { note: 'Search, 986 keywords', rows: [['Eventus Security (you)', 18.2], ['CyberNX', 24.0], ['Wipro', 9.6], ['SISA', 6.1], ['Inspira Enterprise', 4.4]] },
+  chatgpt_web: { note: '262 answers', rows: [['Eventus Security (you)', 27], ['CyberNX', 33], ['Wipro', 12], ['SISA', 8], ['Inspira Enterprise', 6]] },
+  gemini_web: { note: '177 answers', rows: [['Eventus Security (you)', 24], ['CyberNX', 36], ['Wipro', 11], ['SISA', 9], ['Inspira Enterprise', 5]] },
+  google_ai_mode: { note: '151 answers', rows: [['Eventus Security (you)', 31], ['CyberNX', 29], ['Wipro', 14], ['SISA', 7], ['Inspira Enterprise', 6]] },
+  google_ai_overview: { note: '56 Google AI Overviews', rows: [['Eventus Security (you)', 22], ['CyberNX', 31], ['Wipro', 13], ['SISA', 9], ['Inspira Enterprise', 5]] },
 };
 
 const TREND = {
-  chatgpt_web: { value: '34.0%', counts: '612 of 1,800' },
-  gemini_web: { value: '29.0%', counts: '376 of 1,296' },
-  google_ai_mode: { value: '41.0%', counts: '398 of 980' },
-  google_ai_overview: { value: '16.1%', counts: '62 of 384' },
+  chatgpt_web: { value: '34.0%', counts: '133 of 392' },
+  gemini_web: { value: '29.0%', counts: '79 of 273' },
+  google_ai_mode: { value: '41.0%', counts: '85 of 208' },
+  google_ai_overview: { value: '16.1%', counts: '14 of 85' },
 };
 
 /** Shows the first `count` list rows and hides a group heading when none of its rows is shown. */

@@ -290,7 +290,7 @@ export function ownPagesCard(ctx) {
   const domains = domainsFor(ctx.model);
   const pages = ownPagesFor(ctx.model, domains);
   if (pages.length === 0) return cardFrame({ key: 'sources.own_pages', title: 'Your pages cited', body: emptyBody('None of your pages was cited', 'No answer in this scope cited a page of your domain.') });
-  const rows = pages.map((page) => ({ label: page.url.replace('northwind.com', ''), value: page.units / domains.own, barToken: 'chart-1', note: `${formatInteger(page.units)} units`, tip: `${page.url}, ${page.topic}` }));
+  const rows = pages.map((page) => ({ label: page.url.replace(/^[^/]+/, ''), value: page.units / domains.own, barToken: 'chart-1', note: `${formatInteger(page.units)} units`, tip: `${page.url}, ${page.topic}` }));
   return cardFrame({
     key: 'sources.own_pages',
     title: 'Your pages cited',

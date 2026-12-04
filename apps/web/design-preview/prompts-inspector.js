@@ -6,7 +6,7 @@
  */
 import { formatInteger, formatInterval, formatSampleCount } from './vendor/format/number.js';
 import { rateState, wilsonInterval } from './vendor/stats/index.js';
-import { COMPETITORS, ENGINES, NOT_CLASSIFIED, OWN, absenceOf, absenceSentence, linkedKeywordOf, relatedKeywordsOf, PROMPT_BY_ID, TYPE_LABEL, WEEKS, answerFor, averageFor, countsOf, engineOf, observationsOf, measures, rollingCounts, seeded, updatedOf } from './prompts-data.js';
+import { COMPETITORS, ENGINES, NOT_CLASSIFIED, OWN, OWN_DOMAIN, absenceOf, absenceSentence, linkedKeywordOf, relatedKeywordsOf, PROMPT_BY_ID, TYPE_LABEL, WEEKS, answerFor, averageFor, countsOf, engineOf, observationsOf, measures, rollingCounts, seeded, updatedOf } from './prompts-data.js';
 import { initCompareDays } from './prompts-compare.js';
 import { NEUTRAL_BADGE, el, insufficient, keywordRow, percent0, plural } from './prompts-parts.js';
 
@@ -196,13 +196,13 @@ function fillCitations(prompt) {
   const own = ENGINES.reduce((sum, engine) => sum + prompt.engines[engine.code].citation, 0);
   $('[data-prompt-citation-scope]', inspector).textContent = `${plural(observed, 'answer')}, all platforms`;
   const domains = [
-    { domain: 'northwind.com', role: 'Your site', count: own, page: '/crm/startups' },
-    { domain: 'hubspot.com', role: 'Competitor', count: Math.round(observed * (0.2 + random() * 0.35)), page: '/products/crm' },
-    { domain: 'pipedrive.com', role: 'Competitor', count: Math.round(observed * (0.1 + random() * 0.25)), page: '/en/features' },
-    { domain: 'g2.com', role: 'Third party', count: Math.round(observed * (0.25 + random() * 0.4)), page: '/categories/crm' },
-    { domain: 'techradar.com', role: 'Third party', count: Math.round(observed * (0.15 + random() * 0.3)), page: '/best/best-crm-for-startups' },
-    { domain: 'capterra.com', role: 'Third party', count: Math.round(observed * (0.1 + random() * 0.3)), page: '/customer-relationship-management-software' },
-    { domain: 'reddit.com', role: 'Third party', count: Math.round(observed * random() * 0.3), page: '/r/sales' },
+    { domain: OWN_DOMAIN, role: 'Your site', count: own, page: '/managed-soc-service' },
+    { domain: COMPETITORS[0].domain, role: 'Competitor', count: Math.round(observed * (0.2 + random() * 0.35)), page: '/services/managed-soc' },
+    { domain: COMPETITORS[1].domain, role: 'Competitor', count: Math.round(observed * (0.1 + random() * 0.25)), page: '/services/cybersecurity' },
+    { domain: 'gartner.com', role: 'Third party', count: Math.round(observed * (0.25 + random() * 0.4)), page: '/reviews/market/managed-detection-and-response-services' },
+    { domain: 'csoonline.com', role: 'Third party', count: Math.round(observed * (0.15 + random() * 0.3)), page: '/article/managed-soc-buyers-guide' },
+    { domain: 'peerspot.com', role: 'Third party', count: Math.round(observed * (0.1 + random() * 0.3)), page: '/categories/managed-security-services' },
+    { domain: 'reddit.com', role: 'Third party', count: Math.round(observed * random() * 0.3), page: '/r/cybersecurity' },
   ]
     .filter((entry) => entry.count > 0)
     .sort((a, b) => b.count - a.count)

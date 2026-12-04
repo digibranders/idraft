@@ -1002,7 +1002,7 @@ render();
 const route = ui.currentRoute();
 if (route.view === 'prompts') {
   showTab(route.section);
-  // A shared link restores the drawer (?inspect=prompt:p1, ?inspect=topic:t-startups) on either scoped tab
+  // A shared link restores the drawer (?inspect=prompt:p1, ?inspect=topic:t-soc-for-banks) on either scoped tab
   const shared = new window.URL(window.location.href).searchParams.get('inspect');
   const scoped = route.section === 'topics' || route.section === 'explorer';
   if (scoped && shared?.startsWith('topic:')) openTopic(shared.slice(6));
