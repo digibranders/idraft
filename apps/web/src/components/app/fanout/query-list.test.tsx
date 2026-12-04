@@ -119,6 +119,13 @@ describe('FanoutQueryList', () => {
     expect(screen.queryByText(/The data does not say which fan-out query found which domain\./)).toBeNull();
   });
 
+  it('leaves the note and the cited domains out when showCited is off', () => {
+    renderWithProviders(<FanoutQueryList {...props({ showCited: false })} />);
+    expect(screen.queryByText(/The data does not say which fan-out query found which domain\./)).toBeNull();
+    expect(screen.queryByText('hubspot.com')).toBeNull();
+    expect(screen.getByText('crm pricing comparison')).toBeVisible();
+  });
+
   it('offers Show more while the list is cut and asks for the next size', async () => {
     const onShowMore = vi.fn();
     const { user } = renderWithProviders(<FanoutQueryList {...props({ total: 57, onShowMore })} />);

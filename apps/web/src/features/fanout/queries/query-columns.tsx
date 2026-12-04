@@ -102,7 +102,7 @@ export function queryColumns(context: QueryColumnsContext): BoardColumn<FanoutQu
       id: 'prompts',
       header: t('columns.prompts'),
       tip: t('tips.prompts'),
-      width: 96,
+      width: 112,
       sortKey: 'prompts',
       cell: (row) => formatInteger(row.prompts),
       cellClassName: 'num text-foreground',
@@ -118,7 +118,7 @@ export function queryColumns(context: QueryColumnsContext): BoardColumn<FanoutQu
       id: 'pages',
       header: t('columns.pages'),
       tip: t('tips.pages'),
-      width: 136,
+      width: 176,
       cell: (row) =>
         row.pages_retrieved === null || row.pages_retrieved === undefined || meta.answers_with_retrieval === 0
           ? t('own.notKnown')
@@ -128,7 +128,7 @@ export function queryColumns(context: QueryColumnsContext): BoardColumn<FanoutQu
     {
       id: 'lastSeen',
       header: t('columns.lastSeen'),
-      width: 120,
+      width: 128,
       sortKey: 'last_seen_at',
       cell: (row) => formatTableDate(row.last_seen_at, timeZone),
       cellClassName: 'num text-foreground-secondary',

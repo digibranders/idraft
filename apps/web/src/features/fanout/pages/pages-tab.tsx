@@ -51,6 +51,7 @@ export function PagesTab({ context }: { context: TabContext }): ReactElement {
   const roleControl = (
     <Select<RoleChoice>
       size="sm"
+      className="w-56"
       aria-label={t('role.label')}
       placeholder={t('role.all')}
       value={role ?? ALL}

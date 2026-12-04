@@ -365,6 +365,24 @@ describe('MetricStrip', () => {
 });
 
 describe('the line strip (WP-77)', () => {
+  it('gives five slots five columns on a wide strip, and six slots six', () => {
+    const slots = (count: number) => [
+      {
+        id: 'g',
+        items: Array.from({ length: count }, (_, index) => ({
+          id: `s${String(index)}`,
+          label: `Slot ${String(index)}`,
+          value: '1',
+        })),
+      },
+    ];
+    const { rerender } = renderWithProviders(<MetricStrip size="line" label="Five" groups={slots(5)} status="ready" />);
+    const grid = (): HTMLElement => screen.getByRole('group', { name: /Five|Six/ }).querySelector('dl') as HTMLElement;
+    expect(grid()).toHaveClass('@5xl:grid-cols-5');
+    rerender(<MetricStrip size="line" label="Six" groups={slots(6)} status="ready" />);
+    expect(grid()).toHaveClass('@5xl:grid-cols-6');
+  });
+
   it('draws each slot on one line with its figure as the tab stop that speaks the whole hint', () => {
     renderWithProviders(
       <MetricStrip

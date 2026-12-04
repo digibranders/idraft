@@ -1,5 +1,5 @@
 import type { useTranslations } from 'next-intl';
-import type { CSSProperties, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 
 import { DomainChip } from '@/components/app/cells/domain-chip';
 import { Favicon } from '@/components/app/cells/domain-cell';
@@ -33,21 +33,16 @@ function RetrievedCell({ row, total, text }: { row: RetrievalRow; total: number;
   const share = total > 0 ? Math.min(1, row.retrieved / total) : null;
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <span className="w-10 shrink-0 num text-foreground">{formatInteger(row.retrieved)}</span>
-      {share === null ? null : (
-        <span aria-hidden="true" className="w-20 shrink-0">
-          <span
-            className="block bar-column"
-            style={
-              {
-                '--bar-color': `var(--${BAR_TOKEN[row.domain_role]})`,
-                width: `${String(Math.round(share * 100))}%`,
-                minWidth: share > 0 ? '0.875rem' : undefined,
-              } as CSSProperties
-            }
-          />
-        </span>
-      )}
+      <span aria-hidden="true" className="h-1.5 w-20 shrink-0 rounded-xs bg-surface-subtle">
+        <span
+          className="block h-full rounded-xs"
+          style={{
+            width: `${String(Math.round((share ?? 0) * 100))}%`,
+            backgroundColor: `var(--${BAR_TOKEN[row.domain_role]})`,
+          }}
+        />
+      </span>
+      <span className="num text-foreground">{formatInteger(row.retrieved)}</span>
       <span className="num text-foreground-secondary">
         {share === null ? EMPTY_VALUE : formatPercent(share, { decimals: 0 })}
       </span>
@@ -109,7 +104,7 @@ export function pageColumns({ level, t, total, platform }: PageColumnsContext): 
       id: 'cited',
       header: t('columns.cited'),
       tip: t('tips.cited'),
-      width: 96,
+      width: 112,
       sortKey: 'cited',
       cell: (row) => <span className="num text-foreground">{formatInteger(row.cited)}</span>,
     },
@@ -150,7 +145,7 @@ export function pageColumns({ level, t, total, platform }: PageColumnsContext): 
       id: 'queries',
       header: t('columns.queries'),
       tip: t('tips.queries', { platform }),
-      width: 140,
+      width: 184,
       sortKey: 'fanout_queries',
       cell: (row) => <span className="num text-foreground-secondary">{formatInteger(row.fanout_queries)}</span>,
     },

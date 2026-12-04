@@ -10,6 +10,12 @@ describe('the id of a fan-out query drawer', () => {
     expect(parseQueryTargetId(id)).toEqual({ engine: 'chatgpt_web', text: 'best soc 2: audit firms 2026' });
   });
 
+  it('writes a space as an underscore and encodes only what would be ambiguous', () => {
+    const id = queryTargetId('chatgpt_web', 'soc 2 a_b 100%\ttest');
+    expect(id).toBe('chatgpt_web:soc_2_a%5Fb_100%25%09test');
+    expect(parseQueryTargetId(id)).toEqual({ engine: 'chatgpt_web', text: 'soc 2 a_b 100%\ttest' });
+  });
+
   it('is an inspector target of the type fanout-query, and fanout-prompt takes a prompt id', () => {
     const id = queryTargetId('chatgpt_web', 'soc 2 audit');
     expect(parseInspectTarget(`fanout-query:${id}`)).toEqual({ type: 'fanout-query', id });

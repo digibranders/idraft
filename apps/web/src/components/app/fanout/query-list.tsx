@@ -39,6 +39,8 @@ export interface FanoutQueryListProps {
   status: 'loading' | 'ready' | 'refetching';
   /** Under the meta line of a row: where WP-57 adds its retrieval columns, without editing this list (plan D9). */
   renderExtra?: ((row: FanoutQueryRow) => ReactNode) | undefined;
+  /** The domains cited in the answers that issued each query, with the note that says what they are. Default `true`; a list that is of one prompt's queries leaves them out. */
+  showCited?: boolean | undefined;
   /** The domain's inspector, where the page has one. */
   hrefOf?: ((registrable: string) => Route | undefined) | undefined;
   /** Asks for the next size. Offered only while the list is cut. */
@@ -62,6 +64,7 @@ export function FanoutQueryList({
   showPrompts,
   status,
   renderExtra,
+  showCited = true,
   hrefOf,
   onShowMore,
 }: FanoutQueryListProps): ReactElement {
@@ -80,7 +83,7 @@ export function FanoutQueryList({
     );
   }
   const cut = total > rows.length;
-  const anyCited = rows.some((row) => row.cited_domains.length > 0);
+  const anyCited = showCited && rows.some((row) => row.cited_domains.length > 0);
   return (
     <div className="relative flex flex-col gap-2">
       <RefetchBar active={status === 'refetching'} position="under-section-heading" />
@@ -113,10 +116,12 @@ export function FanoutQueryList({
                     {formatTableDate(row.last_seen_at, timeZone)}
                   </time>
                 </span>
-                <span className="flex items-center gap-1">
-                  {row.cited_domains.length === 0 ? null : <span>{t('columns.cited')}</span>}
-                  <CitedDomains domains={row.cited_domains} context="list" hrefOf={hrefOf} />
-                </span>
+                {showCited ? (
+                  <span className="flex items-center gap-1">
+                    {row.cited_domains.length === 0 ? null : <span>{t('columns.cited')}</span>}
+                    <CitedDomains domains={row.cited_domains} context="list" hrefOf={hrefOf} />
+                  </span>
+                ) : null}
               </div>
               {renderExtra?.(row)}
             </li>

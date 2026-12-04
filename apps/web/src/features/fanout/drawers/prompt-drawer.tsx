@@ -163,6 +163,7 @@ export function PromptDrawer(props: PromptDrawerProps): ReactElement {
               newVerdict={NO_VERDICT}
               windowDays={0}
               showPrompts={false}
+              showCited={false}
               status={queries.refetching ? 'refetching' : 'ready'}
               renderExtra={(entry) => (
                 <Button

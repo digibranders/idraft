@@ -24,10 +24,10 @@ const SKELETON_COLUMNS = [
   ['query', null],
   ['answers', 152],
   ['trend', 112],
-  ['prompts', 96],
+  ['prompts', 112],
   ['own', 184],
-  ['pages', 136],
-  ['lastSeen', 120],
+  ['pages', 176],
+  ['lastSeen', 128],
 ] as const;
 const DAY_MS = 86_400_000;
 

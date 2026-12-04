@@ -36,7 +36,7 @@ export function promptColumns(t: Words): BoardColumn<FanoutPromptRow>[] {
       id: 'perAnswer',
       header: t('columns.perAnswer'),
       tip: t('tips.perAnswer'),
-      width: 112,
+      width: 136,
       sortKey: 'fanout_mean',
       cell: (row) => formatDecimal(row.fanout_mean, 1),
       cellClassName: NUM,
@@ -46,7 +46,7 @@ export function promptColumns(t: Words): BoardColumn<FanoutPromptRow>[] {
       id: 'distinct',
       header: t('columns.distinct'),
       tip: t('tips.distinct'),
-      width: 128,
+      width: 184,
       sortKey: 'distinct_queries',
       cell: (row) => formatInteger(row.distinct_queries),
       cellClassName: NUM,
@@ -55,7 +55,7 @@ export function promptColumns(t: Words): BoardColumn<FanoutPromptRow>[] {
       id: 'stable',
       header: t('columns.stable'),
       tip: t('tips.stable'),
-      width: 136,
+      width: 160,
       cell: (row) =>
         row.stable_queries === null
           ? EMPTY_VALUE

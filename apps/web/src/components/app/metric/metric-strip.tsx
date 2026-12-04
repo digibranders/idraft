@@ -122,7 +122,13 @@ export function MetricStrip({ size, label, groups, status, nowrap = false }: Met
   if (size === 'line') {
     return (
       <div role="group" aria-label={label} aria-busy={status === 'ready' ? undefined : true} className="@container">
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border-subtle @xl:grid-cols-3 @5xl:grid-cols-6">
+        <dl
+          className={cn(
+            'grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border-subtle @xl:grid-cols-3',
+            // Five slots share one row, not five of six columns with the sixth left empty
+            items.length === 5 ? '@5xl:grid-cols-5' : '@5xl:grid-cols-6',
+          )}
+        >
           {items.map(({ item }) => {
             const tipped = item.tip !== undefined && status !== 'loading';
             const unknown = item.unknown !== null && item.unknown !== undefined;

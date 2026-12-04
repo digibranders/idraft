@@ -9378,7 +9378,7 @@
           "lastSeen": "Last seen",
           "added": "Added to the prompt",
           "addedNone": "Nothing added",
-          "brands": "Brands it names",
+          "brands": "Brands it mentions",
           "brandsNone": "None",
           "weeksTitle": "Answers by week",
           "weekCount": "{count, number} of {total, number}",
