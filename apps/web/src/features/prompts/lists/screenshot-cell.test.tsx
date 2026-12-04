@@ -182,7 +182,7 @@ describe('ScreenshotCell', () => {
     server.use(refused(409, 'screenshot_unsupported'));
     const { user } = show({ latest: latest(null, 'capturable') });
     await user.click(screen.getByRole('button', { name: /Get a screenshot/ }));
-    expect(await screen.findByRole('button', { name: 'n/a' })).toHaveAttribute('aria-disabled', 'true');
+    expect(await screen.findByRole('button', { name: 'Not known' })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.queryByRole('button', { name: /Try again/ })).not.toBeInTheDocument();
   });
 
@@ -298,7 +298,7 @@ describe('ScreenshotCell', () => {
     first.unmount();
     show({ latest: latest(null, 'capturable'), canCapture: false });
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    expect(screen.getByText('n/a')).toBeInTheDocument();
+    expect(screen.getByText('Not known')).toBeInTheDocument();
   });
 
   it('lets a reader open a stored screenshot', async () => {

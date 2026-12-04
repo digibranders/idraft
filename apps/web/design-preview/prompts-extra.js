@@ -8,7 +8,7 @@
  * labelled sample values wherever the backend does not collect them yet (sentiment, search volume).
  */
 import { MIN_OBSERVATIONS, rateState } from './vendor/stats/index.js';
-import { COMPETITORS, ENGINES, OWN, answerFor, clamp, engineOf, linkedKeywordOf, observationsOf, seeded } from './prompts-data.js';
+import { COMPETITORS, ENGINES, OWN, OWN_DOMAIN, answerFor, clamp, engineOf, linkedKeywordOf, observationsOf, seeded } from './prompts-data.js';
 
 // -------------------------------------------------------------------------------------------------
 // Intent: a property of the prompt, the same on every engine
@@ -17,7 +17,7 @@ const INTENT_OF_TYPE = { recommendation: 'Commercial', comparison: 'Commercial',
 
 export function intentOf(prompt) {
   if (prompt.branded) return 'Navigational';
-  if (prompt.topic === 'Pricing') return 'Transactional';
+  if (prompt.topic === 'SOC pricing') return 'Transactional';
   return INTENT_OF_TYPE[prompt.type] ?? 'Informational';
 }
 
@@ -157,7 +157,7 @@ export function sentimentOf(prompts, scope) {
 // Brands named in answers. The tracked competitors come from the counts; the others are brands the answers named
 // that nobody tracks yet, which is what makes the list longer than the competitor set.
 
-const OTHER_BRANDS = ['Copper', 'Insightly', 'Monday CRM', 'Close', 'Nutshell', 'Zendesk Sell', 'Keap', 'Capsule', 'Less Annoying CRM', 'Apptivo'];
+const OTHER_BRANDS = ['Palo Alto Networks', 'Arctic Wolf', 'Sophos', 'Rapid7', 'Secureworks', 'Tata Communications', 'Sequretek', 'Quick Heal', 'Trend Micro', 'IBM Security'];
 /** How many brands or links a list popover shows. */
 export const LIST_SIZE = 10;
 
@@ -227,18 +227,18 @@ export function brandsOf(prompts, scope) {
 // Links cited in the answers of one engine
 
 const SOURCE_PATH = {
-  'g2.com': 'categories/crm',
-  'techradar.com': 'best/best-crm-software',
-  'capterra.com': 'crm-software',
-  'forbes.com': 'advisor/business/software/best-crm-software',
-  'zapier.com': 'blog/best-crm-app',
-  'reddit.com': 'r/sales/comments/best_crm_for_a_small_team',
+  'gartner.com': 'reviews/market/managed-detection-and-response-services',
+  'rbi.org.in': 'notifications/cyber-security-framework-in-banks',
+  'cert-in.org.in': 'directions/cyber-incident-reporting',
+  'csoonline.com': 'article/managed-soc-buyers-guide',
+  'peerspot.com': 'categories/managed-security-services',
+  'reddit.com': 'r/cybersecurity/comments/managed_soc_for_a_bank',
 };
 const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 /** The page a source domain stands for in this prompt's answers. The own domain leads to the page of the topic. */
 function urlOf(domain, prompt) {
-  if (domain === 'northwind.com') return `northwind.com/crm-for-${slug(prompt.topic)}`;
+  if (domain === OWN_DOMAIN) return `${OWN_DOMAIN}/cybersecurity/${slug(prompt.topic)}`;
   return `${domain}/${SOURCE_PATH[domain] ?? ''}`.replace(/\/$/, '');
 }
 
@@ -248,7 +248,7 @@ export function citedLinksOf(prompt, code) {
   const counts = new Map();
   observations.forEach((observation) => answerFor(prompt, observation).sources.forEach((domain) => counts.set(domain, (counts.get(domain) ?? 0) + 1)));
   const links = [...counts.entries()]
-    .map(([domain, count]) => ({ url: urlOf(domain, prompt), domain, own: domain === 'northwind.com', count }))
+    .map(([domain, count]) => ({ url: urlOf(domain, prompt), domain, own: domain === OWN_DOMAIN, count }))
     .sort((a, b) => b.count - a.count || a.url.localeCompare(b.url));
   return { links, answers: observations.length };
 }

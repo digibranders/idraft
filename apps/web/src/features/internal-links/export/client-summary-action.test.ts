@@ -41,7 +41,7 @@ const words: ClientSummaryWords = {
   lostNone: () => 'No links lost.',
   lostMore: (count) => `Plus ${count} more.`,
   footer: 'Counts use editorial links.',
-  notAvailable: 'n/a',
+  notAvailable: 'Not known',
   tierPair: (a, b) => `${a} and ${b}`,
   tierRange: (a, b) => `${a} to ${b}`,
 };

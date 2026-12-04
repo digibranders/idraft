@@ -67,7 +67,6 @@ describe('Site footprint of a project', () => {
           id: cleanstart.project_id,
           slug: 'cleanstart',
           name: 'Cleanstart',
-          timeZone: cleanstart.timezone,
         },
         tab,
       },

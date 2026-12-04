@@ -14,7 +14,7 @@ import httpx
 
 from idraft.api.resources import Resources
 from idraft.domain.ai_engines import (
-    _WEEKS_PER_YEAR,
+    _DAYS_PER_YEAR,
     BASE_PLAN,
     ENGINES,
     PROMPT_ENGINES,
@@ -109,11 +109,11 @@ async def test_the_estimate_counts_answers_and_cost_per_engine(
     )
 
     estimate = body["estimate"]
-    # 3 prompts x 4 runs a week x 52 weeks / 12 months = 52 answers.
+    # 3 prompts x 365 days / (2 x 12) months = 45 answers, rounded down.
     assert _rows(estimate) == {
-        "chatgpt_web": (3, 52, Decimal("0.06"), 3, Decimal("0.0036")),
+        "chatgpt_web": (3, 45, Decimal("0.05"), 3, Decimal("0.0036")),
     }
-    assert Decimal(estimate["total_monthly_cost_usd"]) == Decimal("0.06")
+    assert Decimal(estimate["total_monthly_cost_usd"]) == Decimal("0.05")
     assert set(estimate) == {"engines", "total_monthly_cost_usd"}
     assert set(estimate["engines"][0]) == {
         "engine_code",
@@ -135,14 +135,14 @@ async def test_one_prompt_costs_a_cent_and_eight_answers(
 
     body = await _lint(api, workspace, project, viewer.headers, [_item("best crm?")])
 
-    # 4 x 52 / 12 = 17.33 answers, rounded down; 17.33 x 0.0012 = 0.0208, to the cent.
+    # 365 / 24 = 15.2 answers, rounded down; 15.2 x 0.0012 = 0.0183, to the cent.
     assert _rows(body["estimate"]) == {
-        "chatgpt_web": (1, 17, Decimal("0.02"), 1, Decimal("0.0012")),
+        "chatgpt_web": (1, 15, Decimal("0.02"), 1, Decimal("0.0012")),
     }
     assert body["estimate"]["total_monthly_cost_usd"] == "0.02"
 
 
-async def test_150_prompts_on_three_engines_cost_9_36(
+async def test_150_prompts_on_three_engines_cost_8_22(
     api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
 ) -> None:
     workspace = await make_workspace(migrated)
@@ -156,7 +156,7 @@ async def test_150_prompts_on_three_engines_cost_9_36(
         api, workspace, project, viewer.headers, [_item(f"question {n}?") for n in range(150)]
     )
 
-    full = (150, 2600, Decimal("3.12"), 150, Decimal("0.18"))
+    full = (150, 2281, Decimal("2.74"), 150, Decimal("0.18"))
     assert _rows(body["estimate"]) == {
         "chatgpt_web": full,
         "gemini_web": full,
@@ -167,7 +167,7 @@ async def test_150_prompts_on_three_engines_cost_9_36(
         "gemini_web",
         "google_ai_mode",
     ]
-    assert Decimal(body["estimate"]["total_monthly_cost_usd"]) == Decimal("9.36")
+    assert Decimal(body["estimate"]["total_monthly_cost_usd"]) == Decimal("8.22")
 
 
 async def test_the_total_adds_the_engines_costs_as_rounded_to_the_cent(
@@ -180,13 +180,13 @@ async def test_the_total_adds_the_engines_costs_as_rounded_to_the_cent(
         await enable_engine(migrated, workspace, project, code.value)
 
     body = await _lint(
-        api, workspace, project, viewer.headers, [_item(f"question {n}?") for n in range(5)]
+        api, workspace, project, viewer.headers, [_item(f"question {n}?") for n in range(3)]
     )
 
-    # 5 x 4 x 52 / 12 x 0.0012 = 0.104 an engine, 0.10 to the cent. The three cents add to
-    # 0.30 (PD-QC-03); the unrounded 0.312 would round to 0.31.
-    assert [row[2] for row in _rows(body["estimate"]).values()] == [Decimal("0.10")] * 3
-    assert body["estimate"]["total_monthly_cost_usd"] == "0.30"
+    # 3 x 0.0012 x 365 / 24 = 0.0548 an engine, 0.05 to the cent. The three cents add to
+    # 0.15 (PD-QC-03); the unrounded 0.164 would round to 0.16.
+    assert [row[2] for row in _rows(body["estimate"]).values()] == [Decimal("0.05")] * 3
+    assert body["estimate"]["total_monthly_cost_usd"] == "0.15"
 
 
 async def test_the_answers_follow_the_domains_weeks_in_a_year(
@@ -202,10 +202,10 @@ async def test_the_answers_follow_the_domains_weeks_in_a_year(
             api, workspace, project, viewer.headers, [_item(f"question {n}?") for n in range(count)]
         )
 
-        # The same 52 weeks over 12 months the cost uses (`monthly_cost`), rounded down. The
+        # The same 365 days over 12 months the cost uses (`monthly_cost`), rounded down. The
         # service keeps its own literal, so a change to the domain's figure fails here.
         expected = (
-            count * BASE_PLAN.runs_per_week * BASE_PLAN.answers_per_engine * _WEEKS_PER_YEAR // 12
+            count * BASE_PLAN.answers_per_engine * _DAYS_PER_YEAR // (BASE_PLAN.run_every_days * 12)
         )
         assert _rows(body["estimate"])["chatgpt_web"][1] == expected
 
@@ -271,13 +271,13 @@ async def test_an_engine_without_a_price_has_null_cost_and_the_total_sums_the_re
 
     # The answers do not depend on the price; only the money does.
     assert _rows(some["estimate"]) == {
-        "chatgpt_web": (3, 52, Decimal("0.06"), 3, Decimal("0.0036")),
-        "gemini_web": (3, 52, None, 3, None),
-        "google_ai_mode": (3, 52, Decimal("0.06"), 3, Decimal("0.0036")),
+        "chatgpt_web": (3, 45, Decimal("0.05"), 3, Decimal("0.0036")),
+        "gemini_web": (3, 45, None, 3, None),
+        "google_ai_mode": (3, 45, Decimal("0.05"), 3, Decimal("0.0036")),
     }
-    assert Decimal(some["estimate"]["total_monthly_cost_usd"]) == Decimal("0.12")
+    assert Decimal(some["estimate"]["total_monthly_cost_usd"]) == Decimal("0.10")
     assert _rows(none["estimate"]) == {
-        code.value: (3, 52, None, 3, None) for code in PROMPT_ENGINES
+        code.value: (3, 45, None, 3, None) for code in PROMPT_ENGINES
     }
     assert none["estimate"]["total_monthly_cost_usd"] is None
 

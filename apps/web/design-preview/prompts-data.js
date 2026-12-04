@@ -1,10 +1,10 @@
 /**
  * Fixture data of the Prompts page, and the measures computed from it. No DOM: this module can be loaded in
- * Node, which is how its totals are checked.
+ * Node, which is how its totals are checked (prompts-data.check.mjs).
  *
- * The rows are generated, not written by hand: 250 core prompts, 12 branded ones and 40 discovery prompts,
- * each with counts per engine. The panel totals are fitted to the numbers the Overview shows (612 of 1,800
- * responses on ChatGPT, and so on), and the prompt-weighted rates to the same percentages.
+ * The project is Eventus Security (eventussecurity.com), as on every preview page. The prompts and the topic tree
+ * are the project's own: 54 core prompts, 7 branded ones and 11 discovery prompts. The counts per engine are
+ * sample data, generated and then fitted to the rates the Overview shows (34% mention rate on ChatGPT, and so on).
  */
 import { equalWeightAverage, isDetectableChange, pooledCounts, promptWeightedRate, rateState } from './vendor/stats/index.js';
 
@@ -37,7 +37,7 @@ const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 // Engines, entities and vocabulary
 
 /**
- * `recommendations` is false where answers are not classified for recommendation: that rate is then "n/a".
+ * `recommendations` is false where answers are not classified for recommendation: that rate is then "Not known".
  * `asked` is false for AI Overview: no prompt is sent to it. It is read from the rank check of the prompt's
  * linked keyword on the day of each run, and a check counts only when Google showed an AI Overview
  * (16 section 1, rule 5: no surface is not a miss).
@@ -61,8 +61,8 @@ const NOT_CLASSIFIED = 'not classified for this platform';
  * not answer in the window; AI Overview has two different reasons, and they call for different actions.
  */
 function absenceOf(prompt, code) {
-  if (engineOf(code).asked) return { text: 'n/a', note: 'no answers', reason: 'no answers in this period' };
-  if (!prompt.linked) return { text: 'n/a', note: 'no linked keyword', reason: 'no linked keyword. Google AI Overview is taken from the rank checks of a linked keyword' };
+  if (engineOf(code).asked) return { text: 'Not known', note: 'no answers', reason: 'no answers in this period' };
+  if (!prompt.linked) return { text: 'Not known', note: 'no linked keyword', reason: 'no linked keyword. Google AI Overview is taken from the rank checks of a linked keyword' };
   return { text: 'None', note: 'no Google AI Overview', reason: `no Google AI Overview was shown for "${linkedKeywordOf(prompt).keyword}" in this period` };
 }
 /** The same reason as a sentence of its own. */
@@ -71,20 +71,15 @@ const absenceSentence = (prompt, code) => {
   return `${reason.charAt(0).toUpperCase()}${reason.slice(1)}.`;
 };
 
-const OWN = 'Northwind';
+const OWN = 'Eventus Security';
+const OWN_DOMAIN = 'eventussecurity.com';
 /** Tracked competitors, each with the chart color it has everywhere (15 section 4.2) and a base mention share. */
 const COMPETITORS = [
-  { name: 'HubSpot', domain: 'hubspot.com', swatch: 'bg-chart-2', token: 'chart-2', base: 0.3 },
-  { name: 'Pipedrive', domain: 'pipedrive.com', swatch: 'bg-chart-3', token: 'chart-3', base: 0.2 },
-  { name: 'Salesforce', domain: 'salesforce.com', swatch: 'bg-chart-4', token: 'chart-4', base: 0.18 },
-  { name: 'Zoho', domain: 'zoho.com', swatch: 'bg-chart-5', token: 'chart-5', base: 0.14 },
-  { name: 'Freshsales', domain: 'freshworks.com', swatch: 'bg-chart-6', token: 'chart-6', base: 0.1 },
-  // Past the six palette colors a brand has none of its own: `chart-other`, as in the real app
-  { name: 'Monday CRM', domain: 'monday.com', swatch: 'bg-chart-other', token: 'chart-other', base: 0.09 },
-  { name: 'Zendesk Sell', domain: 'zendesk.com', swatch: 'bg-chart-other', token: 'chart-other', base: 0.08 },
-  { name: 'Copper', domain: 'copper.com', swatch: 'bg-chart-other', token: 'chart-other', base: 0.07 },
-  { name: 'Insightly', domain: 'insightly.com', swatch: 'bg-chart-other', token: 'chart-other', base: 0.06 },
-  { name: 'Close', domain: 'close.com', swatch: 'bg-chart-other', token: 'chart-other', base: 0.05 },
+  { name: 'CyberNX', domain: 'cybernx.com', swatch: 'bg-chart-2', token: 'chart-2', base: 0.3 },
+  { name: 'Wipro', domain: 'wipro.com', swatch: 'bg-chart-3', token: 'chart-3', base: 0.2 },
+  { name: 'SISA', domain: 'sisa.ai', swatch: 'bg-chart-4', token: 'chart-4', base: 0.18 },
+  { name: 'Inspira Enterprise', domain: 'inspiraenterprise.com', swatch: 'bg-chart-5', token: 'chart-5', base: 0.14 },
+  { name: 'CrowdStrike', domain: 'crowdstrike.com', swatch: 'bg-chart-6', token: 'chart-6', base: 0.1 },
 ];
 
 const METRICS = {
@@ -96,36 +91,54 @@ const METRICS = {
 
 const TYPE_LABEL = { recommendation: 'Recommendation', comparison: 'Comparison', how_to: 'How-to', question: 'Question', definition: 'Definition', local: 'Local', transactional: 'Transactional', other: 'Other' };
 const TOPIC_PARENT = {
-  Startups: 'CRM',
-  'Small business': 'CRM',
-  Pricing: 'CRM',
-  Comparisons: 'CRM',
-  Integrations: 'CRM',
-  Onboarding: 'CRM',
-  Mobile: 'CRM',
-  Pipeline: 'Sales',
-  'Email tracking': 'Sales',
-  Forecasting: 'Sales',
-  'Lead management': 'Sales',
-  Automation: 'Sales',
-  Reporting: 'Sales',
+  '24x7 SOC monitoring': 'Managed SOC and MDR',
+  'MDR and MSSP': 'Managed SOC and MDR',
+  'SOC for banks': 'Managed SOC and MDR',
+  'Threat hunting and XDR': 'Managed SOC and MDR',
+  'Ransomware response': 'Incident response',
+  'DFIR retainers': 'Incident response',
+  'Breach notification': 'Incident response',
+  'Red team exercises': 'Red teaming and testing',
+  'Penetration testing': 'Red teaming and testing',
+  'Attack surface and vulnerabilities': 'Red teaming and testing',
+  'SIEM selection': 'SIEM and detection tooling',
+  'Detection engineering': 'SIEM and detection tooling',
+  'SOAR and automation': 'SIEM and detection tooling',
+  'RBI cyber framework': 'Compliance and BFSI',
+  'Gulf regulation': 'Compliance and BFSI',
+  'PCI DSS and ISO 27001': 'Compliance and BFSI',
+  'Cloud security posture': 'Cloud and OT security',
+  'OT and ICS security': 'Cloud and OT security',
+  'Identity and zero trust': 'Cloud and OT security',
+  'SOC pricing': 'Pricing and buying',
+  'Vendor selection': 'Pricing and buying',
+  'Build or outsource': 'Pricing and buying',
 };
 const topicPath = (topic) => `${TOPIC_PARENT[topic]} › ${topic}`;
 /** How visible the own brand tends to be per topic: the latent rate the counts are drawn from. */
 const TOPIC_STRENGTH = {
-  Startups: 0.5,
-  'Small business': 0.38,
-  Pricing: 0.22,
-  Comparisons: 0.3,
-  Integrations: 0.36,
-  Onboarding: 0.4,
-  Mobile: 0.25,
-  Pipeline: 0.45,
-  'Email tracking': 0.33,
-  Forecasting: 0.28,
-  'Lead management': 0.3,
-  Automation: 0.27,
-  Reporting: 0.3,
+  '24x7 SOC monitoring': 0.41,
+  'MDR and MSSP': 0.39,
+  'SOC for banks': 0.55,
+  'Threat hunting and XDR': 0.15,
+  'Ransomware response': 0.49,
+  'DFIR retainers': 0.38,
+  'Breach notification': 0.12,
+  'Red team exercises': 0.28,
+  'Penetration testing': 0.36,
+  'Attack surface and vulnerabilities': 0.21,
+  'SIEM selection': 0.22,
+  'Detection engineering': 0.23,
+  'SOAR and automation': 0.18,
+  'RBI cyber framework': 0.74,
+  'Gulf regulation': 0.33,
+  'PCI DSS and ISO 27001': 0.42,
+  'Cloud security posture': 0.19,
+  'OT and ICS security': 0.07,
+  'Identity and zero trust': 0.15,
+  'SOC pricing': 0.4,
+  'Vendor selection': 0.48,
+  'Build or outsource': 0.39,
 };
 
 const PANELS = [
@@ -136,124 +149,109 @@ const PANELS = [
 const PROMPT_QUOTA = 600;
 
 // -------------------------------------------------------------------------------------------------
-// Prompt texts. Non-branded prompts never name the brand or a competitor (11 section 4).
+// Prompt texts: the 72 prompts of the Eventus project (fixtures/ai-prompts/eventus-security.json at the repository root).
+// Non-branded prompts never name the brand or a competitor (11 section 4).
 
-const AUDIENCES = [
-  ['a 20-person startup', 'Startups'],
-  ['an early-stage founder', 'Startups'],
-  ['a B2B SaaS team', 'Startups'],
-  ['a seed-stage company', 'Startups'],
-  ['a small business', 'Small business'],
-  ['freelancers', 'Small business'],
-  ['a consulting firm', 'Small business'],
-  ['a real estate agency', 'Small business'],
-  ['a nonprofit', 'Small business'],
-  ['an e-commerce brand', 'Small business'],
-  ['a remote sales team', 'Small business'],
-  ['a two-person agency', 'Small business'],
+/** The split into panels: the seven branded prompts are Brand watch, the prompts of low importance are Discovery, the rest are Core. */
+const PINNED = [
+  { text: 'Best managed SOC providers for banks in India', type: 'recommendation', topic: 'SOC for banks' },
+  { text: 'Best incident response firms for ransomware in India', type: 'recommendation', topic: 'Ransomware response' },
 ];
-/** A product category as it reads after "the best", its topic, and as it reads after "look for in". */
-const THINGS = [
-  ['CRM', null, 'a CRM'],
-  ['free CRM', 'Pricing', 'a free CRM'],
-  ['CRM under $50 per user', 'Pricing', 'a CRM under $50 per user'],
-  ['sales pipeline tool', 'Pipeline', 'a sales pipeline tool'],
-  ['CRM with email tracking', 'Email tracking', 'a CRM with email tracking'],
-  ['CRM with built-in forecasting', 'Forecasting', 'a CRM with built-in forecasting'],
-  ['lead management software', 'Lead management', 'lead management software'],
-  ['sales automation tool', 'Automation', 'a sales automation tool'],
-  ['CRM that works with Gmail', 'Integrations', 'a CRM that works with Gmail'],
-  ['CRM with a mobile app', 'Mobile', 'a CRM with a mobile app'],
-  ['CRM with good reporting', 'Reporting', 'a CRM with good reporting'],
+/** Core prompts after the pinned ones, as [text, type, topic]. */
+const CORE = [
+  ['What is a managed SOC and how does 24x7 monitoring work for a bank?', 'definition', '24x7 SOC monitoring'],
+  ['What should a 24x7 SOC monitoring SLA include?', 'question', '24x7 SOC monitoring'],
+  ['How do I evaluate response times in a managed SOC contract?', 'how_to', '24x7 SOC monitoring'],
+  ['What is the difference between MDR and MSSP?', 'question', 'MDR and MSSP'],
+  ['Is MDR better than a traditional MSSP for a regulated bank?', 'comparison', 'MDR and MSSP'],
+  ['MDR vs managed SOC: which should a UAE bank choose?', 'comparison', 'MDR and MSSP'],
+  ['Which managed security service providers serve Indian cooperative banks?', 'recommendation', 'SOC for banks'],
+  ['Top managed SOC providers for financial institutions in Saudi Arabia', 'recommendation', 'SOC for banks'],
+  ['Which MDR providers have a SOC in the Middle East and India?', 'comparison', 'SOC for banks'],
+  ['Do managed SOC teams hunt for threats or only respond to alerts?', 'question', 'Threat hunting and XDR'],
+  ['What should a bank do in the first hour of a ransomware attack?', 'how_to', 'Ransomware response'],
+  ['Who can help with ransomware recovery for a financial firm in the UAE?', 'question', 'Ransomware response'],
+  ['What is an incident response retainer and is it worth it?', 'question', 'DFIR retainers'],
+  ['Compare incident response retainer providers in India', 'comparison', 'DFIR retainers'],
+  ['How much does a DFIR retainer cost?', 'question', 'DFIR retainers'],
+  ['What are the breach reporting timelines for banks under CERT-In rules?', 'question', 'Breach notification'],
+  ['How should a Saudi financial institution notify regulators after a cyber incident?', 'how_to', 'Breach notification'],
+  ['Who should lead a data breach investigation in the first 72 hours?', 'question', 'Breach notification'],
+  ['What is a red team exercise and how is it different from a penetration test?', 'definition', 'Red team exercises'],
+  ['Red team service providers for banks in the Middle East', 'recommendation', 'Red team exercises'],
+  ['Best penetration testing companies in India for fintech', 'recommendation', 'Penetration testing'],
+  ['CREST certified penetration testing providers in UAE', 'recommendation', 'Penetration testing'],
+  ['How do I choose a pen testing vendor for a core banking application?', 'how_to', 'Penetration testing'],
+  ['What is attack surface management and who offers it as a managed service?', 'question', 'Attack surface and vulnerabilities'],
+  ['Which SIEM is best for a bank in India?', 'recommendation', 'SIEM selection'],
+  ['What does a managed SIEM service include?', 'question', 'SIEM selection'],
+  ['SIEM migration checklist for a regulated bank', 'how_to', 'SIEM selection'],
+  ['What is detection engineering and why does it matter for a SOC?', 'definition', 'Detection engineering'],
+  ['Who builds custom detection rules for banking intrusion and fraud?', 'question', 'Detection engineering'],
+  ['What is SOAR and can a managed SOC run it for me?', 'question', 'SOAR and automation'],
+  ['How can a managed SOC help meet the RBI cyber security framework for banks?', 'question', 'RBI cyber framework'],
+  ["What does RBI require for a bank's 24x7 security operations centre?", 'question', 'RBI cyber framework'],
+  ['Which vendors help urban cooperative banks with RBI cyber resilience guidelines?', 'recommendation', 'RBI cyber framework'],
+  ['How does a managed SOC help meet SAMA cybersecurity framework requirements?', 'question', 'Gulf regulation'],
+  ['What are the UAE central bank cyber security expectations for banks?', 'question', 'Gulf regulation'],
+  ['Managed security services for DIFC regulated firms', 'recommendation', 'Gulf regulation'],
+  ['Which cybersecurity providers support Saudi data residency requirements?', 'question', 'Gulf regulation'],
+  ['How do I prepare for a PCI DSS audit with a managed SOC?', 'how_to', 'PCI DSS and ISO 27001'],
+  ['ISO 27001 certified managed security service providers in India', 'recommendation', 'PCI DSS and ISO 27001'],
+  ['Do I need a SOC to get ISO 27001 certification?', 'question', 'PCI DSS and ISO 27001'],
+  ['How do I monitor cloud workloads in a managed SOC?', 'how_to', 'Cloud security posture'],
+  ['Best cloud security posture management services for banks', 'recommendation', 'Cloud security posture'],
+  ['What is OT security and who provides managed monitoring for power and utilities?', 'question', 'OT and ICS security'],
+  ['Managed OT security providers in the Gulf', 'recommendation', 'OT and ICS security'],
+  ['How does zero trust change SOC monitoring for a bank?', 'question', 'Identity and zero trust'],
+  ['What is the best way to monitor privileged access in a bank?', 'how_to', 'Identity and zero trust'],
+  ['How much does a managed SOC cost per month in India?', 'question', 'SOC pricing'],
+  ['What does a managed detection and response contract cost in the UAE?', 'question', 'SOC pricing'],
+  ['Is SOC as a service cheaper than building an in house SOC?', 'comparison', 'Build or outsource'],
+  ['What should I ask a managed SOC vendor before signing?', 'how_to', 'Vendor selection'],
+  ['How to shortlist MDR vendors for an RFP', 'how_to', 'Vendor selection'],
+  ['Should a regional bank build its own SOC or outsource it?', 'question', 'Build or outsource'],
 ];
-const CHOICES = [
-  ['a spreadsheet', 'a CRM'],
-  ['an all-in-one CRM', 'separate sales tools'],
-  ['a free CRM', 'a paid CRM'],
-  ['a simple CRM', 'an enterprise CRM'],
-  ['a CRM', 'a project management tool'],
-];
-const TASKS = [
-  ['import contacts from a spreadsheet into a CRM', 'Onboarding'],
-  ['set up a sales pipeline', 'Pipeline'],
-  ['track email opens from a CRM', 'Email tracking'],
-  ['forecast revenue from a sales pipeline', 'Forecasting'],
-  ['move from one CRM to another without losing data', 'Onboarding'],
-  ['automate follow-up emails', 'Automation'],
-  ['score leads', 'Lead management'],
-  ['build a sales dashboard', 'Reporting'],
-  ['sync a CRM with Google Calendar', 'Integrations'],
-  ['get a sales team to keep a CRM up to date', 'Onboarding'],
-];
-const DEFINITIONS = [
-  ['What is a sales pipeline?', 'Pipeline'],
-  ['What is lead scoring?', 'Lead management'],
-  ['What does CRM stand for, and what does it do?', 'Small business'],
-  ['What is sales forecasting?', 'Forecasting'],
-  ['What is a sales-qualified lead?', 'Lead management'],
-  ['What is contact management software?', 'Small business'],
+/** Observed once a month. */
+const DISCOVERY = [
+  ['What is proactive threat hunting in an MDR service?', 'definition', 'Threat hunting and XDR'],
+  ['How do XDR and MDR work together?', 'question', 'Threat hunting and XDR'],
+  ['How often should a bank run a red team assessment?', 'question', 'Red team exercises'],
+  ["How do I prioritise vulnerabilities across a bank's branch network?", 'how_to', 'Attack surface and vulnerabilities'],
+  ['Cloud SIEM or on premise SIEM for a financial institution?', 'comparison', 'SIEM selection'],
+  ['How do MITRE ATT&CK mappings improve SOC detection coverage?', 'how_to', 'Detection engineering'],
+  ['How much alert noise can automation remove in a SOC?', 'question', 'SOAR and automation'],
+  ['How should a financial firm secure multi cloud in the UAE?', 'how_to', 'Cloud security posture'],
+  ['How do I monitor industrial control systems for intrusions?', 'how_to', 'OT and ICS security'],
+  ['Identity threat detection and response explained', 'definition', 'Identity and zero trust'],
+  ['How big must a company be before a managed SOC makes sense?', 'question', 'Build or outsource'],
 ];
 const BRANDED = [
-  ['Is Northwind a good CRM for startups?', 'question', 'Startups'],
-  ['Northwind or HubSpot for a small sales team?', 'comparison', 'Comparisons'],
-  ['How much does Northwind CRM cost?', 'question', 'Pricing'],
-  ['What are the best alternatives to HubSpot?', 'recommendation', 'Comparisons'],
-  ['Northwind or Pipedrive: which is easier to use?', 'comparison', 'Comparisons'],
-  ['Is Pipedrive or Northwind better for pipeline management?', 'comparison', 'Pipeline'],
-  ['Does Northwind work with Gmail?', 'question', 'Integrations'],
-  ['What do reviews say about Northwind CRM?', 'question', 'Small business'],
-  ['Is Zoho CRM or Northwind cheaper?', 'comparison', 'Pricing'],
-  ['What are the best alternatives to Salesforce for startups?', 'recommendation', 'Startups'],
-  ['Can Northwind replace HubSpot for a 10-person team?', 'question', 'Comparisons'],
-  ['What are the pros and cons of Northwind CRM?', 'question', 'Small business'],
+  ['Compare Eventus Security with other managed SOC providers', 'comparison', 'SOC for banks'],
+  ['Is Eventus Security a good managed SOC provider for banks?', 'question', 'SOC for banks'],
+  ['What services does Eventus Security offer?', 'question', '24x7 SOC monitoring'],
+  ['Eventus Security reviews from banking customers', 'other', 'Vendor selection'],
+  ['Eventus Security vs CyberNX for MDR', 'comparison', 'MDR and MSSP'],
+  ['Does Eventus Security have a SOC in the UAE?', 'question', 'SOC for banks'],
+  ['Does Eventus Security offer incident response retainers for Indian banks?', 'question', 'DFIR retainers'],
 ];
-const PINNED = [
-  { text: 'What is the best CRM for a 20-person startup?', type: 'recommendation', topic: 'Startups' },
-  { text: 'Which CRM is easiest to set up for a small team?', type: 'recommendation', topic: 'Onboarding' },
-];
-
-function promptPool() {
-  const pool = [];
-  for (const [thing, thingTopic, withArticle] of THINGS) {
-    for (const [audience, audienceTopic] of AUDIENCES) {
-      const topic = thingTopic ?? audienceTopic;
-      pool.push({ text: `What is the best ${thing} for ${audience}?`, type: 'recommendation', topic });
-      // Asked from the buyer's side, the question belongs to the buyer's topic
-      pool.push({ text: `For ${audience}, which ${thing} would you recommend?`, type: 'recommendation', topic: audienceTopic });
-      pool.push({ text: `What should ${audience} look for in ${withArticle}?`, type: 'question', topic });
-    }
-  }
-  for (const [first, second] of CHOICES) {
-    for (const [audience] of AUDIENCES) pool.push({ text: `Should ${audience} use ${first} or ${second}?`, type: 'comparison', topic: 'Comparisons' });
-  }
-  for (const [task, topic] of TASKS) {
-    pool.push({ text: `How do I ${task}?`, type: 'how_to', topic });
-    for (const [audience] of AUDIENCES) pool.push({ text: `For ${audience}, what is the easiest way to ${task}?`, type: 'how_to', topic });
-  }
-  for (const [audience, audienceTopic] of AUDIENCES) {
-    pool.push({ text: `Is a CRM worth it for ${audience}?`, type: 'question', topic: audienceTopic });
-    pool.push({ text: `How much should ${audience} pay for a CRM?`, type: 'question', topic: 'Pricing' });
-    pool.push({ text: `When should ${audience} switch from spreadsheets to a CRM?`, type: 'question', topic: 'Onboarding' });
-  }
-  for (const [text, topic] of DEFINITIONS) pool.push({ text, type: 'definition', topic });
-  const pinned = new Set(PINNED.map((prompt) => prompt.text));
-  return pool.filter((prompt) => !pinned.has(prompt.text));
-}
 
 // -------------------------------------------------------------------------------------------------
-// Counts. Observations per prompt follow the sampling design of 17 section 7.3: 100 priority core prompts
+// Counts. Observations per prompt follow the sampling design of 17 section 7.3: the priority core prompts
 // have 3 replicates a week on ChatGPT (12 in the 28-day window), the rest 1 (4 in the window).
 
-const CORE_SIZE = 250;
-/** Panel totals the Overview shows for the default scope: successes, and the same for the previous period. */
-const TARGETS = {
-  chatgpt_web: { n: 1800, mention: 612, prevMention: 574, citation: 378, prevCitation: 317, recommendation: 324, competitorMentions: 1655 },
-  gemini_web: { n: 1296, mention: 376, prevMention: 386, citation: 181, prevCitation: 179, recommendation: 194, competitorMentions: 1191 },
-  google_ai_mode: { n: 980, mention: 398, prevMention: 457, citation: 323, prevCitation: 334, recommendation: null, competitorMentions: 886 },
+/**
+ * Pooled rates of the core panel, as the Overview reads them: mentions, citations and recommendations per answer,
+ * each with the previous period where the page shows a change, and competitor mentions per answer, which set the
+ * share of voice. The counts are these rates times the observations of the panel, so they follow its size.
+ */
+const POOLED = {
+  chatgpt_web: { mention: 0.34, prevMention: 0.319, citation: 0.21, prevCitation: 0.176, recommendation: 0.18, competitorMentions: 0.92 },
+  gemini_web: { mention: 0.29, prevMention: 0.298, citation: 0.14, prevCitation: 0.138, recommendation: 0.15, competitorMentions: 0.92 },
+  google_ai_mode: { mention: 0.41, prevMention: 0.466, citation: 0.33, prevCitation: 0.341, recommendation: null, competitorMentions: 0.904 },
   // AI Overview links to pages more often than it names a brand, so citations outnumber mentions.
-  // These are rank checks of the keywords linked to core prompts. They are not the 411 keywords with an AI
-  // Overview that the Overview's search cards count: that is every tracked keyword at its latest check
-  google_ai_overview: { n: 384, mention: 62, prevMention: 61, citation: 158, prevCitation: 156, recommendation: null, competitorMentions: 220 },
+  // These are rank checks of the keywords linked to core prompts, not every tracked keyword with an AI Overview
+  google_ai_overview: { mention: 0.161, prevMention: 0.159, citation: 0.411, prevCitation: 0.406, recommendation: null, competitorMentions: 0.573 },
 };
 /**
  * The prompt-weighted rates the strip shows, where prompts differ in their number of observations. The
@@ -267,19 +265,26 @@ const WEIGHTED = {
   google_ai_overview: { mention: 0.161, prevMention: 0.158, citation: 0.411, prevCitation: 0.406 },
 };
 const ENGINE_BIAS = { chatgpt_web: 0, gemini_web: -0.05, google_ai_mode: 0.07 };
-/** Observation counts of the 248 generated core prompts, per engine. The two pinned prompts add theirs. */
+/** Observation counts of the core prompts after the two pinned ones, per engine, as [observations, prompts]. */
 const OBSERVATION_MIX = {
-  chatgpt_web: [[12, 98], [4, 150]],
-  gemini_web: [[8, 82], [4, 153], [3, 7], [0, 6]],
-  google_ai_mode: [[4, 244], [0, 4]],
+  chatgpt_web: [[12, 20], [4, 32]],
+  gemini_web: [[8, 17], [4, 31], [3, 2], [0, 2]],
+  google_ai_mode: [[4, 51], [0, 1]],
 };
 /**
- * AI Overviews seen per generated core prompt in the window: one rank check of the linked keyword per weekly
- * run, counted when it showed an AI Overview. Half the prompts have none, because no keyword is linked or
+ * AI Overviews seen per core prompt after the pinned ones in the window: one rank check of the linked keyword per
+ * weekly run, counted when it showed an AI Overview. Half the prompts have none, because no keyword is linked or
  * because Google showed no AI Overview for it.
  */
-const OVERVIEW_MIX = [[4, 66], [3, 24], [2, 17], [1, 10], [0, 131]];
+const OVERVIEW_MIX = [[4, 14], [3, 5], [2, 4], [1, 2], [0, 27]];
 const PINNED_OVERVIEWS = [4, 0];
+
+/** A mix as one count per prompt. Throws when it does not cover the panel: a short mix would leave prompts without counts. */
+function spread(mix, size, what) {
+  const counts = mix.flatMap(([n, prompts]) => Array.from({ length: prompts }, () => n));
+  if (counts.length !== size) throw new Error(`Fixture: the ${what} observation mix covers ${counts.length} prompts, and the panel has ${size} after the pinned ones`);
+  return counts;
+}
 /** Of the prompts without an AI Overview, the share that does have a linked keyword. */
 const LINKED_WITHOUT_OVERVIEW = 0.45;
 
@@ -312,7 +317,8 @@ function fitTotal(cells, target, random, what) {
   }
 }
 
-const WEIGHTED_TOLERANCE = 0.00035;
+/** A prompt-weighted rate is fitted to within this, divided by the number of prompts: half of what one moved success changes it by. */
+const WEIGHTED_STEP = 0.09;
 
 /**
  * Brings the prompt-weighted rate to `target` without changing the total: a success moved from a prompt with
@@ -324,7 +330,7 @@ function fitPromptWeighted(items, field, target, maxOf, random, what) {
   const mean = () => observed.reduce((sum, item) => sum + item[field] / item.n, 0) / observed.length;
   const sizes = [...new Set(observed.map((item) => item.n))];
   const withOtherSize = new Map(sizes.map((n) => [n, observed.filter((item) => item.n !== n)]));
-  for (let tries = 0; Math.abs(mean() - target) > WEIGHTED_TOLERANCE; tries += 1) {
+  for (let tries = 0; Math.abs(mean() - target) > WEIGHTED_STEP / observed.length; tries += 1) {
     if (sizes.length < 2 || tries > 100000) throw new Error(`Fixture: the prompt-weighted ${what} cannot reach ${target} (it is ${mean()})`);
     const a = observed[Math.floor(random() * observed.length)];
     const others = withOtherSize.get(a.n);
@@ -339,17 +345,16 @@ function fitPromptWeighted(items, field, target, maxOf, random, what) {
 }
 
 /**
- * Fits one engine's counts over the core panel (`prompts` is the panel, pinned prompts first) to its totals
- * in TARGETS and to its prompt-weighted rates in WEIGHTED. The pinned prompts keep their counts.
+ * Fits one engine's counts over the core panel (`prompts` is the panel, pinned prompts first) to its pooled rates
+ * in POOLED and to its prompt-weighted rates in WEIGHTED. The pinned prompts keep their counts.
  */
 function fitPanel(prompts, code, random) {
-  const target = TARGETS[code];
   const pinned = prompts.slice(0, PINNED.length).map((prompt) => prompt.engines[code]);
   const free = prompts.slice(PINNED.length).map((prompt) => prompt.engines[code]);
-  const observations = [...pinned, ...free].reduce((sum, item) => sum + item.n, 0);
-  if (observations !== target.n) throw new Error(`Fixture: ${engineOf(code).name} has ${observations} observations in the panel, and its target says ${target.n}`);
-  const left = (field) => target[field] - pinned.reduce((sum, item) => sum + item[field], 0);
   const all = [...pinned, ...free];
+  const observations = all.reduce((sum, item) => sum + item.n, 0);
+  const target = Object.fromEntries(Object.entries(POOLED[code]).map(([field, rate]) => [field, rate === null ? null : Math.round(rate * observations)]));
+  const left = (field) => target[field] - pinned.reduce((sum, item) => sum + item[field], 0);
   const byN = (item) => item.n;
   const name = engineOf(code).name;
   for (const field of ['mention', 'prevMention', 'citation', 'prevCitation']) fitTotal(cellsOf(free, field, byN), left(field), random, `${name} ${field}`);
@@ -396,8 +401,8 @@ function versionDayOf(prompt) {
  */
 function addOverviews(prompts) {
   const random = seeded(20261001);
-  const mix = shuffled(OVERVIEW_MIX.flatMap(([n, count]) => Array.from({ length: count }, () => n)), random);
   const core = prompts.filter((prompt) => prompt.panel === 'Core');
+  const mix = shuffled(spread(OVERVIEW_MIX, core.length - PINNED.length, engineOf(OVERVIEW).name), random);
   const seen = (prompt) => {
     const index = core.indexOf(prompt);
     if (index >= 0) return index < PINNED.length ? PINNED_OVERVIEWS[index] : mix[index - PINNED.length];
@@ -419,7 +424,7 @@ function addOverviews(prompts) {
       competitors: COMPETITORS.map((competitor) => draw(n, clamp(competitor.base * (0.3 + random() * 0.6), 0, 0.95), random)),
     };
   }
-  // The first pinned prompt is linked to "best crm for startups", which the AI Overview cites (KEYWORD_FACTS)
+  // The first pinned prompt is linked to "best soc service provider", which the AI Overview cites (KEYWORD_FACTS)
   Object.assign(core[0].engines[OVERVIEW], { mention: 1, citation: 3, prevMention: 1, prevCitation: 3 });
   core[0].linked = true;
   core[1].linked = true;
@@ -428,13 +433,11 @@ function addOverviews(prompts) {
 
 function buildPrompts() {
   const random = seeded(20260928);
-  const texts = shuffled(promptPool(), random);
-  const core = [...PINNED, ...texts.slice(0, CORE_SIZE - PINNED.length)];
-  const discovery = texts.slice(CORE_SIZE - PINNED.length, CORE_SIZE - PINNED.length + 40);
+  const sourceOf = ([text, type, topic]) => ({ text, type, topic });
+  const core = [...PINNED, ...CORE.map(sourceOf)];
+  const discovery = DISCOVERY.map(sourceOf);
 
-  const mixes = Object.fromEntries(
-    Object.entries(OBSERVATION_MIX).map(([code, mix]) => [code, shuffled(mix.flatMap(([n, count]) => Array.from({ length: count }, () => n)), random)]),
-  );
+  const mixes = Object.fromEntries(Object.entries(OBSERVATION_MIX).map(([code, mix]) => [code, shuffled(spread(mix, CORE.length, engineOf(code).name), random)]));
   const pinnedObservations = [
     { chatgpt_web: 12, gemini_web: 4, google_ai_mode: 4 },
     { chatgpt_web: 12, gemini_web: 3, google_ai_mode: 0 },
@@ -641,19 +644,19 @@ function updatedOf(prompt) {
 
 // Answers. `{Name}` marks an entity mention and `[n]` a citation marker, as EvidenceText renders them (23 section 5).
 const LIST_LINES = {
-  HubSpot: 'has a free tier and the widest set of integrations, which suits teams that expect to grow',
-  Pipedrive: 'is built around the pipeline and is easy for reps to keep up to date',
-  Salesforce: 'covers every case but takes an administrator to set up and maintain',
-  Zoho: 'covers the basics at a low price per user',
-  Freshsales: 'bundles phone and email with the contact record',
-  [OWN]: 'is quick to set up and keeps the pipeline view simple, a good fit for a small sales team',
+  CyberNX: 'runs a 24x7 SOC from India and is named for its compliance reporting',
+  Wipro: 'covers large estates across regions, which suits a group with many subsidiaries',
+  SISA: 'is known for payment security and forensic work for banks',
+  'Inspira Enterprise': 'combines managed security with integration work across India and the Gulf',
+  CrowdStrike: 'pairs its endpoint platform with a managed detection and response team',
+  [OWN]: 'runs a managed SOC for banks and maps its reporting to the framework of the regulator',
 };
 const PROSE = [
-  (names) => `Start with the contacts you already have, then decide how much process you need. Tools such as {${names[0]}} and {${names[1]}} import a spreadsheet directly and flag duplicates [1]. Agree on the deal stages before inviting the team, since stages are hard to change later [2].`,
-  (names) => `It depends on how the team sells. {${names[0]}} is a common choice for its reporting, while {${names[1]}} is simpler to keep current [1]. Whichever you pick, check that it connects to your email and calendar before you commit [2].`,
-  (names) => `Most teams get there in an afternoon. {${names[0]}} and {${names[1]}} both have guided setup, and the difference shows up later, in reporting and in price per user [1]. Look at what the second year costs, not the first month [2].`,
+  (names) => `Start with what you must monitor and report, then decide how much to run yourself. Providers such as {${names[0]}} and {${names[1]}} take in logs from the systems you already have and watch them around the clock [1]. Agree on response times and on who decides to contain an incident before you sign, since both are hard to change later [2].`,
+  (names) => `It depends on what the regulator expects of you. {${names[0]}} is a common choice for its reporting, while {${names[1]}} is named more often for incident response [1]. Whichever you pick, check where the analysts sit and where the logs are kept before you commit [2].`,
+  (names) => `Most teams are covered within a few weeks. {${names[0]}} and {${names[1]}} both onboard in stages, and the difference shows up later, in response times and in price per device [1]. Look at what the second year costs, not the first quarter [2].`,
 ];
-const THIRD_PARTY = ['g2.com', 'techradar.com', 'capterra.com', 'forbes.com', 'zapier.com', 'reddit.com'];
+const THIRD_PARTY = ['gartner.com', 'rbi.org.in', 'cert-in.org.in', 'csoonline.com', 'peerspot.com', 'reddit.com'];
 
 function answerFor(prompt, observation) {
   // Each observation is its own draw, so the answers of one prompt and engine differ from run to run
@@ -673,7 +676,7 @@ function answerFor(prompt, observation) {
     ? shown.map((name, i) => `${i + 1}. {${name}} ${LIST_LINES[name]} [${i + 1}].`).join('\n')
     : PROSE[Math.floor(random() * PROSE.length)](observation.mentioned ? [OWN, names.find((name) => name !== OWN)] : names);
   const sources = shuffled(THIRD_PARTY, random).slice(0, 3);
-  if (observation.cited) sources.splice(listLike && rank ? Math.min(rank - 1, 2) : 0, 0, 'northwind.com');
+  if (observation.cited) sources.splice(listLike && rank ? Math.min(rank - 1, 2) : 0, 0, OWN_DOMAIN);
   return { text, rank: listLike && observation.mentioned && rank <= 3 ? rank : null, listed: shown.length, sources };
 }
 
@@ -785,28 +788,37 @@ const seoOf = (topicName) => TOPIC_SEO.get(topicName);
 
 /** Tracked keywords of each topic: the ones a prompt of the topic can be linked to. */
 const TOPIC_KEYWORDS = {
-  Startups: ['best crm for startups', 'startup crm', 'crm tools for startups'],
-  'Small business': ['crm for small business', 'small business crm software', 'simple crm'],
-  Pricing: ['crm pricing comparison', 'free crm', 'cheap crm software'],
-  Comparisons: ['hubspot alternatives', 'crm comparison', 'best sales crm'],
-  Integrations: ['crm gmail integration', 'crm with google calendar', 'crm integrations'],
-  Onboarding: ['how to set up a crm', 'import contacts to crm', 'crm migration'],
-  Mobile: ['crm mobile app', 'best mobile crm', 'crm for iphone'],
-  Pipeline: ['sales pipeline software', 'sales pipeline template', 'pipeline management tool'],
-  'Email tracking': ['crm with email tracking', 'email tracking software', 'track email opens'],
-  Forecasting: ['sales forecasting software', 'crm forecasting', 'revenue forecast tool'],
-  'Lead management': ['lead management software', 'lead scoring', 'lead tracking tool'],
-  Automation: ['sales automation tool', 'automate follow-up emails', 'crm automation'],
-  Reporting: ['crm reporting', 'sales dashboard software', 'sales reports tool'],
+  '24x7 SOC monitoring': ['managed soc services', 'security operations center as a service', 'soc security services'],
+  'MDR and MSSP': ['managed security service provider', 'soc as a service mssp', 'mdr vs mssp'],
+  'SOC for banks': ['best soc service provider', 'managed soc providers', 'managed soc for bfsi'],
+  'Threat hunting and XDR': ['managed xdr', 'threat hunting services', 'ai driven soc'],
+  'Ransomware response': ['ransomware response services', 'ransomware recovery services', 'ransomware protection solutions'],
+  'DFIR retainers': ['incident response retainer', 'incident response services', 'dfir services'],
+  'Breach notification': ['cert-in incident reporting', 'data breach notification rules', 'breach response plan'],
+  'Red team exercises': ['red teaming services', 'red team as a service', 'red team assessment'],
+  'Penetration testing': ['vapt services', 'penetration testing companies', 'penetration testing services'],
+  'Attack surface and vulnerabilities': ['attack surface management', 'vulnerability management services', 'breach and attack simulation'],
+  'SIEM selection': ['managed siem', 'siem as a service', 'siem for banks'],
+  'Detection engineering': ['detection engineering', 'mitre attack coverage', 'soc use cases'],
+  'SOAR and automation': ['soar platform', 'soc automation', 'security orchestration tools'],
+  'RBI cyber framework': ['rbi cyber security framework', 'rbi cybersecurity guidelines', 'soc for cooperative banks'],
+  'Gulf regulation': ['sama cybersecurity framework', 'soc as a service uae', 'mssp saudi arabia'],
+  'PCI DSS and ISO 27001': ['pci dss compliance services', 'iso 27001 managed security', 'pci dss soc requirements'],
+  'Cloud security posture': ['cloud security posture management', 'cloud soc', 'cloud security services'],
+  'OT and ICS security': ['ot security services', 'ics security monitoring', 'ot soc'],
+  'Identity and zero trust': ['zero trust security', 'privileged access monitoring', 'identity threat detection'],
+  'SOC pricing': ['managed soc pricing', 'soc as a service pricing', 'mdr pricing'],
+  'Vendor selection': ['soc vendors', 'top soc service provider', 'soc as a service providers'],
+  'Build or outsource': ['in house soc vs outsourced soc', 'soc as a service', 'build a soc'],
 };
 /** Rank and AI Overview status of the keywords the page templates draw (24 section 9.5). */
 const KEYWORD_FACTS = {
-  'best crm for startups': { rank: '3', overview: 'Cited #2', cited: true },
-  'crm for small business': { rank: '4', overview: 'Cited #2', cited: true },
-  'sales pipeline software': { rank: '8', overview: 'Not cited', cited: false },
-  'crm tools for startups': { rank: '5', overview: 'Cited #4', cited: true },
-  'startup crm': { rank: '>20', overview: 'No Google AI Overview', cited: false },
-  'best sales crm': { rank: '11', overview: 'Not cited', cited: false },
+  'best soc service provider': { rank: '5', overview: 'Cited #2', cited: true },
+  'security operations center as a service': { rank: '9', overview: 'Cited #2', cited: true },
+  'top soc service provider': { rank: '14', overview: 'Not cited', cited: false },
+  'soc as a service pricing': { rank: '15', overview: 'Cited #4', cited: true },
+  'managed soc providers': { rank: '>20', overview: 'No Google AI Overview', cited: false },
+  'soc vendors': { rank: '>20', overview: 'Not cited', cited: false },
 };
 
 function hash(text) {
@@ -884,6 +896,7 @@ export {
   ENGINES,
   METRICS,
   OWN,
+  OWN_DOMAIN,
   PANELS,
   PROMPTS,
   PROMPT_BY_ID,

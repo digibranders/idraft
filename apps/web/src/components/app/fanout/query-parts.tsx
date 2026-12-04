@@ -31,7 +31,7 @@ export interface TimesUsedProps {
 }
 
 /**
- * "In 6 of 12 ChatGPT answers" (WB-PIF-01). A total of 0 has no "of": it reads n/a, because no answer was read and
+ * "In 6 of 12 ChatGPT answers" (WB-PIF-01). A total of 0 has no "of": it reads Not known, because no answer was read and
  * "In 0 of 0" would be a ratio of nothing.
  */
 export function TimesUsed({ count, total, engineLabel }: TimesUsedProps): ReactElement {

@@ -23,7 +23,7 @@ const inspectUrl = (topicId: string, params: Record<string, string> = {}): strin
   return `${TOPICS}?${query.toString()}`;
 };
 
-/** The drawer of a topic: a card over the table from 900 px, a sheet below. */
+/** The drawer of a topic: a card over the table from 768 px, a sheet below. */
 const drawerOf = (page: Page, name: string): Locator =>
   page.getByRole('complementary', { name }).or(page.getByRole('dialog', { name }));
 

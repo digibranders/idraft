@@ -78,13 +78,13 @@ describe('the headline and the Prompts strip (R12)', () => {
     if (slot === null || slot === undefined) throw new Error(`The strip has no slot for ${code}`);
     const heroSection = await screen.findByRole('region', { name: 'AI visibility rate' });
     const figure = heroSection.querySelector<HTMLElement>('.type-metric');
-    // The strip's percent is the hero's; a figure the strip cannot give is "n/a" or a count of answers, and the hero says "n/a"
+    // The strip's percent is the hero's; a figure the strip cannot give is "Not known" or a count of answers, and the hero says "Not known"
     await waitFor(() => {
       expect(figure?.textContent).not.toBe('');
     });
     const shown = slot.textContent ?? '';
     if (/%$/.test(shown)) expect(figure).toHaveTextContent(shown);
-    else expect(figure).toHaveTextContent('n/a');
+    else expect(figure).toHaveTextContent('Not known');
     // The fixtures hold a rate for the platform, so the comparison above is a comparison of percents
     expect(shown).toMatch(/%$/);
   });

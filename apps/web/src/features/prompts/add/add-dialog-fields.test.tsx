@@ -114,9 +114,7 @@ describe('Add prompts: shell and fields', () => {
     const { user } = renderWithProviders(asEditor());
     const dialog = await openDialog(user);
     expect(within(dialog).getByRole('textbox', { name: 'Prompts' })).toHaveFocus();
-    expect(
-      within(dialog).getByText('Asked on ChatGPT and Gemini four times a week (Sunday, Monday, Wednesday and Friday).'),
-    ).toBeInTheDocument();
+    expect(within(dialog).getByText('Asked on ChatGPT and Gemini every other day.')).toBeInTheDocument();
   });
 
   it('says no engine is on, as a warning that does not block the add', async () => {

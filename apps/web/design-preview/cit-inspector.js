@@ -139,7 +139,7 @@ function fillPage(url) {
   summary.append(
     kv('Citations', formatInteger(row.citations), el('span', 'type-meta', formatSignedInteger(row.citations - row.previous))),
     kv('Prompts', formatInteger(row.promptCount)),
-    kv('Last cited', row.lastCited ?? 'n/a'),
+    kv('Last cited', row.lastCited ?? 'Not known'),
   );
   const address = el('div', 'mt-3 flex items-center gap-2 min-w-0 rounded-md border border-border-subtle bg-surface-subtle px-2 h-control-sm');
   address.append(icon('link', 'size-icon-sm shrink-0 text-foreground-tertiary'), el('span', 'min-w-0 flex-1 truncate type-body text-foreground', url));
@@ -175,7 +175,7 @@ function fillPage(url) {
     const label = el('span', 'inline-flex items-center gap-2');
     label.append(ui.engineLogo(platformName(code)), el('span', 'truncate', platformName(code)));
     name.append(label);
-    tr.append(name, el('td', 'px-2 num text-right', formatInteger(count)), el('td', 'px-2 pr-4 num text-right text-foreground-secondary', row.citations > 0 ? pct0(count / row.citations) : 'n/a'));
+    tr.append(name, el('td', 'px-2 num text-right', formatInteger(count)), el('td', 'px-2 pr-4 num text-right text-foreground-secondary', row.citations > 0 ? pct0(count / row.citations) : 'Not known'));
     return tr;
   });
 

@@ -10,19 +10,17 @@ import { useExportSpec } from './cann-export-button';
 import { CannPanel } from './cann-panel';
 import {
   chipCount,
-  evidenceLine,
   filterKeywords,
   KEYWORD_SHOWS,
   messageKey,
   namedPages,
-  SEVERITY,
   sortRows,
   tooEarly,
   truncation,
   type CannState,
   type KeywordShow,
 } from './cann-model';
-import { EarlySignBadge, HistoryStrip, KeywordCell, NoValue, VerdictBadge } from './cann-parts';
+import { HistoryStrip, KeywordCell, NoValue } from './cann-parts';
 import type { CannRead } from './cann-reads';
 import { ReadError, useCannWidths } from './cann-view-parts';
 import { PagesPopover } from './pages-popover';
@@ -34,7 +32,7 @@ import { BoardTable, BoardTableSkeleton, type BoardColumn, type BoardSort } from
 import { Button } from '@/components/ui/button';
 import { LinkButton } from '@/components/ui/link-button';
 import type { CannConflictList, CannKeyword } from '@/lib/api/types';
-import { formatBusinessDate, formatInteger } from '@/lib/format';
+import { formatBusinessDate, formatDecimal, formatInteger } from '@/lib/format';
 
 export interface KeywordViewProps {
   read: CannRead<CannConflictList>;
@@ -58,19 +56,25 @@ const HISTORY_WIDTH = 208;
 const NO_RANGE = { from: '', to: '', days: 0 };
 /** The inspector's tab that lists the keyword's pages: the pages table is on Evidence. */
 const PAGES_TAB = DEFAULT_INSPECTOR_TAB;
-const DEFAULT_SORT: BoardSort = { key: 'status', dir: 'desc' };
+/** Most pages first: the keywords where several of the site's pages rank lead the table. */
+const DEFAULT_SORT: BoardSort = { key: 'urls', dir: 'desc' };
 const NO_ROWS: readonly CannKeyword[] = [];
+/** A keyword with no number sorts below every keyword with one. */
+const NO_NUMBER = -1;
 
 const SORT_VALUE: Readonly<Record<string, (row: CannKeyword) => string | number>> = {
   keyword: (row) => row.keyword,
-  status: (row) => SEVERITY[row.verdict],
-  rank: (row) => row.current_rank ?? 1000,
+  location: (row) => row.location.name,
   urls: (row) => namedPages(row).length,
+  impressions: (row) => row.impressions ?? NO_NUMBER,
+  clicks: (row) => row.clicks ?? NO_NUMBER,
+  // The best position is 1, so a keyword without one sorts as the worst
+  position: (row) => row.position ?? Number.MAX_SAFE_INTEGER,
 };
 
 const byKeyword = (a: CannKeyword, b: CannKeyword): number => a.keyword.localeCompare(b.keyword);
 
-/** The keyword table (docs/33 section 7.2): the count of pages, the rank, the history strip and the remark. */
+/** The keyword table: the location, the count of pages, the Search Console numbers and the history strip. */
 export function KeywordView(props: KeywordViewProps): ReactElement {
   const t = useTranslations('cannibalization');
   const { read, state, set, onOrderChange, onOpen, onExportChange } = props;
@@ -81,7 +85,7 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
   const { show } = state;
   const visible = useMemo(() => {
     const filtered = filterKeywords(rows, state);
-    const value = SORT_VALUE[sort.key] ?? SORT_VALUE.status;
+    const value = SORT_VALUE[sort.key] ?? SORT_VALUE.urls;
     return value === undefined ? filtered : sortRows(filtered, sort.dir, value, byKeyword);
   }, [rows, state, sort]);
   useEffect(() => {
@@ -93,31 +97,69 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
     () => (meta === undefined ? NO_RANGE : { from: meta.date_from, to: meta.date_to, days: meta.days }),
     [meta],
   );
-  const columns = useMemo(
-    (): BoardColumn<CannKeyword>[] => [
+  const console = meta?.search_console;
+  const columns = useMemo((): BoardColumn<CannKeyword>[] => {
+    // Each Search Console header says what the number is, then the days it covers or why it is missing
+    const consoleTip = (key: 'impressions' | 'clicks' | 'position'): string =>
+      console === undefined
+        ? t(`tips.${key}`)
+        : `${t(`tips.${key}`)} ${t(`tips.searchConsole.${messageKey(console.state)}`, {
+            from: console.date_from === null ? '' : formatBusinessDate(console.date_from, { withYear: false }),
+            to: console.date_to === null ? '' : formatBusinessDate(console.date_to, { withYear: false }),
+          })}`;
+    const count = (value: number | null): ReactNode =>
+      value === null ? <NoValue kind="searchConsole" /> : formatInteger(value);
+    return [
       {
         id: 'keyword',
         header: t('columns.keyword'),
-        width: 200,
+        width: null,
         sortKey: 'keyword',
         cell: (row) => <KeywordCell row={row} />,
+      },
+      {
+        id: 'location',
+        header: t('columns.location'),
+        tip: t('tips.location'),
+        width: 120,
+        sortKey: 'location',
+        cellClassName: 'truncate text-foreground-secondary',
+        cell: (row) => row.location.name,
       },
       {
         id: 'urls',
         header: t('columns.urls'),
         tip: t('tips.urls'),
-        width: 84,
+        width: 76,
         sortKey: 'urls',
         cell: (row) => <UrlsCell row={row} days={state.days} onOpen={onOpen} />,
       },
       {
-        id: 'rank',
-        header: t('columns.rank'),
-        tip: t('tips.rank'),
-        width: 64,
-        sortKey: 'rank',
+        id: 'impressions',
+        header: t('columns.impressions'),
+        tip: consoleTip('impressions'),
+        width: 116,
+        sortKey: 'impressions',
         cellClassName: 'num text-foreground',
-        cell: (row) => (row.current_rank === null ? <NoValue kind="rank" /> : formatInteger(row.current_rank)),
+        cell: (row) => count(row.impressions),
+      },
+      {
+        id: 'clicks',
+        header: t('columns.clicks'),
+        tip: consoleTip('clicks'),
+        width: 84,
+        sortKey: 'clicks',
+        cellClassName: 'num text-foreground',
+        cell: (row) => count(row.clicks),
+      },
+      {
+        id: 'position',
+        header: t('columns.position'),
+        tip: consoleTip('position'),
+        width: 116,
+        sortKey: 'position',
+        cellClassName: 'num text-foreground',
+        cell: (row) => (row.position === null ? <NoValue kind="searchConsole" /> : formatDecimal(row.position, 1)),
       },
       {
         id: 'history',
@@ -126,32 +168,8 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
         width: HISTORY_WIDTH,
         cell: (row) => <HistoryStrip row={row} range={range} className="w-full" />,
       },
-      {
-        id: 'remark',
-        header: t('columns.remark'),
-        tip: t('tips.remark'),
-        width: null,
-        sortKey: 'status',
-        cell: (row) => {
-          const line = meta === undefined ? null : evidenceLine(row, meta, 'letter');
-          return (
-            <span className="flex min-w-0 items-center gap-2">
-              {/* One badge: an early sign is still too early for a verdict, and its tooltip says so */}
-              <span className="shrink-0">
-                {row.early_sign ? <EarlySignBadge /> : <VerdictBadge verdict={row.verdict} />}
-              </span>
-              {line === null ? null : (
-                <span className="line-clamp-2 min-w-0 whitespace-normal text-foreground-secondary">
-                  {t(`line.${line.key}`, line.values)}
-                </span>
-              )}
-            </span>
-          );
-        },
-      },
-    ],
-    [t, state.days, onOpen, meta, range],
-  );
+    ];
+  }, [t, state.days, onOpen, console, range]);
 
   const { resize, onResetWidths } = useCannWidths('keywords', columns);
   const total = list?.meta.total;
@@ -165,12 +183,6 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
       build: () =>
         keywordTable(visible, {
           header: headerWords(KEYWORD_COLUMNS, (key) => t(`export.keywordColumns.${key}`)),
-          status: (verdict) => t(`verdict.${messageKey(verdict)}.label`),
-          earlySign: (early) => t(early ? 'export.yes' : 'export.no'),
-          evidence: (row) => {
-            const line = evidenceLine(row, meta);
-            return t(`line.${line.key}`, line.values);
-          },
         }),
     };
   }, [read.status, visible, state, meta, cut, t]);

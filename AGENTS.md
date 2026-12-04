@@ -44,6 +44,20 @@ The full runbook is [docs/ops/release-and-deploy.md](docs/ops/release-and-deploy
    described in `infra/README.md` and `docs/22-infrastructure-devops.md` are the target design, not the
    running system.
 
+## Code graph (graphify): use it before searching
+
+`graphify-out/` in the main checkout (`/Users/a12345/Desktop/AI/idraft/platform/graphify-out/`) holds a
+knowledge graph of the code. It is not committed. For "where is X", "what calls X", "what does X touch" or
+architecture questions, use it before Grep or Glob: read `GRAPH_REPORT.md`, then run
+`graphify query "<question>"`, `graphify explain "<name>"`, `graphify path "A" "B"` or
+`graphify affected "<name>"` (from a worktree add `--graph /Users/a12345/Desktop/AI/idraft/platform/graphify-out/graph.json`).
+
+- It is rebuilt at the start of a Claude Code session when `HEAD` moved. It leaves out uncommitted edits and
+  other worktrees, so read the real file before editing or quoting it.
+- Treat `INFERRED` edges as hints and confirm them in the source.
+- After a large refactor, run `nice graphify update .` once in the main checkout (about 50 seconds). Do not
+  start `graphify watch` or any other long-running process.
+
 ## Checks before you hand work over
 
 The same checks `infra/ship.sh` runs; run the ones for the parts you touched.

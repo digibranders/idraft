@@ -28,7 +28,7 @@ function summaryStrip(flow) {
     cell.append(
       badge,
       el('p', 'type-body-strong num text-foreground', plural(item.pages, 'page')),
-      el('p', 'type-meta num text-foreground-secondary', `${pct(item.pages / Math.max(1, activePages().length))} of pages, ${item.depth === null ? 'depth n/a' : `average depth ${item.depth.toFixed(1)}`}`),
+      el('p', 'type-meta num text-foreground-secondary', `${pct(item.pages / Math.max(1, activePages().length))} of pages, ${item.depth === null ? 'depth not known' : `average depth ${item.depth.toFixed(1)}`}`),
     );
     strip.append(cell);
   });

@@ -18,12 +18,12 @@ export const BULK_RUN_MAX = 150;
 export const MANUAL_RUN_CAP = 20;
 /** Fixture: no manual run has been used today. */
 export const MANUAL_RUNS_USED = 0;
-export const RUNS_PER_WEEK = 2;
+/** A run every second day, 365 days over 12 months (the API's `monthly_cost`). */
+export const RUNS_PER_MONTH = 365 / 24;
 /** Fixture: the price of one answer, in dollars (the real mock's 1,200 micros). AI Mode has none in the price book. */
 const ANSWER_PRICE = 0.0012;
 /** The next scheduled run of the fixture project: the Thursday after the fixture's today (Sep 30, 2026). */
 export const NEXT_RUN = 'Oct 1, 2026 · 02:10 UTC';
-const WEEKS_PER_MONTH = 52 / 12;
 
 /** The enabled engines of the project: what each takes in characters and whether the price book has a price. */
 const LIMITS = { chatgpt_web: { maxChars: 2000, priced: true }, gemini_web: { maxChars: 2000, priced: true }, google_ai_mode: { maxChars: 700, priced: false }, google_ai_overview: { maxChars: 2000, priced: true } };
@@ -284,12 +284,12 @@ export function checkSummary(rows, counts, checking) {
 export function planNumbers(creating) {
   const engines = ADD_ENGINES.map((engine) => {
     const fit = creating.filter((text) => [...text].length <= engine.maxChars).length;
-    const cents = Math.round(fit * RUNS_PER_WEEK * ANSWER_PRICE * WEEKS_PER_MONTH * 100);
+    const cents = Math.round(fit * RUNS_PER_MONTH * ANSWER_PRICE * 100);
     return {
       code: engine.code,
       label: engine.label,
       promptsFit: fit,
-      answersPerMonth: Math.floor(fit * RUNS_PER_WEEK * WEEKS_PER_MONTH),
+      answersPerMonth: Math.floor(fit * RUNS_PER_MONTH),
       monthlyCost: engine.priced ? cents / 100 : null,
       runNowAnswers: fit,
       runNowCost: engine.priced ? fit * ANSWER_PRICE : null,
@@ -378,7 +378,7 @@ export function planOf({ rows, counts, checking, restore, used, markets = 1 }) {
     const total = formatInteger(plan.answersPerMonth);
     add(
       plan.engines.every((engine) => engine.promptsFit === prompts)
-        ? `About ${total} answers a month: ${count(prompts, 'prompt')} x ${count(plan.engines.length, 'platform')} x ${RUNS_PER_WEEK} runs a week.`
+        ? `About ${total} answers a month: ${count(prompts, 'prompt')} x ${count(plan.engines.length, 'platform')} x a run every other day.`
         : `About ${total} answers a month: ${formatList(plan.engines.map((engine) => `${engine.label} ${formatInteger(engine.answersPerMonth)}`))}.`,
     );
     const priced = plan.engines.filter((engine) => engine.monthlyCost !== null);

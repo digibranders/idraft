@@ -39,6 +39,7 @@ from idraft.api.internal_links.suggestions import SuggestionService
 from idraft.api.internal_links.tier_levels import TierLevelService
 from idraft.api.issues.service import IssueService
 from idraft.api.keywords.group_service import GroupService
+from idraft.api.keywords.keyword_notes import KeywordNoteService
 from idraft.api.keywords.service import KeywordService
 from idraft.api.operations.costs import CostService
 from idraft.api.operations.runs import RunService
@@ -101,6 +102,7 @@ class Resources:
     tier_levels: TierLevelService
     page_tiers: PageTierService
     page_notes: PageNoteService
+    keyword_notes: KeywordNoteService
     page_note_files: PageNoteFileService
     link_reads: LinkReadService
     link_changes: ChangeService

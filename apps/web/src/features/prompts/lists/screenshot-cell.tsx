@@ -82,7 +82,7 @@ const REFUSALS: Readonly<Record<string, Exclude<Refusal, 'failed'>>> = {
  * removed element: with a stored image it has the image icon and the day of the latest answer and opens the answer's
  * dialog; without one a person who may spend gets Get screenshot (one provider call, kept for everyone after it), which
  * is loading while the call runs and becomes Try again after a failure. A refusal turns it into a disabled button that
- * says why (Expired, n/a, Not available, Budget reached). A reader, an answer past the provider's window and a platform
+ * says why (Expired, Not known, Not available, Budget reached). A reader, an answer past the provider's window and a platform
  * without a page get a word (the column gives each its reason). What a press did belongs to the answer it was pressed
  * on: a newer answer in the row starts again. The dialog sits in the cell, so a click inside it never opens the row
  * behind it.

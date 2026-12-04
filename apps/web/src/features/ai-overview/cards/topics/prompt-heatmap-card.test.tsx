@@ -176,10 +176,10 @@ describe('the grid', () => {
     expect(thin.getAttribute('aria-label')).toContain('3 answers');
   });
 
-  it('a cell with no answers says n/a and never 0%', async () => {
+  it('a cell with no answers says No answers and never 0%', async () => {
     render();
     const none = await link(/^Never answered on ChatGPT/);
-    expect(none.closest('td')).toHaveTextContent('n/a');
+    expect(none.closest('td')).toHaveTextContent('No answers');
     expect(none.closest('td')?.textContent).not.toContain('0%');
     expect(none.closest('td')).not.toHaveClass('bg-insufficient');
   });

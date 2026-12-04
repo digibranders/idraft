@@ -153,7 +153,8 @@ class BasePlan:
     """What a workspace gets until billing exists."""
 
     max_prompts: int
-    runs_per_week: int
+    # Every active prompt is asked once every this many days.
+    run_every_days: int
     queue: Queue
     answers_per_engine: int
 
@@ -164,15 +165,17 @@ class BasePlan:
 
 
 BASE_PLAN: Final = BasePlan(
-    max_prompts=150, runs_per_week=4, queue="standard", answers_per_engine=1
+    max_prompts=150, run_every_days=2, queue="standard", answers_per_engine=1
 )
 
-_WEEKS_PER_YEAR: Final = 52
+_DAYS_PER_YEAR: Final = 365
 _CENT: Final = Decimal("0.01")
 
 
 def monthly_cost(prompts: int, unit_price: Decimal, plan: BasePlan = BASE_PLAN) -> Decimal:
-    """What one engine costs for this many prompts in an average month (52 weeks over 12), to
-    the cent: doc 07 section 7.2 with the plan's runs and answers."""
-    weekly = Decimal(prompts * plan.runs_per_week * plan.answers_per_engine) * unit_price
-    return (weekly * _WEEKS_PER_YEAR / 12).quantize(_CENT, rounding=ROUND_HALF_UP)
+    """What one engine costs for this many prompts in an average month (365 days over 12, a run
+    every `run_every_days`), to the cent: doc 07 section 7.2 with the plan's runs and answers."""
+    per_run = Decimal(prompts * plan.answers_per_engine) * unit_price
+    return (per_run * _DAYS_PER_YEAR / (plan.run_every_days * 12)).quantize(
+        _CENT, rounding=ROUND_HALF_UP
+    )

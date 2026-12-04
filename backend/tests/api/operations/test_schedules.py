@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -153,7 +153,7 @@ async def test_an_ai_answer_schedule_takes_every_prompt_on_a_task_queue(
     api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
 ) -> None:
     workspace, project, owner = await _owner(resources, migrated)
-    body = _body(workload="ai_prompt", cadence="weekly", weekday=1, selector={"all": True})
+    body = _body(workload="ai_prompt", cadence="every_two_days", selector={"all": True})
     del body["provider_mode"]
 
     created = await _create(api, workspace, project, owner, body)
@@ -169,7 +169,7 @@ async def test_an_ai_answer_schedule_takes_every_prompt_on_a_task_queue(
 
 
 def _ai_body(**changes: Any) -> dict[str, Any]:
-    body = _body(workload="ai_prompt", cadence="weekly", weekday=1, selector={"all": True})
+    body = _body(workload="ai_prompt", cadence="every_two_days", selector={"all": True})
     del body["provider_mode"]
     return {**body, **changes}
 
@@ -177,19 +177,21 @@ def _ai_body(**changes: Any) -> dict[str, Any]:
 async def test_an_ai_answer_schedule_is_kept_to_the_base_plan(
     api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
 ) -> None:
-    """Twice a week on the standard queue is what the base plan pays for."""
+    """One run every second day on the standard queue is what the base plan pays for."""
     workspace, project, owner = await _owner(resources, migrated)
 
     priority = await _create(
         api, workspace, project, owner, _ai_body(provider_mode="priority_queue")
     )
-    daily = await _create(api, workspace, project, owner, _ai_body(cadence="daily", weekday=None))
+    daily = await _create(api, workspace, project, owner, _ai_body(cadence="daily"))
+    weekly = await _create(api, workspace, project, owner, _ai_body(cadence="weekly", weekday=1))
     monthly = await _create(
-        api, workspace, project, owner, _ai_body(cadence="monthly", weekday=None, month_day=3)
+        api, workspace, project, owner, _ai_body(cadence="monthly", month_day=3)
     )
 
     assert errors(priority) == [("provider_mode", "provider_mode_not_supported")]
     assert errors(daily) == [("cadence", "cadence_not_supported")]
+    assert errors(weekly) == [("cadence", "cadence_not_supported")]
     assert errors(monthly) == [("cadence", "cadence_not_supported")]
 
 
@@ -206,28 +208,40 @@ async def test_an_ai_answer_schedule_cannot_be_changed_past_the_base_plan(
     )
     daily = await _patch(api, workspace, project, owner, schedule_id, {"cadence": "daily"})
     moved = await _patch(
-        api, workspace, project, owner, schedule_id, {"weekday": 4, "window_start_local": "02:30"}
+        api,
+        workspace,
+        project,
+        owner,
+        schedule_id,
+        {"anchor_date": "2026-12-20", "window_start_local": "02:30"},
     )
+
+    cleared = await _patch(api, workspace, project, owner, schedule_id, {"anchor_date": None})
 
     assert errors(priority) == [("provider_mode", "provider_mode_not_supported")]
     assert errors(daily) == [("cadence", "cadence_not_supported")]
+    # The anchor day is what the schedule counts from: it cannot be emptied
+    assert cleared.status_code == 422, cleared.text
     assert moved.status_code == 200, moved.text
-    assert (moved.json()["data"]["weekday"], moved.json()["data"]["window_start_local"]) == (
-        4,
+    assert (moved.json()["data"]["anchor_date"], moved.json()["data"]["window_start_local"]) == (
+        "2026-12-20",
         "02:30:00",
+    )
+    # The window falls on the anchor's grid: the 20th, 22nd, ... in Berlin at 02:30.
+    first = _local(moved.json()["data"]["next_run_at"], "Europe/Berlin")
+    assert ((first.date() - date(2026, 12, 20)).days % 2, (first.hour, first.minute)) == (
+        0,
+        (2, 30),
     )
 
 
-async def test_a_project_has_at_most_four_ai_answer_schedules(
+async def test_a_project_has_at_most_one_ai_answer_schedule(
     api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
 ) -> None:
     workspace, project, owner = await _owner(resources, migrated)
     other = await keyword_project(migrated, workspace)
-    first = await _create(api, workspace, project, owner, _ai_body(weekday=1))
-    second = await _create(api, workspace, project, owner, _ai_body(weekday=2))
-    third = await _create(api, workspace, project, owner, _ai_body(weekday=3))
-    fourth = await _create(api, workspace, project, owner, _ai_body(weekday=4))
-    fifth = await _create(api, workspace, project, owner, _ai_body(weekday=6))
+    first = await _create(api, workspace, project, owner, _ai_body())
+    second = await _create(api, workspace, project, owner, _ai_body())
     elsewhere = await _create(api, workspace, other, owner, _ai_body())
     # A paused schedule still counts: resuming it would run it again.
     await api.post(
@@ -235,7 +249,7 @@ async def test_a_project_has_at_most_four_ai_answer_schedules(
         + "/pause",
         headers=owner.headers,
     )
-    paused = await _create(api, workspace, project, owner, _ai_body(weekday=6))
+    paused = await _create(api, workspace, project, owner, _ai_body())
     # Other workloads have no such limit.
     ranks = [
         await _created(
@@ -251,17 +265,43 @@ async def test_a_project_has_at_most_four_ai_answer_schedules(
     ]
     # A deleted one gives its place back.
     await api.delete(
-        project_url(workspace, project, "schedules", second.json()["data"]["schedule_id"]),
+        project_url(workspace, project, "schedules", first.json()["data"]["schedule_id"]),
         headers=owner.headers,
     )
-    replaced = await _create(api, workspace, project, owner, _ai_body(weekday=6))
+    replaced = await _create(api, workspace, project, owner, _ai_body())
 
-    assert [r.status_code for r in (first, second, third, fourth)] == [201, 201, 201, 201]
-    assert errors(fifth) == [("workload", "too_many_schedules")]
+    assert first.status_code == 201, first.text
+    assert errors(second) == [("workload", "too_many_schedules")]
     assert errors(paused) == [("workload", "too_many_schedules")]
     assert elsewhere.status_code == 201, elsewhere.text
     assert len(ranks) == 3
     assert replaced.status_code == 201, replaced.text
+
+
+async def test_an_every_second_day_schedule_takes_its_anchor_or_todays_date_and_keeps_its_grid(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
+) -> None:
+    workspace, project, owner = await _owner(resources, migrated)
+    other = await keyword_project(migrated, workspace)
+
+    given_response = await _create(
+        api, workspace, project, owner, _ai_body(anchor_date="2026-12-07", window_hours=8)
+    )
+    left_out_response = await _create(api, workspace, other, owner, _ai_body())
+    refused = await _create(
+        api, workspace, project, owner, _body(cadence="daily", anchor_date="2026-12-07")
+    )
+    assert given_response.status_code == left_out_response.status_code == 201
+    given = given_response.json()["data"]
+    left_out = left_out_response.json()["data"]
+
+    assert given["anchor_date"] == "2026-12-07"
+    first = _local(given["next_run_at"], "Europe/Berlin")
+    assert (first.date() - date(2026, 12, 7)).days % 2 == 0
+    # Left out, the anchor is today in the project's zone.
+    today = datetime.now(ZoneInfo("Europe/Berlin")).date()
+    assert abs((date.fromisoformat(left_out["anchor_date"]) - today).days) <= 1
+    assert refused.status_code == 422, refused.text
 
 
 async def test_weekly_and_monthly_schedules_run_on_their_day(

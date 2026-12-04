@@ -6,14 +6,13 @@
  * Opened from the History tab of the prompt inspector. The mock has no stored brand lists, so they are
  * drawn from the prompt's own counts, the same way answerFor draws an answer.
  */
-import { COMPETITORS, ENGINES, OWN, PROMPT_BY_ID, answerFor, observationsOf, seeded, shuffled } from './prompts-data.js';
+import { COMPETITORS, ENGINES, OWN, OWN_DOMAIN, PROMPT_BY_ID, answerFor, observationsOf, seeded, shuffled } from './prompts-data.js';
 import { el } from './prompts-parts.js';
 
 const ui = window.PreviewUI;
 const { $, icon, openModal, closeModal, trapFocus } = ui;
 
-const OWN_DOMAIN = 'northwind.com';
-const ORGANIC_POOL = ['g2.com', 'capterra.com', 'techradar.com', 'forbes.com', 'zapier.com', 'reddit.com', 'hubspot.com', 'pipedrive.com', 'salesforce.com', 'zoho.com', 'pcmag.com', 'softwareadvice.com'];
+const ORGANIC_POOL = ['gartner.com', 'peerspot.com', 'csoonline.com', 'darkreading.com', 'techtarget.com', 'reddit.com', ...COMPETITORS.slice(0, 4).map((competitor) => competitor.domain), 'clutch.co', 'g2.com'];
 const ORGANIC_SIZE = 10;
 const MAX_BRANDS = 8;
 

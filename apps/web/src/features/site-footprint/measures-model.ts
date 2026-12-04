@@ -6,14 +6,14 @@ import { messageKey } from '@/lib/site-footprint/message-key';
 /**
  * The six measures of the strip, from the Overview read (WP-79 task 5). Every item states its denominator or its label:
  * the context line says what the number is of. Modeled volume is never added across platforms: under All platforms
- * it reads per platform ("109K · 1,645"), and a share with no answers behind it is "n/a" with the reason in its tip.
+ * it reads per platform ("109K · 1,645"), and a share with no answers behind it is "Not known" with the reason in its tip.
  */
 
 export interface MeasureSlot {
   id: 'answers' | 'volume' | 'pages' | 'top' | 'domains' | 'recent';
   label: string;
   value: string;
-  /** The value is "n/a", not a number. */
+  /** The value is "Not known", not a number. */
   unknown: boolean;
   context: string;
   /** The definition, the denominator and how it is counted, as the tooltip. */

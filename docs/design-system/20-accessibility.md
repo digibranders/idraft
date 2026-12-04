@@ -801,7 +801,7 @@ For each flow the tester records whether names, roles, states, table position ("
 | `Dialog` | Base UI Dialog, modal | Tab cycle, Escape | `aria-labelledby` title | Initial focus rule (section 4.3); full-screen sheet below 640 px |
 | `ConfirmDialog` (Base UI AlertDialog) | `role="alertdialog"` | Escape equals Cancel | Title names the object and count | Initial focus on Cancel |
 | `Drawer` / `Sheet` | Base UI Drawer | Escape, close button | Labelled by title | Swipe has a button alternative |
-| `Inspector` | `aside`, non-modal overlay from 900 px; modal sheet below 900 px | Escape closes; F6 reaches it | Labelled by the record title | Resize separator (window splitter); focus returns to the row |
+| `Inspector` | `aside`, non-modal overlay from 768 px; modal sheet below 768 px | Escape closes; F6 reaches it | Labelled by the record title | Resize separator (window splitter); focus returns to the row |
 | `CommandPalette` | Dialog with combobox and listbox | Cmd/Ctrl+K, arrows, Enter, Escape | Input labelled "Search or run a command"; result count announced | Groups labelled |
 | `Toaster` / `toast()` | Base UI Toast in a named region | Buttons only | Polite or assertive by type | Action and error toasts never auto-dismiss; toasts are not copied to the notification center (section 10.5) |
 | `Sidebar` | `nav` "Primary" | Tab; `[` toggle | `aria-current="page"` | Collapsed rail keeps names; tooltips on focus |

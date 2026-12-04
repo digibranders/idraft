@@ -67,7 +67,7 @@ describe('opening the competitor drawer', () => {
     expect(last?.get('itab')).toBeNull();
   });
 
-  it('shows you against the competitor on every measure, with n/a where a value is not there', async () => {
+  it('shows you against the competitor on every measure, with Not known where a value is not there', async () => {
     const { user } = render();
     await openFromBars(user, 'Brightwave Digital');
     const aside = await drawer('Brightwave Digital');

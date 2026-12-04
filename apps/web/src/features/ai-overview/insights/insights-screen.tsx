@@ -48,13 +48,13 @@ export function InsightsScreen(props: InsightsScreenProps): ReactElement {
 const PAGE = 'flex flex-col gap-3 px-3 pt-3 pb-8 md:px-4 lg:px-5';
 const ROLE_KEY = { own: 'own', competitor: 'competitor', third_party: 'thirdParty' } as const;
 
-/** A value the API did not give: "n/a", with the reason on hover and for assistive technology. */
-function NotAvailable({ reason }: { reason: string }): ReactElement {
+/** A value the API did not give: "Not known" (or the `label` given), with the reason on hover and for assistive technology. */
+function NotAvailable({ reason, label }: { reason: string; label?: string }): ReactElement {
   const t = useTranslations('aiInsights');
   return (
     <Tooltip content={reason} purpose="label">
       <span className="text-foreground-secondary">
-        {t('na')}
+        {label ?? t('na')}
         <span className="sr-only"> {reason}</span>
       </span>
     </Tooltip>
@@ -97,7 +97,7 @@ function InsightsContent(): ReactElement {
         header: tSection('untracked.columns.volume'),
         cell: (row) =>
           row.volume === null ? (
-            <NotAvailable reason={tSection('untracked.volumeUnknown')} />
+            <NotAvailable reason={tSection('untracked.volumeUnknown')} label={t('volumeNone')} />
           ) : (
             <span className="num">{formatInteger(row.volume)}</span>
           ),
@@ -122,7 +122,7 @@ function InsightsContent(): ReactElement {
         ),
       },
     ],
-    [tSection, workspaceSlug, project.slug],
+    [t, tSection, workspaceSlug, project.slug],
   );
 
   const gaps = useMemo(

@@ -186,7 +186,7 @@ describe('the AI by platform card', () => {
     expect(link.getAttribute('href')).toContain('engine=gemini_web');
   });
 
-  it('shows the partial notice and n/a deltas when the previous window cannot be read', async () => {
+  it('shows the partial notice and Not known deltas when the previous window cannot be read', async () => {
     server.use(
       http.get(SUMMARY, ({ request }) => {
         if (new URL(request.url).searchParams.get('to') !== PREVIOUS_TO) return undefined;
@@ -229,12 +229,12 @@ describe('the AI by platform card', () => {
     render(`${WINDOW}&branded=only`);
     const table = await tableOf();
     const own = within(within(table).getByRole('row', { name: /ChatGPT/ })).getAllByRole('cell')[3];
-    expect(own).toHaveTextContent('n/a');
+    expect(own).toHaveTextContent('Not known');
     expect(own).toHaveTextContent('Not available when only branded prompts are shown');
     expect(own?.textContent).not.toMatch(/\b0(\.0)?%/);
   });
 
-  it('shows the reason own citation is n/a as visible text, not only to a screen reader', async () => {
+  it('shows the reason own citation is Not known as visible text, not only to a screen reader', async () => {
     render(`${WINDOW}&branded=only`);
     const table = await tableOf();
     const own = within(within(table).getByRole('row', { name: /ChatGPT/ })).getAllByRole('cell')[3] as HTMLElement;

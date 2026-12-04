@@ -17,6 +17,7 @@ from idraft.api.schemas.cannibalization import (
     CannCheckRank,
     CannCount,
     CannKeyword,
+    CannLocation,
     CannPage,
     CannPair,
     CannPairPage,
@@ -29,6 +30,7 @@ from idraft.api.schemas.cannibalization import (
     SwitchRow,
     VerdictCounts,
 )
+from idraft.domain.page_search import Totals
 from idraft.ranks.cannibalization import Analysis, analyse
 
 CONFLICTS = ("likely", "co_ranking", "unstable")
@@ -154,7 +156,13 @@ def switch_event(
     )
 
 
-def keyword_row(result: Result, urls: Mapping[int, UrlInfo], device: DeviceName) -> CannKeyword:
+def keyword_row(
+    result: Result,
+    urls: Mapping[int, UrlInfo],
+    device: DeviceName,
+    totals: Totals | None = None,
+) -> CannKeyword:
+    """`totals` are the keyword's Search Console numbers, None where the project has none."""
     now, series = result.now, result.series
     letters = letters_of(now)
     target = series.target_url_id
@@ -183,7 +191,11 @@ def keyword_row(result: Result, urls: Mapping[int, UrlInfo], device: DeviceName)
         keyword=series.keyword,
         group_ids=[str(g) for g in series.group_ids],
         device=device,
+        location=CannLocation(name=series.location_name, country_iso=series.country_iso),
         volume=series.volume,
+        impressions=None if totals is None else totals.impressions,
+        clicks=None if totals is None else totals.clicks,
+        position=None if totals is None else totals.position,
         verdict=now.verdict,
         previous_verdict=result.before.verdict if result.before else None,
         checks=now.checks,

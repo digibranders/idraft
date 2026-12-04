@@ -38,7 +38,7 @@ import { cn } from '@/lib/utils';
 
 /*
  * Every value on this page is fixed (no clock, no random numbers), so the preview and its visual test look the
- * same each time. Counts sit beside every percent, an unknown value is `n/a` and never a zero, and a change is
+ * same each time. Counts sit beside every percent, an unknown value is `Not known` and never a zero, and a change is
  * coloured only when it is detectable (rules R1, R2, R3 and R5 of the AI visibility inventory). Hrefs are
  * `#anchors`: nothing on this page leaves it.
  */

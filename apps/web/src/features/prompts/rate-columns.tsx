@@ -296,7 +296,7 @@ const TIP_KEY = { mention: 'mentionedTip', citation: 'citedTip', sov: 'shareOfVo
 /**
  * One column per engine showing the metric the switcher chose: its value as a percent with the count behind
  * it ("75% 6 of 8"; for share of voice "50% 6 of 12 brand mentions", the counts of D17). The percent is the insufficient pill under `MIN_OBSERVATIONS` valid answers; a prompt without an answer
- * on the engine says so, and one whose answers were all invalid, or none naming a brand, shows "n/a" and why.
+ * on the engine says so, and one whose answers were all invalid, or none naming a brand, shows "Not known" and why.
  * The column sorts by the value, high to low first. With `marks`, the header and the column chooser show the platform's
  * mark before the name.
  */

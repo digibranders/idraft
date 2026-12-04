@@ -30,7 +30,7 @@ export interface CountPopoverDomain {
 }
 
 export interface CountPopoverProps {
-  /** What the cell shows: "5". Preformatted; "n/a" for an unknown count, which is never "0". */
+  /** What the cell shows: "5". Preformatted; "Not known" for an unknown count, which is never "0". */
   countText: string;
   /** The trigger's accessible name, with the count and the noun: "5 domains cited instead, show them". */
   label: string;

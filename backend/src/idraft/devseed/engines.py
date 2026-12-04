@@ -8,9 +8,9 @@ fewer countries than it runs in) and is not put at all when it already covers th
 writes an audit entry, and the second run must write nothing. An engine a person turned off stays
 off and is reported in `EngineChanges.left_off`.
 
-Turning the first engine on makes the project's four AI answer schedules (`ensure_ai_schedule`),
-which would spend at their next window. Both are paused before the transaction commits, so they
-never exist active. Spend safety wins: every active AI answer schedule is paused on every run.
+Turning the first engine on makes the project's AI answer schedule (`ensure_ai_schedule`),
+which would spend at its next window. It is paused before the transaction commits, so it
+never exists active. Spend safety wins: every active AI answer schedule is paused on every run.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ from idraft.domain.ai_engines import EngineCode
 from idraft.domain.workloads import TaskWorkload
 
 PAUSE_REASON: Final = "dev seed: paused so nothing spends by itself"
-# A project has at most `BASE_PLAN.runs_per_week` live AI schedules; this is far above it.
+# A project has at most `AI_SCHEDULES_MAX` live AI schedules; this is far above it.
 _SCHEDULES_MAX: Final = 100
 
 

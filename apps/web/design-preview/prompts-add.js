@@ -43,7 +43,7 @@ const ui = window.PreviewUI;
 const { $, $$, icon, toast, openModal, closeModal, trapFocus, askDiscard, setSelectValue, openPopup, closePopup } = ui;
 
 /** A prompt a teammate added while the dialog was open: adding it again is skipped as already tracked. */
-const RACE_TEXT = 'What CRM do small sales teams of ten people choose?';
+const RACE_TEXT = 'Which managed SOC providers do small banks in India choose?';
 /** A list shows this many lines of a group before the rest are asked for. */
 const SHOWN_LINES = 5;
 const MAX_TOPIC_TERMS = 20;
@@ -52,7 +52,7 @@ const MAX_TOPIC_NAME = 200;
 /** Above this many prompts, asking or archiving confirms with the count. */
 const CONFIRM_ABOVE = 100;
 /** The mock's fixture gives every prompt a topic; the app has a "No topic" group for a prompt added with none. */
-const FALLBACK_TOPIC = 'Startups';
+const FALLBACK_TOPIC = 'SOC for banks';
 
 const TONE_ICON = { error: 'circle-alert', warning: 'triangle-alert', note: 'info' };
 const TONE_CLASS = { error: 'text-negative-text', warning: 'text-warning-text', note: 'text-foreground-secondary' };
@@ -131,7 +131,7 @@ const LISTBOX = 'hidden fixed z-(--z-dropdown) max-h-72 overflow-y-auto rounded-
 // -------------------------------------------------------------------------------------------------
 // Topics: the terms of the taxonomy, and the rules a chosen list passes
 
-/** The terms of the fixture's taxonomy: each parent, then its topics as "CRM / Startups". */
+/** The terms of the fixture's taxonomy: each parent, then its topics as "Managed SOC and MDR / SOC for banks". */
 const TERMS = [...new Set(Object.values(TOPIC_PARENT))].sort().flatMap((parent) => [
   { key: `parent:${parent}`, path: parent, label: parent, topic: null, parent },
   ...Object.keys(TOPIC_PARENT)
@@ -199,7 +199,7 @@ export function initAddPrompts({ update, showPrompt }) {
 
   const heading = h('h2', 'type-section-title', 'Add prompts');
   heading.id = 'dlg-prompts-title';
-  const description = h('p', 'type-body text-foreground-secondary', `Asked on ${formatList(ADD_ENGINES.map((engine) => engine.label))} four times a week (Sunday, Monday, Wednesday and Friday).`);
+  const description = h('p', 'type-body text-foreground-secondary', `Asked on ${formatList(ADD_ENGINES.map((engine) => engine.label))} every other day.`);
   description.id = 'add-desc';
   const closeButton = button('ml-auto size-control-sm shrink-0 rounded-md flex items-center justify-center text-foreground-tertiary hover:bg-surface-hover hover:text-foreground', icon('x', 'size-icon-md'), null, { 'aria-label': 'Close', 'data-tip': 'Close (Esc)', 'data-dialog-close': '' });
   const header = h('div', 'shrink-0 px-6 pt-6 pb-4 flex items-start gap-4', h('div', 'flex min-w-0 flex-1 flex-col gap-1', heading, description), closeButton);

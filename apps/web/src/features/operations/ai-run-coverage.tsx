@@ -159,7 +159,7 @@ export function AiRunCoverage({ scope, runId, open }: AiRunCoverageProps): React
 
 /**
  * One engine's counts: "141 of 150 answers valid, 94%" with the partial and invalid answers in words under it.
- * Nothing planned is "n/a" with its reason, and fewer than 10 planned shows the counts without a rate. Only a
+ * Nothing planned is "Not known" with its reason, and fewer than 10 planned shows the counts without a rate. Only a
  * degraded engine has a tone: the rate itself carries no colour.
  */
 function EngineLine({ row }: { row: CoverageRow }): ReactElement {

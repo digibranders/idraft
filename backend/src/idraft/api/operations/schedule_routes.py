@@ -61,6 +61,7 @@ def schedule_view(record: ScheduleRecord) -> Schedule:
             "window_hours": record.window_hours,
             "weekday": record.weekday,
             "month_day": record.month_day,
+            "anchor_date": record.anchor_date,
             "priority": record.priority,
             "provider_mode": record.provider_mode,
             "selector": Selector.model_validate(record.selector),
@@ -102,8 +103,10 @@ async def list_schedules(
     description="`keyword_metrics` (provider mode `live`; selector `stale_days`, `all`, "
     "`groups`, `terms`) and `seo_rank` (selector `all`, `groups`, `terms`, `priority_lte`, "
     "and not empty) are offered; others are `422 validation_failed` with "
-    "`workload_not_available`. Cadence `daily`, `weekly` (with `weekday`, 0 is Sunday) or "
-    "`monthly` (with `month_day`, 1 to 28); `cron` is `cadence_not_supported`. A selector "
+    "`workload_not_available`. Cadence `daily`, `weekly` (with `weekday`, 0 is Sunday), "
+    "`every_two_days` (a window every second day from `anchor_date`, today in the project's "
+    "zone when left out) or `monthly` (with `month_day`, 1 to 28); `cron` is "
+    "`cadence_not_supported`. A selector "
     "member the workload does not take is `selector_not_supported` at `selector.<member>`. "
     "`next_run_at` is the next window start in the schedule's time zone.",
 )

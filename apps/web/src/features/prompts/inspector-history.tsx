@@ -295,7 +295,7 @@ export function InspectorHistory({
     ));
 
   const lastRows = answers.rows.slice(0, LAST_ANSWERS);
-  /** Yes or no as an icon with its words for assistive technology; n/a for an answer that is not counted. */
+  /** Yes or no as an icon with its words for assistive technology; Not known for an answer that is not counted. */
   const yesNo = (row: ObservationSummary, value: boolean, noun: string): ReactElement =>
     isValidAnswer(row) ? (
       <>
@@ -305,7 +305,7 @@ export function InspectorHistory({
     ) : (
       <span className="text-foreground-tertiary">{EMPTY_VALUE}</span>
     );
-  /** The facts the backend has not built yet are absent, not false: the cell says n/a and the note under the table says why. */
+  /** The facts the backend has not built yet are absent, not false: the cell says Not known and the note under the table says why. */
   const extraOf = (row: ObservationSummary): ObservationFactsWithExtra | null => row.facts;
   const recommendedCell = (row: ObservationSummary): ReactElement => {
     const recommended = extraOf(row)?.recommended;

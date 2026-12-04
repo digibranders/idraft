@@ -57,10 +57,10 @@ export function promptRateCell(prompt, metric, withChange) {
   const names = usable.map((code) => engineOf(code).label).join(', ');
   // With one engine in scope the reason is that engine's own: AI Overview says whether a keyword is linked
   const only = scope.length === 1 ? absenceOf(prompt, scope[0]) : null;
-  let absent = only ? { text: only.text, tip: `${engineOf(scope[0]).label}: ${only.reason}` } : { text: 'n/a', tip: 'No answers in this period' };
+  let absent = only ? { text: only.text, tip: `${engineOf(scope[0]).label}: ${only.reason}` } : { text: 'Not known', tip: 'No answers in this period' };
   // A metric that none of the engines in view classifies is not a missing observation: say so
   const unclassified = scope.every((code) => !measures(code, metric));
-  if (unclassified) absent = { text: 'n/a', tip: `${scope.map((code) => engineOf(code).label).join(', ')}: ${NOT_CLASSIFIED}` };
+  if (unclassified) absent = { text: 'Not known', tip: `${scope.map((code) => engineOf(code).label).join(', ')}: ${NOT_CLASSIFIED}` };
   return rateCell({
     value,
     change: withChange ? changeFor(prompt, scope, metric) : null,
@@ -108,20 +108,20 @@ export function promptLine(prompt) {
 
 /**
  * The engine with the highest rate among `rates` ([{ engine, rate }]): its logo in colour, then its name (the app's
- * EngineLogo, 07 section 5). "n/a" when none has a rate. The tooltip lists every engine's rate.
+ * EngineLogo, 07 section 5). "Not known" when none has a rate. The tooltip lists every engine's rate.
  */
 export function topEngineCell(rates, className = '') {
   const cell = el('td', `${className} ${CELL}`.trim());
   const best = rates.filter((entry) => entry.rate !== null).sort((a, b) => b.rate - a.rate)[0];
   if (!best) {
-    cell.append(el('span', 'text-foreground-tertiary', 'n/a'));
+    cell.append(el('span', 'text-foreground-tertiary', 'Not known'));
     return cell;
   }
   const line = el('span', 'inline-flex min-w-0 items-center gap-2');
   line.append(engineLogo(best.engine.name), el('span', 'block min-w-0 truncate', best.engine.label));
   cell.append(el('span', 'flex min-w-0', ''));
   cell.firstChild.append(line);
-  cell.dataset.tip = `${rates.map((entry) => `${entry.engine.label} ${entry.rate === null ? 'n/a' : percent0(entry.rate)}`).join(', ')}. The platform with the highest mention rate. A pointer, not a ranking.`;
+  cell.dataset.tip = `${rates.map((entry) => `${entry.engine.label} ${entry.rate === null ? 'Not known' : percent0(entry.rate)}`).join(', ')}. The platform with the highest mention rate. A pointer, not a ranking.`;
   return cell;
 }
 

@@ -13,10 +13,10 @@
  * - "Runs" is the last 1, 2 or 4 weekly runs. The change compares them with the same number of runs before them.
  */
 import { equalWeightAverage, isDetectableChange } from './vendor/stats/index.js';
-import { COMPETITORS, OWN, observationsOf, seeded, shuffled } from './prompts-data.js';
+import { COMPETITORS, OWN, OWN_DOMAIN, observationsOf, seeded, shuffled } from './prompts-data.js';
 import { competitorId, platformsIn, promptsIn } from './aiov-data.js';
 
-export const OWN_DOMAIN = 'northwind.com';
+export { OWN_DOMAIN };
 export const OWN_NAME = OWN;
 /** The weekly runs of the window (run index 0 to 3) and of the four runs before it. */
 export const RUN_DAYS = ['Sep 7', 'Sep 14', 'Sep 21', 'Sep 28'];
@@ -40,55 +40,56 @@ const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^
 
 /** The own pages AI answers cite, and the topics each one answers. A page can serve several topics. */
 const OWN_PAGES = [
-  { path: '/pricing', title: 'Pricing and plans', topics: ['Pricing', 'Small business', 'Startups', 'Comparisons'] },
-  { path: '/blog/best-crm-for-startups', title: 'The best CRM for startups in 2026', topics: ['Startups', 'Small business'] },
-  { path: '/compare/hubspot-alternative', title: 'Northwind as a HubSpot alternative', topics: ['Comparisons', 'Pricing'] },
-  { path: '/features/pipeline', title: 'Visual sales pipeline', topics: ['Pipeline', 'Forecasting', 'Small business'] },
-  { path: '/guides/sales-forecasting', title: 'A practical guide to sales forecasting', topics: ['Forecasting', 'Reporting'] },
-  { path: '/integrations', title: 'Integrations directory', topics: ['Integrations', 'Automation', 'Email tracking'] },
-  { path: '/features/email-tracking', title: 'Email tracking and templates', topics: ['Email tracking', 'Automation'] },
-  { path: '/features/lead-scoring', title: 'Lead capture and scoring', topics: ['Lead management', 'Automation'] },
-  { path: '/mobile', title: 'CRM mobile app', topics: ['Mobile'] },
-  { path: '/help/getting-started', title: 'Getting started with Northwind', topics: ['Onboarding', 'Small business'] },
-  { path: '/features/reports', title: 'Sales reports and dashboards', topics: ['Reporting', 'Forecasting'] },
-  { path: '/blog/crm-for-small-business', title: 'How to choose a CRM for a small business', topics: ['Small business', 'Onboarding', 'Startups'] },
-  { path: '/features/automation', title: 'Workflow automation', topics: ['Automation', 'Lead management'] },
+  { path: '/managed-soc-service', title: '24/7 Managed SOC Services | Eventus Security', topics: ['24x7 SOC monitoring', 'SOC for banks', 'Vendor selection', 'OT and ICS security'] },
+  { path: '/cybersecurity/india/mssp-companies', title: 'Top 10 MSSP Companies in India 2026: Compared', topics: ['SOC for banks', 'Vendor selection', 'MDR and MSSP'] },
+  { path: '/india/managed-soc-for-bfsi', title: 'Managed SOC for BFSI: 24/7 Monitoring, RBI and SEBI Guide', topics: ['SOC for banks', 'RBI cyber framework', '24x7 SOC monitoring'] },
+  { path: '/cybersecurity/mssp-vs-mdr', title: 'MSSP vs MDR in India: Differences and Which to Choose', topics: ['MDR and MSSP', 'Threat hunting and XDR'] },
+  { path: '/cybersecurity/soc/pricing', title: 'SOC as a Service Pricing 2026: Models, Costs & Key Factors', topics: ['SOC pricing', 'Build or outsource'] },
+  { path: '/cybersecurity/soc/in-house', title: 'In-House vs Outsourced SOC: Which Is Best for You?', topics: ['Build or outsource', 'SOC pricing'] },
+  { path: '/incident-response', title: 'Incident Response Service - Eventus Security', topics: ['Ransomware response', 'DFIR retainers', 'Breach notification'] },
+  { path: '/ransomware-combat', title: 'Ransomware Combat - Eventus Security', topics: ['Ransomware response'] },
+  { path: '/red-teaming', title: 'Red Teaming Services | Eventus Security', topics: ['Red team exercises', 'Attack surface and vulnerabilities'] },
+  { path: '/vulnerability-assessment-and-penetration-testing-vapt-services', title: 'VAPT Services | Vulnerability Assessment and Penetration Testing', topics: ['Penetration testing', 'Attack surface and vulnerabilities'] },
+  { path: '/india/rbi-cybersecurity-guidelines-soc-compliance', title: 'RBI Cybersecurity Guidelines 2025-26: SOC Compliance', topics: ['RBI cyber framework', 'PCI DSS and ISO 27001', 'Breach notification'] },
+  { path: '/saudi-arabia/soc-as-a-service-providers', title: 'Top 10 SOC as a Service Companies in Saudi Arabia 2026', topics: ['Gulf regulation'] },
+  { path: '/cybersecurity/siem-mssp-mdr', title: 'SIEM vs MSSP vs MDR: Differences & How to Choose', topics: ['SIEM selection', 'Detection engineering', 'SOAR and automation'] },
+  { path: '/cloud-security', title: 'Cloud Security - Eventus Security', topics: ['Cloud security posture', 'Identity and zero trust'] },
 ];
 
 /** Third-party sites answers cite, with a base weight and how each platform leans towards them. */
 const THIRD_PARTY = [
-  { domain: 'g2.com', weight: 9, page: (t) => `categories/crm/${slug(t)}`, title: (t) => `Best ${t} CRM software, user reviews` },
-  { domain: 'reddit.com', weight: 8, page: (t) => `r/sales/comments/which_crm_for_${slug(t).replace(/-/g, '_')}`, title: (t) => `Which CRM for ${t.toLowerCase()}? (r/sales)` },
-  { domain: 'capterra.com', weight: 7, page: (t) => `crm-software/${slug(t)}`, title: (t) => `${t} CRM software compared` },
-  { domain: 'techradar.com', weight: 6, page: (t) => `best/best-crm-for-${slug(t)}`, title: (t) => `The best CRM for ${t.toLowerCase()}` },
-  { domain: 'forbes.com', weight: 6, page: (t) => `advisor/business/software/crm-${slug(t)}`, title: (t) => `Best CRM software for ${t.toLowerCase()}, Forbes Advisor` },
-  { domain: 'zapier.com', weight: 5, page: (t) => `blog/crm-${slug(t)}`, title: (t) => `The best CRM apps for ${t.toLowerCase()}` },
-  { domain: 'youtube.com', weight: 4, page: (t) => `watch/crm-${slug(t)}-review`, title: (t) => `${t} CRM review (video)` },
-  { domain: 'quora.com', weight: 3, page: (t) => `What-is-the-best-CRM-for-${slug(t)}`, title: (t) => `What is the best CRM for ${t.toLowerCase()}?` },
-  { domain: 'pcmag.com', weight: 3, page: () => 'picks/the-best-crm-software', title: () => 'The best CRM software for 2026' },
-  { domain: 'wikipedia.org', weight: 3, page: () => 'wiki/Customer_relationship_management', title: () => 'Customer relationship management' },
-  { domain: 'nerdwallet.com', weight: 3, page: (t) => `article/small-business/crm-${slug(t)}`, title: (t) => `CRM for ${t.toLowerCase()}, explained` },
-  { domain: 'softwareadvice.com', weight: 3, page: (t) => `crm/${slug(t)}`, title: (t) => `${t} CRM buyer guide` },
-  { domain: 'trustradius.com', weight: 2, page: (t) => `crm/${slug(t)}`, title: (t) => `${t} CRM reviews and ratings` },
-  { domain: 'gartner.com', weight: 2, page: () => 'reviews/market/sales-force-automation', title: () => 'Sales force automation platforms, reviews' },
-  { domain: 'getapp.com', weight: 2, page: (t) => `customer-management-software/crm/${slug(t)}`, title: (t) => `${t} CRM apps` },
-  { domain: 'linkedin.com', weight: 2, page: (t) => `pulse/choosing-crm-${slug(t)}`, title: (t) => `Choosing a CRM: ${t.toLowerCase()}` },
-  { domain: 'medium.com', weight: 2, page: (t) => `@salesops/crm-${slug(t)}`, title: (t) => `What we learned about ${t.toLowerCase()} CRMs` },
-  { domain: 'businessnewsdaily.com', weight: 2, page: (t) => `crm-${slug(t)}`, title: (t) => `CRM for ${t.toLowerCase()}, reviewed` },
-  { domain: 'hbr.org', weight: 1, page: () => '2025/03/what-crm-data-can-tell-you', title: () => 'What CRM data can tell you' },
-  { domain: 'investopedia.com', weight: 1, page: () => 'terms/c/customer_relation_management.asp', title: () => 'Customer relationship management (CRM)' },
+  { domain: 'gartner.com', weight: 9, page: (t) => `reviews/market/managed-detection-and-response-services/${slug(t)}`, title: (t) => `${t}: managed detection and response reviews` },
+  { domain: 'reddit.com', weight: 8, page: (t) => `r/cybersecurity/comments/${slug(t).replace(/-/g, '_')}_which_provider`, title: (t) => `${t}: which provider? (r/cybersecurity)` },
+  { domain: 'peerspot.com', weight: 7, page: (t) => `categories/managed-security-services/${slug(t)}`, title: (t) => `${t}: managed security services compared` },
+  { domain: 'csoonline.com', weight: 6, page: (t) => `article/${slug(t)}-buyers-guide`, title: (t) => `${t}: a guide for buyers` },
+  { domain: 'cert-in.org.in', weight: 6, page: () => 'directions/cyber-incident-reporting', title: () => 'Directions on reporting cyber incidents' },
+  { domain: 'rbi.org.in', weight: 5, page: () => 'notifications/cyber-security-framework-in-banks', title: () => 'Cyber security framework in banks' },
+  { domain: 'youtube.com', weight: 4, page: (t) => `watch/${slug(t)}-explained`, title: (t) => `${t}, explained (video)` },
+  { domain: 'quora.com', weight: 3, page: (t) => `What-should-a-bank-ask-about-${slug(t)}`, title: (t) => `${t}: what should a bank ask?` },
+  { domain: 'darkreading.com', weight: 3, page: () => 'cybersecurity-operations/the-managed-soc-market', title: () => 'The managed SOC market in 2026' },
+  { domain: 'wikipedia.org', weight: 3, page: () => 'wiki/Security_operations_center', title: () => 'Security operations center' },
+  { domain: 'techtarget.com', weight: 3, page: (t) => `searchsecurity/definition/${slug(t)}`, title: (t) => `${t}, explained` },
+  { domain: 'g2.com', weight: 3, page: (t) => `categories/managed-detection-and-response/${slug(t)}`, title: (t) => `${t}: user reviews` },
+  { domain: 'trustradius.com', weight: 2, page: (t) => `managed-security-services/${slug(t)}`, title: (t) => `${t}: reviews and ratings` },
+  { domain: 'nist.gov', weight: 2, page: () => 'cyberframework', title: () => 'Cybersecurity Framework' },
+  { domain: 'clutch.co', weight: 2, page: (t) => `it-services/cybersecurity/${slug(t)}`, title: (t) => `${t}: top firms` },
+  { domain: 'linkedin.com', weight: 2, page: (t) => `pulse/choosing-a-provider-${slug(t)}`, title: (t) => `Choosing a provider: ${t}` },
+  { domain: 'medium.com', weight: 2, page: (t) => `@secops/${slug(t)}-lessons`, title: (t) => `What we learned about ${t}` },
+  { domain: 'securityweek.com', weight: 2, page: (t) => `${slug(t)}-what-buyers-ask`, title: (t) => `${t}: what buyers ask` },
+  { domain: 'mitre.org', weight: 1, page: () => 'attack/matrices/enterprise', title: () => 'ATT&CK matrix for enterprise' },
+  { domain: 'sama.gov.sa', weight: 1, page: () => 'en-US/RulesInstructions/cyber-security-framework', title: () => 'Cyber security framework' },
 ];
 const PLATFORM_TILT = {
-  chatgpt_web: { 'reddit.com': 1.6, 'g2.com': 1.3, 'quora.com': 1.5 },
-  gemini_web: { 'youtube.com': 2.2, 'wikipedia.org': 1.8, 'forbes.com': 0.7 },
-  google_ai_mode: { 'forbes.com': 1.5, 'techradar.com': 1.4, 'capterra.com': 1.3 },
-  google_ai_overview: { 'zapier.com': 1.6, 'nerdwallet.com': 1.5, 'reddit.com': 1.3 },
+  chatgpt_web: { 'reddit.com': 1.6, 'gartner.com': 1.3, 'quora.com': 1.5 },
+  gemini_web: { 'youtube.com': 2.2, 'wikipedia.org': 1.8, 'csoonline.com': 0.7 },
+  google_ai_mode: { 'csoonline.com': 1.5, 'techtarget.com': 1.4, 'peerspot.com': 1.3 },
+  google_ai_overview: { 'rbi.org.in': 1.6, 'cert-in.org.in': 1.5, 'reddit.com': 1.3 },
 };
 
-/** A competitor page for a topic: their pricing or comparison page, or a page of their site about the topic. */
+/** A competitor page for a topic: their pricing page, or a page of their site about the topic. */
 function competitorPage(competitor, topic) {
-  const path = topic === 'Pricing' ? 'pricing' : topic === 'Comparisons' ? `compare/${slug(OWN)}` : topic === 'Integrations' ? 'marketplace' : `crm/${slug(topic)}`;
-  return { url: `${competitor.domain}/${path}`, title: `${competitor.name}: ${topic === 'Comparisons' ? `${competitor.name} vs ${OWN}` : topic}` };
+  const path = topic === 'SOC pricing' ? 'pricing' : `services/${slug(topic)}`;
+  return { url: `${competitor.domain}/${path}`, title: `${competitor.name}: ${topic}` };
 }
 
 /** Every page any answer can cite, by URL, with its owner. Filled as answers are drawn. */

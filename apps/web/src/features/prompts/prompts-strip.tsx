@@ -128,7 +128,7 @@ function Slot({ id, label, value, unknown, delta, tip, quiet = false, note, load
  * filtering changes figures and never the shape of the strip; one that is not collected for the project says so.
  * The slot's tooltip, a tab stop, holds the counts behind the figure and the Mentioned, Cited and Share of voice rates.
  * A rate over fewer than `MIN_OBSERVATIONS` valid answers shows the answers instead (parity spec D-1), and one that
- * does not exist reads "n/a" with its reason.
+ * does not exist reads "Not known" with its reason.
  */
 export function PromptsStrip({
   prompts,

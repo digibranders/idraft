@@ -263,9 +263,9 @@ async def test_run_now_to_the_prompts_summary(
 ) -> None:
     scene = await make_scene(resources, migrated)
     await turn_engines_on(api, scene)
-    # Four weekly schedules, none due yet: only Run now makes work.
+    # One every second day schedule, not due yet: only Run now makes work.
     schedules = await schedules_of(migrated, scene)
-    assert len(schedules) == 4
+    assert len(schedules) == 1
     assert all(row["is_active"] and row["next_run_at"] > datetime.now(UTC) for row in schedules)
     for prompt in scene.prompts:
         await run_now(api, scene, prompt)
@@ -477,12 +477,12 @@ async def test_a_budget_of_zero_blocks_the_run_and_nothing_is_sent(
 async def test_engines_that_are_on_with_paused_schedules_plan_nothing(
     api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer, worker_db: Ledger
 ) -> None:
-    """Step B of the first-run guide: the engines are on, both schedules are paused, and when
-    their windows come nothing is planned and nothing is sent."""
+    """Step B of the first-run guide: the engines are on, the schedule is paused, and when
+    its window comes nothing is planned and nothing is sent."""
     scene = await make_scene(resources, migrated, prompts=1)
     await turn_engines_on(api, scene)
     before = await schedules_of(migrated, scene)
-    assert len(before) == 4
+    assert len(before) == 1
     for schedule in before:
         paused = await api.post(
             scene.url("schedules", schedule["id"], "pause"),
@@ -491,10 +491,10 @@ async def test_engines_that_are_on_with_paused_schedules_plan_nothing(
         )
         assert paused.status_code == 200, paused.text
     after = await schedules_of(migrated, scene)
-    assert [row["is_active"] for row in after] == [False] * 4
+    assert [row["is_active"] for row in after] == [False]
 
     async with pipeline(worker_db) as worker:
-        # Each window comes: a minute after its schedule was due.
+        # The window comes: a minute after the schedule was due.
         for schedule in after:
             await worker.run(schedule["next_run_at"] + timedelta(minutes=1), minutes=1)
         assert worker.gateway.requests == []
@@ -506,13 +506,13 @@ async def test_engines_that_are_on_with_paused_schedules_plan_nothing(
 async def test_the_same_schedules_left_active_plan_and_send_when_their_window_comes(
     api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer, worker_db: Ledger
 ) -> None:
-    """The control of the paused test: without the pause, the first window plans its run and
+    """The control of the paused test: without the pause, the window plans its run and
     its three tasks go out, so the paused test is not passing for want of anything to plan."""
     scene = await make_scene(resources, migrated, prompts=1)
     await turn_engines_on(api, scene)
-    first, second, *_ = await schedules_of(migrated, scene)
+    (schedule,) = await schedules_of(migrated, scene)
 
-    window = first["next_run_at"]
+    window = schedule["next_run_at"]
     async with pipeline(worker_db) as worker:
         # The window opens and the run is planned; its tasks are spread over the window, so they
         # are sent as it closes (8 hours later).
@@ -525,8 +525,6 @@ async def test_the_same_schedules_left_active_plan_and_send_when_their_window_co
     (run,) = await run_rows(migrated, scene)
     assert (run["status"], run["tasks_total"]) == ("running", 3)
     assert await task_states(migrated, scene) == {("ingested", False): 3}
-    # The second schedule's window is days away: it planned nothing.
-    assert second["next_run_at"] > first["next_run_at"] + timedelta(minutes=10)
 
 
 async def test_the_brake_pulled_while_work_is_under_way_holds_the_tasks_back(

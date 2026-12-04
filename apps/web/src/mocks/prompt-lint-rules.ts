@@ -45,6 +45,7 @@ const MISMATCH_MIN_WORDS = 4;
 const FOREIGN_LETTERS_PERCENT = 60;
 /** Another language's function words must hit this many times more than the set language's. */
 const FUNCTION_WORD_MARGIN = 2;
+/** Fixture: two runs a week. The API's plan is a run every second day (365 / 24 a month); the fixture keeps its own figures. */
 const RUNS_PER_WEEK = 2;
 const ANSWERS_PER_ENGINE = 1;
 const MICROS_PER_CENT = 10_000;
@@ -427,7 +428,7 @@ const centsText = (cents: number): string =>
 
 /**
  * What the texts to be created cost on each engine of `codes` on the standard queue: the texts the engine takes,
- * asked four times a week. Answers a month are rounded down, money to the cent, the run now values are not rounded; an
+ * asked every other day. Answers a month are rounded down, money to the cent, the run now values are not rounded; an
  * engine with no price has no cost.
  */
 export function estimateCost(creating: readonly string[], codes: readonly EngineCode[]): Schemas['LintEstimate'] {

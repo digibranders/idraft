@@ -537,6 +537,14 @@ MATRIX: dict[str, tuple[Access, Access]] = {
         access("SELECT, INSERT", UPDATE=("note_id", "removed_at")),
         NONE,
     ),
+    # Migration 0057: as the page notes; nobody deletes.
+    "core.keyword_notes": (
+        access(
+            "SELECT, INSERT",
+            UPDATE=("body", "mentions", "edited_at", "deleted_at", "deleted_by"),
+        ),
+        NONE,
+    ),
     "seo.crawl_runs": (
         access(
             "SELECT, INSERT",

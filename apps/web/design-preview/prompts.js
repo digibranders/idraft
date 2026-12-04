@@ -142,7 +142,7 @@ const pageRows = () => state.rows.slice((state.page - 1) * PAGE_SIZE, state.page
 function engineValue(prompt, engine, metric) {
   const counts = countsOf(prompt, engine.code, metric);
   const status = rateState(counts.observations);
-  if (counts.reason) return { node: el('span', 'text-foreground-tertiary', 'n/a'), tip: `${engine.label}: ${counts.reason}`, text: 'n/a' };
+  if (counts.reason) return { node: el('span', 'text-foreground-tertiary', 'Not known'), tip: `${engine.label}: ${counts.reason}`, text: 'Not known' };
   if (status === 'none') {
     const absence = absenceOf(prompt, engine.code);
     return { node: el('span', 'text-foreground-tertiary whitespace-nowrap', absence.text), tip: `${engine.label}: ${absence.reason}`, text: absence.text };
@@ -154,7 +154,7 @@ function engineValue(prompt, engine, metric) {
       text: plural(counts.observations, 'answer'),
     };
   }
-  if (counts.n === 0) return { node: el('span', 'text-foreground-tertiary', 'n/a'), tip: `${engine.label}: no brand was mentioned`, text: 'n/a' };
+  if (counts.n === 0) return { node: el('span', 'text-foreground-tertiary', 'Not known'), tip: `${engine.label}: no brand was mentioned`, text: 'Not known' };
   const text = percent0(counts.k / counts.n);
   const unit = metric === 'sov' ? 'brand mentions' : engine.unit;
   const interval = metric === 'sov' ? null : intervalText(counts);
@@ -191,7 +191,7 @@ function countCell(prompt, code, metric) {
   const counts = countsOf(prompt, code, metric);
   if (counts.n === 0) {
     cell.append(el('span', 'text-foreground-tertiary', 'No answers'));
-    cell.dataset.tip = 'No answer in this period yet. Each prompt is asked four times a week.';
+    cell.dataset.tip = 'No answer in this period yet. Each prompt is asked every other day.';
   } else cell.append(el('span', 'num', formatSampleCount(counts.k, counts.n)));
   return cell;
 }
@@ -343,11 +343,11 @@ function scopeRate(code, metric) {
   const current = usable.map((prompt) => countsFor(prompt, 'current'));
   const pooled = pooledCounts(current);
   const engine = engineOf(code);
-  if (metric !== 'visibility' && !measures(code, metric)) return { value: 'n/a', delta: null, context: NOT_CLASSIFIED };
+  if (metric !== 'visibility' && !measures(code, metric)) return { value: 'Not known', delta: null, context: NOT_CLASSIFIED };
   const observations = current.reduce((sum, entry) => sum + entry.observations, 0);
-  if (observations === 0 || pooled.n === 0) return { value: 'n/a', delta: null, context: `no ${engine.unit} in this scope` };
+  if (observations === 0 || pooled.n === 0) return { value: 'Not known', delta: null, context: `no ${engine.unit} in this scope` };
   // A narrow scope can leave an engine with fewer observations than a rate needs, like a single prompt
-  if (rateState(observations) !== 'ok') return { value: 'n/a', delta: null, context: `${formatInteger(observations)} ${engine.unit}, not enough for a rate` };
+  if (rateState(observations) !== 'ok') return { value: 'Not known', delta: null, context: `${formatInteger(observations)} ${engine.unit}, not enough for a rate` };
   const rate = metric === 'sov' ? pooled.k / pooled.n : promptWeightedRate(current);
   let delta = null;
   if (metric !== 'sov') {
@@ -373,7 +373,7 @@ function stripChip({ label, logo, value, delta, tip, quiet }) {
   dt.append(el('span', 'truncate', label));
   const dd = el('dd', 'flex shrink-0 items-baseline gap-1.5 rounded-sm px-1 -mx-1 outline-none focus-visible:focus-ring-inset');
   dd.tabIndex = 0;
-  dd.append(el('span', `num type-body-strong ${value === 'n/a' ? 'text-foreground-tertiary' : 'text-foreground'}`, value));
+  dd.append(el('span', `num type-body-strong ${value === 'Not known' ? 'text-foreground-tertiary' : 'text-foreground'}`, value));
   if (delta) {
     delta.classList.add('type-body-strong');
     dd.append(delta);
@@ -1002,7 +1002,7 @@ render();
 const route = ui.currentRoute();
 if (route.view === 'prompts') {
   showTab(route.section);
-  // A shared link restores the drawer (?inspect=prompt:p1, ?inspect=topic:t-startups) on either scoped tab
+  // A shared link restores the drawer (?inspect=prompt:p1, ?inspect=topic:t-soc-for-banks) on either scoped tab
   const shared = new window.URL(window.location.href).searchParams.get('inspect');
   const scoped = route.section === 'topics' || route.section === 'explorer';
   if (scoped && shared?.startsWith('topic:')) openTopic(shared.slice(6));

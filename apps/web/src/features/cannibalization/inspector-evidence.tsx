@@ -4,7 +4,7 @@ import { CircleHelp, FileSearch, ListChecks } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo, type ReactElement, type ReactNode } from 'react';
 
-import { causesOf, evidenceSentence, pageRefs, rankLines, roleOfLetter, type PageRef } from './cann-evidence';
+import { causesOf, pageRefs, rankLines, roleOfLetter, type PageRef } from './cann-evidence';
 import { evidenceLine, hasVerdict, messageKey } from './cann-model';
 import { InfoTip } from './cann-parts';
 import { ChartFrame } from '@/components/app/chart/chart-frame';
@@ -14,7 +14,6 @@ import type { CannKeywordDetail } from '@/lib/api/types';
 import type { CategorySeries } from '@/lib/charts/category-chart';
 import type { ChartTokens } from '@/lib/design/read-tokens';
 import { formatChartDate, formatInteger, formatPercent } from '@/lib/format';
-import { cn } from '@/lib/utils';
 
 export interface InspectorEvidenceProps {
   detail: CannKeywordDetail;
@@ -33,8 +32,7 @@ export function InspectorEvidence({ detail, days, pages }: InspectorEvidenceProp
   const verdicts = useTranslations('cannibalization.verdict');
   const lines = useTranslations('cannibalization.line');
   const { keyword } = detail;
-  const sentence = evidenceSentence(detail);
-  // A keyword with no verdict says the same line as its table row and shows no figure
+  // A keyword with no verdict says one line of why and shows no figure
   const line = hasVerdict(keyword.verdict) ? null : evidenceLine(keyword, detail.meta);
   const gap = Math.round(keyword.rank_gap);
   return (
@@ -74,14 +72,9 @@ export function InspectorEvidence({ detail, days, pages }: InspectorEvidenceProp
                 tip={t('evidence.tips.together')}
               />
             </dl>
-          ) : null}
-          <p className={cn('type-body text-foreground', line === null && 'border-t border-border-subtle pt-3')}>
-            {line !== null
-              ? lines(line.key, line.values)
-              : sentence === null
-                ? null
-                : t(`sentence.${sentence.key}`, sentence.values)}
-          </p>
+          ) : (
+            <p className="type-body text-foreground">{lines(line.key, line.values)}</p>
+          )}
         </div>
       </InspectorSection>
       {pages}

@@ -4931,7 +4931,7 @@ Purpose: the detail panel of one record picked from a list; the list keeps its s
 ```ts
 interface InspectorProps {
   type: InspectorType;
-  mode: 'overlay' | 'sheet';        // resolved from the viewport: overlay from 900 px, sheet below (16 §2.6)
+  mode: 'overlay' | 'sheet';        // resolved from the viewport: overlay from 768 px, sheet below (16 §2.6)
   // no width prop: one saved width per user (640 default, 480 to 60% of the viewport, 960 at most),
   // snapped to 8 px, in localStorage under `idraft.pref.<userId>.inspector-width` (16 §2.2)
   onStep?: (direction: 'next' | 'previous') => void;  // J, K, and ArrowDown, ArrowUp from inside the card
@@ -4943,7 +4943,7 @@ interface InspectorProps {
 ```
 
 - **Variants:** none; `mode` is structural. A floating card under the top bar that lays over the page and never resizes it: `background` fill, 1 px `border`, radius 10 px, `shadow-inspector`, 12 px from the top bar and the window edges, 16 px padding, sections as `surface` cards ([16 §2.1, §2.4](16-drawers-dialogs-popovers.md)). **States:** opening (header from list cache via `initialData`, sections skeleton), ready, record switch (instant swap, never previous data under a new title), not found ("This keyword does not exist or you do not have access to it."), hidden by filters notice, dirty edit (discard dialog on leave).
-- **A11y:** `aside` labeled by the title (complementary landmark); non-modal overlay (F6 reaches it); modal sheet below 900 px; focus to the title on open, back to the originating row on Escape; Escape closes one layer per press.
+- **A11y:** `aside` labeled by the title (complementary landmark); non-modal overlay (F6 reaches it); modal sheet below 768 px; focus to the title on open, back to the originating row on Escape; Escape closes one layer per press.
 - **Use:** every record opened from a table, chart point, notification or palette. **Not for:** creating objects, destructive confirmation, multi-record study (full page).
 
 > As built (WP-77): optional `hideMoreActions` (default false) leaves out the More actions button for a drawer that has no actions of its own. The two Citations drawers pass it, as the preview's drawers have only Close. Since 2026-11-26 the More menu has no width items, and the More button also hides by itself when `moreActions` is empty; the resize handle is the only way to change the width.

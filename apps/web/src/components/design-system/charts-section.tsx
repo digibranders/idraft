@@ -236,7 +236,7 @@ const DOMAIN_COLUMNS: readonly PlainColumn<DomainRow>[] = [
     header: '95% interval',
     cell: (row) => {
       const band = wilsonInterval(row.cited, DOMAIN_ANSWERS);
-      return <span className="num">{band === null ? 'n/a' : formatInterval(band.low, band.high)}</span>;
+      return <span className="num">{band === null ? 'Not known' : formatInterval(band.low, band.high)}</span>;
     },
   },
 ];

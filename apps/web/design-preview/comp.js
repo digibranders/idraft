@@ -23,8 +23,8 @@ const TAB_IDS = TABS.map(([id]) => id);
 
 const MAX_TRACKED = 5;
 const state = { platform: 'all', group: 'all', compare: true };
-const pct = (value) => (value === null || value === undefined ? 'n/a' : formatPercent(value, { decimals: 1 }));
-const points = (value) => (value === null ? 'n/a' : `${value >= 0 ? '+' : '-'}${Math.abs(value * 100).toFixed(1)} pts`);
+const pct = (value) => (value === null || value === undefined ? 'Not known' : formatPercent(value, { decimals: 1 }));
+const points = (value) => (value === null ? 'Not known' : `${value >= 0 ? '+' : '-'}${Math.abs(value * 100).toFixed(1)} pts`);
 const hash = (text) => [...text].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
 /** A change against the previous period: seeded per brand and measure, so it is the same on every load. */
 const change = (name, measure) => (seeded(hash(`${name}|${measure}|${state.platform}|${state.group}`))() - 0.5) * 0.07;
@@ -45,7 +45,7 @@ const brand = (entity) => {
 };
 
 const changeCell = (value) => {
-  if (!state.compare) return el('span', 'text-foreground-secondary', 'n/a');
+  if (!state.compare) return el('span', 'text-foreground-secondary', 'Not known');
   return el('span', 'num', points(value));
 };
 
@@ -242,9 +242,9 @@ function visibilityTab({ model, entities }) {
     strip(
       [
         { label: 'Your mention rate', value: pct(own.mention), context: 'of answers mention your brand' },
-        { label: 'Your strongest platform', value: best?.name ?? 'n/a', context: best ? `${pct(best.value)} visibility` : null },
+        { label: 'Your strongest platform', value: best?.name ?? 'Not known', context: best ? `${pct(best.value)} visibility` : null },
         { label: 'Prompts lost', value: formatInteger(totalLost), context: 'a competitor leads' },
-        { label: 'Most prompts lost to', value: top?.name ?? 'n/a', context: top ? `${formatInteger(top.lost)} prompts` : null },
+        { label: 'Most prompts lost to', value: top?.name ?? 'Not known', context: top ? `${formatInteger(top.lost)} prompts` : null },
         { label: 'Platforms with data', value: `${own.platforms} / ${PLATFORMS.length}`, context: null },
       ],
       'AI visibility summary',
@@ -267,7 +267,7 @@ function visibilityTab({ model, entities }) {
   );
 }
 
-const KEYWORDS = ['crm for small business', 'best crm software', 'sales pipeline software', 'crm pricing', 'free crm', 'crm with email automation', 'crm for startups', 'customer database software'];
+const KEYWORDS = ['soc-as-a-service', 'ai driven soc', 'best soc as a service', 'managed security service provider solutions', 'socaas provider', 'soc service providers', 'managed soc providers', 'security operations center as a service'];
 function seoTab({ entities }) {
   const brands = entities.slice(0, 4);
   const rows = KEYWORDS.map((keyword) => ({ keyword, ranks: brands.map((e, i) => { const r = seeded(hash(`${keyword}|${e.name}`))(); return r > (i === 0 ? 0.88 : 0.93) ? null : Math.max(1, Math.round(r * (i === 0 ? 22 : 16)) + 1); }) }));
@@ -283,7 +283,7 @@ function seoTab({ entities }) {
         { label: 'Your keywords in the top 10', value: String(top10[0].value), context: `of ${KEYWORDS.length} keywords` },
         { label: 'Keywords where you trail', value: String(trail), context: 'a competitor ranks higher' },
         { label: 'Top competitor', value: String([...top10.slice(1)].sort((a, b) => b.value - a.value)[0].value), context: [...top10.slice(1)].sort((a, b) => b.value - a.value)[0].name },
-        { label: 'Your average position', value: ranked.length ? (ranked.reduce((a, b) => a + b, 0) / ranked.length).toFixed(1) : 'n/a', context: 'over the keywords you rank for' },
+        { label: 'Your average position', value: ranked.length ? (ranked.reduce((a, b) => a + b, 0) / ranked.length).toFixed(1) : 'Not known', context: 'over the keywords you rank for' },
         { label: 'Keywords tracked', value: String(KEYWORDS.length), context: null },
       ],
       'SEO ranking summary',

@@ -140,7 +140,7 @@ function cellOf(
 ): Omit<HeatCell, 'href'> {
   const title = titleOf(point, weekStart, words);
   const say = (value: string): string => words.subject(text, title, value);
-  // A week with no point, or a point with no valid answer, is a gap: n/a, never a rate of 0
+  // A week with no point, or a point with no valid answer, is a gap: Not known, never a rate of 0
   if (point === null || point.value === null || point.n === 0) {
     return { value: null, answers: 0, state: 'none', text: '', tip: say(words.rateTip.noAnswers) };
   }

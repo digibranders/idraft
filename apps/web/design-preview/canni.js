@@ -30,7 +30,7 @@ const SHOW = [
   { id: 'conflicts', label: 'Conflicts' },
   { id: 'likely', label: 'Likely' },
 ];
-const DEFAULTS = { device: 'desktop', group: 'all', days: 30, show: 'all', search: '', sort: { key: 'status', dir: 'desc' } };
+const DEFAULTS = { device: 'desktop', group: 'all', days: 30, show: 'all', search: '', sort: { key: 'urls', dir: 'desc' } };
 export const state = { ...DEFAULTS };
 /** The scope the data module and the drawer read. */
 export const scope = () => ({ device: state.device, group: state.group, days: state.days });
@@ -75,7 +75,6 @@ const HEADER = 'sticky top-0 h-row-header border-b border-border bg-surface-subt
 const CELL = 'border-b border-border-subtle px-3';
 const PIN = 'sticky left-0 z-(--z-pinned-cell) bg-surface group-hover:bg-surface-hover group-data-[active=true]:bg-surface-selected';
 const WARNING_BADGE = 'h-badge inline-flex items-center gap-1 px-2 rounded-sm bg-warning-subtle text-warning-text type-micro whitespace-nowrap';
-const SEVERITY = { likely: 4, co_ranking: 3, unstable: 2, none: 1, insufficient: 0, unranked: 0 };
 
 /** A change of a count: neutral, because counts are not tested for detectability. Nothing when unchanged or unknown. */
 function countDelta(now, before) {
@@ -183,7 +182,7 @@ function stripItem({ label, value, delta, what, how }) {
   const item = el('div', 'flex h-control min-w-0 items-center gap-2 bg-surface px-3');
   const dt = el('dt', 'min-w-0 flex-1 truncate type-meta text-foreground-secondary', label);
   const dd = el('dd', 'flex shrink-0 items-center gap-1.5 rounded-sm outline-none focus-visible:focus-ring-inset');
-  dd.append(el('span', `num type-body-strong ${value === 'n/a' ? 'text-foreground-tertiary' : 'text-foreground'}`, value));
+  dd.append(el('span', `num type-body-strong ${value === 'Not known' ? 'text-foreground-tertiary' : 'text-foreground'}`, value));
   if (delta) {
     delta.classList.add('shrink-0', 'type-body-strong');
     dd.append(delta);
@@ -208,7 +207,7 @@ function renderCannibalizationStrip(headline) {
     stripItem({ label: 'Co-ranking', value: formatInteger(headline.co.value), delta: countDelta(headline.co.value, headline.co.before), what: VERDICTS.co_ranking.what, how: 'Two pages in the top 20 on the same check. A page nested under another result does not count.' }),
     stripItem({ label: 'Unstable page', value: formatInteger(headline.unstable.value), delta: countDelta(headline.unstable.value, headline.unstable.before), what: VERDICTS.unstable.what, how: 'The ranking page changed on at least 2 of every 10 checks, and the rank did not get worse.' }),
     stripItem({ label: 'Search volume at risk', value: formatInteger(headline.volume.value), what: `Monthly searches of the ${plural(headline.volume.keywords, 'keyword')} with likely cannibalization.`, how: 'The sum of the keyword volumes (provider values). It sizes the problem and does not estimate lost clicks.' }),
-    stripItem({ label: 'Typical rank gap', value: headline.penalty.value === null ? 'n/a' : `${formatInteger(headline.penalty.value)} places`, what: 'How many places lower a keyword ranks, in the middle of the likely cases, when another page is the ranking page.', how: `Median over ${plural(headline.penalty.keywords, 'keyword')} with likely cannibalization, in the last ${days} days.` }),
+    stripItem({ label: 'Typical rank gap', value: headline.penalty.value === null ? 'Not known' : `${formatInteger(headline.penalty.value)} places`, what: 'How many places lower a keyword ranks, in the middle of the likely cases, when another page is the ranking page.', how: `Median over ${plural(headline.penalty.keywords, 'keyword')} with likely cannibalization, in the last ${days} days.` }),
   );
 }
 
@@ -515,7 +514,7 @@ function openPagesPopover(row, trigger) {
     link.rel = 'noopener noreferrer';
     link.setAttribute('aria-label', `${page.path}, opens the page in a new tab`);
     link.append(el('span', '', page.path), icon('external-link', 'size-icon-xs mt-0.5 shrink-0'));
-    const numbers = `Ranked on ${pct0(entry.share)} of checks · ranking page on ${formatInteger(entry.best)} · median rank ${entry.median === null ? 'n/a' : formatInteger(entry.median)}`;
+    const numbers = `Ranked on ${pct0(entry.share)} of checks · ranking page on ${formatInteger(entry.best)} · median rank ${entry.median === null ? 'Not known' : formatInteger(entry.median)}`;
     body.append(name, link, el('span', 'type-meta num', numbers));
     item.append(pageMark(keys.get(id).letter, keys.get(id).token), body);
     list.append(item);
@@ -541,30 +540,33 @@ function urlsCell(row) {
   const keys = pageKeys(row.now);
   const shown = urlsOf(row);
   if (shown.length === 0) {
-    td.append(el('span', 'text-foreground-tertiary', 'n/a'));
+    td.append(el('span', 'text-foreground-tertiary', 'Not known'));
     return td;
   }
-  const button = el('button', 'flex w-full min-w-0 items-center gap-2 rounded-sm px-1 -mx-1 py-1 text-left hover:bg-surface-hover focus-visible:focus-ring');
+  const button = el('button', 'inline-flex min-w-0 items-center gap-1.5 rounded-sm px-1 -mx-1 py-1 text-left hover:bg-surface-hover focus-visible:focus-ring');
   button.type = 'button';
   button.dataset.cellAction = '';
   button.setAttribute('aria-haspopup', 'dialog');
   button.setAttribute('aria-expanded', 'false');
   button.setAttribute('aria-label', `${plural(shown.length, 'page')} for ${row.keyword}: ${shown.map((id) => `page ${keys.get(id).letter}, ${pageOf(id).short}`).join('; ')}. Show the list with addresses and numbers`);
-  button.append(el('span', 'num text-foreground', formatInteger(shown.length)), icon('chevron-down', 'size-icon-sm ml-auto shrink-0 text-foreground-tertiary'));
+  button.append(el('span', 'num text-foreground', formatInteger(shown.length)), icon('link', 'size-icon-xs shrink-0 text-link'));
   button.addEventListener('click', () => openPagesPopover(row, button));
   td.append(button);
   return td;
 }
 
-/** The sentence beside the verdict in the Remark column: what the checks show, in the keyword's own figures. */
-function remarkText(row) {
-  const { verdict, events, penalty, coRate } = row.now;
-  if (verdict === 'likely') return `${plural(events.length, 'switch', 'switches')}, ${plural(penalty, 'place')} lower when the other page ranks.`;
-  if (verdict === 'co_ranking') return `Two pages in the top 20 on ${pct0(coRate)} of checks.`;
-  if (verdict === 'unstable') return `The ranking page changed ${plural(events.length, 'time')}, with little change in rank.`;
-  if (verdict === 'insufficient') return `Fewer than ${MIN_CHECKS} ranked checks so far.`;
-  if (verdict === 'unranked') return 'None of your pages ranked in the top 100.';
-  return urlsOf(row).length > 1 ? 'One page ranks. Another shows now and then.' : 'One page ranks alone.';
+/** The keyword's location: the preview project tracks one market. */
+const LOCATION = 'India';
+
+/**
+ * Sample Search Console totals of a keyword over all pages, drawn from its volume, the period and its rank. The real
+ * table reads them from the stored Search Console rows (final days, the keyword's country and device).
+ */
+function searchTotals(row) {
+  const rank = row.now.currentRank;
+  if (rank === null) return { impressions: 0, clicks: 0, position: null };
+  const impressions = Math.round(row.volume * 4 * (state.days / 30) * (state.device === 'mobile' ? 1.1 : 0.9));
+  return { impressions, clicks: Math.round(impressions * Math.min(0.32, 0.31 / rank ** 0.85)), position: rank + 0.4 };
 }
 
 function renderKeywords(rows) {
@@ -578,28 +580,33 @@ function renderKeywords(rows) {
   const sort = state.sort;
   const value = {
     keyword: (row) => row.keyword,
-    status: (row) => SEVERITY[row.now.verdict],
-    rank: (row) => row.now.currentRank ?? 1000,
     urls: (row) => urlsOf(row).length,
-  }[sort.key];
+    impressions: (row) => searchTotals(row).impressions,
+    clicks: (row) => searchTotals(row).clicks,
+    position: (row) => searchTotals(row).position ?? Number.MAX_SAFE_INTEGER,
+  }[sort.key] ?? ((row) => urlsOf(row).length);
   sorted(visible, sort, value, (a, b) => a.keyword.localeCompare(b.keyword));
   order = visible.map((row) => row.id);
 
   setColumns('keywords', [
-    { key: 'keyword', label: 'Keyword', width: 216, min: 140 },
-    { key: 'urls', label: 'URLs', width: 84, min: 72 },
-    { key: 'rank', label: 'Rank', width: 64, min: 56 },
+    { key: 'keyword', label: 'Keyword', flex: true, min: 200 },
+    { key: 'location', label: 'Location', width: 120, min: 80 },
+    { key: 'urls', label: 'URLs', width: 76, min: 64 },
+    { key: 'impressions', label: 'Impressions', width: 116, min: 88 },
+    { key: 'clicks', label: 'Clicks', width: 84, min: 64 },
+    { key: 'position', label: 'Avg position', width: 116, min: 88 },
     { key: 'history', label: 'Ranking page', width: 208, min: 132 },
-    { key: 'remark', label: 'Remark', flex: true, min: 200 },
   ]);
   const onSort = (next) => set({ sort: next });
   const headRow = el('tr');
   headRow.append(
     sortHeader('Keyword', 'keyword', sort, onSort, { className: 'left-0' }),
+    plainHeader('Location', { tip: 'Where the keyword is checked. The Search Console numbers are for the country of this location' }),
     sortHeader('URLs', 'urls', sort, onSort, { tip: 'How many of your pages ranked for the keyword in the period. Open it for the list with addresses and numbers' }),
-    sortHeader('Rank', 'rank', sort, onSort, { tip: `Best rank of your pages on the last check, ${state.device}` }),
+    sortHeader('Impressions', 'impressions', sort, onSort, { tip: 'Times your site showed in Google for this keyword, from Search Console, over all your pages' }),
+    sortHeader('Clicks', 'clicks', sort, onSort, { tip: 'Clicks to your site from Google for this keyword, from Search Console' }),
+    sortHeader('Avg position', 'position', sort, onSort, { tip: 'Average position of your site for this keyword, as Search Console reports it. It is not the rank of the daily check' }),
     plainHeader('Ranking page', { tip: `Which page ranked on each check of the last ${state.days} days, one cell per check. A color change is a switch` }),
-    sortHeader('Remark', 'status', sort, onSort, { tip: 'The verdict (likely cannibalization, co-ranking, unstable page, or none) and one sentence of what the checks show' }),
   );
   thead.replaceChildren(headRow);
   addResizers(headRow);
@@ -608,16 +615,19 @@ function renderKeywords(rows) {
     ...visible.map((row) => {
       const { row: tr, button } = rowShell(row.id, (opener) => openCannibalizationKeyword(row.id, opener), row.keyword);
       const first = keywordCell(row, button);
-      const rank = el('td', `${CELL} num text-foreground`, row.now.currentRank === null ? 'n/a' : formatInteger(row.now.currentRank));
+      const totals = searchTotals(row);
+      const number = (text) => el('td', `${CELL} num text-foreground`, text);
       const history = el('td', CELL);
       history.append(historyStrip(row.now));
-      const remark = el('td', CELL);
-      const line = el('span', 'flex min-w-0 items-center gap-2');
-      const badge = verdictBadge(row.now.verdict, { compact: true });
-      badge.classList.add('shrink-0');
-      line.append(badge, el('span', 'min-w-0 truncate text-foreground-secondary', remarkText(row)));
-      remark.append(line);
-      tr.append(first, urlsCell(row), rank, history, remark);
+      tr.append(
+        first,
+        el('td', `${CELL} truncate text-foreground-secondary`, LOCATION),
+        urlsCell(row),
+        number(formatInteger(totals.impressions)),
+        number(formatInteger(totals.clicks)),
+        number(totals.position === null ? 'Not known' : totals.position.toFixed(1)),
+        history,
+      );
       return tr;
     }),
   );

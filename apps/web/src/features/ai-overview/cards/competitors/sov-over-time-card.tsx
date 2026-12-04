@@ -301,7 +301,7 @@ export default function SovOverTimeCard({ item, live }: CardProps): ReactElement
     (seriesId: string, index: number): string | null => {
       const point = points[index];
       // Only a week with a share has words here: the Table view and the CSV leave the cell of a week without one to the
-      // frame (no value), and the tooltip says why (`n/a` for no brand mention at all, how few for 1 to 3)
+      // frame (no value), and the tooltip says why (`Not known` for no brand mention at all, how few for 1 to 3)
       const value = series.find((entry) => entry.id === seriesId)?.values[index];
       return point === undefined || typeof value !== 'number' ? null : valueText(point, seriesId, value);
     },
@@ -363,7 +363,7 @@ export default function SovOverTimeCard({ item, live }: CardProps): ReactElement
           const share = point.entities.find((candidate) => candidate.entityId === entry.id);
           const counts = entry.id === OTHER_ID ? point.otherCounts : (share?.counts ?? null);
           const mentions = entry.id === OTHER_ID ? point.otherNumerator : (share?.numerator ?? null);
-          // A week with no tracked-brand mention is n/a, and an average has no count of its own: each platform's are listed
+          // A week with no tracked-brand mention is Not known, and an average has no count of its own: each platform's are listed
           const counted = point.state !== 'none' && counts === null;
           return [
             point.weekStart,

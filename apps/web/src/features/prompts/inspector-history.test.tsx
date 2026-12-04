@@ -362,16 +362,16 @@ describe('the latest answers of the History tab', () => {
     expect(screen.getByText('last 10')).toBeInTheDocument();
   });
 
-  it('says n/a for Recommended where the facts do not have it, and never "no"', () => {
+  it('says Not known for Recommended where the facts do not have it, and never "no"', () => {
     renderHistory({ answers: answersOf(newestFirst) });
     for (const row of bodyRows()) {
       expect(within(row).getByText('Recommended: not collected yet')).toBeInTheDocument();
       expect(within(row).queryByText(/^Recommended: (yes|no)$/)).toBeNull();
     }
-    expect(screen.getByText('Recommended is not collected yet, so its column says n/a.')).toBeInTheDocument();
+    expect(screen.getByText('Recommended is not collected yet, so its column says “Not known”.')).toBeInTheDocument();
   });
 
-  it('shows Recommended as a mark where the facts have it, and n/a where the platform is not classified', () => {
+  it('shows Recommended as a mark where the facts have it, and Not known where the platform is not classified', () => {
     const withFact = (row: ObservationSummary, recommended: boolean | null): ObservationSummary =>
       ({ ...row, facts: { ...row.facts, recommended } }) as unknown as ObservationSummary;
     renderHistory({
@@ -383,7 +383,7 @@ describe('the latest answers of the History tab', () => {
     const [yes, unclassified] = bodyRows() as [HTMLElement, HTMLElement];
     expect(within(yes).getByText('Recommended: yes')).toBeInTheDocument();
     expect(within(unclassified).queryByText(/^Recommended: (yes|no)$/)).toBeNull();
-    expect(screen.queryByText('Recommended is not collected yet, so its column says n/a.')).toBeNull();
+    expect(screen.queryByText('Recommended is not collected yet, so its column says “Not known”.')).toBeNull();
   });
 
   it('says an answer that is not counted or still being read in words, never as a rate', () => {

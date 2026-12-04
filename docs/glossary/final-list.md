@@ -133,7 +133,7 @@ Rules: sentence case; capitals only for product names and for SEO and AI. A bann
 | Today so far, may still change (the property's current day in Google Analytics) | Partial, Incomplete, Live, Provisional in this sense |
 | Not enough data (answers exist, too few) | Insufficient data, Low sample |
 | Not collected yet (no run has collected it) | No data, Pending |
-| n/a (table cells only, with a tooltip that gives the reason) | N/A, Not applicable as the cell text, a blank cell |
+| Not known, No volume, No answers (cells with no figure, with a tooltip that gives the reason; owner decision 2026-12-04, no "n/a" anywhere) | n/a, N/A, Not applicable as the cell text, a blank cell |
 | Sample data (a badge on the card, not inside info texts); Estimate (provider numbers) | Demo data, Mock, Placeholder |
 
 ## Abbreviations
@@ -153,7 +153,7 @@ two labels above. Never: AIO, AIV, SV, GEO, AEO, SGE.
 | D6 | Verbs | Mention and cite; the four outcomes renamed |
 | D7 | AI visibility casing | "AI visibility", headline "AI visibility rate" |
 | D8 | Taxonomy page | Tags, Tag set |
-| D9 | Empty states | Not enough data, Not collected yet, n/a in cells |
+| D9 | Empty states | Not enough data, Not collected yet, Not known in cells |
 | D10 | Detectable change | Kept; "Provisional" replaces "interim test" |
 | D11 | Overview | Kept with the area prefix; Google AI Overview in full |
 | D12 | Brand or Entity | Brand, Alias, Watched brand; Type values Brand, Product, Company (was Organization), Person, Other |

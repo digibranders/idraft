@@ -8,7 +8,7 @@
  * consistent with the fixture's counts. In the app these come from the metric routes (doc 19 section 3.7).
  */
 import { equalWeightAverage, isDetectableChange, pooledCounts, promptWeightedRate, rateState } from './vendor/stats/index.js';
-import { COMPETITORS, ENGINES, OWN, PROMPTS, TOPIC_PARENT, WEEKS, clamp, seeded } from './prompts-data.js';
+import { COMPETITORS, ENGINES, OWN, OWN_DOMAIN, PROMPTS, TOPIC_PARENT, WEEKS, clamp, seeded } from './prompts-data.js';
 
 // -------------------------------------------------------------------------------------------------
 // Scope: platform, group, branded
@@ -317,7 +317,7 @@ export function entitiesFor(model) {
   });
   const used = perPlatform.filter(Boolean);
   const mean = (pick) => (used.length === 0 ? null : used.reduce((sum, entry) => sum + pick(entry), 0) / used.length);
-  return [{ name: OWN, own: true, token: 'chart-1', domain: 'northwind.com' }, ...COMPETITORS.map((competitor) => ({ ...competitor, own: false }))].map((entity, index) => ({
+  return [{ name: OWN, own: true, token: 'chart-1', domain: OWN_DOMAIN }, ...COMPETITORS.map((competitor) => ({ ...competitor, own: false }))].map((entity, index) => ({
     ...entity,
     sov: mean((entry) => entry.shares[index]),
     mention: mean((entry) => entry.rates[index]),
@@ -441,7 +441,7 @@ export function headToHead(model, index) {
   return {
     own,
     rival,
-    sourceShare: { own: share('northwind.com'), rival: share(COMPETITORS[index].domain), ownCounts: units('northwind.com'), rivalCounts: units(COMPETITORS[index].domain) },
+    sourceShare: { own: share(OWN_DOMAIN), rival: share(COMPETITORS[index].domain), ownCounts: units(OWN_DOMAIN), rivalCounts: units(COMPETITORS[index].domain) },
     perPlatform,
     series: {
       // Your line is the page's own mention trend, so the same number tells the same story (R12). A competitor's
@@ -460,8 +460,8 @@ export function headToHead(model, index) {
 export function sourcesBehind(model, index) {
   const domains = domainsFor(model);
   const competitor = COMPETITORS[index];
-  const lift = (domain) => (domain === competitor.domain ? 4.2 : domain === 'northwind.com' ? 0.35 : 1);
-  const liftOwn = (domain) => (domain === 'northwind.com' ? 4.2 : domain === competitor.domain ? 0.35 : 1);
+  const lift = (domain) => (domain === competitor.domain ? 4.2 : domain === OWN_DOMAIN ? 0.35 : 1);
+  const liftOwn = (domain) => (domain === OWN_DOMAIN ? 4.2 : domain === competitor.domain ? 0.35 : 1);
   const ranked = (weigh, seed) => {
     const random = rng(`sources|${model.key}|${model.scope.platform}|${competitor.name}|${seed}`);
     const weighted = domains.rows.map((row) => ({ domain: row.domain, role: row.role, weight: row.units * weigh(row.domain) * (0.85 + random() * 0.3) }));
@@ -519,27 +519,26 @@ export function groupRows(scope, measure) {
 // Citations: domains, source types, own pages, unlinked mentions
 
 const DOMAINS = [
-  { domain: 'northwind.com', role: 'Your site', type: 'Your site', weight: 0 },
-  { domain: 'g2.com', role: 'Third party', type: 'Review site', weight: 9 },
-  { domain: 'capterra.com', role: 'Third party', type: 'Review site', weight: 6.5 },
+  { domain: OWN_DOMAIN, role: 'Your site', type: 'Your site', weight: 0 },
+  { domain: 'gartner.com', role: 'Third party', type: 'Review site', weight: 9 },
+  { domain: 'peerspot.com', role: 'Third party', type: 'Review site', weight: 6.5 },
   { domain: 'reddit.com', role: 'Third party', type: 'Community', weight: 7.5 },
-  { domain: 'techradar.com', role: 'Third party', type: 'Publisher', weight: 6 },
-  { domain: 'forbes.com', role: 'Third party', type: 'Publisher', weight: 5.2 },
-  { domain: 'zapier.com', role: 'Third party', type: 'Publisher', weight: 4.4 },
-  { domain: 'hubspot.com', role: 'Competitor', type: 'Competitor', weight: 8.2 },
-  { domain: 'pipedrive.com', role: 'Competitor', type: 'Competitor', weight: 4.6 },
-  { domain: 'salesforce.com', role: 'Competitor', type: 'Competitor', weight: 4.1 },
-  { domain: 'zoho.com', role: 'Competitor', type: 'Competitor', weight: 3 },
-  { domain: 'freshworks.com', role: 'Competitor', type: 'Competitor', weight: 2.2 },
+  { domain: 'csoonline.com', role: 'Third party', type: 'Publisher', weight: 6 },
+  { domain: 'darkreading.com', role: 'Third party', type: 'Publisher', weight: 5.2 },
+  { domain: 'techtarget.com', role: 'Third party', type: 'Publisher', weight: 4.4 },
+  ...COMPETITORS.map((competitor, index) => ({ domain: competitor.domain, role: 'Competitor', type: 'Competitor', weight: [8.2, 4.6, 4.1, 3, 2.2][index] })),
+  // Regulators are not a type of their own: they count as Other, as on the Fan-out queries page
+  { domain: 'rbi.org.in', role: 'Third party', type: 'Other', weight: 3.6 },
+  { domain: 'cert-in.org.in', role: 'Third party', type: 'Other', weight: 3 },
   { domain: 'quora.com', role: 'Third party', type: 'Community', weight: 2.4 },
   { domain: 'youtube.com', role: 'Third party', type: 'Other', weight: 3.2 },
   { domain: 'wikipedia.org', role: 'Third party', type: 'Other', weight: 2.1 },
 ];
 const PLATFORM_TILT = {
-  chatgpt_web: { 'reddit.com': 1.5, 'g2.com': 1.3, 'quora.com': 1.4 },
-  gemini_web: { 'youtube.com': 2, 'wikipedia.org': 1.7, 'forbes.com': 0.7 },
-  google_ai_mode: { 'forbes.com': 1.5, 'techradar.com': 1.4, 'capterra.com': 1.2 },
-  google_ai_overview: { 'hubspot.com': 1.5, 'zapier.com': 1.5, 'northwind.com': 1 },
+  chatgpt_web: { 'reddit.com': 1.5, 'gartner.com': 1.3, 'quora.com': 1.4 },
+  gemini_web: { 'youtube.com': 2, 'wikipedia.org': 1.7, 'darkreading.com': 0.7 },
+  google_ai_mode: { 'darkreading.com': 1.5, 'csoonline.com': 1.4, 'peerspot.com': 1.2 },
+  google_ai_overview: { [COMPETITORS[0].domain]: 1.5, 'rbi.org.in': 1.5, [OWN_DOMAIN]: 1 },
 };
 
 /** Largest remainder split, so the parts add up to `total` exactly. */
@@ -568,19 +567,19 @@ export function domainsFor(model) {
 }
 
 const OWN_PAGES = [
-  ['/pricing', 'Pricing'],
-  ['/compare/hubspot-alternative', 'Comparisons'],
-  ['/blog/best-crm-for-startups', 'Startups'],
-  ['/features/pipeline', 'Pipeline'],
-  ['/guides/sales-forecasting', 'Forecasting'],
-  ['/integrations', 'Integrations'],
+  ['/cybersecurity/india/mssp-companies', 'SOC for banks'],
+  ['/managed-soc-service', '24x7 SOC monitoring'],
+  ['/cybersecurity/soc/pricing', 'SOC pricing'],
+  ['/india/rbi-cybersecurity-guidelines-soc-compliance', 'RBI cyber framework'],
+  ['/incident-response', 'Ransomware response'],
+  ['/cybersecurity/mssp-vs-mdr', 'MDR and MSSP'],
 ];
 export function ownPagesFor(model, domains) {
   const topicsInScope = new Set(model.prompts.map((prompt) => prompt.topic));
   const pages = OWN_PAGES.filter(([, topic]) => topicsInScope.has(topic));
   if (pages.length === 0 || domains.own === 0) return [];
   const units = apportion(domains.own, pages.map((_, index) => 6 - index));
-  return pages.map(([path, topic], index) => ({ url: `northwind.com${path}`, topic, units: units[index] })).sort((a, b) => b.units - a.units);
+  return pages.map(([path, topic], index) => ({ url: `${OWN_DOMAIN}${path}`, topic, units: units[index] })).sort((a, b) => b.units - a.units);
 }
 
 /**
@@ -624,35 +623,35 @@ const REFERRAL_SOURCES = [
 export function trafficFor(model) {
   // Google AI Mode and AI Overview sessions cannot be told from Google organic in GA4 (doc 16 section 10)
   const share = model.prompts.length === 0 ? 0 : model.average.visibility.value ?? 0.3;
-  const scale = model.scope.group === 'all' ? 1 : clamp(model.prompts.length / 250, 0.05, 1) * (0.7 + share);
+  const scale = model.scope.group === 'all' ? 1 : clamp(model.prompts.length / PROMPTS.length, 0.05, 1) * (0.7 + share);
   const sources = REFERRAL_SOURCES.filter((source) => model.codes.includes(source.code)).map((source) => {
     const sessions = Math.round(source.sessions * scale);
     return { ...source, sessions, series: weekly(sessions * 0.86, sessions, `traffic|${model.key}|${source.code}`, sessions * 0.04, null).map((value) => Math.round(value / 4)) };
   });
   const pages = [
-    ['/pricing', 0.24],
-    ['/blog/best-crm-for-startups', 0.19],
-    ['/compare/hubspot-alternative', 0.15],
-    ['/features/pipeline', 0.11],
-    ['/guides/sales-forecasting', 0.08],
+    ['/cybersecurity/india/mssp-companies', 0.24],
+    ['/managed-soc-service', 0.19],
+    ['/cybersecurity/soc/pricing', 0.15],
+    ['/india/rbi-cybersecurity-guidelines-soc-compliance', 0.11],
+    ['/incident-response', 0.08],
   ];
   const total = sources.reduce((sum, source) => sum + source.sessions, 0);
-  return { unavailable: model.scope.platform === 'google_ai_mode' || model.scope.platform === 'google_ai_overview', sources, total, pages: pages.map(([path, part]) => ({ path: `northwind.com${path}`, sessions: Math.round(total * part), events: Math.round(total * part * 0.062) })) };
+  return { unavailable: model.scope.platform === 'google_ai_mode' || model.scope.platform === 'google_ai_overview', sources, total, pages: pages.map(([path, part]) => ({ path: `${OWN_DOMAIN}${path}`, sessions: Math.round(total * part), events: Math.round(total * part * 0.062) })) };
 }
 
 const FANOUT = [
-  ['crm pricing comparison 2026', 148, 31, 'g2.com'],
-  ['best crm for small business reviews', 121, 27, 'capterra.com'],
-  ['hubspot vs pipedrive features', 96, 19, 'hubspot.com'],
-  ['crm with email tracking', 84, 22, 'techradar.com'],
-  ['sales pipeline software free trial', 71, 16, 'zapier.com'],
-  ['crm integrations with gmail and slack', 58, 14, 'northwind.com'],
-  ['crm for startups under 10 users', 52, 12, 'reddit.com'],
-  ['sales forecasting tools comparison', 44, 11, 'forbes.com'],
+  ['managed soc pricing india 2026', 148, 31, 'gartner.com'],
+  ['best managed soc providers for banks reviews', 121, 27, 'peerspot.com'],
+  ['mdr vs mssp differences', 96, 19, COMPETITORS[0].domain],
+  ['rbi cyber security framework soc requirements', 84, 22, 'rbi.org.in'],
+  ['incident response retainer cost', 71, 16, 'csoonline.com'],
+  ['top mssp companies in india', 58, 14, OWN_DOMAIN],
+  ['soc as a service providers saudi arabia', 52, 12, 'reddit.com'],
+  ['red team vs penetration test', 44, 11, 'darkreading.com'],
 ];
 export function fanoutFor(model) {
   const available = model.codes.includes('chatgpt_web');
-  const scale = model.scope.group === 'all' ? 1 : clamp(model.prompts.length / 250, 0.04, 1);
+  const scale = model.scope.group === 'all' ? 1 : clamp(model.prompts.length / PROMPTS.length, 0.04, 1);
   const rows = FANOUT.map(([query, answers, prompts, domain]) => ({ query, answers: Math.max(2, Math.round(answers * scale)), prompts: Math.max(1, Math.round(prompts * scale)), domain }));
   return { available, rows: rows.filter((row) => row.answers >= 2), meanQueries: 3.4, presence: 0.96 };
 }
@@ -666,6 +665,6 @@ export const RUN_CALENDAR = {
     google_ai_mode: ['ok', 'ok', 'ok', 'ok', 'ok', 'partial', 'ok', 'ok'],
     google_ai_overview: ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok'],
   },
-  notes: { 'gemini_web:4': '38 of 250 answers failed', 'google_ai_mode:5': '12 of 250 answers failed' },
+  notes: { 'gemini_web:4': '9 of 72 answers failed', 'google_ai_mode:5': '3 of 72 answers failed' },
 };
 export const lastRunOf = (code) => LAST_RUN_BY_PLATFORM[code];

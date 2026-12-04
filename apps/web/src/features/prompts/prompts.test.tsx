@@ -145,7 +145,7 @@ describe('Prompts', () => {
     renderOnPrompts(promptsAs('viewer'));
     expect(
       await screen.findByText(
-        'No data yet. Each prompt is asked four times a week, on Sunday, Monday, Wednesday and Friday, and its first answers arrive after the next run.',
+        'No data yet. Each prompt is asked every other day, and its first answers arrive after the next run.',
       ),
     ).toBeInTheDocument();
   });
@@ -211,7 +211,7 @@ describe('Prompts', () => {
 });
 
 const NO_ANSWERS_TEXT =
-  'No data yet. Each prompt is asked four times a week, on Sunday, Monday, Wednesday and Friday, and its first answers arrive after the next run.';
+  'No data yet. Each prompt is asked every other day, and its first answers arrive after the next run.';
 const NO_MATCH_TITLE = 'No prompts match';
 const NO_PROMPTS_TITLE = 'No prompts yet';
 const SUMMARY_PATH = mswPath(`${P}/ai/prompts-summary`);
@@ -1267,9 +1267,9 @@ describe('Prompts: Mentioned and Cited per platform, filters and sort', () => {
       expect(within(table).queryByText(/^0 of 0$/)).toBeNull();
       // Prompt 4 has no answer on ChatGPT, nor have any on Gemini; prompt 5's two answers are all invalid
       expect(cellOf(table, 4, 'No answers')).toHaveAccessibleDescription(
-        'No answer in this period yet. Each prompt is asked four times a week.',
+        'No answer in this period yet. Each prompt is asked every other day.',
       );
-      expect(cellOf(table, 5, 'n/a')).toHaveAccessibleDescription('2 answers in this period, none of them valid');
+      expect(cellOf(table, 5, 'Not known')).toHaveAccessibleDescription('2 answers in this period, none of them valid');
     });
 
     it('says how many of the answers were valid when some were not, and nothing when all were', async () => {
@@ -1286,8 +1286,8 @@ describe('Prompts: Mentioned and Cited per platform, filters and sort', () => {
       server.use(http.get(SUMMARY_PATH, () => HttpResponse.json({ code: 'boom' }, { status: 500 })));
       const failed = renderOnPrompts(promptsAs('viewer'), { searchParams: `?${PLATFORM_COLUMNS}` });
       const table = await grid();
-      await within(table).findAllByText('n/a');
-      expect(cellOf(table, 1, 'n/a')).toHaveAccessibleDescription('The counts are not loaded yet.');
+      await within(table).findAllByText('Not known');
+      expect(cellOf(table, 1, 'Not known')).toHaveAccessibleDescription('The counts are not loaded yet.');
       expect(within(table).queryByText('No answers')).toBeNull();
       failed.unmount();
       // The counts of another time have no row for prompt 2: it has no answers, which is a fact
@@ -1296,7 +1296,7 @@ describe('Prompts: Mentioned and Cited per platform, filters and sort', () => {
       const loaded = await grid();
       await within(loaded).findByText('1 of 4');
       expect(cellOf(loaded, 2, 'No answers')).toHaveAccessibleDescription(
-        'No answer in this period yet. Each prompt is asked four times a week.',
+        'No answer in this period yet. Each prompt is asked every other day.',
       );
     });
   });
@@ -1866,7 +1866,7 @@ describe('Prompts: the Groups tab', () => {
       // Prompt weighted: the rate is the mean of the prompts' rates; the count of each platform is in the tooltip
       expect(mentionOf('Technical SEO')).toHaveTextContent('40%');
       // No valid answer is not a rate of 0
-      expect(mentionOf('Paid search')).toHaveTextContent('n/a');
+      expect(mentionOf('Paid search')).toHaveTextContent('Not known');
       expect(mentionOf('Paid search')).toHaveAccessibleDescription('2 answers in this period, none of them valid');
       expect(mentionOf('Paid search')).not.toHaveTextContent(/^0%/);
     });
@@ -2149,8 +2149,8 @@ describe('Prompts: the metric strip', () => {
       'ChatGPT. AI visibility rate (mentioned or cited): 9 of 12 answers. Mentioned: 8 of 12 answers. Cited: 6 of 12 answers. Over 3 prompts, each counted once. Share of voice: Not collected yet.',
     );
     // The two platforms this project has off keep their place, and say they are not collected, never a number
-    expect(aiMode).toHaveTextContent(/^n\/a$/);
-    expect(overview).toHaveTextContent(/^n\/a$/);
+    expect(aiMode).toHaveTextContent(/^Not known$/);
+    expect(overview).toHaveTextContent(/^Not known$/);
     expect(aiMode).toHaveAccessibleDescription('Google AI Mode is not collected for this project yet');
     // The strip is in the page header's toolbar, under the controls, not a panel of its own
     expect(
@@ -2242,8 +2242,8 @@ describe('Prompts: the metric strip', () => {
       .getAllByRole('term')
       .find((term) => term.textContent === 'ChatGPT')?.parentElement;
     expect(slot).not.toBeNull();
-    // The platform's own value is a skeleton, not a word: the platforms that are off say n/a
-    expect(slot).not.toHaveTextContent('n/a');
+    // The platform's own value is a skeleton, not a word: the platforms that are off say Not known
+    expect(slot).not.toHaveTextContent('Not known');
     held.open();
   });
 
@@ -2256,7 +2256,7 @@ describe('Prompts: the metric strip', () => {
     );
     const [prompts, ...platforms] = within(strip).getAllByRole('definition');
     expect(prompts).toHaveTextContent(/^\d+$/);
-    for (const platform of platforms) expect(platform).toHaveTextContent(/^n\/a$/);
+    for (const platform of platforms) expect(platform).toHaveTextContent(/^Not known$/);
     expect(
       await screen.findAllByText('The answer counts could not be loaded. The prompts are listed without them.'),
     ).toHaveLength(1);

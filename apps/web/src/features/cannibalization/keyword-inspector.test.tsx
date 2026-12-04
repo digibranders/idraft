@@ -62,6 +62,13 @@ const KEYWORD = cannKeyword('alpha', 'likely', {
     { date: '2026-11-02', kind: 'page', url_id: 'b', rank: 8, together: false },
   ],
 });
+const NUMBERS = {
+  search_console: { state: 'ok', date_from: '2026-10-28', date_to: '2026-11-24' },
+  pages: [
+    { url_id: 'a', impressions: 900, clicks: 30, position: 4.25, impression_share: 0.75, click_share: 1 },
+    { url_id: 'b', impressions: 300, clicks: 0, position: null, impression_share: 0.25, click_share: 0 },
+  ],
+};
 const CHECKS = [cannCheck('2026-11-01', { a: 3, b: 12 }), cannCheck('2026-11-02', { a: 11, b: 8 })];
 
 function serve(status: 'ok' | 'missing' | 'error' = 'ok'): { asked: URL[] } {
@@ -74,6 +81,7 @@ function serve(status: 'ok' | 'missing' | 'error' = 'ok'): { asked: URL[] } {
       if (status === 'error') return problem(request, 'internal_error');
       return HttpResponse.json({ data: cannDetail(KEYWORD, CHECKS) });
     }),
+    http.get(`${BASE}/keywords/:id/search-console`, () => HttpResponse.json({ data: NUMBERS })),
   );
   return { asked };
 }
@@ -101,9 +109,9 @@ describe('the keyword inspector', () => {
     const { asked } = serve();
     const { container } = render({ searchParams: 'inspect=cann-keyword:alpha&device=mobile&days=14' });
     const drawer = await screen.findByRole('complementary', { name: 'alpha' });
-    expect(await within(drawer).findByText(/took turns as the ranking page 1 time/)).toBeVisible();
-    expect(within(drawer).getByText('/blog/guide and /blog/compared', { exact: false })).toBeVisible();
-    expect(within(drawer).getByText('+6')).toBeVisible();
+    expect(await within(drawer).findByText('+6')).toBeVisible();
+    expect(within(drawer).queryByText(/took turns as the ranking page/)).toBeNull();
+    expect(within(drawer).getByText('India')).toBeVisible();
     expect(within(drawer).getByRole('heading', { name: 'Rank by page' })).toBeVisible();
     // causes are hypotheses, and the target mismatch is named
     expect(within(drawer).getByRole('button', { name: 'About the possible causes' })).toHaveAccessibleDescription(
@@ -143,13 +151,26 @@ describe('the keyword inspector', () => {
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     const table = screen.getByRole('table', { name: /Your pages for this keyword/ });
-    for (const name of ['URL', 'Ranked on', 'Median rank', 'Best rank', 'Target']) {
+    for (const name of ['URL', 'Impressions', 'Impr. share', 'Clicks', 'Click share', 'Avg position', 'Target']) {
       expect(within(table).getByRole('columnheader', { name })).toBeVisible();
     }
     const guide = within(table).getByRole('row', { name: /\/blog\/guide/ });
     expect(within(guide).getByText('Best page')).toBeVisible();
-    expect(within(guide).getByText('80% of checks')).toBeVisible();
-    expect(within(guide).getByText('4')).toBeVisible();
+    await within(guide).findByText('900');
+    const numbers = (row: HTMLElement): (string | null)[] =>
+      within(row)
+        .getAllByRole('cell')
+        .slice(0, 5)
+        .map((cell) => cell.textContent);
+    expect(numbers(guide)).toEqual(['900', '75%', '30', '100%', '4.3']);
+    expect(numbers(within(table).getByRole('row', { name: /\/blog\/compared/ }))).toEqual([
+      '300',
+      '25%',
+      '0',
+      '0%',
+      'Not known',
+    ]);
+    expect(screen.getByText(/^Search Console, Oct 28 to Nov 24, 2026\. Shares are among these pages\./)).toBeVisible();
     expect(
       within(within(table).getByRole('row', { name: /\/blog\/compared/ })).getByRole('button', {
         name: 'Clear target page, now /blog/compared',
@@ -157,11 +178,12 @@ describe('the keyword inspector', () => {
     ).toBeVisible();
   });
 
-  it('has two tabs, Evidence and Timeline, and no Options card', async () => {
+  it('has three tabs, Evidence, Timeline and Notes, and no Options card', async () => {
     serve();
     render({ searchParams: 'inspect=cann-keyword:alpha&itab=pages' });
     const drawer = await screen.findByRole('complementary', { name: 'alpha' });
-    expect(within(drawer).getAllByRole('tab')).toHaveLength(2);
+    expect(within(drawer).getAllByRole('tab')).toHaveLength(3);
+    expect(within(drawer).getByRole('tab', { name: 'Notes' })).toBeVisible();
     expect(within(drawer).getByRole('tab', { name: 'Evidence' })).toBeVisible();
     expect(within(drawer).getByRole('tab', { name: 'Timeline' })).toBeVisible();
     expect(within(drawer).queryByRole('tab', { name: 'Pages' })).not.toBeInTheDocument();
@@ -251,6 +273,47 @@ describe('the keyword inspector, part 2', () => {
     await screen.findByRole('complementary', { name: 'alpha' });
     expect(await screen.findByText('Setting a target page needs permission to edit keywords.')).toBeVisible();
     expect(screen.queryByRole('button', { name: /target page/ })).not.toBeInTheDocument();
+  });
+
+  it('lists the notes of the keyword on the Notes tab and adds one', async () => {
+    serve();
+    const NOTES = `*/api/v1/workspaces/${MOCK_WORKSPACE.workspace_id}/projects/${fynix.project_id}/tracked-keywords/alpha/notes`;
+    const note = (id: string, body: string) => ({
+      id,
+      author: { id: 'u1', name: 'Asha Rao' },
+      body,
+      mentions: [],
+      created_at: '2026-11-20T10:00:00Z',
+      edited_at: null,
+      can_edit: true,
+      can_delete: true,
+    });
+    const stored = [note('n1', 'Merged the two guides')];
+    const bodies: unknown[] = [];
+    server.use(
+      http.get(NOTES, () =>
+        HttpResponse.json({
+          data: stored,
+          meta: { limit: 20, next_cursor: null, has_more: false, total: stored.length },
+        }),
+      ),
+      http.post(NOTES, async ({ request }) => {
+        const body = (await request.json()) as { body: string };
+        bodies.push(body);
+        const added = note('n2', body.body);
+        stored.unshift(added);
+        return HttpResponse.json({ data: added }, { status: 201 });
+      }),
+    );
+    const user = userEvent.setup();
+    render({ searchParams: 'inspect=cann-keyword:alpha' });
+    const drawer = await screen.findByRole('complementary', { name: 'alpha' });
+    await user.click(await within(drawer).findByRole('tab', { name: 'Notes' }));
+    expect(await within(drawer).findByText('Merged the two guides')).toBeVisible();
+    await user.type(within(drawer).getByRole('textbox', { name: 'Add a note to alpha' }), 'Set the target page');
+    await user.click(within(drawer).getByRole('button', { name: 'Add note' }));
+    await waitFor(() => expect(bodies).toEqual([{ body: 'Set the target page' }]));
+    expect(await within(drawer).findByText('Set the target page')).toBeVisible();
   });
 
   it('closes when the keyword is not in the table any more', async () => {

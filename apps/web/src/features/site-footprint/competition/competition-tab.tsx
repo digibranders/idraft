@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import type { ReactElement } from 'react';
+import type { CSSProperties, ReactElement } from 'react';
 
 import { useFootprintRead } from '../reads';
 import type { TabContext } from '../tab-context';
@@ -20,6 +20,33 @@ import type { CoDomainRow, CompetitorRow } from '@/lib/site-footprint/types';
 /** The most cited sites listed on the tab: the full list is the CSV of Export. */
 const CO_DOMAIN_ROWS = 25;
 
+/** A bar in the column look, scaled to the row with the most answers; the colour is a chart token. */
+function AnswerBar({
+  answers,
+  top,
+  color,
+}: {
+  answers: number;
+  top: number;
+  color: 'chart-1' | 'chart-2';
+}): ReactElement {
+  const pct = top === 0 ? 0 : Math.round((answers / top) * 100);
+  return (
+    <div aria-hidden="true" className="w-40">
+      <div
+        className="bar-column"
+        style={
+          {
+            '--bar-color': `var(--${color})`,
+            width: `${String(pct)}%`,
+            minWidth: pct > 0 ? '0.875rem' : undefined,
+          } as CSSProperties
+        }
+      />
+    </div>
+  );
+}
+
 /**
  * The Competition tab (WP-79 task 9): the competitors the project tracks, with the answers that cite each next to the
  * brand's own count, and the sites cited in the same answers. Rows come from the API; none is invented here.
@@ -30,6 +57,8 @@ export function CompetitionTab({ context }: { context: TabContext }): ReactEleme
   const data = read.data;
   const site = siteOf(context.brand, context.ownSite, t);
 
+  const topCompetitor = Math.max(0, ...(data?.competitors ?? []).map((row) => row.answers));
+  const topCoDomain = Math.max(0, ...(data?.co_domains ?? []).map((row) => row.answers));
   const volume = (value: number | null): ReactElement =>
     value === null ? (
       <Tooltip content={t('prompts.tips.volumeNone')} purpose="description">
@@ -41,7 +70,15 @@ export function CompetitionTab({ context }: { context: TabContext }): ReactEleme
       <span className="num">{formatInteger(value)}</span>
     );
   const competitorColumns: readonly PlainColumn<CompetitorRow>[] = [
-    { id: 'site', header: t('competition.competitorColumns.site'), cell: (row) => row.domain },
+    {
+      id: 'site',
+      header: t('competition.competitorColumns.site'),
+      cell: (row) => (
+        <span className={row.owner === 'own' ? 'type-body-strong text-foreground' : 'text-foreground'}>
+          {row.domain}
+        </span>
+      ),
+    },
     {
       id: 'type',
       header: t('competition.competitorColumns.type'),
@@ -56,6 +93,14 @@ export function CompetitionTab({ context }: { context: TabContext }): ReactEleme
       id: 'answers',
       header: t('competition.competitorColumns.answers'),
       cell: (row) => <span className="num">{formatInteger(row.answers)}</span>,
+    },
+    {
+      id: 'bar',
+      header: t('competition.competitorColumns.bar'),
+      hideHeader: true,
+      cell: (row) => (
+        <AnswerBar answers={row.answers} top={topCompetitor} color={row.owner === 'own' ? 'chart-1' : 'chart-2'} />
+      ),
     },
     { id: 'volume', header: t('competition.competitorColumns.volume'), cell: (row) => volume(row.volume) },
   ];
@@ -76,8 +121,11 @@ export function CompetitionTab({ context }: { context: TabContext }): ReactEleme
       id: 'share',
       header: t('competition.coDomainColumns.share'),
       cell: (row) => (
-        <span className="num text-foreground-secondary">
-          {formatPercent(total === 0 ? 0 : row.answers / total, { decimals: 0 })}
+        <span className="flex items-center gap-2">
+          <AnswerBar answers={row.answers} top={topCoDomain} color="chart-2" />
+          <span className="num text-foreground-secondary">
+            {formatPercent(total === 0 ? 0 : row.answers / total, { decimals: 0 })}
+          </span>
         </span>
       ),
     },
@@ -108,7 +156,7 @@ export function CompetitionTab({ context }: { context: TabContext }): ReactEleme
     />
   );
   return (
-    <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+    <div className="flex flex-col gap-4">
       <h2 className="sr-only">{t('tabs.competition')}</h2>
       <InspectorSection
         title={t('competition.competitorsTitle')}
@@ -126,6 +174,7 @@ export function CompetitionTab({ context }: { context: TabContext }): ReactEleme
           status="ready"
           errorState={null}
           emptyText={t('competition.competitorsEmptyTitle')}
+          bare
         />
       </InspectorSection>
       <InspectorSection
@@ -154,6 +203,7 @@ export function CompetitionTab({ context }: { context: TabContext }): ReactEleme
           status="ready"
           errorState={null}
           emptyText={t('competition.coDomainsEmpty', { site })}
+          bare
         />
       </InspectorSection>
     </div>

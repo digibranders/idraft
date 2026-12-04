@@ -192,7 +192,7 @@ export function useGaps(
   return useRead(
     useQuery({
       ...options,
-      // The columns come from the new competitors: the old rows would read as "n/a" under them
+      // The columns come from the new competitors: the old rows would read as "Not known" under them
       placeholderData: keepWhile<CitationGapList>(
         options.queryKey,
         (previous, next) => competitorsOf(previous) === competitorsOf(next),

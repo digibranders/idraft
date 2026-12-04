@@ -135,31 +135,31 @@ describe('the AI spend card', () => {
     expect(ok.querySelector<HTMLElement>('.bg-foreground-muted')?.style.width).toBe('24.8%');
   });
 
-  it('shows n/a, never $0.00, for an amount spent that is not a number', async () => {
+  it('shows Not known, never $0.00, for an amount spent that is not a number', async () => {
     serve(mine({ spent: 'unknown' }));
     const { container } = render();
-    await screen.findByText('n/a of $50.00 this month (24.8%)');
+    await screen.findByText('Not known of $50.00 this month (24.8%)');
     expect(container.textContent).not.toContain('$0.00');
   });
 
-  it('shows n/a for a limit that is not a number, in the line and in the Table view', async () => {
+  it('shows Not known for a limit that is not a number, in the line and in the Table view', async () => {
     serve(mine({ limit: 'unknown' }));
     const { container, user } = render();
-    await screen.findByText('$12.40 of n/a this month (24.8%)');
+    await screen.findByText('$12.40 of Not known this month (24.8%)');
     expect(container.textContent).not.toContain('$0.00');
     await user.click(screen.getByRole('button', { name: 'Table' }));
     const table = await screen.findByRole('table', { name: 'AI spend this month' });
-    expect(within(table).getByRole('row', { name: /^Limit/ })).toHaveTextContent('n/a');
+    expect(within(table).getByRole('row', { name: /^Limit/ })).toHaveTextContent('Not known');
   });
 
-  it('shows n/a in the Table view for a committed estimate that is not a number, and no line for it', async () => {
+  it('shows Not known in the Table view for a committed estimate that is not a number, and no line for it', async () => {
     serve(mine({ committed: 'unknown' }));
     const { user } = render();
     await used();
     expect(screen.queryByText(/committed by runs under way/)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Table' }));
     const table = await screen.findByRole('table', { name: 'AI spend this month' });
-    expect(within(table).getByRole('row', { name: /Committed by runs under way/ })).toHaveTextContent('n/a');
+    expect(within(table).getByRole('row', { name: /Committed by runs under way/ })).toHaveTextContent('Not known');
   });
 
   it('says nothing about spend to a screen reader while loading, after a failure, or without costs:read', async () => {

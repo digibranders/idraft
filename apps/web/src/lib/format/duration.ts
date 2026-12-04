@@ -13,7 +13,7 @@ const DAY = 24 * HOUR;
 /**
  * A span as its two largest units: 800 -> "<1 s", 45 000 -> "45 s", 192 000 -> "3 min 12 s",
  * 3 900 000 -> "1 h 5 min", 98 000 000 -> "1 d 3 h". A unit that is zero is left out ("2 min", not "2 min 0 s").
- * A span that is not a finite, non-negative number reads "n/a".
+ * A span that is not a finite, non-negative number reads "Not known".
  */
 export function formatDuration(milliseconds: number | null | undefined): string {
   if (typeof milliseconds !== 'number' || !Number.isFinite(milliseconds) || milliseconds < 0) return EMPTY_VALUE;

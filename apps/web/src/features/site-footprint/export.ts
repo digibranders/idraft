@@ -5,7 +5,7 @@ import { messageKey } from '@/lib/site-footprint/message-key';
 
 /**
  * The CSV of the table on screen. Text cells go through `safeText`, so a cell a spreadsheet would read as a formula is
- * text. A volume the page shows as "n/a" is an empty cell, never a zero.
+ * text. A volume the page shows as "Not known" is an empty cell, never a zero.
  */
 
 const text = (value: string): CsvCell => safeText(value);

@@ -59,7 +59,7 @@ There is no radius above 10 px. Pill shapes (`rounded-full` on a text element) a
 | `shadow-popover` | two layers: 1 px offset with 2 px blur at 6%, and 4 px offset with 12 px blur at 8% | 1 px ring + 20 px blur | Popovers, menus, selects, tooltips, chart tooltips, date pickers |
 | `shadow-dialog` | two layers: 2 px offset with 4 px blur at 6%, and 12 px offset with 32 px blur at 14% | 1 px ring + 40 px blur | Dialogs, command palette |
 | `shadow-drag` | 16 px blur | ring + blur | Dragged column header or row |
-| `shadow-inspector` | 2 px contact shadow + 28 px blur at 12% | 32 px blur at 50% | The inspector card, which lays over the page. Not used by the full-width sheet below 900 px |
+| `shadow-inspector` | 2 px contact shadow + 28 px blur at 12% | 32 px blur at 50% | The inspector card, which lays over the page. Not used by the full-width sheet below 768 px |
 
 Shadows are tinted with the foreground hue (never pure black). Nothing on the canvas (panels, cards, tables, metric strip) has a shadow. The inspector is the one floating surface that stays open beside the page, and it has one.
 

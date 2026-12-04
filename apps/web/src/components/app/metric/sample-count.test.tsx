@@ -25,7 +25,7 @@ describe('SampleCount', () => {
     expect(screen.getByText('data points')).toHaveClass('sr-only');
   });
 
-  it('shows n/a, never 0, for an unknown count', () => {
+  it('shows Not known, never 0, for an unknown count', () => {
     for (const props of [
       { k: null, n: 1296, form: 'k-of-n' },
       { k: 612, n: null, form: 'k-of-n' },
@@ -33,7 +33,7 @@ describe('SampleCount', () => {
       { k: null, n: null, form: 'n-only' },
     ] as const) {
       const { container, unmount } = renderWithProviders(<SampleCount {...props} noun="prompts" />);
-      expect(container).toHaveTextContent(/^n\/a$/);
+      expect(container).toHaveTextContent(/^Not known$/);
       unmount();
     }
   });

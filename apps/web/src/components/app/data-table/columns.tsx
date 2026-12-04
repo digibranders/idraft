@@ -74,7 +74,7 @@ function base<TRow>(
   };
 }
 
-/** A missing value: `n/a`, or the column's own word for it, in tertiary text. Its reason is the cell's tooltip. */
+/** A missing value: `Not known`, or the column's own word for it, in tertiary text. Its reason is the cell's tooltip. */
 function Unknown({ value, className }: { value: UnknownValue; className?: string | undefined }): ReactElement {
   return <span className={cn('text-foreground-tertiary', className)}>{value.label}</span>;
 }
@@ -260,7 +260,7 @@ export const col = {
     options: Options & {
       timeZone: string;
       secondary?: boolean | undefined;
-      /** What a row without a date shows; `n/a` when the column gives none. */
+      /** What a row without a date shows; `Not known` when the column gives none. */
       unknown?: ((row: TRow) => UnknownValue) | undefined;
       /** A word before the date, such as a "Stale" marker; `null` for a row without one. */
       marker?: ((row: TRow) => ReactNode) | undefined;

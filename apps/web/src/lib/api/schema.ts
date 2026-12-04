@@ -2142,6 +2142,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/keywords/{tracked_keyword_id}/search-console": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One tracked keyword: Search Console numbers for each of its pages
+         * @description Impressions, clicks and average position of the keyword on each page that ranked for it in the period, with each page's share among those pages. Asked of Search Console on the first read of a period and kept for a few hours; `429 gsc_busy` when the call budget is spent. `pages` is empty unless `search_console.state` is ok.
+         */
+        get: operations["keyword_search_console_api_v1_workspaces__workspace_id__projects__project_id__cannibalization_keywords__tracked_keyword_id__search_console_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/pairs": {
         parameters: {
             query?: never;
@@ -2205,7 +2225,7 @@ export interface paths {
         };
         /**
          * The AI engines and how the project runs them
-         * @description Every engine offered, configured or not. `estimated_monthly_cost_usd` is what the engine costs a month with the project's active prompts on the base plan (runs a week, one answer, standard queue), as if it were on.
+         * @description Every engine offered, configured or not. `estimated_monthly_cost_usd` is what the engine costs a month with the project's active prompts on the base plan (a run every second day, one answer, standard queue), as if it were on.
          */
         get: operations["list_engines_api_v1_workspaces__workspace_id__projects__project_id__engines_get"];
         put?: never;
@@ -2226,7 +2246,7 @@ export interface paths {
         get?: never;
         /**
          * Turn an engine on or off for the project
-         * @description The first engine turned on makes the project's AI answer schedules (four times a week, every other day). `location_ids` must be active countries (`422 validation_failed` with `location_not_supported`). The provider is DataForSEO and the engine gives one answer per prompt and run. `provider_params.device` (`desktop` or `mobile`) is for Google AI Mode only (`422 validation_failed` with `device_not_supported` for the others); leave it out to keep the saved device.
+         * @description The first engine turned on makes the project's AI answer schedule (every second day from the day it is made). `location_ids` must be active countries (`422 validation_failed` with `location_not_supported`). The provider is DataForSEO and the engine gives one answer per prompt and run. `provider_params.device` (`desktop` or `mobile`) is for Google AI Mode only (`422 validation_failed` with `device_not_supported` for the others); leave it out to keep the saved device.
          */
         put: operations["put_engine_api_v1_workspaces__workspace_id__projects__project_id__engines__engine_code__put"];
         post?: never;
@@ -3667,7 +3687,7 @@ export interface paths {
         put?: never;
         /**
          * Check prompts before saving them
-         * @description Nothing is stored. For each text, as it would be saved: whether it names an own brand (`contains_brand_alias`, with the name's place in UTF-16 code units) and each engine it is too long for (`engine_limit`: a warning when the engine skips it, an error when it is too long to save). `quota` is the workspace's active prompt limit and use. With `items` (text, language and country) each result also says which prompt of the project it is (`tracked`, archived ones too) or, when none, the one that differs only in case and spacing (`near_duplicate_of`), and `quota.would_create` counts the items saving would create: not tracked, not a repeat of an earlier item, not too long to save. Five rules read the text, after `contains_brand_alias` and before `engine_limit`: `contains_competitor_alias` (a warning, a note when the text compares with `vs` or `versus`; it never makes the prompt branded), `leading_wording` (a superlative within 3 words of an own or competitor name, or "why is X the best"), `multiple_questions`, `word_count` (5 to 60 words; scripts written without spaces count half their characters) and `language_mismatch` (the text reads as another script, or for en, de, fr, es, it, pt and nl another language, than the item's `language_code`, or the body's for `texts`; texts under 4 words and unknown languages are not checked). The competitor and leading rules carry a span; the others carry none. Every result has `suggested_prompt_type`, the type the wording rule gives the text. With `items`, `estimate` says what the prompts that would be created cost on the standard queue, for each of `engine_codes` or, left out, each engine the project has on: the prompts the engine takes, the answers a month at two runs a week (rounded down), the cost a month to the cent, and the answers and cost of one run now. An engine the price book has no price for has null costs.
+         * @description Nothing is stored. For each text, as it would be saved: whether it names an own brand (`contains_brand_alias`, with the name's place in UTF-16 code units) and each engine it is too long for (`engine_limit`: a warning when the engine skips it, an error when it is too long to save). `quota` is the workspace's active prompt limit and use. With `items` (text, language and country) each result also says which prompt of the project it is (`tracked`, archived ones too) or, when none, the one that differs only in case and spacing (`near_duplicate_of`), and `quota.would_create` counts the items saving would create: not tracked, not a repeat of an earlier item, not too long to save. Five rules read the text, after `contains_brand_alias` and before `engine_limit`: `contains_competitor_alias` (a warning, a note when the text compares with `vs` or `versus`; it never makes the prompt branded), `leading_wording` (a superlative within 3 words of an own or competitor name, or "why is X the best"), `multiple_questions`, `word_count` (5 to 60 words; scripts written without spaces count half their characters) and `language_mismatch` (the text reads as another script, or for en, de, fr, es, it, pt and nl another language, than the item's `language_code`, or the body's for `texts`; texts under 4 words and unknown languages are not checked). The competitor and leading rules carry a span; the others carry none. Every result has `suggested_prompt_type`, the type the wording rule gives the text. With `items`, `estimate` says what the prompts that would be created cost on the standard queue, for each of `engine_codes` or, left out, each engine the project has on: the prompts the engine takes, the answers a month at a run every second day (rounded down), the cost a month to the cent, and the answers and cost of one run now. An engine the price book has no price for has null costs.
          */
         post: operations["lint_prompts_api_v1_workspaces__workspace_id__projects__project_id__prompts_lint_post"];
         delete?: never;
@@ -3899,7 +3919,7 @@ export interface paths {
         put?: never;
         /**
          * Create a schedule
-         * @description `keyword_metrics` (provider mode `live`; selector `stale_days`, `all`, `groups`, `terms`) and `seo_rank` (selector `all`, `groups`, `terms`, `priority_lte`, and not empty) are offered; others are `422 validation_failed` with `workload_not_available`. Cadence `daily`, `weekly` (with `weekday`, 0 is Sunday) or `monthly` (with `month_day`, 1 to 28); `cron` is `cadence_not_supported`. A selector member the workload does not take is `selector_not_supported` at `selector.<member>`. `next_run_at` is the next window start in the schedule's time zone.
+         * @description `keyword_metrics` (provider mode `live`; selector `stale_days`, `all`, `groups`, `terms`) and `seo_rank` (selector `all`, `groups`, `terms`, `priority_lte`, and not empty) are offered; others are `422 validation_failed` with `workload_not_available`. Cadence `daily`, `weekly` (with `weekday`, 0 is Sunday), `every_two_days` (a window every second day from `anchor_date`, today in the project's zone when left out) or `monthly` (with `month_day`, 1 to 28); `cron` is `cadence_not_supported`. A selector member the workload does not take is `selector_not_supported` at `selector.<member>`. `next_run_at` is the next window start in the schedule's time zone.
          */
         post: operations["create_schedule_api_v1_workspaces__workspace_id__projects__project_id__schedules_post"];
         delete?: never;
@@ -4356,6 +4376,74 @@ export interface paths {
         get: operations["get_config_history_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__config_history_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/{tracked_keyword_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One tracked keyword: its notes, newest first
+         * @description The notes that are not deleted. `can_edit` and `can_delete` say what the caller may do with each. `404 not_found` for a tracked keyword that is not in the project; a paused or archived one still shows its notes.
+         */
+        get: operations["list_keyword_notes_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__notes_get"];
+        put?: never;
+        /**
+         * Add a note to a tracked keyword
+         * @description Plain text, 1 to 2,000 characters once trimmed; line breaks inside are kept. Mentions are `user` or `page`; any other type is `422 mention_not_allowed`.
+         */
+        post: operations["create_keyword_note_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/{tracked_keyword_id}/notes/{note_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a note
+         * @description The one who wrote it, an owner or an admin. The one who deleted can bring it back with `POST .../restore`. Deleting a deleted note is `404 not_found`.
+         */
+        delete: operations["delete_keyword_note_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__notes__note_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change your note
+         * @description Only the one who wrote the note; anyone else gets `403 forbidden`. `edited_at` is set only when the body or the mentions really changed.
+         */
+        patch: operations["update_keyword_note_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__notes__note_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/{tracked_keyword_id}/notes/{note_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring a deleted note back
+         * @description Only the one who deleted it. A note that is not deleted is `404 not_found`.
+         */
+        post: operations["restore_keyword_note_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__notes__note_id__restore_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6380,6 +6468,8 @@ export interface components {
             best_median: number | null;
             /** Checks */
             checks: number;
+            /** Clicks */
+            clicks: number | null;
             /** Current Rank */
             current_rank: number | null;
             /** Current Url Id */
@@ -6400,8 +6490,15 @@ export interface components {
             group_ids: string[];
             /** Held Now Days */
             held_now_days: number;
+            /**
+             * Impressions
+             * @description Search Console impressions of the keyword in its country on the device, over all pages. Null unless `meta.search_console.state` is ok; 0 with no rows.
+             */
+            impressions: number | null;
             /** Keyword */
             keyword: string;
+            /** @description Where the keyword is checked. */
+            location: components["schemas"]["CannLocation"];
             /** Longest Hold Days */
             longest_hold_days: number;
             /**
@@ -6413,6 +6510,11 @@ export interface components {
             one_check_changes: number;
             /** Pages */
             pages: components["schemas"]["CannPage"][];
+            /**
+             * Position
+             * @description Average position by Search Console; null with no impressions.
+             */
+            position: number | null;
             /** Previous Verdict */
             previous_verdict: ("likely" | "co_ranking" | "unstable" | "none" | "unranked" | "insufficient" | "too_deep") | null;
             /** Rank Gap */
@@ -6452,12 +6554,40 @@ export interface components {
             checks: components["schemas"]["CannCheck"][];
             keyword: components["schemas"]["CannKeyword"];
             meta: components["schemas"]["CannMeta"];
+            /**
+             * Note Count
+             * @description The keyword's notes that are not deleted.
+             */
+            note_count: number;
             /** Urls */
             urls: components["schemas"]["CannUrl"][];
         };
         /** CannKeywordDetailResponse */
         CannKeywordDetailResponse: {
             data: components["schemas"]["CannKeywordDetail"];
+        };
+        /** CannKeywordSearchConsole */
+        CannKeywordSearchConsole: {
+            /**
+             * Pages
+             * @description One entry per page of the keyword in the period; empty unless ok.
+             */
+            pages: components["schemas"]["CannPageNumbers"][];
+            search_console: components["schemas"]["CannSearchConsole"];
+        };
+        /** CannKeywordSearchConsoleResponse */
+        CannKeywordSearchConsoleResponse: {
+            data: components["schemas"]["CannKeywordSearchConsole"];
+        };
+        /** CannLocation */
+        CannLocation: {
+            /**
+             * Country Iso
+             * @description ISO 3166-1 alpha-2.
+             */
+            country_iso: string;
+            /** Name */
+            name: string;
         };
         /** CannMeta */
         CannMeta: {
@@ -6513,6 +6643,8 @@ export interface components {
              * @default 10
              */
             min_checks: number;
+            /** @description Where the keyword rows' impressions, clicks and position come from. The days are the period once the whole history is stored, the latest 28 final days until then. */
+            search_console: components["schemas"]["CannSearchConsole"];
             /**
              * Total
              * @description Rows matching the filters, before `limit`.
@@ -6561,6 +6693,27 @@ export interface components {
             /** Url Id */
             url_id: string;
         };
+        /** CannPageNumbers */
+        CannPageNumbers: {
+            /** Click Share */
+            click_share: number;
+            /** Clicks */
+            clicks: number;
+            /**
+             * Impression Share
+             * @description This page's impressions over the sum of the keyword's listed pages, 0 to 1. A search that shows two of the pages counts for each, so the sum is not the keyword's total.
+             */
+            impression_share: number;
+            /** Impressions */
+            impressions: number;
+            /**
+             * Position
+             * @description Null with no impressions.
+             */
+            position: number | null;
+            /** Url Id */
+            url_id: string;
+        };
         /** CannPair */
         CannPair: {
             a: components["schemas"]["CannPairPage"];
@@ -6590,6 +6743,22 @@ export interface components {
             url: string;
             /** Url Id */
             url_id: string;
+        };
+        /** CannSearchConsole */
+        CannSearchConsole: {
+            /**
+             * Date From
+             * @description First final day the numbers cover; null unless ok.
+             */
+            date_from: string | null;
+            /** Date To */
+            date_to: string | null;
+            /**
+             * State
+             * @description `ok` when the numbers are there. `pending` until the first pull has stored its days; `not_connected` without an active Search Console property.
+             * @enum {string}
+             */
+            state: "ok" | "pending" | "not_connected" | "reauth_required" | "no_access";
         };
         /** CannStripCell */
         CannStripCell: {
@@ -8160,7 +8329,7 @@ export interface components {
         EngineEstimate: {
             /**
              * Answers Per Month
-             * @description Answers in an average month: prompts x runs a week x answers per run x 52 weeks / 12 months, rounded down.
+             * @description Answers in an average month: prompts x answers per run x 365 days / (a run every 2 days x 12 months), rounded down.
              */
             answers_per_month: number;
             engine_code: components["schemas"]["EngineCode"];
@@ -10482,6 +10651,67 @@ export interface components {
         /** KeywordMetricsHistoryResponse */
         KeywordMetricsHistoryResponse: {
             data: components["schemas"]["KeywordMetricsHistory"];
+        };
+        /** KeywordNote */
+        KeywordNote: {
+            author: components["schemas"]["PageNoteAuthor"];
+            /** Body */
+            body: string;
+            /** Can Delete */
+            can_delete: boolean;
+            /** Can Edit */
+            can_edit: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Edited At */
+            edited_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Mentions
+             * @default []
+             */
+            mentions: components["schemas"]["PageNoteMention"][];
+        };
+        /** KeywordNoteList */
+        KeywordNoteList: {
+            /** Data */
+            data: components["schemas"]["KeywordNote"][];
+            meta: components["schemas"]["KeywordNoteListMeta"];
+        };
+        /** KeywordNoteListMeta */
+        KeywordNoteListMeta: {
+            /** Has More */
+            has_more: boolean;
+            /** Limit */
+            limit: number;
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /** KeywordNoteResponse */
+        KeywordNoteResponse: {
+            data: components["schemas"]["KeywordNote"];
+        };
+        /**
+         * KeywordNoteWrite
+         * @description The body of a create and of a change: trimmed, 1 to 2,000 characters, no null character.
+         *     `mentions` omitted on a change: the stored ones whose label is still in the text stay. Only
+         *     `user` and `page` mentions are accepted; the service refuses the others with
+         *     `mention_not_allowed`.
+         */
+        KeywordNoteWrite: {
+            /** Body */
+            body: string;
+            /** Mentions */
+            mentions?: components["schemas"]["PageNoteMentionIn"][] | null;
         };
         /** KeywordPage */
         KeywordPage: {
@@ -13380,7 +13610,7 @@ export interface components {
             engine: components["schemas"]["Engine"];
             /**
              * Estimated Monthly Cost Usd
-             * @description Active prompts x runs a week x 52 / 12 x the task price, as if the engine were on. Null when the price book has no price.
+             * @description Active prompts x 365 / 24 runs a month x the task price, as if the engine were on. Null when the price book has no price.
              */
             estimated_monthly_cost_usd: string | null;
             /**
@@ -15099,11 +15329,13 @@ export interface components {
         };
         /** Schedule */
         Schedule: {
+            /** Anchor Date */
+            anchor_date: string | null;
             /**
              * Cadence
              * @enum {string}
              */
-            cadence: "daily" | "weekly" | "monthly" | "cron";
+            cadence: "daily" | "every_two_days" | "weekly" | "monthly" | "cron";
             /**
              * Created At
              * Format: date-time
@@ -15165,10 +15397,15 @@ export interface components {
         /** ScheduleInput */
         ScheduleInput: {
             /**
+             * Anchor Date
+             * @description Every second day: a local day with a window; the others are two days from it. Left out, it is today in the project's time zone.
+             */
+            anchor_date?: string | null;
+            /**
              * Cadence
              * @enum {string}
              */
-            cadence: "daily" | "weekly" | "monthly" | "cron";
+            cadence: "daily" | "every_two_days" | "weekly" | "monthly" | "cron";
             /** Cron Expr */
             cron_expr?: string | null;
             /**
@@ -15250,10 +15487,15 @@ export interface components {
          */
         ScheduleUpdate: {
             /**
+             * Anchor Date
+             * Format: date
+             */
+            anchor_date?: string;
+            /**
              * Cadence
              * @enum {string}
              */
-            cadence?: "daily" | "weekly" | "monthly" | "cron";
+            cadence?: "daily" | "every_two_days" | "weekly" | "monthly" | "cron";
             /** Month Day */
             month_day?: number | null;
             /** Name */
@@ -23277,6 +23519,44 @@ export interface operations {
             };
         };
     };
+    keyword_search_console_api_v1_workspaces__workspace_id__projects__project_id__cannibalization_keywords__tracked_keyword_id__search_console_get: {
+        parameters: {
+            query?: {
+                /** @description Desktop and mobile are never mixed. */
+                device?: "desktop" | "mobile";
+                /** @description The period in days. */
+                days?: "14" | "30" | "90";
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                tracked_keyword_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CannKeywordSearchConsoleResponse"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     pairs_api_v1_workspaces__workspace_id__projects__project_id__cannibalization_pairs_get: {
         parameters: {
             query?: {
@@ -28446,6 +28726,184 @@ export interface operations {
             };
         };
     };
+    list_keyword_notes_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__notes_get: {
+        parameters: {
+            query?: {
+                /** @description `meta.next_cursor` of the previous page. */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                tracked_keyword_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeywordNoteList"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_keyword_note_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                tracked_keyword_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeywordNoteWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeywordNoteResponse"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_keyword_note_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__notes__note_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                tracked_keyword_id: string;
+                note_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    update_keyword_note_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__notes__note_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                tracked_keyword_id: string;
+                note_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeywordNoteWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeywordNoteResponse"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    restore_keyword_note_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__notes__note_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                tracked_keyword_id: string;
+                note_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeywordNoteResponse"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     rank_history_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__rank_history_get: {
         parameters: {
             query?: {
@@ -28973,6 +29431,8 @@ export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationGe
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationGetParametersQueryVerdictValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization"]["get"]["parameters"]["query"]["verdict"]> = ["conflicts", "all", "likely", "co_ranking", "unstable", "none", "unranked", "insufficient", "too_deep", "early"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationKeywordsTracked_keyword_idGetParametersQueryDeviceValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/keywords/{tracked_keyword_id}"]["get"]["parameters"]["query"]["device"]> = ["desktop", "mobile"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationKeywordsTracked_keyword_idGetParametersQueryDaysValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/keywords/{tracked_keyword_id}"]["get"]["parameters"]["query"]["days"]> = ["14", "30", "90"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationKeywordsTracked_keyword_idSearchConsoleGetParametersQueryDeviceValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/keywords/{tracked_keyword_id}/search-console"]["get"]["parameters"]["query"]["device"]> = ["desktop", "mobile"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationKeywordsTracked_keyword_idSearchConsoleGetParametersQueryDaysValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/keywords/{tracked_keyword_id}/search-console"]["get"]["parameters"]["query"]["days"]> = ["14", "30", "90"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationPairsGetParametersQueryDeviceValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/pairs"]["get"]["parameters"]["query"]["device"]> = ["desktop", "mobile"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationPairsGetParametersQueryDaysValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/pairs"]["get"]["parameters"]["query"]["days"]> = ["14", "30", "90"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationSwitchesGetParametersQueryDeviceValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/switches"]["get"]["parameters"]["query"]["device"]> = ["desktop", "mobile"];
@@ -29075,6 +29535,7 @@ export const cannKeywordPrevious_verdictAnyOf0Values: ReadonlyArray<FlattenedDee
 export const cannKeywordVerdictValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannKeyword"]["verdict"]> = ["likely", "co_ranking", "unstable", "none", "unranked", "insufficient", "too_deep"];
 export const cannMetaDaysValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannMeta"]["days"]> = [14, 30, 90];
 export const cannMetaDeviceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannMeta"]["device"]> = ["desktop", "mobile"];
+export const cannSearchConsoleStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannSearchConsole"]["state"]> = ["ok", "pending", "not_connected", "reauth_required", "no_access"];
 export const cannStripCellKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannStripCell"]["kind"]> = ["page", "none", "unreadable"];
 export const cardItemWidthAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CardItem"]["width"]> = ["third", "half", "two_thirds", "full"];
 export const changeAlertChannelValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ChangeAlert"]["channel"]> = ["app", "email", "slack"];
@@ -29291,15 +29752,15 @@ export const runDetailStatusValues: ReadonlyArray<FlattenedDeepRequired<componen
 export const runDetailTriggerValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RunDetail"]["trigger"]> = ["schedule", "manual", "backfill", "retry"];
 export const runDetailWorkloadValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RunDetail"]["workload"]> = ["seo_rank", "ai_prompt", "ai_mode_keyword", "keyword_metrics", "discovery", "ai_benchmark", "gsc_sync", "bing_sync", "ga4_sync", "cloudflare_sync"];
 export const runSkipReasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RunSkip"]["reason"]> = ["prompt_too_long", "location_not_enabled", "check_pending", "prompt_pending"];
-export const scheduleCadenceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Schedule"]["cadence"]> = ["daily", "weekly", "monthly", "cron"];
+export const scheduleCadenceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Schedule"]["cadence"]> = ["daily", "every_two_days", "weekly", "monthly", "cron"];
 export const schedulePriorityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Schedule"]["priority"]> = ["high", "standard", "low"];
 export const scheduleProvider_modeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Schedule"]["provider_mode"]> = ["standard_queue", "priority_queue", "live"];
 export const scheduleWorkloadValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Schedule"]["workload"]> = ["seo_rank", "ai_prompt", "ai_mode_keyword", "keyword_metrics", "discovery", "ai_benchmark", "gsc_sync", "bing_sync", "ga4_sync", "cloudflare_sync"];
-export const scheduleInputCadenceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleInput"]["cadence"]> = ["daily", "weekly", "monthly", "cron"];
+export const scheduleInputCadenceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleInput"]["cadence"]> = ["daily", "every_two_days", "weekly", "monthly", "cron"];
 export const scheduleInputPriorityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleInput"]["priority"]> = ["high", "standard", "low"];
 export const scheduleInputProvider_modeAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleInput"]["provider_mode"]> = ["standard_queue", "priority_queue", "live"];
 export const scheduleInputWorkloadValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleInput"]["workload"]> = ["seo_rank", "ai_prompt", "ai_mode_keyword", "keyword_metrics", "discovery", "ai_benchmark", "gsc_sync", "bing_sync", "ga4_sync", "cloudflare_sync"];
-export const scheduleUpdateCadenceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleUpdate"]["cadence"]> = ["daily", "weekly", "monthly", "cron"];
+export const scheduleUpdateCadenceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleUpdate"]["cadence"]> = ["daily", "every_two_days", "weekly", "monthly", "cron"];
 export const scheduleUpdatePriorityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleUpdate"]["priority"]> = ["high", "standard", "low"];
 export const scheduleUpdateProvider_modeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleUpdate"]["provider_mode"]> = ["standard_queue", "priority_queue", "live"];
 export const scopeCountScopeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScopeCount"]["scope"]> = ["editorial", "auto_generated", "template"];

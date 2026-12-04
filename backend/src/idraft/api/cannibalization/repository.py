@@ -22,6 +22,7 @@ from idraft.db.tables import (
     keyword_group_members,
     keyword_metrics_current,
     keywords,
+    locations,
     tracked_keywords,
     urls,
 )
@@ -33,6 +34,9 @@ from idraft.ranks.cannibalization import MIN_READABLE_DEPTH, Check, check_from_o
 class KeywordSeries:
     tracked_keyword_id: UUID
     keyword: str
+    normalized_text: str
+    location_name: str
+    country_iso: str
     volume: int | None
     target_url_id: int | None
     group_ids: tuple[UUID, ...]
@@ -86,11 +90,20 @@ async def load_series(
         .scalar_subquery()
     )
     query = (
-        select(t.c.id, keywords.c.text, volume.label("volume"), t.c.target_url_id)
+        select(
+            t.c.id,
+            keywords.c.text,
+            keywords.c.normalized_text,
+            locations.c.name.label("location_name"),
+            locations.c.country_iso,
+            volume.label("volume"),
+            t.c.target_url_id,
+        )
         .join(
             keywords,
             (keywords.c.id == t.c.keyword_id) & (keywords.c.workspace_id == t.c.workspace_id),
         )
+        .join(locations, locations.c.id == t.c.location_id)
         .where(
             t.c.workspace_id == workspace_id,
             t.c.project_id == project_id,
@@ -193,6 +206,9 @@ async def load_series(
         KeywordSeries(
             tracked_keyword_id=row.id,
             keyword=row.text,
+            normalized_text=row.normalized_text,
+            location_name=row.location_name,
+            country_iso=row.country_iso,
             volume=row.volume,
             target_url_id=row.target_url_id,
             group_ids=tuple(groups.get(row.id, ())),

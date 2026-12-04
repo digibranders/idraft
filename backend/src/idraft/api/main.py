@@ -102,6 +102,8 @@ from idraft.api.issues.routes import router as issues_router
 from idraft.api.issues.service import IssueService
 from idraft.api.keywords.group_routes import router as keyword_groups_router
 from idraft.api.keywords.group_service import GroupService
+from idraft.api.keywords.keyword_note_routes import router as keyword_note_routes_router
+from idraft.api.keywords.keyword_notes import KeywordNoteService
 from idraft.api.keywords.routes import keywords_router
 from idraft.api.keywords.routes import router as tracked_keywords_router
 from idraft.api.keywords.service import KeywordService
@@ -354,6 +356,7 @@ def create_app(
                 page_tiers=page_tiers,
                 # No Issues catalogue on this branch: its session passes its checks here.
                 page_notes=PageNoteService(sessions=sessions, issues=CatalogueIssueChecks()),
+                keyword_notes=KeywordNoteService(sessions=sessions),
                 page_note_files=PageNoteFileService(sessions=sessions, store=sources),
                 link_reads=link_reads,
                 issues=IssueService(sessions=sessions),
@@ -438,6 +441,7 @@ def create_app(
     app.include_router(taxonomy_router)
     app.include_router(keywords_router)
     app.include_router(tracked_keywords_router)
+    app.include_router(keyword_note_routes_router)
     app.include_router(rank_history_router)
     app.include_router(serp_snapshots_router)
     app.include_router(rank_events_router)

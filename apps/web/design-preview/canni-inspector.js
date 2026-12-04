@@ -63,22 +63,12 @@ function kv(label, value, tip) {
   return item;
 }
 
-/** The finding as one plain sentence, from the numbers in the table: it says what was seen and never why. */
-function sentenceOf(row) {
+/** Why a keyword has no verdict, in one line. A keyword with a verdict shows its three figures and no sentence. */
+function noVerdictLine(row) {
   const { now } = row;
-  const path = (id) => pageOf(id).short;
-  const other = now.pages.find((entry) => entry.page !== now.primary && entry.ranked >= 3);
   if (now.verdict === 'unranked') return `None of your pages was in the top 100 in the last ${row.days} days.`;
   if (now.verdict === 'insufficient') return `Only ${plural(now.rankedChecks, 'check')} in this period ranked the keyword, and ${MIN_CHECKS} are needed before the detector says anything.`;
-  if (now.verdict === 'likely') {
-    return `${path(now.primary)} and ${path(other.page)} took turns as the ranking page ${plural(now.events.length, 'time')}. When ${path(other.page)} ranked, the keyword sat ${plural(now.penalty, 'place')} lower.`;
-  }
-  if (now.verdict === 'co_ranking') {
-    const [first, second] = [...now.pages].sort((a, b) => b.ranked - a.ranked);
-    return `${path(first.page)} (median ${first.median}) and ${path(second.page)} (median ${second.median}) were both in the top 20 on ${pct0(now.coRate)} of checks.`;
-  }
-  if (now.verdict === 'unstable') return `The ranking page changed ${plural(now.events.length, 'time')} and the rank held, so the keyword did not get worse for it.`;
-  return now.events.length > 0 ? `${path(now.current)} ranks. The ranking page changed ${plural(now.events.length, 'time')} in this period, which is not enough to call it a conflict.` : `${path(now.current)} is the only page that ranks, and it has not changed.`;
+  return null;
 }
 
 function header(row) {
@@ -138,7 +128,7 @@ function rankTable(row, shown) {
   const rows = window.map((check) => {
     const tr = el('tr', 'h-row-compact border-t border-border-subtle');
     tr.append(el('td', 'pl-4 pr-2 text-foreground-secondary', dateOf(check.d)));
-    shown.forEach((id) => tr.append(el('td', 'px-2 num text-foreground', check.readable ? String(check.ranks.find((rank) => rank.page === id)?.rank ?? 'n/a') : 'hidden')));
+    shown.forEach((id) => tr.append(el('td', 'px-2 num text-foreground', check.readable ? String(check.ranks.find((rank) => rank.page === id)?.rank ?? 'Not known') : 'hidden')));
     return tr;
   });
   const wrap = el('div', 'max-h-64 overflow-y-auto');
@@ -166,13 +156,13 @@ function fillEvidence(row) {
   const { now } = row;
   const summary = el('dl', 'grid grid-cols-3 gap-3');
   summary.append(
-    kv('Rank gap', now.penalty > 0 ? `+${formatInteger(now.penalty)}` : 'n/a', 'Places lower the keyword ranks when another page, not the page to compare with, is the ranking page'),
+    kv('Rank gap', now.penalty > 0 ? `+${formatInteger(now.penalty)}` : 'Not known', 'Places lower the keyword ranks when another page, not the page to compare with, is the ranking page'),
     kv('Switches', formatInteger(now.events.length), `Confirmed switches in the last ${row.days} days. ${plural(now.flickers, 'one-check change')} not counted`),
-    kv('Together', now.coRate > 0 ? pct0(now.coRate) : 'n/a', 'Share of checks with two of your pages in the top 20'),
+    kv('Together', now.coRate > 0 ? pct0(now.coRate) : 'Not known', 'Share of checks with two of your pages in the top 20'),
   );
-  const sentence = el('p', 'type-body text-foreground border-t border-border-subtle pt-3', sentenceOf({ ...row, days: row.days }));
+  const line = noVerdictLine(row);
   const body = el('div', 'flex flex-col gap-3');
-  body.append(summary, sentence);
+  body.append(line === null ? summary : el('p', 'type-body text-foreground', line));
   const about = `${VERDICTS[now.verdict].what} This is evidence of competition between your pages, not proof of cause.`;
   const blocks = [
     cardFrame({ key: 'canni.evidence', title: 'What the checks show', meta: `${plural(now.rankedChecks, 'ranked check')}`, body }),
@@ -291,7 +281,7 @@ function pagesTable(row) {
     button.dataset.tip = isTarget ? 'Target page' : 'Set as target page';
     button.dataset.previewNote = isTarget ? 'Clearing the target page' : 'Setting a target page';
     target.append(button);
-    tr.append(name, number(formatInteger(stats.impressions)), number(pct0(stats.impressionShare)), number(formatInteger(stats.clicks)), number(pct0(stats.clickShare)), number(stats.position === null || entry.ranked === 0 ? 'n/a' : stats.position.toFixed(1)), target);
+    tr.append(name, number(formatInteger(stats.impressions)), number(pct0(stats.impressionShare)), number(formatInteger(stats.clicks)), number(pct0(stats.clickShare)), number(stats.position === null || entry.ranked === 0 ? 'Not known' : stats.position.toFixed(1)), target);
     return tr;
   });
   if (rows.length === 0) return emptyBody('No page ranks', 'None of your pages was in the top 100 in this period.');

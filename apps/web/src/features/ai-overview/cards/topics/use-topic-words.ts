@@ -12,7 +12,7 @@ import { EMPTY_VALUE, formatDateRange, formatPercent } from '@/lib/format';
 import { wilsonInterval } from '@/lib/stats';
 
 export interface TopicWords {
-  /** A rate as a percent; an unknown rate is n/a, never 0%. */
+  /** A rate as a percent; an unknown rate is Not known, never 0%. */
   percent: (value: number | null) => string;
   /**
    * What a cell's tooltip says after the subject. `counted` is true for a rate that has a count of answers that

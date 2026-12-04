@@ -129,6 +129,7 @@ export function schedule({
     cron_expr: cadence === 'cron' ? '0 1 * * *' : null,
     weekday,
     month_day: cadence === 'monthly' ? 1 : null,
+    anchor_date: null,
     window_start_local: '01:00:00',
     window_hours: 8,
     timezone: 'UTC',

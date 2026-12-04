@@ -43,7 +43,7 @@ interface Line {
  * `ops.engines`: one row per project engine, whether it is on, the days the AI schedules ask it, when the next run
  * is and what a month of its active prompts is estimated to cost. Engines are rows and are never added up. An engine
  * that is off is not asked, so it has no days and no next run, and its cost is labelled "if on"; a price the book does
- * not have is n/a, never $0.
+ * not have is Not known, never $0.
  */
 export default function EnginesCard({ item, live }: CardProps): ReactElement {
   const t = useTranslations('aiOverview.activity.engines');

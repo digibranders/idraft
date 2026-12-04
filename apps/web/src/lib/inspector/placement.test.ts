@@ -52,6 +52,7 @@ describe('widths', () => {
 
   it('caps the width at 60% of the frame, on the 8 px grid, never above 960 or below 480', () => {
     expect(inspectorMaxWidth(900)).toBe(536);
+    expect(inspectorMaxWidth(768)).toBe(480);
     expect(inspectorMaxWidth(1024)).toBe(608);
     expect(inspectorMaxWidth(1280)).toBe(768);
     expect(inspectorMaxWidth(1537)).toBe(920);
@@ -68,16 +69,16 @@ describe('widths', () => {
 });
 
 describe('inspectorPlacement', () => {
-  it('is a sheet below 900 px and lays over the page from 900 px', () => {
-    expect(inspectorPlacement({ viewportWidth: 899, preferred: 640 })).toEqual({
+  it('is a sheet below 768 px and lays over the page from 768 px', () => {
+    expect(inspectorPlacement({ viewportWidth: 767, preferred: 640 })).toEqual({
       mode: 'sheet',
-      width: 899,
-      maxWidth: 899,
+      width: 767,
+      maxWidth: 767,
     });
-    expect(inspectorPlacement({ viewportWidth: 900, preferred: 640 })).toEqual({
+    expect(inspectorPlacement({ viewportWidth: 768, preferred: 640 })).toEqual({
       mode: 'overlay',
-      width: 536,
-      maxWidth: 536,
+      width: 480,
+      maxWidth: 480,
     });
   });
 

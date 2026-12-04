@@ -864,6 +864,7 @@
       },
       "when": {
         "daily": "Every day at {time}, {hours, number} hour window",
+        "everyTwoDays": "Every other day at {time}, {hours, number} hour window",
         "weekly": "Every {weekday} at {time}, {hours, number} hour window",
         "monthly": "On the {day, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of every month at {time}, {hours, number} hour window",
         "cron": "On a custom schedule"
@@ -2037,7 +2038,7 @@
     },
     "heatmap": {
       "insufficient": "{count, number} ans",
-      "none": "n/a",
+      "none": "No answers",
       "expand": "Expand {name}",
       "collapse": "Collapse {name}",
       "key": "Key to the cell fills",
@@ -2454,7 +2455,7 @@
       "validCounts": "{valid, number} of {planned, number} {planned, plural, one {answer} other {answers}} valid",
       "thin": "{planned, number} planned, too few for a rate",
       "degraded": "Below {threshold}, so this platform is degraded in this run.",
-      "none": "n/a",
+      "none": "None planned",
       "noneReason": "No answers were planned on this platform in this run.",
       "invalid": {
         "partial": "{count, number} partial counted",
@@ -3184,7 +3185,7 @@
       "inconclusiveTooltip": "The latest check could not say whether your site is absent, so the rank was not changed.",
       "unconfirmedTooltip": "The latest check did not find this keyword, and the one before did. A second check confirms the drop before it stands.",
       "notRanking": "Not ranking",
-      "unavailable": "n/a",
+      "unavailable": "Not known",
       "lastGood": "Last successful check: {date}.",
       "new": "New",
       "lost": "Lost",
@@ -3259,7 +3260,7 @@
       "cited": "#{position}",
       "absent": "No AIO",
       "notLoaded": "Not loaded",
-      "unknown": "n/a",
+      "unknown": "Not known",
       "pending": "Pending",
       "failed": "Check failed",
       "failedTooltip": "The last check failed. It will be tried again.",
@@ -3283,7 +3284,7 @@
       "mismatchChoice": "Ranks with another URL"
     },
     "competitor": {
-      "notTracked": "n/a",
+      "notTracked": "Not tracked",
       "speech": "{name}: {rank}",
       "failed": "The project competitors did not load."
     },
@@ -3302,7 +3303,7 @@
       "top10": "Top 10",
       "top20": "Top 20",
       "ofChecked": "of {count} checked",
-      "unavailable": "n/a",
+      "unavailable": "Not known",
       "failed": "The summary did not load."
     },
     "filters": {
@@ -3674,7 +3675,7 @@
       "aioCitedAt": "Cited #{position}",
       "aioChecks": "{present} of {of, plural, one {1 check} other {# checks}}",
       "aioNoChecks": "No readable checks in this period",
-      "unavailable": "n/a",
+      "unavailable": "Not known",
       "partialError": "Some figures did not load"
     },
     "snapshots": {
@@ -4045,24 +4046,24 @@
   },
   "aiEngines": {
     "title": "Platforms",
-    "description": "The AI platforms this project asks its prompts on, four times a week, on Sunday, Monday, Wednesday and Friday. Each platform is off until you turn it on. Pause or resume those runs in <link>Schedules</link>.",
-    "spendNote": "Turning a platform on starts scheduled spend: every active prompt is asked on it four times a week, at the price shown.",
+    "description": "The AI platforms this project asks its prompts on every other day. Each platform is off until you turn it on. Pause or resume those runs in <link>Schedules</link>.",
+    "spendNote": "Turning a platform on starts scheduled spend: every active prompt is asked on it every other day, at the price shown.",
     "readOnlyLead": "Read only:",
     "readOnly": "Owners, admins and editors can turn platforms on and off.",
     "loadFailed": "The platforms could not be loaded.",
     "loadFailedReason": "The server did not answer. Try again in a moment.",
-    "estimate": "About {cost} a month for {prompts, plural, one {# active prompt} other {# active prompts}}, four times a week",
+    "estimate": "About {cost} a month for {prompts, plural, one {# active prompt} other {# active prompts}}, every other day",
     "noPrice": "No price is on record for this platform yet.",
     "countriesFailed": "The list of countries could not be loaded.",
     "countriesRefused": "One of the countries cannot be used. Choose another.",
     "forbidden": "You do not have permission to change the platforms of this project.",
     "saveFailed": "The change was not saved. Try again in a moment.",
     "confirmTitle": "Turn on {engine}?",
-    "confirmDescription": "{engine} will ask your {prompts, plural, one {# active prompt} other {# active prompts}} four times a week, for about {cost} a month. This starts scheduled spend from the next run.",
-    "confirmNoPrice": "{engine} will ask your active prompts four times a week. This starts scheduled spend from the next run.",
+    "confirmDescription": "{engine} will ask your {prompts, plural, one {# active prompt} other {# active prompts}} every other day, for about {cost} a month. This starts scheduled spend from the next run.",
+    "confirmNoPrice": "{engine} will ask your active prompts every other day. This starts scheduled spend from the next run.",
     "confirm": "Turn on {engine}",
     "turnedOn": "{engine} is on",
-    "turnedOnHint": "The first answers arrive after the next Monday or Thursday run.",
+    "turnedOnHint": "The first answers arrive after the next run.",
     "turnedOnKeywordLevelHint": "It is read from the next rank checks of your linked keywords.",
     "keywordLevelNote": "Read from the rank checks of linked keywords. It costs nothing extra per prompt.",
     "turnedOff": "{engine} is off",
@@ -4111,8 +4112,8 @@
     "noEngineReason": "Turn on ChatGPT, Gemini or Google AI Mode in the project settings to start asking your prompts.",
     "toEngines": "Open the Platforms settings",
     "noPromptsTitle": "No prompts yet",
-    "noPromptsReason": "Add the questions your buyers ask AI assistants. Each prompt is asked four times a week.",
-    "noAnswers": "No data yet. Each prompt is asked four times a week, on Sunday, Monday, Wednesday and Friday, and its first answers arrive after the next run.",
+    "noPromptsReason": "Add the questions your buyers ask AI assistants. Each prompt is asked every other day.",
+    "noAnswers": "No data yet. Each prompt is asked every other day, and its first answers arrive after the next run.",
     "branded": "Branded",
     "caption": "Prompts",
     "noun": {
@@ -4134,7 +4135,7 @@
       "mentionedTip": "Answers that mention your brand, of the valid answers in the period",
       "citedTip": "Answers that cite your site, of the valid answers in the period",
       "noAnswers": "No answers",
-      "noAnswersTip": "No answer in this period yet. Each prompt is asked four times a week.",
+      "noAnswersTip": "No answer in this period yet. Each prompt is asked every other day.",
       "noValidTip": "{count, plural, one {# answer} other {# answers}} in this period, none of them valid",
       "validOfTip": "{valid, number} valid of {all, number} answers",
       "notLoadedTip": "The counts are not loaded yet.",
@@ -4517,7 +4518,7 @@
         "tooLong": "Line {line} is longer than {max} characters and cannot be added.",
         "unsupported": "Line {line} has a character that cannot be saved."
       },
-      "descriptionEngines": "Asked on {engines} four times a week (Sunday, Monday, Wednesday and Friday).",
+      "descriptionEngines": "Asked on {engines} every other day.",
       "descriptionNoEngine": "No platform is on, so these prompts are not asked yet.",
       "topics": "Groups",
       "language": "Language",
@@ -4595,7 +4596,7 @@
         "needsCountry": "Choose a location to check what is tracked.",
         "checking": "Checking...",
         "failed": "The list could not be checked. You can still add it; the server checks it.",
-        "answersAll": "About {answers} answers a month: {prompts, plural, one {# prompt} other {# prompts}} x {engines, plural, one {# platform} other {# platforms}} x 2 runs a week.",
+        "answersAll": "About {answers} answers a month: {prompts, plural, one {# prompt} other {# prompts}} x {engines, plural, one {# platform} other {# platforms}} x a run every other day.",
         "answersEach": "About {answers} answers a month: {parts}.",
         "answersPart": "{engine} {answers}",
         "costAbout": "About {amount}",
@@ -4774,12 +4775,12 @@
       "system": "System",
       "countsFailed": "The counts could not be loaded.",
       "noCounts": "No counts for this period",
-      "noCountsReason": "Each prompt is asked four times a week. The counts follow its first answers.",
+      "noCountsReason": "Each prompt is asked every other day. The counts follow its first answers.",
       "noCountsBranded": "Branded prompts stay out of the counts until the Branded filter includes them.",
       "noCountsArchived": "An archived prompt is not in the counts.",
       "answersCaption": "Answers to this prompt",
       "answersEmpty": "No answers in this period",
-      "answersEmptyReason": "Each prompt is asked four times a week. Choose a longer period to see earlier answers.",
+      "answersEmptyReason": "Each prompt is asked every other day. Choose a longer period to see earlier answers.",
       "answersFailed": "The answers could not be loaded.",
       "statuses": {
         "complete": "Complete",
@@ -4835,7 +4836,7 @@
       "stripLabel": "Mention and citation rates of this prompt",
       "latest": {
         "noValidTitle": "No valid answer on {engine} in the last {days, number} days",
-        "noAnswerReason": "Each prompt is asked four times a week. The first answer on this platform arrives after the next run.",
+        "noAnswerReason": "Each prompt is asked every other day. The first answer on this platform arrives after the next run.",
         "noText": "The answer text is not available.",
         "pendingReason": "The newest answer has not been read yet. It counts once it has been.",
         "mentioned": "Mentioned",
@@ -5036,7 +5037,7 @@
         "newTip": "Not cited in the previous period, when {answers, plural, one {# answer was} other {# answers were}} read.",
         "notCitedLead": "Your site is not cited in any of the {answers, plural, one {# answer} other {# answers}} read. These domains are cited instead.",
         "emptyTitle": "No citations in this period",
-        "emptyReason": "The answers read cite no page. Each prompt is asked four times a week; choose a longer period to see earlier answers.",
+        "emptyReason": "The answers read cite no page. Each prompt is asked every other day; choose a longer period to see earlier answers.",
         "failed": "The cited domains could not be loaded."
       },
       "pages": {
@@ -5386,7 +5387,7 @@
         "replicate": "replicate {n, number}",
         "yes": "Yes",
         "no": "No",
-        "notApplicable": "n/a",
+        "notApplicable": "Not known",
         "notCollected": "Not collected yet",
         "rank": "Rank",
         "rankOf": "{place, number} of {listed, number}",
@@ -5405,7 +5406,7 @@
         "citedLabel": "Cited",
         "recommendedLabel": "Recommended",
         "recommendedNotCollected": "Recommended: not collected yet",
-        "recommendedNote": "Recommended is not collected yet, so its column says n/a."
+        "recommendedNote": "Recommended is not collected yet, so its column says “Not known”."
       },
       "competitors": {
         "title": "Brands",
@@ -5564,7 +5565,7 @@
       "toEngines": "Turn on platforms",
       "askAdmin": "Ask a workspace admin to turn on a platform",
       "noPromptsTitle": "No prompts are asked yet",
-      "noPromptsReason": "Add the questions your buyers ask AI assistants. Each prompt is asked four times a week.",
+      "noPromptsReason": "Add the questions your buyers ask AI assistants. Each prompt is asked every other day.",
       "toPrompts": "Open Prompts",
       "noCountryTitle": "No prompts ask in {country}.",
       "noCountryReason": "Clear the location to see every prompt, or add a prompt for this location in Prompts.",
@@ -6064,7 +6065,7 @@
           "how": "One point for each weekly run, one line for each platform, with their average dashed. For a single platform the shaded band is the 95% range the true rate likely sits in. {kind, select, year {With Compare on, a second dashed line shows the same period last year, week for week.} other {With Compare on, a dashed vertical line separates the previous {days, plural, one {# day} other {# days}} from the current {days, plural, one {# day} other {# days}}.}}"
         },
         "legend": {
-          "none": "n/a"
+          "none": "No answers"
         }
       },
       "outcomeSplit": {
@@ -6231,7 +6232,7 @@
         "exportAnswers": "Brand mentions of all tracked brands",
         "exportPooled": "Weeks held",
         "exportState": "Status",
-        "footerNone": "n/a: no brand mentions this week",
+        "footerNone": "No brand mentions this week",
         "footerAnswers": "{answers, plural, one {# brand mention} other {# brand mentions}} among all tracked brands",
         "footerPooled": "{answers, plural, one {# brand mention} other {# brand mentions}} among all tracked brands, {weeks, plural, one {# week} other {# weeks}} together",
         "footerGap": "Too few brand mentions ({answers, number}): this week has no rank",
@@ -6372,7 +6373,7 @@
         "exportState": "Status",
         "tooltipAnswersOne": "{answers, plural, one {Of # brand mention among all tracked brands that week} other {Of # brand mentions among all tracked brands that week}}",
         "tooltipAverage": "Average of the platforms that have enough brand mentions that week",
-        "tooltipNone": "n/a: no brand mentions that week",
+        "tooltipNone": "No brand mentions that week",
         "tooFew": "Too few brand mentions that week: {answers, plural, one {# brand mention} other {# brand mentions}}, fewer than {min, number}",
         "cell": "{value}, {k, number} of {answers, number} brand mentions",
         "platformCount": "{platform} {k, number} of {n, number}",
@@ -6761,7 +6762,7 @@
         "pooledTitle": "{weeks, plural, one {# week} other {# weeks}} to {date}",
         "weekTitle": "Week of {date}",
         "cellSubject": "{prompt}, {title}: {value}",
-        "footnoteColumns": "Columns are weeks, oldest first, each labelled with its Monday. Cell colour by rate: {bins}. A week without a valid answer is n/a."
+        "footnoteColumns": "Columns are weeks, oldest first, each labelled with its Monday. Cell colour by rate: {bins}. A week without a valid answer is “Not known”."
       },
       "scatter": {
         "title": "Citation against mention by group on {engine}",
@@ -6794,7 +6795,7 @@
           "summary": "{measure} of {groups, plural, one {# group} other {# groups}} on {platforms}. Choose a cell to open the group on that platform.",
           "metricLabel": "Metric",
           "notCollected": "{group} on {platform}: not collected yet",
-          "footnoteNotCollected": "{platform} is not collected yet: its column says n/a and it is not in the average.",
+          "footnoteNotCollected": "{platform} is not collected yet: its column says “Not known” and it is not in the average.",
           "outsideGroups": "{count, plural, one {# prompt is} other {# prompts are}} in no group listed here."
         },
         "measure": {
@@ -6832,7 +6833,7 @@
           "summary": "{group} against all groups by {measure}, on each platform and on average.",
           "listLabel": "{group} against all groups",
           "average": "Average",
-          "valueNone": "n/a",
+          "valueNone": "Not known",
           "against": "All groups {rate}",
           "againstNone": "All groups: no rate",
           "tooFew": "Not enough data",
@@ -6976,7 +6977,7 @@
         "footnote": "Costs are estimates from the price book for the active prompts of each platform. Platforms are listed one by one and never added up.",
         "summary": "{on} of {total, plural, one {# platform is} other {# platforms are}} on: {list}.",
         "summaryNone": "No platform is on, and {total, plural, one {# platform is} other {# platforms are}} listed.",
-        "partial": "Schedules could not be read, so days and next runs show n/a",
+        "partial": "Schedules could not be read, so days and next runs show “Not known”",
         "emptyTitle": "No platform is set up",
         "emptyReason": "Turn on a platform to start asking your prompts.",
         "toEngines": "Turn on platforms",
@@ -7384,7 +7385,7 @@
       "label": "AI visibility rate (headline)",
       "keyNumbers": "Key numbers",
       "hero": "AI visibility rate",
-      "notAvailable": "n/a",
+      "notAvailable": "Not known",
       "tooFew": "Not enough data",
       "notCollected": "Not collected yet",
       "capped": "Over 20 tracked brands",
@@ -7503,7 +7504,7 @@
       "notFound": "Could not open this competitor",
       "errorTitle": "Could not load this competitor",
       "errorReason": "The server did not answer. Your scope is unchanged.",
-      "na": "n/a",
+      "na": "Not known",
       "notCollectedTitle": "Not collected yet",
       "summary": {
         "title": "You against {name}",
@@ -7556,7 +7557,7 @@
         "empty": "No platform is on for this project, or none has an answer in this scope.",
         "info": {
           "what": "You and this competitor on each platform.",
-          "how": "A platform with fewer than 4 valid answers shows n/a. Google AI Overview is read from rank checks and counts only the checks that showed one."
+          "how": "A platform with fewer than 4 valid answers shows “Not known”. Google AI Overview is read from rank checks and counts only the checks that showed one."
         }
       },
       "prompts": {
@@ -7828,7 +7829,8 @@
     "showMore": "Show {count} more",
     "showFewer": "Show fewer",
     "listLabel": "{section}: list",
-    "na": "n/a",
+    "na": "Not known",
+    "volumeNone": "No volume",
     "sections": {
       "untracked": {
         "title": "Keywords not tracked as prompts",
@@ -8050,7 +8052,7 @@
         "how": "An answer is recorded again when the provider asks the prompt again.",
         "context": "of {count, plural, one {# answer} other {# answers}}"
       },
-      "na": "n/a"
+      "na": "Not known"
     },
     "export": {
       "pagesFile": "site-footprint-pages",
@@ -8185,7 +8187,7 @@
         "platform": "Platform",
         "volume": "AI search volume",
         "pagesCited": "Pages cited",
-        "volumeNone": "n/a",
+        "volumeNone": "No volume",
         "volumeNoneReason": "The modeled volume of two platforms is not added, so a prompt has none under All platforms. Choose one platform to see it.",
         "caption": "Prompts that cite {site}, by AI search volume"
       }
@@ -8334,11 +8336,12 @@
         "site": "Site",
         "type": "Type",
         "answers": "Answers",
+        "bar": "Answers compared with the most cited site",
         "volume": "AI search volume"
       },
       "you": "{own, select, true {Your site} other {{domain}}}",
       "competitor": "Competitor",
-      "volumeNone": "n/a",
+      "volumeNone": "No volume",
       "competitorsEmptyTitle": "No competitor counts",
       "competitorsEmptyChatGpt": "Competitor counts are read for Google AI Overview only, so there are none for this platform.",
       "competitorsEmptyBrand": "Competitors are tracked for your site only, so a brand you added has none.",
@@ -8417,16 +8420,6 @@
       "failed": "The read could not be queued. Nothing was spent.",
       "estimateFailed": "The cost could not be loaded. Nothing was spent.",
       "retry": "Try again"
-    },
-    "lastRead": {
-      "label": "Last read",
-      "line": "Last read {date}, {trigger}, {cost}, {rows}",
-      "never": "Not read yet",
-      "rows": "{platform}: {stored, number} of {total, number} {total, plural, one {answer} other {answers}} stored",
-      "triggers": {
-        "monthly": "monthly read",
-        "manual": "Read now"
-      }
     },
     "brandActions": {
       "remove": "Remove brand",
@@ -8908,10 +8901,12 @@
     },
     "columns": {
       "keyword": "Keyword",
+      "location": "Location",
       "urls": "URLs",
-      "rank": "Rank",
+      "impressions": "Impressions",
+      "clicks": "Clicks",
+      "position": "Avg position",
       "history": "Ranking page",
-      "remark": "Remark",
       "when": "When",
       "switch": "Switch",
       "rankChange": "Rank",
@@ -8920,9 +8915,18 @@
     },
     "tips": {
       "urls": "How many of your pages ranked for the keyword in the period. Open it for the list with addresses and numbers.",
-      "rank": "Best rank of your pages on the last check.",
-      "history": "Which page ranked on each day of the period, one slot per day. A faint slot is a day with no check. A color change is a switch.",
-      "remark": "The verdict (likely cannibalization, co-ranking, unstable page, or none) and one sentence of what the checks show. A keyword that is too early or too deep has no verdict. The figures are in the keyword details and in the export."
+      "location": "Where the keyword is checked. The Search Console numbers are for the country of this location.",
+      "impressions": "Times your site showed in Google for this keyword, from Search Console, over all your pages.",
+      "clicks": "Clicks to your site from Google for this keyword, from Search Console.",
+      "position": "Average position of your site for this keyword, as Search Console reports it. It is not the rank of the daily check.",
+      "searchConsole": {
+        "ok": "{from} to {to}, this device.",
+        "pending": "Search Console is connected and the first numbers are still being collected.",
+        "notConnected": "Connect Search Console in Integrations to see this number.",
+        "reauthRequired": "Search Console needs a new sign-in in Integrations.",
+        "noAccess": "The connected Google account can no longer read this Search Console property."
+      },
+      "history": "Which page ranked on each day of the period, one slot per day. A faint slot is a day with no check. A color change is a switch."
     },
     "cells": {
       "pageName": "Page {letter}:",
@@ -8987,7 +8991,17 @@
       "loadFailedReason": "The server returned an error. The page behind this drawer is unchanged.",
       "tabs": {
         "overview": "Evidence",
-        "timeline": "Timeline"
+        "timeline": "Timeline",
+        "notes": "Notes"
+      },
+      "notes": {
+        "addLabel": "Add a note to {keyword}",
+        "placeholder": "What you changed for this keyword, what is planned, what to check later.",
+        "empty": "No notes on this keyword yet.",
+        "emptyWhy": "Write down what you changed and when, so the next move in its rank has a reason beside it.",
+        "footer": "Everyone in this workspace can read these notes. They stay with this keyword on this device and location.",
+        "loadFailed": "The notes of this keyword could not be loaded",
+        "loadFailedReason": "The server returned an error. Nothing else in this drawer changed."
       },
       "sentence": {
         "likely": "{a} and {b} took turns as the ranking page {count, plural, one {# time} other {# times}}. When {b} ranked, the keyword sat {gap, plural, one {# place} other {# places}} lower.",
@@ -9061,15 +9075,22 @@
       "pages": {
         "title": "Your pages for this keyword",
         "meta": "{count, plural, one {# page} other {# pages}}",
-        "caption": "Your pages for this keyword, with how often each ranked and the button that sets the target page",
+        "caption": "Your pages for this keyword, with each page's Search Console numbers and the button that sets the target page",
         "columns": {
           "url": "URL",
-          "ranked": "Ranked on",
-          "median": "Median rank",
-          "best": "Best rank",
+          "impressions": "Impressions",
+          "impressionShare": "Impr. share",
+          "clicks": "Clicks",
+          "clickShare": "Click share",
+          "position": "Avg position",
           "target": "Target"
         },
-        "share": "{share} of checks",
+        "source": {
+          "loading": "Reading the numbers from Search Console.",
+          "ok": "Search Console, {range}. Shares are among these pages. A search that shows two of them counts for each, so the rows do not add up to the keyword's total.",
+          "failed": "Search Console is busy, so the numbers are not shown."
+        },
+        "retry": "Try again",
         "emptyTitle": "No page ranks",
         "emptyReason": "None of your pages was in the top 100 in this period.",
         "setTarget": "Set as target page",
@@ -9093,19 +9114,14 @@
       "failedDescription": "Nothing was saved. Try again.",
       "keywordColumns": {
         "keyword": "Keyword",
+        "location": "Location",
         "urls": "URLs",
         "pages": "Pages",
-        "rank": "Rank",
-        "rankingPage": "Ranking page",
-        "status": "Status",
-        "gap": "Rank gap (places)",
-        "switches": "Switches",
-        "together": "Together (percent of checks)",
-        "earlySign": "Early sign",
-        "evidence": "Remark"
-      },
-      "yes": "Yes",
-      "no": "No"
+        "impressions": "Impressions",
+        "clicks": "Clicks",
+        "position": "Avg position",
+        "rankingPage": "Ranking page"
+      }
     },
     "widths": {
       "reset": "Reset column widths",
@@ -9118,7 +9134,8 @@
       "volume": "Not known",
       "overlap": "Not known",
       "gap": "Not known",
-      "target": "No target set"
+      "target": "No target set",
+      "searchConsole": "Not known"
     },
     "line": {
       "likely": "{a} and {b} take turns. {places, plural, one {# place} other {# places}} lower when {b} ranks.",
@@ -11273,7 +11290,7 @@
       "stripLabel": "Pages by tier",
       "pages": "{count, plural, one {# page} other {# pages}}",
       "share": "{share} of pages, average depth {depth}",
-      "shareNoDepth": "{share} of pages, depth n/a",
+      "shareNoDepth": "{share} of pages, depth not known",
       "sentence": "{from} send {count, plural, one {# link} other {# links}} to {to} ({scope}).",
       "sentenceNone": "No pages in other tiers link to {to} pages ({scope}).",
       "untieredPages": "Untiered pages",
@@ -11964,7 +11981,7 @@
       "lostNone": "No editorial links to {tiers} pages were lost since the last crawl.",
       "lostMore": "Plus {count} more.",
       "footer": "Link counts use editorial links, one per pair of pages.",
-      "notAvailable": "n/a"
+      "notAvailable": "Not known"
     },
     "context": {
       "label": "Crawl in scope",
@@ -12479,7 +12496,7 @@
       "notConnected": "Not connected",
       "connectSearchConsole": "Connect Search Console",
       "notCollected": "Not collected yet",
-      "na": "n/a",
+      "na": "Not known",
       "noSitemap": "The crawl found no sitemap",
       "linksDropped": "This crawl no longer holds its links",
       "gscNotConnected": "Search Console is not connected",
@@ -12837,7 +12854,7 @@
     },
     "answers": {
       "name": "First answers",
-      "waiting": "First answers arrive after the next Monday or Thursday run",
+      "waiting": "First answers arrive after the next run",
       "blocked": "Needs platforms and prompts"
     }
   },
@@ -12964,7 +12981,7 @@
       },
       "competitorPlatforms": {
         "what": "You and this competitor on each platform.",
-        "how": "A platform with fewer than 4 valid answers shows n/a. Google AI Overview is read from rank checks and counts only the checks that showed one."
+        "how": "A platform with fewer than 4 valid answers shows “Not known”. Google AI Overview is read from rank checks and counts only the checks that showed one."
       },
       "competitorGroups": {
         "what": "The groups where this kind of lead happens most.",

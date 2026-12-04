@@ -398,9 +398,9 @@ describe('RankingUrlView', () => {
     expect(screen.getByText('Pending')).toHaveClass('text-foreground-tertiary');
   });
 
-  it('shows n/a in tertiary text after a failed check: not Pending, and not Not ranking', () => {
+  it('shows Not known in tertiary text after a failed check: not Pending, and not Not ranking', () => {
     renderWithProviders(urlView(cell({ state: 'failed', rank: null }), 0));
-    expect(screen.getByText('n/a')).toHaveClass('text-foreground-tertiary');
+    expect(screen.getByText('Not known')).toHaveClass('text-foreground-tertiary');
     expect(screen.queryByText('Pending')).not.toBeInTheDocument();
     expect(screen.queryByText('Not ranking')).not.toBeInTheDocument();
   });
@@ -560,7 +560,7 @@ describe('BestRankView', () => {
     expect(screen.getByText('4')).toHaveClass('num', 'text-foreground');
     expect(screen.getByText('Not ranking')).toHaveClass('text-foreground-tertiary');
     expect(screen.getByText('Pending')).toHaveClass('text-foreground-tertiary');
-    expect(screen.getByText('n/a')).toHaveClass('text-foreground-tertiary');
+    expect(screen.getByText('Not known')).toHaveClass('text-foreground-tertiary');
   });
 });
 

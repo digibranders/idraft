@@ -74,8 +74,8 @@ def engine_view(view: EngineView) -> ProjectEngine:
     "",
     summary="The AI engines and how the project runs them",
     description="Every engine offered, configured or not. `estimated_monthly_cost_usd` is what "
-    "the engine costs a month with the project's active prompts on the base plan (runs a week, "
-    "one answer, standard queue), as if it were on.",
+    "the engine costs a month with the project's active prompts on the base plan (a run every "
+    "second day, one answer, standard queue), as if it were on.",
 )
 async def list_engines(project_id: UUID, access: ReadData, engines: Engines) -> ProjectEngineList:
     views = await engines.list_engines(access, project_id)
@@ -85,12 +85,12 @@ async def list_engines(project_id: UUID, access: ReadData, engines: Engines) -> 
 @router.put(
     "/{engine_code}",
     summary="Turn an engine on or off for the project",
-    description="The first engine turned on makes the project's AI answer schedules (four times a "
-    "week, every other day). `location_ids` must be active countries (`422 validation_failed` with "
-    "`location_not_supported`). The provider is DataForSEO and the engine gives one answer "
-    "per prompt and run. `provider_params.device` (`desktop` or `mobile`) is for Google AI Mode "
-    "only (`422 validation_failed` with `device_not_supported` for the others); leave it out to "
-    "keep the saved device.",
+    description="The first engine turned on makes the project's AI answer schedule (every second "
+    "day from the day it is made). `location_ids` must be active countries "
+    "(`422 validation_failed` with `location_not_supported`). The provider is DataForSEO and "
+    "the engine gives one answer per prompt and run. `provider_params.device` (`desktop` or "
+    "`mobile`) is for Google AI Mode only (`422 validation_failed` with `device_not_supported` "
+    "for the others); leave it out to keep the saved device.",
 )
 async def put_engine(
     project_id: UUID,

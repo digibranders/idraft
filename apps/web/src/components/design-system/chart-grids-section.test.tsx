@@ -81,9 +81,9 @@ describe('the chart grids section', () => {
       }
     });
 
-    it('prints "n/a" in a cell with no answers, never "0%"', () => {
+    it('prints "No answers" in a cell with no answers, never "0%"', () => {
       const { container } = setup();
-      const unknown = heatCells(container).filter((cell) => cell.text === 'n/a');
+      const unknown = heatCells(container).filter((cell) => cell.text === 'No answers');
       // The topic frame and its stale copy (Analytics on Gemini), and the week without answers
       expect(unknown.length).toBeGreaterThanOrEqual(3);
       for (const cell of unknown) {

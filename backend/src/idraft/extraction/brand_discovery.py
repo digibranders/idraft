@@ -29,8 +29,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Final, Literal, NamedTuple
 
-# 1: list lead and proper noun rules.
-DISCOVERY_VERSION: Final = 1
+# 1: list lead and proper noun rules. 2: `_NOT_BRANDS` (places, terms of the field, an agency).
+DISCOVERY_VERSION: Final = 2
 MAX_BRANDS_PER_ANSWER: Final = 40
 _MIN_KEY: Final = 2
 _MAX_KEY: Final = 60
@@ -71,6 +71,21 @@ _GENERIC_TAIL: Final = frozenset(
     support trial available app apps access plan plans tier tiers features pricing integrations
     reporting automation
     """.split()  # noqa: SIM905
+)
+# Whole names (as `brand_key` writes them) that answers present like a brand and are not one, found
+# on the real answers of a project (Eventus Security, 2026-12-04): places and nationalities, terms
+# of the field and labels of a list, and a national agency. A name that merely holds one of these
+# words (`Tata Communications`, `Response Force Security`) is not affected.
+_NOT_BRANDS: Final = frozenset(
+    name.strip()
+    for name in """
+    india|indian|asia|bengaluru|bangalore|mumbai|delhi|new delhi|chennai|hyderabad|pune|kolkata
+    |gurgaon|gurugram|noida|united states|united kingdom
+    |highlight|highlights|response|responses
+    |managed detection|managed detection and response|mdr|mssp|mssps|managed soc|soc|siem|edr|xdr
+    |security operations center|security operations centre|soc as a service
+    |cert in
+    """.replace("\n", "").split("|")
 )
 _DOMAIN = r"\.(?:com|io|ai|net|org|co|app|dev)\b"
 _TRANSLIT: Final = str.maketrans(
@@ -140,7 +155,7 @@ def brand_key(name: str) -> str | None:
         return None
     if not domain_form and all(token in _STOP for token in tokens):
         return None
-    if tokens[0] in _GENERIC_HEAD or tokens[-1] in _GENERIC_TAIL:
+    if tokens[0] in _GENERIC_HEAD or tokens[-1] in _GENERIC_TAIL or key in _NOT_BRANDS:
         return None
     return key
 

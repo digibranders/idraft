@@ -58,13 +58,13 @@ const GAP_TONE = { up: 'text-positive-text', down: 'text-negative-text', flat: '
 /**
  * Your value against theirs as the trend icon: green and up when you are ahead, red and down when you are behind, only
  * when the difference is detectable (the test of every change icon, on the counts of both); otherwise a grey dash whose
- * words say it is not detectable, small sample. `n/a` when either has no rate.
+ * words say it is not detectable, small sample. "Not known" when either has no rate.
  */
 function gapCell(own, rival, ownCounts, rivalCounts, name, decimals = 0) {
   const cell = el('td', 'px-3 pr-4 text-right');
   if (own === null || rival === null) {
     cell.className = 'px-3 pr-4 text-right num text-foreground-tertiary';
-    cell.textContent = 'n/a';
+    cell.textContent = 'Not known';
     return cell;
   }
   const difference = own - rival;
@@ -109,7 +109,7 @@ function overviewTable(rival, rows) {
     name.scope = 'row';
     if (row.tip) name.dataset.tip = row.tip;
     const value = (ratio, decimals, tip) => {
-      const cell = ratio === null ? el('td', 'px-3 text-right text-foreground-tertiary', 'n/a') : el('td', 'px-3 text-right num', decimals === 1 ? pct1(ratio) : pct0(ratio));
+      const cell = ratio === null ? el('td', 'px-3 text-right text-foreground-tertiary', 'Not known') : el('td', 'px-3 text-right num', decimals === 1 ? pct1(ratio) : pct0(ratio));
       if (tip) cell.dataset.tip = tip;
       return cell;
     };
@@ -163,7 +163,7 @@ function fillOverview(model, index) {
     const name = el('th', 'pl-4 pr-2 text-left font-normal');
     name.scope = 'row';
     name.append(platformLabel(entry.code));
-    const cell = (ratio) => (ratio === null ? el('td', 'px-3 text-right text-foreground-tertiary', 'n/a') : el('td', 'px-3 text-right num', pct0(ratio)));
+    const cell = (ratio) => (ratio === null ? el('td', 'px-3 text-right text-foreground-tertiary', 'Not known') : el('td', 'px-3 text-right num', pct0(ratio)));
     const gap = gapCell(entry.own, entry.rival, entry.ownCounts, entry.rivalCounts, rival.name);
     tr.append(name, cell(entry.own), cell(entry.rival), gap);
     body.append(tr);

@@ -44,7 +44,7 @@ interface TableRow {
   value: string;
 }
 
-/** A rate as the cards of the groups print it: a whole percent; an unknown rate is n/a, never 0%. */
+/** A rate as the cards of the groups print it: a whole percent; an unknown rate is Not known, never 0%. */
 const percent = (value: number | null): string =>
   value === null ? EMPTY_VALUE : formatPercent(value, { decimals: 0 });
 

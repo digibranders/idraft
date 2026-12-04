@@ -33,6 +33,23 @@ SwitchKind = Literal["all", "flip_flop", "improved", "dropped", "left_target"]
 StripKindName = Literal["page", "none", "unreadable"]
 
 
+SearchConsoleState = Literal["ok", "pending", "not_connected", "reauth_required", "no_access"]
+
+
+class CannSearchConsole(BaseModel):
+    state: SearchConsoleState = Field(
+        description="`ok` when the numbers are there. `pending` until the first pull has stored "
+        "its days; `not_connected` without an active Search Console property."
+    )
+    date_from: date | None = Field(description="First final day the numbers cover; null unless ok.")
+    date_to: date | None
+
+
+class CannLocation(BaseModel):
+    name: str
+    country_iso: str = Field(description="ISO 3166-1 alpha-2.")
+
+
 class CannMeta(BaseModel):
     days: PeriodDays
     device: DeviceName
@@ -57,6 +74,11 @@ class CannMeta(BaseModel):
         description="True when at least one keyword has enough checks in the period before."
     )
     total: int = Field(description="Rows matching the filters, before `limit`.")
+    search_console: CannSearchConsole = Field(
+        description="Where the keyword rows' impressions, clicks and position come from. The "
+        "days are the period once the whole history is stored, the latest 28 final days until "
+        "then."
+    )
 
 
 class CannPage(BaseModel):
@@ -100,7 +122,16 @@ class CannKeyword(BaseModel):
     keyword: str
     group_ids: list[str]
     device: DeviceName
+    location: CannLocation = Field(description="Where the keyword is checked.")
     volume: int | None
+    impressions: int | None = Field(
+        description="Search Console impressions of the keyword in its country on the device, "
+        "over all pages. Null unless `meta.search_console.state` is ok; 0 with no rows."
+    )
+    clicks: int | None
+    position: float | None = Field(
+        description="Average position by Search Console; null with no impressions."
+    )
     verdict: VerdictName
     previous_verdict: VerdictName | None
     checks: int
@@ -265,7 +296,32 @@ class CannKeywordDetail(BaseModel):
     keyword: CannKeyword
     urls: list[CannUrl]
     checks: list[CannCheck]
+    note_count: int = Field(description="The keyword's notes that are not deleted.")
 
 
 class CannKeywordDetailResponse(BaseModel):
     data: CannKeywordDetail
+
+
+class CannPageNumbers(BaseModel):
+    url_id: str
+    impressions: int
+    clicks: int
+    position: float | None = Field(description="Null with no impressions.")
+    impression_share: float = Field(
+        description="This page's impressions over the sum of the keyword's listed pages, 0 to "
+        "1. A search that shows two of the pages counts for each, so the sum is not the "
+        "keyword's total."
+    )
+    click_share: float
+
+
+class CannKeywordSearchConsole(BaseModel):
+    search_console: CannSearchConsole
+    pages: list[CannPageNumbers] = Field(
+        description="One entry per page of the keyword in the period; empty unless ok."
+    )
+
+
+class CannKeywordSearchConsoleResponse(BaseModel):
+    data: CannKeywordSearchConsole

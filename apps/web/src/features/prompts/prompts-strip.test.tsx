@@ -202,7 +202,7 @@ describe('PromptsStrip slots', () => {
   it('says a platform that is not on is not collected, never a number', async () => {
     const { user } = render(twice(DETECTABLE));
     const chip = chipOf('Google AI Overview');
-    expect(chip).toHaveTextContent('n/a');
+    expect(chip).toHaveTextContent('Not known');
     await user.hover(chip);
     await waitFor(() =>
       expect(tooltip()).toHaveTextContent('Google AI Overview is not collected for this project yet'),

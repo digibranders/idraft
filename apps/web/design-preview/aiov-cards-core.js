@@ -179,7 +179,7 @@ export function headlineRow(ctx) {
     traffic: () => {
       const traffic = trafficFor(model);
       const measured = !traffic.unavailable;
-      return tileNode({ label: 'AI traffic', info: MEASURE_INFO.traffic, ctx, plain: { value: measured ? formatInteger(traffic.total) : 'n/a', detail: measured ? `Visits from ${traffic.sources.map((source) => source.name).join(' and ')}, last 28 days` : 'Google Analytics cannot tell visits from this platform apart from Google organic', note: null } });
+      return tileNode({ label: 'AI traffic', info: MEASURE_INFO.traffic, ctx, plain: { value: measured ? formatInteger(traffic.total) : 'Not known', detail: measured ? `Visits from ${traffic.sources.map((source) => source.name).join(' and ')}, last 28 days` : 'Google Analytics cannot tell visits from this platform apart from Google organic', note: null } });
     },
   };
   TILE_LAYOUT.forEach((key) => strip.append(tiles[key]()));
@@ -269,7 +269,7 @@ export function trendCard(ctx) {
       const tbody = el('tbody');
       WEEK_LABELS.forEach((week, index) => {
         const row = el('tr', 'h-row-compact border-t border-border-subtle');
-        row.append(el('th', 'px-3 text-left font-normal text-foreground', week), ...lines.map((line) => el('td', 'px-3 text-right num', line.values[index] === null ? 'n/a' : notes?.[line.name]?.[index]?.cell ?? `${(line.values[index] * 100).toFixed(1)}%`)));
+        row.append(el('th', 'px-3 text-left font-normal text-foreground', week), ...lines.map((line) => el('td', 'px-3 text-right num', line.values[index] === null ? 'Not known' : notes?.[line.name]?.[index]?.cell ?? `${(line.values[index] * 100).toFixed(1)}%`)));
         tbody.append(row);
       });
       table.append(head, tbody);
@@ -280,7 +280,7 @@ export function trendCard(ctx) {
     // With Share of voice a tooltip row says the x of y brand mentions behind the percent, and the Average's row a line with each platform's
     const tooltipRows = notes === null ? undefined : (list) => list.filter((param) => param.seriesId?.startsWith('line-')).map((param) => {
       const words = notes[param.seriesName]?.[param.dataIndex];
-      return { color: param.color, name: param.seriesName, value: param.value === null ? 'n/a' : words?.text ?? `${(param.value * 100).toFixed(1)}%`, detail: words?.detail };
+      return { color: param.color, name: param.seriesName, value: param.value === null ? 'Not known' : words?.text ?? `${(param.value * 100).toFixed(1)}%`, detail: words?.detail };
     });
     dispose = mountChart(host, () => richLineOption({ labels: WEEK_LABELS, lines, band, boundary: ctx.compare ? WEEK_LABELS[4] : undefined, tooltipRows }));
     const legend = el('div', 'flex flex-wrap gap-x-4 gap-y-1');
@@ -304,7 +304,7 @@ export function trendCard(ctx) {
         swatch.append(path);
       }
       const latest = line.values[line.values.length - 1];
-      item.append(swatch, `${line.name} ${latest === null ? 'n/a' : pct0(latest)}`);
+      item.append(swatch, `${line.name} ${latest === null ? 'Not known' : pct0(latest)}`);
       legend.append(item);
     });
     body.append(legend);
@@ -359,16 +359,16 @@ function entityLabel(entity) {
  * recommendations (a fixture: the real card reads them from the API, `GET ai/brands/leaders`).
  */
 const OTHER_BRANDS = [
-  ['ActiveCampaign', 0.22, 0.3],
-  ['Copper', 0.18, 0.24],
-  ['Insightly', 0.15, 0.2],
-  ['Keap', 0.12, 0.18],
-  ['Close', 0.1, 0.15],
-  ['Nutshell', 0.08, 0.12],
-  ['Bitrix24', 0.06, 0.1],
-  ['Capsule', 0.05, 0.08],
-  ['Streak', 0.04, 0.06],
-  ['Less Annoying CRM', 0.03, 0.05],
+  ['Palo Alto Networks', 0.22, 0.3],
+  ['Arctic Wolf', 0.18, 0.24],
+  ['Sophos', 0.15, 0.2],
+  ['Rapid7', 0.12, 0.18],
+  ['Secureworks', 0.1, 0.15],
+  ['Tata Communications', 0.08, 0.12],
+  ['Sequretek', 0.06, 0.1],
+  ['Quick Heal', 0.05, 0.08],
+  ['Trend Micro', 0.04, 0.06],
+  ['IBM Security', 0.03, 0.05],
 ];
 /** Sample share of each tracked brand's mentions that recommend it, you first. */
 const RECOMMENDED_OF_MENTIONS = [0.34, 0.41, 0.3, 0.27, 0.22, 0.2, 0.18];
@@ -419,7 +419,7 @@ export const topRecommendedCard = (ctx) => topBrandsCard(ctx, { key: 'ai.top_rec
  */
 function sovWeekText(week, index, share, all) {
   if (share === null) {
-    const words = week.platforms.some((platform) => platform.y > 0) ? `too few brand mentions (${week.platforms.map((platform) => platform.y).join(' and ')})` : 'n/a';
+    const words = week.platforms.some((platform) => platform.y > 0) ? `too few brand mentions (${week.platforms.map((platform) => platform.y).join(' and ')})` : 'Not known';
     return { text: words, detail: null, cell: words };
   }
   const percent = `${(share * 100).toFixed(1)}%`;
@@ -446,7 +446,7 @@ export function sovOverTimeCard(ctx) {
   if (entities.length > MAX_LAYERS) {
     const rest = entities.slice(MAX_LAYERS).map((_, at) => at + MAX_LAYERS);
     const other = weeks.map((week) => (rest.every((index) => week.shares[index] === null) ? null : rest.reduce((sum, index) => sum + (week.shares[index] ?? 0), 0)));
-    layers.push({ name: `Other (${rest.length} brands)`, token: 'chart-other', values: other, alpha: 0.4, notes: other.map((value) => ({ text: value === null ? 'n/a' : `${(value * 100).toFixed(1)}%`, detail: null })) });
+    layers.push({ name: `Other (${rest.length} brands)`, token: 'chart-other', values: other, alpha: 0.4, notes: other.map((value) => ({ text: value === null ? 'Not known' : `${(value * 100).toFixed(1)}%`, detail: null })) });
   }
   const state = { view: 'chart' };
   const body = el('div', 'flex flex-col');
@@ -464,7 +464,7 @@ export function sovOverTimeCard(ctx) {
       const tbody = el('tbody');
       WEEK_LABELS.forEach((label, week) => {
         const row = el('tr', 'h-row-compact border-t border-border-subtle');
-        row.append(el('th', 'px-3 text-left font-normal text-foreground', label), ...entities.map((_, index) => el('td', 'px-3 text-left num', weeks[week].shares[index] === null ? 'n/a' : layers[index].notes[week].cell)));
+        row.append(el('th', 'px-3 text-left font-normal text-foreground', label), ...entities.map((_, index) => el('td', 'px-3 text-left num', weeks[week].shares[index] === null ? 'Not known' : layers[index].notes[week].cell)));
         tbody.append(row);
       });
       table.append(head, tbody);

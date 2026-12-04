@@ -313,7 +313,7 @@ def estimate_cost(
     creating: Sequence[str], codes: Sequence[EngineCode], prices: Mapping[str, Decimal]
 ) -> LintCost:
     """What the texts to be created cost on each engine of `codes` in the base plan: the texts
-    the engine takes, asked `runs_per_week` times a week. The monthly cost is the engines'
+    the engine takes, asked every `run_every_days` days. The monthly cost is the engines'
     `monthly_cost`; an engine with no price has no cost, never a guess of zero."""
     engines: list[EngineCost] = []
     for code in codes:
@@ -325,8 +325,8 @@ def estimate_cost(
             EngineCost(
                 engine_code=code,
                 prompts_fit=fit,
-                # Whole answers: 52 weeks over 12 months, as `monthly_cost`, rounded down.
-                answers_per_month=run_now * BASE_PLAN.runs_per_week * 52 // 12,
+                # Whole answers: 365 days over 12 months, as `monthly_cost`, rounded down.
+                answers_per_month=run_now * 365 // (BASE_PLAN.run_every_days * 12),
                 monthly_cost=None if price is None else monthly_cost(fit, price),
                 run_now_answers=run_now,
                 run_now_cost=None if price is None else price * run_now,

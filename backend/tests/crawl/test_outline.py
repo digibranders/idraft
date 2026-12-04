@@ -317,17 +317,18 @@ HOSTILE = [
 
 @pytest.mark.parametrize("value", HOSTILE, ids=range(len(HOSTILE)))
 def test_hostile_input_never_raises(value: str) -> None:
-    started = time.monotonic()
+    # The parser's own processor time, not the clock: a busy machine does not make it slower
+    started = time.process_time()
     assert isinstance(parse_outline(value, URL), ParsedOutline)
-    assert time.monotonic() - started < 2
+    assert time.process_time() - started < 2
 
 
 @pytest.mark.parametrize("tag", ["nav", "form", "footer"])
 def test_deeply_nested_skipped_elements_read_in_linear_time(tag: str) -> None:
-    started = time.monotonic()
+    started = time.process_time()
     value = body(f"<{tag}>" * 150_000 + f"</{tag}>" * 100_000 + "<p>after</p>")
     assert isinstance(parse_outline(value, URL), ParsedOutline)
-    assert time.monotonic() - started < 2
+    assert time.process_time() - started < 2
 
 
 def test_an_empty_page_gives_the_empty_outline() -> None:

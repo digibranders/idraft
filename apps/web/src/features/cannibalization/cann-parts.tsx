@@ -128,7 +128,7 @@ export function EarlySignBadge(): ReactElement {
   );
 }
 
-export type UnknownKind = 'rank' | 'page' | 'volume' | 'overlap' | 'gap' | 'target';
+export type UnknownKind = 'rank' | 'page' | 'volume' | 'overlap' | 'gap' | 'target' | 'searchConsole';
 
 /** What a cell says when it has nothing to show: a word, never a bare mark. */
 export function NoValue({ kind }: { kind: UnknownKind }): ReactElement {

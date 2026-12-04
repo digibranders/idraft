@@ -35,7 +35,7 @@ export interface AnswersCitedProps {
   onOpenAnswer: ((observationId: string, observedAt: string) => void) | undefined;
 }
 
-/** The cell of a value that waits for the citations: a skeleton while they load, n/a, never 0, when they failed. */
+/** The cell of a value that waits for the citations: a skeleton while they load, Not known, never 0, when they failed. */
 function Pending({ loading, reason }: { loading: boolean; reason: string }): ReactElement {
   if (loading) return <Skeleton shape="text-12" widthPct={48} />;
   return (
@@ -49,7 +49,7 @@ function Pending({ loading, reason }: { loading: boolean; reason: string }): Rea
  * The latest valid answers of the prompt and what each cites (WB-PIC-06 to 09): the own page cited in it with its
  * place among the sources the answer lists ("Source 2 of 9", never a rank), and the other domains behind a count
  * that opens them. An answer that cites sources and none is own says Not cited; one that cites none says so, which
- * is not the same. The citation list is read apart, so the answers stay when it fails and their cells say n/a.
+ * is not the same. The citation list is read apart, so the answers stay when it fails and their cells say Not known.
  */
 export function AnswersCited({ answers, citations, labelOf, timeZone, onOpenAnswer }: AnswersCitedProps): ReactElement {
   const t = useTranslations('prompts.citationsTab.answers');
@@ -61,7 +61,7 @@ export function AnswersCited({ answers, citations, labelOf, timeZone, onOpenAnsw
   const groups = loaded === undefined ? null : groupByAnswer(loaded.data, loaded.page.has_more);
   const rows = answers.data === undefined ? [] : answerRows(answers.data.data, groups);
   const citationsLoading = citations.status === 'loading';
-  // Why a cell is n/a: the list failed, or the answer lies past the rows the first page holds
+  // Why a cell is Not known: the list failed, or the answer lies past the rows the first page holds
   const pendingReason =
     citations.status === 'error' ? t('notLoaded') : t('pastLoaded', { rows: loaded?.data.length ?? 0 });
 

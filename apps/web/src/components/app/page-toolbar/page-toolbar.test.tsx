@@ -76,8 +76,8 @@ describe('StatChip', () => {
   });
 
   it('renders unknown state muted and not as zero', () => {
-    renderWithProviders(<StatChip label="Top 3" value="n/a" unknown />);
-    const val = screen.getByText('n/a');
+    renderWithProviders(<StatChip label="Top 3" value="Not known" unknown />);
+    const val = screen.getByText('Not known');
     expect(val).toHaveClass('text-foreground-tertiary');
   });
 

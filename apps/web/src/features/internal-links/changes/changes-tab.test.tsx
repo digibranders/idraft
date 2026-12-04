@@ -481,7 +481,7 @@ describe('the Changes tab (spec 7.10)', () => {
     open();
     expect(await screen.findByText(/The links of the previous crawl are not stored/)).toBeInTheDocument();
     const strip = await screen.findByRole('group', { name: 'Changes since the last crawl' });
-    expect(within(strip).getByText('Editorial links lost').closest('div')).toHaveTextContent('n/a');
+    expect(within(strip).getByText('Editorial links lost').closest('div')).toHaveTextContent('Not known');
     expect(within(strip).getByText('Pages added').closest('div')).toHaveTextContent('1');
   });
 

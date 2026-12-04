@@ -411,7 +411,7 @@ export function MetricPartsSection(): ReactNode {
 
       <SpecimenGroup
         title="SampleCount"
-        note="23 section 8.3. The noun is always there; an unknown count is n/a, never 0."
+        note="23 section 8.3. The noun is always there; an unknown count is not known, never 0."
       >
         <SpecimenRow label="k of n">
           <SampleCount k={612} n={1800} noun="observations" />

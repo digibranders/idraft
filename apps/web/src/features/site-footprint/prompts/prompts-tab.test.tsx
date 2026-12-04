@@ -46,7 +46,7 @@ describe('the Prompts tab', () => {
     const table = await screen.findByRole('table', { name: TABLE });
     expect(within(table).getByRole('columnheader', { name: /Platform/ })).toBeVisible();
     expect(within(table).queryByRole('columnheader', { name: /Fan-out queries/ })).not.toBeInTheDocument();
-    expect(within(table).queryByText('n/a')).not.toBeInTheDocument();
+    expect(within(table).queryByText('Not known')).not.toBeInTheDocument();
     expect(within(table).getByText('33,100')).toBeVisible();
   });
 

@@ -172,7 +172,7 @@ function aioItem(
  * The six cells of the page (24-page-templates.md section 9.4): the rank and its change, the best rank, the
  * average and the days in the top 10 of the window, the volume and the AI Overview. The rank facts come from
  * the keyword, the window's figures from the page's history (one request, shared with the chart) and the AI
- * Overview checks of the window. A read that fails leaves its figures as n/a under one notice, and Try again
+ * Overview checks of the window. A read that fails leaves its figures as Not known under one notice, and Try again
  * reads only what failed.
  */
 export function DetailStrip({ scope, detail, timeZone }: DetailStripProps): ReactElement {

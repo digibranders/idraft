@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime, time
+from datetime import date, datetime, time
 from typing import Any
 from uuid import UUID
 
@@ -29,6 +29,7 @@ class ScheduleRecord:
     window_hours: int
     weekday: int | None
     month_day: int | None
+    anchor_date: date | None
     priority: str
     provider_mode: str
     selector: Mapping[str, Any]
@@ -50,6 +51,7 @@ _COLUMNS = (
     schedules.c.window_hours,
     schedules.c.weekday,
     schedules.c.month_day,
+    schedules.c.anchor_date,
     schedules.c.priority,
     schedules.c.provider_mode,
     schedules.c.selector,
@@ -73,6 +75,7 @@ def _record(row: Row[Any]) -> ScheduleRecord:
         window_hours=row.window_hours,
         weekday=row.weekday,
         month_day=row.month_day,
+        anchor_date=row.anchor_date,
         priority=row.priority,
         provider_mode=row.provider_mode,
         selector=row.selector or {},

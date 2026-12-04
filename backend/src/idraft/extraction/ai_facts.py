@@ -52,7 +52,8 @@ from idraft.extraction.urls import CanonicalUrl
 # 2: stages 9 and 10 (recommendation and sentiment).
 # 3: stage 8 (the brand names no tracked entity claims).
 # 4: stage 9 for every brand of the answer, not only the own one (`is_recommended` on both facts).
-EXTRACTOR_VERSION: Final = 4
+# 5: brand discovery skips places, terms of the field and an agency (`_NOT_BRANDS`).
+EXTRACTOR_VERSION: Final = 5
 # `[text](target "title")`: a markdown link or image. The text may hold one level of brackets
 # (AI Mode's `[[1]](url)`), the target may be `<...>`, the title may use either kind of quote.
 _LINK: Final = re.compile(

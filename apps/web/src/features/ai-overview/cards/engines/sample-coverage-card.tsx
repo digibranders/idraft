@@ -81,7 +81,7 @@ export default function SampleCoverageCard({ item, live }: CardProps): ReactElem
     placeholderData: keepPreviousData,
   });
   // A number of another scope never shows: while the second read is the last scope's (kept data) or the page's own
-  // read is not settled, the two are not of one scope and their difference is unknown, which the card says as n/a
+  // read is not settled, the two are not of one scope and their difference is unknown, which the card says as Not known
   const withBranded =
     brandedRead.isPlaceholderData || data.phase !== 'ready' ? null : (brandedRead.data?.data.prompts.length ?? null);
 

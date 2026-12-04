@@ -5,7 +5,7 @@ import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react
 import type { CannState } from './cann-model';
 import { isApiProblem } from '@/lib/api/problem';
 import { apiQuery } from '@/lib/api/query';
-import type { CannConflictList, CannKeywordDetail } from '@/lib/api/types';
+import type { CannConflictList, CannKeywordDetail, CannKeywordSearchConsole } from '@/lib/api/types';
 import { useErrorId, type ErrorIdWords } from '@/lib/api/use-error-id';
 
 const BASE = '/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization';
@@ -86,6 +86,33 @@ export function useKeywordDetail(
       select: (answer): CannKeywordDetail => answer.data,
       // J and K step to the next keyword with the last one on screen, not a skeleton; the drawer checks whose it is
       placeholderData: keepPreviousData,
+    }),
+  );
+}
+
+/**
+ * The keyword's Search Console numbers on each of its pages. The API asks Google on the first read of a period, so
+ * this is its own read: the drawer shows without waiting for it, and a busy answer (429) is not retried by itself.
+ */
+export function useKeywordSearchConsole(
+  scope: CannScope,
+  trackedKeywordId: string,
+  filters: Pick<CannState, 'device' | 'days'>,
+): CannRead<CannKeywordSearchConsole> {
+  return useRead(
+    useQuery({
+      ...apiQuery(`${KEYWORD}/search-console`, {
+        params: {
+          path: {
+            workspace_id: scope.workspaceId,
+            project_id: scope.projectId,
+            tracked_keyword_id: trackedKeywordId,
+          },
+          query: { device: filters.device, days: String(filters.days) as '14' | '30' | '90' },
+        },
+      }),
+      select: (answer): CannKeywordSearchConsole => answer.data,
+      retry: false,
     }),
   );
 }

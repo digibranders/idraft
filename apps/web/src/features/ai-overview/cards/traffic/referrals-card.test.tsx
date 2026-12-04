@@ -248,8 +248,8 @@ describe('the AI referral visits card', () => {
         .getAllByRole('cell')
         .map((cell) => cell.textContent ?? '');
     expect(cells('Gemini')).toEqual(['50', '+10', '35']);
-    // No compared figure: n/a in the table, never 0
-    expect(cells('Copilot')).toEqual(['6', 'n/a', '4']);
+    // No compared figure: Not known in the table, never 0
+    expect(cells('Copilot')).toEqual(['6', 'Not known', '4']);
   });
 
   it('keeps the platform marks and names when the GA4 channel keys its rows by the visit source', async () => {

@@ -141,7 +141,7 @@ describe('the six Citations measures (C 244 to 257)', () => {
     });
   });
 
-  it('reads n/a with no answers and no previous citations', () => {
+  it('reads Not known with no answers and no previous citations', () => {
     const none: MeasureInput = {
       ...ALL,
       overview: {
@@ -151,11 +151,11 @@ describe('the six Citations measures (C 244 to 257)', () => {
         engines: [engine('chatgpt_web', [0, 0, 0, 0], [0, 0, 0, 0])],
       },
     };
-    expect(slot(none, 'frequency')).toMatchObject({ value: 'n/a', unknown: true, delta: null });
+    expect(slot(none, 'frequency')).toMatchObject({ value: 'Not known', unknown: true, delta: null });
     expect(slot(none, 'frequency').hint).toBe(
       'The share of answers that cite your site at least once. No answers. Answers that cite you, divided by all valid answers. Over All platforms it is the equal-weight average of the platforms, never pooled.',
     );
-    expect(slot(none, 'growth')).toMatchObject({ value: 'n/a', unknown: true });
+    expect(slot(none, 'growth')).toMatchObject({ value: 'Not known', unknown: true });
   });
 
   it('colors a detectable change through formatMetricDelta', () => {

@@ -208,3 +208,47 @@ def test_a_brand_keeps_the_span_of_every_place_it_is_named() -> None:
 
     assert [text[start:end] for start, end in fact.spans] == ["HubSpot", "HubSpot"]
     assert fact.is_recommended is False
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        # Places and nationalities the answers name, found on a real project (Eventus, 2026-12-04)
+        "India",
+        "Indian",
+        "Bengaluru",
+        "Mumbai",
+        "New Delhi",
+        "United States",
+        # Terms of the field and labels of a list, not vendors
+        "Highlight",
+        "Response",
+        "Managed Detection",
+        "Managed Detection and Response",
+        "MSSPs",
+        "MSSP",
+        "Security Operations Center",
+        "SOC-as-a-Service",
+        "Managed SOC",
+        # A national agency, not a vendor
+        "CERT-In",
+    ],
+)
+def test_a_place_a_term_of_the_field_or_an_agency_is_not_a_brand(name: str) -> None:
+    assert brand_key(name) is None
+
+
+def test_a_vendor_whose_name_holds_one_of_those_words_is_still_a_brand() -> None:
+    assert brand_key("Tata Communications") == "tata communications"
+    assert brand_key("Palo Alto Networks") == "palo alto networks"
+    assert brand_key("Indian Cyber Security Solutions") == "indian cyber security solutions"
+    assert brand_key("Response Force Security") == "response force security"
+
+
+def test_a_list_lead_of_a_term_is_skipped_and_the_vendors_beside_it_stay() -> None:
+    text = (
+        "1. **Managed Detection and Response**: watches endpoints.\n"
+        "2. **CrowdStrike**: a platform.\n"
+        "3. **Wipro**: an Indian firm in Bengaluru.\n"
+    )
+    assert _keys(text) == ["crowdstrike", "wipro"]

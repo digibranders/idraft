@@ -8,11 +8,14 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
+from idraft.api.cannibalization.page_numbers import keyword_search_console as page_numbers
 from idraft.api.cannibalization.service import ROWS_MAX, CannibalizationService
+from idraft.api.fp.live import live_google
 from idraft.api.permissions import Permission
 from idraft.api.resources import Resources, get_resources
 from idraft.api.schemas.cannibalization import (
     CannKeywordDetailResponse,
+    CannKeywordSearchConsoleResponse,
     ConflictListResponse,
     DeviceName,
     PairListResponse,
@@ -126,3 +129,32 @@ async def keyword(
         access, project_id, tracked_keyword_id, device=device, days=int(days)
     )
     return CannKeywordDetailResponse(data=found)
+
+
+@router.get(
+    "/keywords/{tracked_keyword_id}/search-console",
+    summary="One tracked keyword: Search Console numbers for each of its pages",
+    description="Impressions, clicks and average position of the keyword on each page that "
+    "ranked for it in the period, with each page's share among those pages. Asked of Search "
+    "Console on the first read of a period and kept for a few hours; `429 gsc_busy` when the "
+    "call budget is spent. `pages` is empty unless `search_console.state` is ok.",
+)
+async def keyword_search_console(
+    project_id: UUID,
+    tracked_keyword_id: UUID,
+    access: ReadData,
+    service: Service,
+    resources: Annotated[Resources, Depends(get_resources)],
+    device: Device = "desktop",
+    days: Days = "30",
+) -> CannKeywordSearchConsoleResponse:
+    found = await page_numbers(
+        service,
+        access,
+        project_id,
+        tracked_keyword_id,
+        device=device,
+        days=int(days),
+        live=lambda facts: live_google(resources, facts),
+    )
+    return CannKeywordSearchConsoleResponse(data=found)

@@ -320,6 +320,8 @@ schedules = Table(
     Column("window_hours", SmallInteger, nullable=False, server_default=FetchedValue()),
     Column("weekday", SmallInteger),
     Column("month_day", SmallInteger),
+    # Every second day only: a day the schedule has a window on (`every_two_days`).
+    Column("anchor_date", Date),
     Column("priority", Text, nullable=False, server_default=FetchedValue()),
     Column("provider_mode", Text, nullable=False, server_default=FetchedValue()),
     Column("selector", JSONB, nullable=False, server_default=FetchedValue()),
@@ -1877,6 +1879,32 @@ page_notes = Table(
     UniqueConstraint("id", "workspace_id"),
     ForeignKeyConstraint(
         ["project_id", "workspace_id"], [projects.c.id, projects.c.workspace_id], ondelete="CASCADE"
+    ),
+    schema="core",
+)
+
+keyword_notes = Table(
+    "keyword_notes",
+    metadata,
+    _id(),
+    Column("workspace_id", Uuid, nullable=False),
+    Column("project_id", Uuid, nullable=False),
+    Column("tracked_keyword_id", Uuid, nullable=False),
+    Column("author_id", Uuid, ForeignKey(users.c.id), nullable=False),
+    Column("body", Text, nullable=False),
+    Column("mentions", JSONB, nullable=False, server_default=FetchedValue()),
+    _created_at(),
+    Column("edited_at", DateTime(timezone=True)),
+    Column("deleted_at", DateTime(timezone=True)),
+    Column("deleted_by", Uuid, ForeignKey(users.c.id)),
+    UniqueConstraint("id", "workspace_id"),
+    ForeignKeyConstraint(
+        ["project_id", "workspace_id"], [projects.c.id, projects.c.workspace_id], ondelete="CASCADE"
+    ),
+    ForeignKeyConstraint(
+        ["tracked_keyword_id", "project_id", "workspace_id"],
+        [tracked_keywords.c.id, tracked_keywords.c.project_id, tracked_keywords.c.workspace_id],
+        ondelete="CASCADE",
     ),
     schema="core",
 )

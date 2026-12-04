@@ -51,14 +51,14 @@ async def test_every_engine_is_listed_off_with_its_cost_at_full_capacity(
     assert response.status_code == 200, response.text
     rows = response.json()["data"]
     assert [_row(row) for row in rows] == [
-        ("chatgpt_web", False, False, [], 1, 150, "3.12"),
-        ("gemini_web", False, False, [], 1, 150, "3.12"),
-        ("google_ai_mode", False, False, [], 1, 150, "3.12"),
+        ("chatgpt_web", False, False, [], 1, 150, "2.74"),
+        ("gemini_web", False, False, [], 1, 150, "2.74"),
+        ("google_ai_mode", False, False, [], 1, 150, "2.74"),
         ("google_ai_overview", False, False, [], 1, 150, "0.00"),
     ]
-    # AI Overview is read from rank checks, so it adds nothing. 150 prompts x 3 engines x 4 runs
-    # a week x 52 / 12 weeks x $0.0012 a task.
-    assert sum(Decimal(row["estimated_monthly_cost_usd"]) for row in rows) == Decimal("9.36")
+    # AI Overview is read from rank checks, so it adds nothing. 150 prompts x 3 engines x a run
+    # every 2 days, 365 / 24 runs a month, x $0.0012 a task.
+    assert sum(Decimal(row["estimated_monthly_cost_usd"]) for row in rows) == Decimal("8.22")
     assert rows[2]["engine"]["max_prompt_chars"] == 700
 
 
@@ -162,16 +162,19 @@ async def test_turning_the_first_engine_on_starts_two_runs_a_week(
     rows = await fetch(
         migrated,
         "SELECT name, workload, cadence, weekday, window_start_local, window_hours, "
-        "provider_mode, selector FROM ops.schedules WHERE project_id = $1 ORDER BY weekday",
+        "provider_mode, selector FROM ops.schedules WHERE project_id = $1",
         project,
     )
     assert [tuple(row) for row in rows] == [
-        (name, "ai_prompt", "weekly", weekday, time(1, 0), 8, "standard_queue", '{"all": true}')
-        for weekday, name in (
-            (0, "AI answers, Sunday"),
-            (1, "AI answers, Monday"),
-            (3, "AI answers, Wednesday"),
-            (5, "AI answers, Friday"),
+        (
+            "AI answers, every other day",
+            "ai_prompt",
+            "every_two_days",
+            None,
+            time(1, 0),
+            8,
+            "standard_queue",
+            '{"all": true}',
         )
     ]
     entries = await fetch(
@@ -214,7 +217,7 @@ async def test_turning_an_engine_off_keeps_its_settings_and_the_schedules(
     assert (off.json()["data"]["is_configured"], off.json()["data"]["is_enabled"]) == (True, False)
     kept = await fetch(migrated, "SELECT id FROM ops.schedules WHERE project_id = $1", project)
     none = await fetch(migrated, "SELECT id FROM ops.schedules WHERE project_id = $1", never_on)
-    assert (len(kept), len(none)) == (4, 0)
+    assert (len(kept), len(none)) == (1, 0)
 
 
 async def test_turning_an_engine_on_again_remakes_deleted_schedules_but_saving_it_does_not(
@@ -241,7 +244,7 @@ async def test_turning_an_engine_on_again_remakes_deleted_schedules_but_saving_i
     after_on = await fetch(migrated, live, project)
 
     assert on_again.status_code == 200, on_again.text
-    assert (len(after_save), len(after_off), len(after_on)) == (0, 0, 4)
+    assert (len(after_save), len(after_off), len(after_on)) == (0, 0, 1)
 
 
 @pytest.mark.parametrize("engine_code", ENGINE_CODES)
@@ -375,7 +378,7 @@ async def test_saving_an_engine_twice_with_the_same_settings_changes_nothing_but
     assert second.json()["data"] == first.json()["data"]
     assert [tuple(row) for row in await fetch(migrated, settings, project)] == saved
     assert [row["id"] for row in await fetch(migrated, schedules, project)] == made
-    assert len(made) == 4
+    assert len(made) == 1
     entries = await fetch(
         migrated,
         "SELECT before, after FROM ops.audit_logs WHERE workspace_id = $1 ORDER BY occurred_at",
@@ -406,11 +409,11 @@ async def test_two_engines_turned_on_at_once_make_the_schedules_once(
     assert [response.status_code for response in responses] == [200, 200]
     rows = await fetch(
         migrated,
-        "SELECT weekday FROM ops.schedules WHERE project_id = $1 AND workload = 'ai_prompt' "
-        "AND deleted_at IS NULL ORDER BY weekday",
+        "SELECT cadence FROM ops.schedules WHERE project_id = $1 AND workload = 'ai_prompt' "
+        "AND deleted_at IS NULL",
         project,
     )
-    assert [row["weekday"] for row in rows] == [0, 1, 3, 5]
+    assert [row["cadence"] for row in rows] == ["every_two_days"]
 
 
 async def test_removing_an_engine_removes_its_settings_once(

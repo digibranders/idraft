@@ -232,8 +232,8 @@ describe('Inspector', () => {
     expect(inspector().style.marginRight).toBe('');
   });
 
-  it('is a modal sheet with a back button below 900 px', async () => {
-    vi.stubGlobal('innerWidth', 899);
+  it('is a modal sheet with a back button below 768 px', async () => {
+    vi.stubGlobal('innerWidth', 767);
     const { user } = renderWithProviders(<Harness />);
     expect(await screen.findByRole('dialog', { name: 'best crm for startups' })).toBeInTheDocument();
     expect(screen.queryByRole('complementary')).toBeNull();
@@ -242,10 +242,10 @@ describe('Inspector', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('stays a card at 900 px, narrowed to 60% of the window', () => {
-    vi.stubGlobal('innerWidth', 900);
+  it('stays a card at 768 px, at its 480 px minimum', () => {
+    vi.stubGlobal('innerWidth', 768);
     renderWithProviders(<Harness />);
-    expect(inspector()).toHaveStyle({ width: '536px' });
+    expect(inspector()).toHaveStyle({ width: '480px' });
   });
 
   it('closes on Escape from inside, and steps with J and K', async () => {

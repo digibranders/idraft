@@ -278,7 +278,7 @@ function topicRateCell(topic, metric) {
   const scope = scopeCodes();
   if (scope.every((code) => !measures(code, metric))) {
     const cell = el('td', CELL);
-    cell.append(el('span', 'text-foreground-tertiary', 'n/a'));
+    cell.append(el('span', 'text-foreground-tertiary', 'Not known'));
     cell.dataset.tip = `${scope.map((code) => engineOf(code).label).join(', ')}: ${NOT_CLASSIFIED}`;
     return cell;
   }
@@ -299,7 +299,7 @@ function topicRateCell(topic, metric) {
     trend: metric === 'mention' ? topic.trend : null,
     sample: `${perEngine} ${metric === 'sov' ? 'brand mentions' : 'answers'}`,
     tip: average.used === 1 ? `${engines} only` : `Average of ${engines}, each platform and each prompt counting once`,
-    gap: { text: observed === 0 ? 'n/a' : 'Not enough data', tip: observed === 0 ? 'No answers in this period' : `${plural(observed, 'answer')} in this group. A rate needs at least ${MIN_OBSERVATIONS} on a platform.` },
+    gap: { text: observed === 0 ? 'Not known' : 'Not enough data', tip: observed === 0 ? 'No answers in this period' : `${plural(observed, 'answer')} in this group. A rate needs at least ${MIN_OBSERVATIONS} on a platform.` },
   });
 }
 
@@ -309,7 +309,7 @@ function countCell(topic, code, metric) {
   const counts = engineCounts(topic, code, metric);
   if (counts.n === 0) {
     cell.append(el('span', 'text-foreground-tertiary', 'No answers'));
-    cell.dataset.tip = 'No answer in this period yet. Each prompt is asked four times a week.';
+    cell.dataset.tip = 'No answer in this period yet. Each prompt is asked every other day.';
   } else {
     cell.append(el('span', 'num', formatSampleCount(counts.k, counts.n)));
     cell.dataset.tip = metric === 'citation' ? 'Answers that cite your site, of the valid answers in the period' : 'Answers that mention your brand, of the valid answers in the period';
@@ -342,7 +342,7 @@ function engineRateCell(topic, code) {
 function gapCell(topic) {
   const cell = el('td', CELL);
   const gap = SORTS.gap(topic);
-  cell.append(el('span', `num${gap === null ? ' text-foreground-tertiary' : ''}`, gap === null ? 'n/a' : `${formatDecimal(gap * 100, 1)} pts`));
+  cell.append(el('span', `num${gap === null ? ' text-foreground-tertiary' : ''}`, gap === null ? 'Not known' : `${formatDecimal(gap * 100, 1)} pts`));
   return cell;
 }
 
@@ -514,7 +514,7 @@ function renderHeatmap() {
     const values = engines.map((engine) => groupRate(topic.prompts, engine.code, metric).rate);
     const average = engines.length > 1 ? groupAverage(topic.prompts, scopeCodes(), metric).value : null;
     [...values, ...(engines.length > 1 ? [average] : [])].forEach((rate) => {
-      if (rate === null) row.append(el('td', 'border-b border-border-subtle bg-surface px-3 text-center text-foreground-tertiary', 'n/a'));
+      if (rate === null) row.append(el('td', 'border-b border-border-subtle bg-surface px-3 text-center text-foreground-tertiary', 'Not known'));
       else row.append(el('td', `border-b border-border-subtle px-3 text-center num ${binOf(rate).fill} ${binOf(rate).text}`, percent0(rate)));
     });
     return row;

@@ -344,9 +344,9 @@ async def bulk_create_prompts(
     "result has `suggested_prompt_type`, the type the wording rule gives the text. With `items`, "
     "`estimate` says what the prompts that would be created cost on the standard queue, for "
     "each of `engine_codes` or, left out, each engine the project has on: the prompts the "
-    "engine takes, the answers a month at two runs a week (rounded down), the cost a month to "
-    "the cent, and the answers and cost of one run now. An engine the price book has no price "
-    "for has null costs.",
+    "engine takes, the answers a month at a run every second day (rounded down), the cost a "
+    "month to the cent, and the answers and cost of one run now. An engine the price book has "
+    "no price for has null costs.",
 )
 async def lint_prompts(
     project_id: UUID, body: PromptLintBody, access: ReadData, prompts: Prompts

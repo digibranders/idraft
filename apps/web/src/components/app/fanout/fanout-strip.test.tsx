@@ -48,10 +48,10 @@ describe('FanoutStrip', () => {
     expect(cell('Answers with fan-out')).toHaveTextContent('0 of 12 ChatGPT answers');
   });
 
-  it('reads n/a with the reason, and no percent, when there is no answer', async () => {
+  it('reads Not known with the reason, and no percent, when there is no answer', async () => {
     const { user } = renderWithProviders(<FanoutStrip {...props({ meta: { answers: 0, answers_with_fanout: 0 } })} />);
     const value = cell('Answers with fan-out');
-    expect(value).toHaveTextContent('n/a');
+    expect(value).toHaveTextContent('Not known');
     expect(value).not.toHaveTextContent('%');
     expect(strip()).not.toHaveTextContent(/0 of 0/);
     await user.tab();

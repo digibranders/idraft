@@ -17,6 +17,7 @@ already written under the derivation for a candidate are replaced, not duplicate
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from collections import Counter
 from collections.abc import Mapping
@@ -100,10 +101,21 @@ async def rederive_project(
                     db, workspace_id, project_id, context.entity_config_version
                 )
             )
-            for row in batch:
-                await _again(db, row, context, derivation_id, report, dry_run=dry_run)
-            last = batch[-1]
-            after = (last["observed_at"], last["observation_id"])
+        # The extractor is CPU work and long answers take seconds each: no transaction is open
+        # while it runs, or the database ends the idle session
+        # (`idle_in_transaction_session_timeout`).
+        derived = await _extract(batch, context)
+        if dry_run:
+            for row, facts in zip(batch, derived, strict=True):
+                _tally(row, facts, report)
+        else:
+            async with sessions() as db, db.begin():
+                for row, facts in zip(batch, derived, strict=True):
+                    _tally(row, facts, report)
+                    await _write(db, row, facts, derivation_id)
+                    report.rederived += 1
+        last = batch[-1]
+        after = (last["observed_at"], last["observation_id"])
 
 
 async def _stale(
@@ -175,16 +187,17 @@ def _facts_of(row: Mapping[str, Any], context: AiContext) -> AnswerFacts:
         )
 
 
-async def _again(
-    db: AsyncSession,
-    row: dict[str, Any],
-    context: AiContext,
-    derivation_id: int,
-    report: RederiveReport,
-    *,
-    dry_run: bool,
-) -> None:
-    facts = _facts_of(row, context)
+async def _extract(rows: list[dict[str, Any]], context: AiContext) -> list[AnswerFacts]:
+    """The facts of each row's answer text, in the order of the rows. Between answers the event loop
+    runs, so a long batch does not hold it."""
+    derived: list[AnswerFacts] = []
+    for row in rows:
+        derived.append(_facts_of(row, context))
+        await asyncio.sleep(0)
+    return derived
+
+
+def _tally(row: Mapping[str, Any], facts: AnswerFacts, report: RederiveReport) -> None:
     fact = facts.fact
     report.candidates += 1
     report.mention_changes += int(fact.own_mentioned != row["own_mentioned"])
@@ -197,8 +210,12 @@ async def _again(
     report.recommended += int(fact.own_recommended and fact.is_valid)
     if fact.own_sentiment is not None and fact.is_valid:
         report.sentiment[fact.own_sentiment] += 1
-    if dry_run:
-        return
+
+
+async def _write(
+    db: AsyncSession, row: dict[str, Any], facts: AnswerFacts, derivation_id: int
+) -> None:
+    fact = facts.fact
     key = {"observation_id": row["observation_id"], "observed_at": row["observed_at"]}
     f, m, b = ai_observation_facts.c, ai_entity_mentions.c, ai_observation_brands.c
     # Anything already written under this derivation (a run that stopped half way) is replaced.
@@ -272,4 +289,3 @@ async def _again(
         is_current=True,
     )
     await db.execute(insert(ai_observation_facts).values(values))
-    report.rederived += 1

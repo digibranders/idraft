@@ -77,7 +77,7 @@ export const tipOf = (cell: UnknownCell): CellTip => ({ content: cell.tip });
 
 /** Why a row has no answer: the platform's own reason when one platform is in view, else the plain one. */
 export interface Absence {
-  /** `n/a`, or `None` for a Google AI Overview that was not shown for a linked keyword. */
+  /** `Not known`, or `None` for a Google AI Overview that was not shown for a linked keyword. */
   label: string;
   /** For a cell that has a tooltip of its own: "Google AI Overview: no linked keyword. ..." or "No answers in this period". */
   tip: string;

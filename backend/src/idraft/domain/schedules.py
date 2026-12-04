@@ -1,9 +1,10 @@
 """When a schedule's collection windows start (docs/21-scheduler-workers.md section 3).
 
-A window starts at a local time in the schedule's zone, every day, every week on one weekday, or
-every month on one day. Instants are UTC; only the rule is local. On the day clocks go forward a
-local time that does not exist starts later by the size of the gap (02:30 becomes 03:30), and on
-the day they go back a local time that occurs twice starts at its first occurrence.
+A window starts at a local time in the schedule's zone, every day, every second day from an anchor
+day, every week on one weekday, or every month on one day. Instants are UTC; only the rule is
+local. On the day clocks go forward a local time that does not exist starts later by the size of
+the gap (02:30 becomes 03:30), and on the day they go back a local time that occurs twice starts
+at its first occurrence.
 """
 
 from __future__ import annotations
@@ -19,6 +20,9 @@ MONTH_DAY_MAX = 28
 
 class Cadence(StrEnum):
     DAILY = "daily"
+    # Every second local day, counted from an anchor day: started on a Monday it is Monday,
+    # Wednesday, Friday, Sunday, Tuesday and so on, whatever the weekday.
+    EVERY_TWO_DAYS = "every_two_days"
     WEEKLY = "weekly"
     MONTHLY = "monthly"
 
@@ -32,14 +36,19 @@ class ScheduleRule:
     weekday: int | None = None
     # Monthly only, 1 to 28.
     month_day: int | None = None
+    # Every second day only: a local day the rule has a window on; the others are two days apart
+    # from it, before and after.
+    anchor_date: date | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.cadence, Cadence):
-            raise ValueError("the cadence is daily, weekly or monthly")
+            raise ValueError("the cadence is daily, every other day, weekly or monthly")
         if self.window_start_local.tzinfo is not None:
             raise ValueError("the window start is a local time and carries no zone")
         if (self.cadence is Cadence.WEEKLY) != (self.weekday is not None):
             raise ValueError("a weekly rule names its weekday, and no other rule does")
+        if (self.cadence is Cadence.EVERY_TWO_DAYS) != (self.anchor_date is not None):
+            raise ValueError("an every other day rule names its anchor day, and no other rule does")
         if (self.cadence is Cadence.MONTHLY) != (self.month_day is not None):
             raise ValueError("a monthly rule names its day of the month, and no other rule does")
         if self.weekday is not None and not 0 <= self.weekday <= 6:
@@ -69,6 +78,9 @@ def _falls_on(rule: ScheduleRule, day: date) -> bool:
         return day.isoweekday() % 7 == rule.weekday
     if rule.cadence is Cadence.MONTHLY:
         return day.day == rule.month_day
+    if rule.cadence is Cadence.EVERY_TWO_DAYS:
+        assert rule.anchor_date is not None  # checked when the rule is made
+        return (day - rule.anchor_date).days % 2 == 0
     return True
 
 
@@ -80,7 +92,7 @@ def next_occurrence(rule: ScheduleRule, after: datetime) -> datetime:
     # Nuuk), a window late on one local day starts early on the next.
     day = after.astimezone(ZoneInfo(rule.timezone)).date() - timedelta(days=1)
     # A rule has a window at least every 31 days, so with the day before and the day of `after`
-    # itself the window is within 33 days.
+    # itself the window is within 33 days (an every other day rule within 4).
     for _ in range(33):
         if _falls_on(rule, day):
             instant = _instant(rule, day)

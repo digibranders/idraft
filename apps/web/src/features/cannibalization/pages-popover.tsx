@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronDown, ExternalLink, Target } from 'lucide-react';
+import { ExternalLink, Link2, Target } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState, type ReactElement } from 'react';
 
@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils';
 export interface PagesPopoverProps {
   row: CannKeyword;
   days: number;
-  /** The cell's trigger content: the two page chips and the "+N". */
+  /** The cell's trigger content: the count of pages. */
   summary: ReactElement;
   triggerLabel: string;
   /** Opens the keyword's evidence, on its Pages tab. */
@@ -43,10 +43,10 @@ export function PagesPopover({ row, days, summary, triggerLabel, onDetails }: Pa
           type="button"
           data-cell-action=""
           aria-label={triggerLabel}
-          className="-mx-1 flex w-full min-w-0 items-center gap-2 rounded-sm px-1 py-1 text-left outline-none hover:bg-surface-hover focus-visible:focus-ring"
+          className="-mx-1 inline-flex min-w-0 items-center gap-1.5 rounded-sm px-1 py-1 text-left outline-none hover:bg-surface-hover focus-visible:focus-ring"
         >
           {summary}
-          <Icon icon={ChevronDown} size="sm" className="ml-auto shrink-0 text-foreground-tertiary" />
+          <Icon icon={Link2} size="xs" className="shrink-0 text-link" />
         </button>
       }
       footer={
