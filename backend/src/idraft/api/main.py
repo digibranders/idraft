@@ -21,6 +21,9 @@ from idraft.api.ai.competitor_routes import router as ai_competitors_router
 from idraft.api.ai.derivation_routes import router as ai_derivations_router
 from idraft.api.ai.engine_routes import router as engine_routes_router
 from idraft.api.ai.engine_service import EngineService
+from idraft.api.ai.fanout_detail_routes import router as ai_fanout_detail_router
+from idraft.api.ai.fanout_overview_routes import router as ai_fanout_overview_router
+from idraft.api.ai.fanout_prompt_routes import router as ai_fanout_prompts_router
 from idraft.api.ai.limits_routes import router as ai_limits_router
 from idraft.api.ai.link_routes import router as ai_links_router
 from idraft.api.ai.metrics_routes import router as ai_metrics_router
@@ -431,6 +434,9 @@ def create_app(
     app.include_router(ai_derivations_router)
     app.include_router(entity_candidates_router)
     app.include_router(ai_retrieval_router)
+    app.include_router(ai_fanout_detail_router)
+    app.include_router(ai_fanout_overview_router)
+    app.include_router(ai_fanout_prompts_router)
     app.include_router(ai_stats_router)
     app.include_router(ai_source_intel_router)
     app.include_router(webhooks_router)
