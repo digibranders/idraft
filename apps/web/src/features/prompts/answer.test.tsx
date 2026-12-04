@@ -1393,12 +1393,12 @@ describe('the answer viewer: the facts and the hashes', () => {
     expect(within(details).getByText('Derivation').nextElementSibling).toHaveTextContent('41');
   });
 
-  it('shows n/a for facts the API has not given yet, never 0', async () => {
+  it('shows Not known for facts the API has not given yet, never 0', async () => {
     serve(detail({ facts: null }));
     renderOn('viewer', opened('2000001'));
     const panel = await viewer();
     const term = await within(panel).findByText('Derivation');
-    expect(term.nextElementSibling).toHaveTextContent(/^n\/a$/);
+    expect(term.nextElementSibling).toHaveTextContent(/^Not known$/);
   });
 });
 

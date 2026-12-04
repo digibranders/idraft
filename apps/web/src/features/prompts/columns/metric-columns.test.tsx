@@ -106,9 +106,9 @@ describe('intentColumn', () => {
     );
   });
 
-  it('is n/a with its reason when the prompt has no intent, and sorts last', () => {
+  it('is Not known with its reason when the prompt has no intent, and sorts last', () => {
     expect(show(column, { facts: undefined, intent: 'unknown' })).toMatchObject({
-      text: 'n/a',
+      text: 'Not known',
       tip: 'This prompt has no intent yet',
     });
     expect(show(column, { facts: undefined, intent: undefined }).tip).toBe('Not collected yet');
@@ -130,7 +130,7 @@ describe('volumeColumn', () => {
 
   it('says why there is no figure and never shows 0', () => {
     expect(show(column, { facts: undefined, link: null })).toMatchObject({
-      text: 'n/a',
+      text: 'Not known',
       tip: 'No linked keyword. Volume is the monthly searches of the keyword a prompt is linked to.',
     });
     expect(show(column, { facts: undefined, link: link('crm', null) })).toMatchObject({
@@ -201,7 +201,7 @@ describe('positionColumn', () => {
 
   it('says when the brand was never named, once there are enough answers to say it', () => {
     expect(show(chat, { facts: rowOf(engine(CHAT, { position: position(0, 0, 0, 20) })) })).toMatchObject({
-      text: 'n/a',
+      text: 'Not known',
       tip: 'Your brand was not mentioned in any of 20 answers, so it has no mention position',
     });
     expect(show(chat, { facts: rowOf(engine(CHAT, { position: position(0, 0, 0, 3) })) }).tip).toBe(
@@ -209,7 +209,7 @@ describe('positionColumn', () => {
     );
   });
 
-  it('is n/a with the reason when nothing was observed, with the keyword reasons of Google AI Overview', () => {
+  it('is Not known with the reason when nothing was observed, with the keyword reasons of Google AI Overview', () => {
     const none = rowOf(engine(CHAT, { position: position(0, 0, 0, 0) }));
     expect(show(chat, { facts: none }).tip).toBe('No answers in this period.');
     const aio = positionColumn<Row>(contextOf('google_ai_overview'), rows);
@@ -224,7 +224,7 @@ describe('positionColumn', () => {
   });
 
   it('is not collected while the facts are not read or the backend sends no counts', () => {
-    expect(show(chat, { facts: undefined })).toMatchObject({ text: 'n/a', tip: 'Not collected yet' });
+    expect(show(chat, { facts: undefined })).toMatchObject({ text: 'Not known', tip: 'Not collected yet' });
     expect(show(chat, { facts: rowOf(engine(CHAT)) }).tip).toBe('Not collected yet');
   });
 });
@@ -264,14 +264,17 @@ describe('recommendationColumn', () => {
     expect(show(both, row).tip).toBe('ChatGPT 6 of 12. ChatGPT only');
   });
 
-  it('is n/a when no platform in view classifies them', () => {
+  it('is Not known when no platform in view classifies them', () => {
     const mode = recommendationColumn<Row>(contextOf(AI_MODE), rows);
     const row: Row = { facts: rowOf(engine(AI_MODE, { recommended: null })) };
-    expect(show(mode, row)).toMatchObject({ text: 'n/a', tip: 'Google AI Mode: not classified for this platform' });
+    expect(show(mode, row)).toMatchObject({
+      text: 'Not known',
+      tip: 'Google AI Mode: not classified for this platform',
+    });
     expect(mode.sortValue?.(row)).toBeNull();
   });
 
-  it('is "Not enough data" under 4 valid answers and n/a with no answer', () => {
+  it('is "Not enough data" under 4 valid answers and Not known with no answer', () => {
     const thin: Row = { facts: rowOf(engine(CHAT, { recommended: cellOf(1, 3) })) };
     const shown = show(chat, thin);
     expect(shown.text).toBe('Not enough data');
@@ -279,13 +282,13 @@ describe('recommendationColumn', () => {
     expect(shown.tip).toBe('3 answers in scope. A rate needs at least 4 on a platform.');
     expect(chat.sortValue?.(thin)).toBeNull();
     const empty: Row = { facts: rowOf(engine(CHAT, { valid: 0, recommended: cellOf(0, 0) })) };
-    expect(show(chat, empty)).toMatchObject({ text: 'n/a', tip: 'ChatGPT: no answers in this period' });
+    expect(show(chat, empty)).toMatchObject({ text: 'Not known', tip: 'ChatGPT: no answers in this period' });
     expect(show(both, empty).tip).toBe('No answers in this period');
   });
 
   it('is not collected while the facts are not read or the backend sends no rate', () => {
     expect(show(chat, { facts: undefined }).tip).toBe('Not collected yet');
-    expect(show(chat, { facts: rowOf(engine(CHAT)) })).toMatchObject({ text: 'n/a', tip: 'Not collected yet' });
+    expect(show(chat, { facts: rowOf(engine(CHAT)) })).toMatchObject({ text: 'Not known', tip: 'Not collected yet' });
   });
 });
 
@@ -320,26 +323,26 @@ describe('shareOfVoiceColumn', () => {
     expect(show(both, row).tip).toContain('Equal weight average of ChatGPT and Gemini');
   });
 
-  it('is n/a, not collected, when the read carries no entity cells, never a percent without its counts', () => {
+  it('is Not known, not collected, when the read carries no entity cells, never a percent without its counts', () => {
     expect(show(both, { facts: undefined, cells: [engine(CHAT), engine(GEMINI)] })).toMatchObject({
-      text: 'n/a',
+      text: 'Not known',
       tip: 'Not collected yet',
     });
     expect(
       show(shareOfVoiceColumn<Row>(contextOf(CHAT), rows), { facts: undefined, cells: [withShare(CHAT, 5, 15)] }).text,
-    ).toBe('n/a');
+    ).toBe('Not known');
   });
 
-  it('is "Not enough data" when every platform is thin, n/a when the counts are not loaded', () => {
+  it('is "Not enough data" when every platform is thin, Not known when the counts are not loaded', () => {
     expect(show(both, { facts: undefined, cells: [withShare(CHAT, 1, 1)] })).toMatchObject({
       text: 'Not enough data',
       tip: '2 answers in scope. A rate needs at least 4 on a platform.',
     });
     expect(show(both, { facts: undefined, cells: undefined })).toMatchObject({
-      text: 'n/a',
+      text: 'Not known',
       tip: 'The counts are not loaded yet.',
     });
-    expect(show(both, { facts: undefined, cells: [] }).text).toBe('n/a');
+    expect(show(both, { facts: undefined, cells: [] }).text).toBe('Not known');
   });
 });
 
@@ -382,19 +385,19 @@ describe('sentimentColumn', () => {
     expect(chat.sortValue?.(row)).toBeNull();
   });
 
-  it('is n/a when no platform in view classifies sentiment', () => {
+  it('is Not known when no platform in view classifies sentiment', () => {
     const mode = sentimentColumn<Row>(contextOf(AI_MODE), rows);
     expect(show(mode, { facts: rowOf(engine(AI_MODE, { sentiment: null })) })).toMatchObject({
-      text: 'n/a',
+      text: 'Not known',
       tip: 'Sentiment is classified on ChatGPT and Gemini answers, and none of them is in view',
     });
   });
 
-  it('is n/a with the reason when there are no answers, and not collected without the facts', () => {
+  it('is Not known with the reason when there are no answers, and not collected without the facts', () => {
     expect(show(chat, { facts: rowOf(engine(CHAT, { valid: 0, sentiment: tone })) }).tip).toBe(
       'No answers in this period.',
     );
-    expect(show(chat, { facts: undefined })).toMatchObject({ text: 'n/a', tip: 'Not collected yet' });
+    expect(show(chat, { facts: undefined })).toMatchObject({ text: 'Not known', tip: 'Not collected yet' });
     expect(show(chat, { facts: rowOf(engine(CHAT)) }).tip).toBe('Not collected yet');
   });
 });
@@ -413,7 +416,7 @@ describe('a row the facts hold no answer for on the platforms in view', () => {
     };
     const scope = contextOf(CHAT);
     expect(show(positionColumn<Row>(scope, rows), row)).toMatchObject({
-      text: 'n/a',
+      text: 'Not known',
       tip: 'No answers in this period.',
     });
     expect(show(recommendationColumn<Row>(scope, rows), row).tip).toBe('ChatGPT: no answers in this period');

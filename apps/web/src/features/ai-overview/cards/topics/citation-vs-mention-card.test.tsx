@@ -198,8 +198,8 @@ describe('CitationVsMentionCard', () => {
       '35 points',
     ]);
     expect(cells('CRM')).toEqual(['16.7%, 10 of 60 answers', '46.7%, 28 of 60 answers', '6 prompts', '-30 points']);
-    expect(cells('Pricing')).toEqual(['80.0%, 8 of 10 answers', '3 answers, fewer than 4', '5 prompts', 'n/a']);
-    expect(cells('Support')).toEqual(['No answers', 'No answers', '4 prompts', 'n/a']);
+    expect(cells('Pricing')).toEqual(['80.0%, 8 of 10 answers', '3 answers, fewer than 4', '5 prompts', 'Not known']);
+    expect(cells('Support')).toEqual(['No answers', 'No answers', '4 prompts', 'Not known']);
   });
 
   it('a group name in the table links to its drawer', async () => {

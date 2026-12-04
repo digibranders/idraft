@@ -146,7 +146,7 @@ function stripItem({ label, value, hint }) {
 }
 
 function renderStrip(totals) {
-  const share = (n) => (totals.pages > 0 ? formatPercent(n / totals.pages, { decimals: 0 }) : 'n/a');
+  const share = (n) => (totals.pages > 0 ? formatPercent(n / totals.pages, { decimals: 0 }) : 'Not known');
   const once = 'A page with several issues counts once.';
   strip.replaceChildren(
     stripItem({ label: 'Pages crawled', value: formatInteger(totals.pages), hint: 'Every address the crawl in view found: pages, redirects and errors.' }),

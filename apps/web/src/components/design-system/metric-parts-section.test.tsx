@@ -75,6 +75,6 @@ describe('the metric parts section', () => {
     const unknown = rowOf('Unknown');
     expect(unknown.querySelector('[data-slot="confidence-bar"]')).toBeNull();
     expect(unknown.textContent).not.toMatch(/%/);
-    expect(unknown.textContent).toContain('n/a');
+    expect(unknown.textContent).toContain('Not known');
   });
 });

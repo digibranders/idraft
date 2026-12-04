@@ -156,7 +156,7 @@ describe('the Overview tab', () => {
     renderFootprint('viewer');
     const frame = await card('Prompts with the most AI search volume that cite your site');
     const table = within(frame).getByRole('table');
-    expect(within(table).queryByText('n/a')).not.toBeInTheDocument();
+    expect(within(table).queryByText('Not known')).not.toBeInTheDocument();
     expect(within(table).getByText('33,100')).toBeVisible();
   });
 

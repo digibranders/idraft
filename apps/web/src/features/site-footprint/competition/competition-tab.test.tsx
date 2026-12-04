@@ -50,10 +50,10 @@ describe('the Competition tab', () => {
     expect(cells[3]).toHaveTextContent(`${String(Math.round((answers / 82) * 100))}%`);
   });
 
-  it('shows the volume as n/a under All platforms', async () => {
+  it('shows the volume as No volume under All platforms', async () => {
     renderFootprint('viewer', {}, { tab: 'competition' });
     const table = await screen.findByRole('table', { name: /^Sites the answers cite/ });
-    expect(within(table).getAllByText('n/a').length).toBe(25);
+    expect(within(table).getAllByText('No volume').length).toBe(25);
   });
 
   it('says why a platform without Google has no competitor counts, and invents none', async () => {

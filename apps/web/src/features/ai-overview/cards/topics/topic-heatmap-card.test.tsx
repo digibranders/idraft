@@ -170,7 +170,7 @@ describe('the groups heat map', () => {
   it('says Google AI Overview is not collected yet in every row and never prints a rate there', async () => {
     render();
     const overview = await cell(/^Security on Google AI Overview/);
-    expect(overview).toHaveTextContent('n/a');
+    expect(overview).toHaveTextContent('No answers');
     expect(overview.getAttribute('aria-label')).toBe('Security on Google AI Overview: not collected yet');
     expect(within(overview).queryByRole('link')).not.toBeInTheDocument();
   });

@@ -161,20 +161,20 @@ describe('heatmapCsv', () => {
   const table = heatmapCsv({
     rowHeader: 'Topic',
     promptsHeader: 'Prompts',
-    noneText: 'n/a',
+    noneText: 'Not known',
     columns: ['ChatGPT', 'Gemini', 'Claude'],
     rows: ROWS,
   });
 
   it('writes counts, never a zero for unknown', () => {
     expect(table.header).toEqual(['Topic', 'Prompts', 'ChatGPT', 'Gemini', 'Claude']);
-    // A rate with its counts, an insufficient cell with its tip words, a cell without answers as n/a
+    // A rate with its counts, an insufficient cell with its tip words, a cell without answers as Not known
     expect(table.rows[0]).toEqual([
       'CRM',
       '17',
       'CRM on ChatGPT: 47%, 64 of 136 answers',
       'CRM on Gemini: 3 answers, fewer than 4',
-      'n/a',
+      'Not known',
     ]);
     expect(table.rows.flat()).not.toContain(0);
     expect(table.rows.flat()).not.toContain('0%');
@@ -189,7 +189,7 @@ describe('heatmapCsv', () => {
   it('leaves out the Prompts column when no header is given', () => {
     const without = heatmapCsv({
       rowHeader: 'Topic',
-      noneText: 'n/a',
+      noneText: 'Not known',
       columns: ['ChatGPT', 'Gemini', 'Claude'],
       rows: ROWS,
     });
@@ -200,7 +200,7 @@ describe('heatmapCsv', () => {
   it('writes text a spreadsheet would read as a formula as plain text', () => {
     const risky = heatmapCsv({
       rowHeader: 'Topic',
-      noneText: 'n/a',
+      noneText: 'Not known',
       columns: ['Change'],
       rows: [{ label: '=SUM(A1)', cells: [{ state: 'ok', tip: '+2.1 pts, 4 of 20 answers' }] }],
     });
@@ -210,7 +210,7 @@ describe('heatmapCsv', () => {
 
   it('refuses a row with a cell missing for a column', () => {
     expect(() =>
-      heatmapCsv({ rowHeader: 'Topic', noneText: 'n/a', columns: ['A', 'B'], rows: [{ label: 'x', cells: [] }] }),
+      heatmapCsv({ rowHeader: 'Topic', noneText: 'Not known', columns: ['A', 'B'], rows: [{ label: 'x', cells: [] }] }),
     ).toThrow(RangeError);
   });
 });

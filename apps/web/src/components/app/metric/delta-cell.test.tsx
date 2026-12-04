@@ -14,10 +14,10 @@ function input(overrides: Partial<MetricDeltaInput> = {}): MetricDeltaInput {
 }
 
 describe('DeltaCell', () => {
-  it('shows n/a, never 0, without a comparison', () => {
+  it('shows Not known, never 0, without a comparison', () => {
     for (const value of [null, Number.NaN]) {
       const { container, unmount } = renderWithProviders(<DeltaCell input={input({ value })} />);
-      expect(screen.getByText('n/a')).toHaveClass('text-foreground-tertiary');
+      expect(screen.getByText('Not known')).toHaveClass('text-foreground-tertiary');
       expect(container).not.toHaveTextContent('0');
       unmount();
     }

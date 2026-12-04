@@ -285,14 +285,14 @@ describe('the list view', () => {
       return within(row).getAllByRole('cell')[PAGES] as HTMLElement;
     };
     expect(
-      within(pagesCell('Sitemap lists an address that does not return 200')).getByText('n/a'),
+      within(pagesCell('Sitemap lists an address that does not return 200')).getByText('Not known'),
     ).toHaveAccessibleDescription('The crawl found no sitemap');
-    expect(within(pagesCell('Pages with nofollow internal links')).getByText('n/a')).toHaveAccessibleDescription(
+    expect(within(pagesCell('Pages with nofollow internal links')).getByText('Not known')).toHaveAccessibleDescription(
       'This crawl no longer holds its links',
     );
   });
 
-  it('shows n/a with its reason for the clicks when Search Console is not connected', async () => {
+  it('shows Not known with its reason for the clicks when Search Console is not connected', async () => {
     server.use(
       answerIssues(
         issueList(
@@ -305,7 +305,7 @@ describe('the list view', () => {
     await technical();
     const row = screen.getByText('Pages that return a 4xx error').closest('tr') as HTMLElement;
     expect(
-      within(within(row).getAllByRole('cell')[CLICKS] as HTMLElement).getByText('n/a'),
+      within(within(row).getAllByRole('cell')[CLICKS] as HTMLElement).getByText('Not known'),
     ).toHaveAccessibleDescription('Search Console is not connected');
   });
 

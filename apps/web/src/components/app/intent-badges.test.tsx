@@ -18,9 +18,9 @@ describe('IntentBadges', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('shows a muted n/a for none, for unknown and for words outside the five', () => {
+  it('shows a muted Not known for none, for unknown and for words outside the five', () => {
     const { container } = renderWithProviders(<IntentBadges intents={['unknown', 'other']} />);
-    expect(container.textContent).toBe('n/a');
+    expect(container.textContent).toBe('Not known');
     expect(screen.queryAllByRole('listitem')).toHaveLength(0);
   });
 });

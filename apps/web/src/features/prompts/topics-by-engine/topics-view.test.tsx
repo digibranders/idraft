@@ -124,7 +124,7 @@ describe('the Groups tab: the views', () => {
     expect(screen.getByRole('radio', { name: 'List' })).toBeChecked();
     // One read of the brand counts: the Share of voice column is always shown and is a count of mentions
     await waitFor(() => expect(reads.count()).toBe(1));
-    // With no metric in the address the column still has its figure: it used to say "n/a" on every group
+    // With no metric in the address the column still has its figure: it used to say "Not known" on every group
     const row = within(table).getByRole('button', { name: 'Open the group Paid Search' }).closest('[role="row"]');
     const cells = (): string[] =>
       [...(row?.querySelectorAll('[role="gridcell"], [role="rowheader"]') ?? [])].map((cell) => cell.textContent ?? '');

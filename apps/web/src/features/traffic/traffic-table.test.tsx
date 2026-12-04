@@ -61,11 +61,11 @@ describe('TrafficTable', () => {
     ).toEqual(['120', '+20.0%', '78', '65.0%', '6.00', '96.00']);
   });
 
-  it('says n/a, never zero, for the change of a channel with no row in the previous period', () => {
+  it('says Not known, never zero, for the change of a channel with no row in the previous period', () => {
     show();
     const table = screen.getByRole('table');
     const direct = within(table).getByText('Direct').closest('tr');
-    expect(within(direct as HTMLElement).getByText('n/a')).toBeInTheDocument();
+    expect(within(direct as HTMLElement).getByText('Not known')).toBeInTheDocument();
   });
 
   it('shows the source and its medium side by side', () => {

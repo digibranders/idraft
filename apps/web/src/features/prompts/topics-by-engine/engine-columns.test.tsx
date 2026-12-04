@@ -120,7 +120,7 @@ describe('useByEngineColumns: the rate columns', () => {
     expect(byId(columns, 'chatgpt_web_rate').sortValue?.(MIXED)).toBeCloseTo(0.125, 9);
   });
 
-  it('shows Not enough data under 4 answers and n/a with none', () => {
+  it('shows Not enough data under 4 answers and Not known with none', () => {
     const row = topic('t2', 'No answers here', [
       engine('chatgpt_web', { mentioned: weighted(1, 3, 2) }),
       engine('gemini_web'),
@@ -197,10 +197,10 @@ describe('useByEngineColumns: the gap column', () => {
     expect(text).toContain('Left out for too few answers: Google AI Mode.');
   });
 
-  it('the gap is n/a under 2 platforms with a rate, and says why', () => {
+  it('the gap is Not known under 2 platforms with a rate, and says why', () => {
     const one = topic('t6', 'One platform', [engine('chatgpt_web', { mentioned: weighted(3, 8, 2) })]);
     renderWithProviders(<Harness rows={[one]} />);
-    expect(cellIn('One platform', 'engine_gap')).toHaveTextContent('n/a');
+    expect(cellIn('One platform', 'engine_gap')).toHaveTextContent('Not known');
     expect(tipOf(columnsOf({ rows: [] }), 'engine_gap', one)).toBe('A gap needs a rate on at least 2 platforms.');
   });
 });
@@ -224,7 +224,7 @@ describe('useByEngineColumns: unknown is never zero', () => {
     renderWithProviders(<Harness rows={[unloaded]} />);
     const row = screen.getByRole('row', { name: 'Unloaded' });
     expect(row.textContent).not.toMatch(/\b0\b|0%/);
-    expect(cellIn('Unloaded', 'chatgpt_web_rate')).toHaveTextContent('n/a');
-    expect(cellIn('Unloaded', 'engine_gap')).toHaveTextContent('n/a');
+    expect(cellIn('Unloaded', 'chatgpt_web_rate')).toHaveTextContent('Not known');
+    expect(cellIn('Unloaded', 'engine_gap')).toHaveTextContent('Not known');
   });
 });

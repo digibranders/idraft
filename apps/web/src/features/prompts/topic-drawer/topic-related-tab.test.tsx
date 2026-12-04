@@ -103,7 +103,7 @@ describe('RelatedTab: the other groups of the scope', () => {
       summary: summaryOf([rowOf(DRAWER_TOPIC_ID, 'Technical SEO', 4), topicRow('content', 'Content', 6, [])]),
     });
     const [content] = rows();
-    expect(content).toHaveTextContent('n/a');
+    expect(content).toHaveTextContent('Not known');
     expect(content?.textContent).not.toMatch(/(^|\s)0%/);
   });
 

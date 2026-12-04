@@ -136,13 +136,13 @@ describe('the grid', () => {
     expect(thin.getAttribute('aria-label')).not.toContain('%');
   });
 
-  it('a missing week says n/a', () => {
+  it('a missing week says No answers', () => {
     renderGrid();
     // A week the prompt has no point for, and a week with a point and no valid answer
     const absent = cell(/^CRM pricing compared, Week of Oct 5/);
-    expect(absent).toHaveTextContent('n/a');
+    expect(absent).toHaveTextContent('No answers');
     const none = cell(/^Best CRM for startups, 4 weeks to Oct 12: No answers/);
-    expect(none).toHaveTextContent('n/a');
+    expect(none).toHaveTextContent('No answers');
     for (const one of [absent, none]) {
       expect(one.textContent).not.toContain('0%');
       expect(one.getAttribute('aria-label')).not.toContain('0%');

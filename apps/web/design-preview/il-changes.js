@@ -221,7 +221,7 @@ function movedPanel(crawlId) {
     pageButton(page.id),
     tierBadge(tierIdOf(page)),
     withDelta(String(ins(page.id, 'editorial').length), delta(change.editorialIn, '')),
-    withDelta(depth[page.id] === undefined ? 'n/a' : String(depth[page.id]), delta(change.depth, '', false)),
+    withDelta(depth[page.id] === undefined ? 'Not known' : String(depth[page.id]), delta(change.depth, '', false)),
   ])));
   return panel;
 }

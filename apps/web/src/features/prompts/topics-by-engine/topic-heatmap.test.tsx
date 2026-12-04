@@ -81,14 +81,14 @@ describe('TopicHeatmap: the groups by platform as a heat map (CH-04)', () => {
     ).toHaveTextContent('25%');
   });
 
-  it('hatches a cell under 4 answers with its answers and says n/a with none', async () => {
+  it('hatches a cell under 4 answers with its answers and says No answers with none', async () => {
     renderWithProviders(<TopicHeatmap {...props()} />);
     const grid = await screen.findByRole('grid');
     const thin = within(grid).getByRole('link', { name: /^Technical SEO on ChatGPT/ });
     expect(thin).toHaveTextContent('3 ans');
     expect(thin.getAttribute('aria-label')).not.toContain('%');
     const none = within(grid).getByRole('gridcell', { name: /^Technical SEO on Gemini: No answers/ });
-    expect(none).toHaveTextContent('n/a');
+    expect(none).toHaveTextContent('No answers');
     // A cell with no answer has nothing to open
     expect(within(none).queryByRole('link')).toBeNull();
   });
@@ -128,7 +128,7 @@ describe('TopicHeatmap: the groups by platform as a heat map (CH-04)', () => {
     ).toHaveTextContent('3 ans');
     expect(
       within(grid).getByRole('gridcell', { name: /^Empty, average of the platforms: No answers/ }),
-    ).toHaveTextContent('n/a');
+    ).toHaveTextContent('No answers');
     expect(within(grid).queryByLabelText(/average of 0/)).toBeNull();
   });
 

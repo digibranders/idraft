@@ -103,7 +103,7 @@ describe('levelModel', () => {
     expect(model.overlapping).toBe(1);
   });
 
-  it('a topic whose prompts are not known, or none of which has an answer, is n/a and never 0', () => {
+  it('a topic whose prompts are not known, or none of which has an answer, is Not known and never 0', () => {
     const { bars } = levelModel(
       [topic('Unknown', null), topic('Silent', [P4]), topic('A', [P1, P2, P3, P5])],
       PROMPTS,

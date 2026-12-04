@@ -261,7 +261,7 @@ describe('the topic drawer: change on the three cards', () => {
 });
 
 describe('the topic drawer: change on the prompts', () => {
-  it('shows each top prompt Mention change in its Change column, and n/a for one whose previous has under 4 answers', async () => {
+  it('shows each top prompt Mention change in its Change column, and Not known for one whose previous has under 4 answers', async () => {
     renderDrawer();
     const top = await sectionOf('Top prompts in this group');
     const rose = rowOf(top, 'rose');
@@ -269,11 +269,11 @@ describe('the topic drawer: change on the prompts', () => {
     // Prompt, Mention, Citation, Change: the icon is in the last cell, after the rates
     const cells = within(rose).getAllByRole('cell');
     expect(cells[0]).toHaveTextContent(/^50%/);
-    expect(cells[1]).toHaveTextContent('n/a');
+    expect(cells[1]).toHaveTextContent('Not known');
     expect(cells[2]).toContainElement(iconOf(rose));
     const few = rowOf(top, 'few');
     expect(few.textContent).not.toMatch(/\d pts/);
-    expect(within(few).getAllByRole('cell').at(-1)).toHaveTextContent('n/a');
+    expect(within(few).getAllByRole('cell').at(-1)).toHaveTextContent('Not known');
   });
 
   it('makes no claim for a prompt whose engines and pooled answers move apart, and says why', async () => {
@@ -324,12 +324,12 @@ describe('the topic drawer: change on the prompts', () => {
     expect(onTabChange).toHaveBeenCalledWith('prompts');
   });
 
-  it('draws no prompt change without comparison, and its Change column says n/a', async () => {
+  it('draws no prompt change without comparison, and its Change column says Not known', async () => {
     renderDrawer({ searchParams: '' });
     const top = await sectionOf('Top prompts in this group');
     expect(top.textContent).not.toMatch(/\d pts/);
     const rose = rowOf(top, 'rose');
-    expect(within(rose).getAllByRole('cell').at(-1)).toHaveTextContent('n/a');
+    expect(within(rose).getAllByRole('cell').at(-1)).toHaveTextContent('Not known');
     expect(within(rose).getAllByRole('cell').at(-1)?.querySelector('[tabindex="0"]')).toBeNull();
   });
 });

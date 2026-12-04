@@ -225,7 +225,7 @@ function stripItem({ key, label, value, delta, context, tip }) {
   const item = el('div', 'flex h-control min-w-0 items-center gap-2 bg-surface px-3');
   const dt = el('dt', 'min-w-0 flex-1 truncate type-meta text-foreground-secondary', label);
   const dd = el('dd', 'flex shrink-0 items-center gap-1.5 rounded-sm outline-none focus-visible:focus-ring-inset');
-  dd.append(el('span', `num type-body-strong ${value === 'n/a' ? 'text-foreground-tertiary' : 'text-foreground'}`, value));
+  dd.append(el('span', `num type-body-strong ${value === 'Not known' ? 'text-foreground-tertiary' : 'text-foreground'}`, value));
   if (delta) {
     delta.classList.add('shrink-0', 'type-body-strong');
     dd.append(delta);
@@ -249,11 +249,11 @@ function renderStrip(data) {
   const growth = data.citations.previous > 0 ? (data.citations.value - data.citations.previous) / data.citations.previous : null;
   strip.replaceChildren(
     stripItem({ key: 'citations', label: 'Total citations', value: formatInteger(data.citations.value), context: `in ${plural(data.answers, 'answer')}`, tip: `Citations of ${OWN_DOMAIN} pages in ${plural(data.answers, 'answer')} to ${plural(data.prompts, 'prompt')}.` }),
-    stripItem({ key: 'frequency', label: 'Citation rate', value: data.frequency.value === null ? 'n/a' : pct1(data.frequency.value), delta: pointsDelta(data.frequency.change, data.frequency.value ?? undefined), context: data.frequency.value === null ? 'no answers' : rateContext(data.frequency, 'answers'), tip: data.frequency.value === null ? undefined : rateTip(data.frequency, 'answers cite you') }),
-    stripItem({ key: 'coverage', label: 'Prompt coverage', value: data.coverage.value === null ? 'n/a' : pct1(data.coverage.value), delta: pointsDelta(data.coverage.change, data.coverage.value ?? undefined), context: data.coverage.value === null ? 'no answers' : rateContext(data.coverage, 'prompts'), tip: data.coverage.value === null ? undefined : rateTip(data.coverage, 'prompts cite you') }),
+    stripItem({ key: 'frequency', label: 'Citation rate', value: data.frequency.value === null ? 'Not known' : pct1(data.frequency.value), delta: pointsDelta(data.frequency.change, data.frequency.value ?? undefined), context: data.frequency.value === null ? 'no answers' : rateContext(data.frequency, 'answers'), tip: data.frequency.value === null ? undefined : rateTip(data.frequency, 'answers cite you') }),
+    stripItem({ key: 'coverage', label: 'Prompt coverage', value: data.coverage.value === null ? 'Not known' : pct1(data.coverage.value), delta: pointsDelta(data.coverage.change, data.coverage.value ?? undefined), context: data.coverage.value === null ? 'no answers' : rateContext(data.coverage, 'prompts'), tip: data.coverage.value === null ? undefined : rateTip(data.coverage, 'prompts cite you') }),
     stripItem({ key: 'urls', label: 'Unique cited URLs', value: formatInteger(data.urls.value), delta: countDelta(data.urls.value, data.urls.previous), context: `pages of ${OWN_DOMAIN}` }),
     stripItem({ key: 'domains', label: 'Unique cited domains', value: formatInteger(data.domains.value), delta: countDelta(data.domains.value, data.domains.previous), context: 'in answers to your prompts' }),
-    stripItem({ key: 'growth', label: 'Citation growth', value: growth === null ? 'n/a' : formatRelativeChange(growth), context: `${formatSignedInteger(data.citations.value - data.citations.previous)} vs ${previousText().replace(/ \(.*\)$/, '')}`, tip: `${formatInteger(data.citations.value)} citations now, ${formatInteger(data.citations.previous)} in ${previousText()}.` }),
+    stripItem({ key: 'growth', label: 'Citation growth', value: growth === null ? 'Not known' : formatRelativeChange(growth), context: `${formatSignedInteger(data.citations.value - data.citations.previous)} vs ${previousText().replace(/ \(.*\)$/, '')}`, tip: `${formatInteger(data.citations.value)} citations now, ${formatInteger(data.citations.previous)} in ${previousText()}.` }),
   );
 }
 
@@ -534,7 +534,7 @@ function renderPages(rows, promptsById) {
       const spark = el('span', 'block w-24');
       spark.append(sparkline(row.trend, { token: ownerToken(row), height: 20, label: `Citations per run, oldest first: ${row.trend.join(', ')}` }));
       trend.append(spark);
-      cells.push(trend, el('td', `${CELL} text-foreground-secondary whitespace-nowrap`, row.lastCited ?? 'n/a'));
+      cells.push(trend, el('td', `${CELL} text-foreground-secondary whitespace-nowrap`, row.lastCited ?? 'Not known'));
       tr.append(...cells);
       return tr;
     }),
@@ -595,7 +595,7 @@ export function statePill(cell, { own, lost = 0 }) {
   const ownTone = cited ? (lost > 0 ? 'text-warning-text' : 'text-positive-text') : lost > 0 ? 'text-negative-text' : 'text-foreground-tertiary';
   const tone = own ? ownTone : cited ? 'text-foreground' : 'text-foreground-tertiary';
   const node = el('span', `inline-flex size-6 items-center justify-center ${tone}`);
-  if (cell.state === 'none') node.append(el('span', 'type-table', 'n/a'));
+  if (cell.state === 'none') node.append(el('span', 'type-table', 'Not known'));
   else node.append(icon(cited ? 'check' : 'minus', 'size-icon'), el('span', 'sr-only', cited ? 'Cited' : 'Not cited'));
   node.dataset.tip = Object.entries(cell.perCode)
     .map(([code, entry]) => platformLine(code, entry))

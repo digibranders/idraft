@@ -31,9 +31,9 @@ const value = (over: Partial<EngineValue>): EngineValue => ({
 });
 
 describe('useTopicWords', () => {
-  it('percent of null is n/a, never 0%', () => {
+  it('percent of null is Not known, never 0%', () => {
     const { percent } = words();
-    expect(percent(null)).toBe('n/a');
+    expect(percent(null)).toBe('Not known');
     expect(percent(null)).not.toContain('0%');
     expect(percent(0.472)).toBe('47.2%');
   });

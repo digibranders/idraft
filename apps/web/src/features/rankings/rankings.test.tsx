@@ -783,7 +783,7 @@ describe('Rankings rank columns', () => {
     }
   });
 
-  it('tells one story for a keyword whose checks all failed: a warning, n/a, no change, a stale marker', async () => {
+  it('tells one story for a keyword whose checks all failed: a warning, Not known, no change, a stale marker', async () => {
     renderWithProviders(as('viewer'));
     const grid = await loadedGrid();
     for (const id of FAILED_IDS) {
@@ -853,7 +853,7 @@ describe('Rankings rank columns', () => {
     expect(within(grid).getByRole('columnheader', { name: /Best rank/ })).toBeInTheDocument();
   });
 
-  it('shows the first competitor column by default, lists others in column chooser, and shows n/a when excluded', async () => {
+  it('shows the first competitor column by default, lists others in column chooser, and shows Not tracked when excluded', async () => {
     const asked: string[] = [];
     server.events.on('request:start', ({ request }) => {
       const url = new URL(request.url, 'http://localhost');
@@ -883,7 +883,7 @@ describe('Rankings rank columns', () => {
       // Turning it on does not make a new list request
       expect(asked.length).toBe(requestsBefore);
 
-      // Keyword 1 (seo agency berlin) excludes Meridian Growth, so its cell has "n/a"
+      // Keyword 1 (seo agency berlin) excludes Meridian Growth, so its cell has "Not tracked"
       const row1Header = within(grid)
         .getAllByRole('rowheader')
         .find((candidate) => named(candidate, 'seo agency berlin'));
@@ -892,7 +892,7 @@ describe('Rankings rank columns', () => {
       const meridianColIndex = columnIndex(grid, /^Meridian Growth$/);
       const meridianCell = row1.cells[meridianColIndex];
       if (meridianCell === undefined) throw new Error('No meridianCell');
-      expect(within(meridianCell).getByText('n/a')).toBeInTheDocument();
+      expect(within(meridianCell).getByText('Not tracked')).toBeInTheDocument();
     } finally {
       server.events.removeAllListeners();
     }

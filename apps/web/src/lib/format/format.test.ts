@@ -39,8 +39,8 @@ describe('numbers', () => {
   it('formats exact integers with grouping', () => {
     expect(formatInteger(1240)).toBe('1,240');
     expect(formatInteger(-1240)).toBe(`${MINUS}1,240`);
-    expect(formatInteger(null)).toBe('n/a');
-    expect(formatInteger(Number.NaN)).toBe('n/a');
+    expect(formatInteger(null)).toBe('Not known');
+    expect(formatInteger(Number.NaN)).toBe('Not known');
   });
 
   it('keeps values under 10,000 exact in compact form and abbreviates above', () => {
@@ -94,7 +94,7 @@ describe('numbers', () => {
     expect(formatBytes(10_240)).toBe('10 KB');
     expect(formatBytes(5_452_595)).toBe('5.2 MB');
     expect(formatBytes(52_428_800)).toBe('50 MB');
-    expect(formatBytes(null)).toBe('n/a');
+    expect(formatBytes(null)).toBe('Not known');
   });
 
   it('formats intervals and sample counts without dashes', () => {
@@ -298,7 +298,7 @@ describe('durations', () => {
     expect(formatDuration(59_600)).toBe('1 min');
   });
 
-  it('reads a span that is missing or not a span as n/a', () => {
+  it('reads a span that is missing or not a span as Not known', () => {
     expect(formatDuration(null)).toBe(EMPTY_VALUE);
     expect(formatDuration(undefined)).toBe(EMPTY_VALUE);
     expect(formatDuration(-1)).toBe(EMPTY_VALUE);

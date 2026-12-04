@@ -95,7 +95,7 @@ describe('budget form model', () => {
     expect(forecastTotalOf([row('1.500000'), row('0.750000')])).toBe(2.25);
     // Unknown is not $0.00: no row, or a figure that is not money, gives no total
     expect(forecastTotalOf([])).toBeNull();
-    expect(forecastTotalOf([row('1.500000'), row('n/a')])).toBeNull();
+    expect(forecastTotalOf([row('1.500000'), row('Not known')])).toBeNull();
   });
 
   it('finds the AI answers budget of the whole workspace, and no other', () => {

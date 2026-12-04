@@ -275,7 +275,7 @@ describe('the Cannibalization screen: export, widths, period notes and the live 
     ).toBeVisible();
   });
 
-  it('says a keyword is not ranked rather than n/a', async () => {
+  it('says a keyword is not ranked rather than Not known', async () => {
     server.use(
       http.get(BASE, () =>
         HttpResponse.json({ data: cannConflicts([cannKeyword('beta', 'likely', { current_rank: null })]) }),
@@ -284,7 +284,7 @@ describe('the Cannibalization screen: export, widths, period notes and the live 
     render();
     const table = await screen.findByRole('table', { name: TABLE });
     expect(within(table).getByText('Not ranked')).toBeInTheDocument();
-    expect(screen.queryByText('n/a')).toBeNull();
+    expect(screen.queryByText('Not known')).toBeNull();
   });
 
   // Last in the file: in jsdom a popover that was opened leaves the next test's dropdown not visible

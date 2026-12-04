@@ -31,16 +31,16 @@ describe('the Pages tab', () => {
     expect(await screen.findByText('19 rows')).toBeVisible();
   });
 
-  it('shows the Platform column under All platforms only, and the volume as n/a with its reason', async () => {
+  it('shows the Platform column under All platforms only, and the volume as Not known with its reason', async () => {
     const { unmount } = renderFootprint('viewer', {}, { tab: 'pages' });
     const table = await screen.findByRole('table', { name: TABLE });
     expect(within(table).getByRole('columnheader', { name: /Platform/ })).toBeVisible();
-    expect(within(table).getAllByText('n/a').length).toBeGreaterThan(0);
+    expect(within(table).getAllByText('Not known').length).toBeGreaterThan(0);
     unmount();
     renderFootprint('viewer', { searchParams: GOOGLE }, { tab: 'pages' });
     const single = await screen.findByRole('table', { name: TABLE });
     expect(within(single).queryByRole('columnheader', { name: /Platform/ })).not.toBeInTheDocument();
-    expect(within(single).queryByText('n/a')).not.toBeInTheDocument();
+    expect(within(single).queryByText('Not known')).not.toBeInTheDocument();
   });
 
   it('writes the toggle to the address and lists the pages of other sites cited with the own site', async () => {

@@ -217,7 +217,7 @@ describe('the competitor table card', () => {
   });
 
   it('orders by the displayed average: a brand with a figure on one platform only does not outrank a lower full mean', async () => {
-    // HubSpot has 90% on ChatGPT and nothing on Gemini (its average is n/a); Zoho has 40% on both
+    // HubSpot has 90% on ChatGPT and nothing on Gemini (its average is Not known); Zoho has 40% on both
     const chatgpt: EngineSpec = { ...CHATGPT, mentions: [30, 108, 48] };
     const gemini: EngineSpec = { ...GEMINI, mentions: [15, 10, 8] };
     serve(
@@ -228,7 +228,7 @@ describe('the competitor table card', () => {
     );
     renderCard();
     const element = await table();
-    expect(cellAt(element, 'HubSpot', AVERAGE)).toHaveTextContent('n/a');
+    expect(cellAt(element, 'HubSpot', AVERAGE)).toHaveTextContent('Not known');
     expect(cellAt(element, 'Zoho', AVERAGE)).toHaveTextContent('40%');
     expect(bodyRows(element).map((row) => brandOf(row))).toEqual(['Fynix (you)', 'Zoho', 'HubSpot']);
   });
@@ -385,12 +385,12 @@ describe('the competitor table card', () => {
     expect(screen.queryByText(/equal weight/)).not.toBeInTheDocument();
   });
 
-  it('shows n/a, never 0, for a brand the platform read has no figure for', async () => {
+  it('shows Not known, never 0, for a brand the platform read has no figure for', async () => {
     serve(summary([CHATGPT, GEMINI], THREE, ['Zoho']));
     renderCard();
     const element = await table();
-    expect(cellAt(element, 'Zoho', 'ChatGPT')).toHaveTextContent('n/a');
-    expect(cellAt(element, 'Zoho', AVERAGE)).toHaveTextContent('n/a');
+    expect(cellAt(element, 'Zoho', 'ChatGPT')).toHaveTextContent('Not known');
+    expect(cellAt(element, 'Zoho', AVERAGE)).toHaveTextContent('Not known');
     expect(cellAt(element, 'Zoho', 'ChatGPT').textContent).not.toMatch(/0%/);
   });
 
@@ -401,7 +401,7 @@ describe('the competitor table card', () => {
     const element = await table();
     expect(cellAt(element, 'HubSpot', 'Gemini')).toHaveTextContent('Too few3 answers, 4 needed');
     expect(cellAt(element, 'HubSpot', 'Gemini').textContent).not.toMatch(/%/);
-    expect(cellAt(element, 'HubSpot', AVERAGE)).toHaveTextContent('n/a');
+    expect(cellAt(element, 'HubSpot', AVERAGE)).toHaveTextContent('Not known');
   });
 
   it('cuts the rows at the option and says how many more brands are tracked', async () => {
@@ -703,7 +703,7 @@ describe('the competitor table card', () => {
       expect(bodyRows(element).length).toBeGreaterThan(1);
     });
     for (const row of bodyRows(element)) {
-      expect(within(row).getAllByRole('cell')[0]).toHaveTextContent(/\d+%|n\/a|Too few|No answers/);
+      expect(within(row).getAllByRole('cell')[0]).toHaveTextContent(/\d+%|Not known|Too few|No answers/);
     }
   });
 

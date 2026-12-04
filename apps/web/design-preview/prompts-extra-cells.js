@@ -40,7 +40,7 @@ export function intentCell(prompt) {
 
 /** Search volume of a prompt (its linked keyword) or of a group (its linked keywords, each once). */
 export function volumeCell({ value, keyword, keywords, prompts }) {
-  if (value === null) return unknown('n/a', prompts === undefined ? 'No linked keyword. Volume is the monthly searches of the keyword a prompt is linked to.' : 'No prompt in this group has a linked keyword');
+  if (value === null) return unknown('Not known', prompts === undefined ? 'No linked keyword. Volume is the monthly searches of the keyword a prompt is linked to.' : 'No prompt in this group has a linked keyword');
   const cell = el('td', CELL);
   cell.append(el('span', 'num', formatInteger(value)));
   cell.dataset.tip =
@@ -55,12 +55,12 @@ export function volumeCell({ value, keyword, keywords, prompts }) {
  * not show, a keyword that is not linked). Zero mentions is only a finding once there are enough answers to say it.
  */
 export function positionCell({ value, used, names, lists, mentions, answers }, absent = 'No answers in this period') {
-  if (answers === 0) return unknown('n/a', absent);
+  if (answers === 0) return unknown('Not known', absent);
   if (value === null) {
     if (mentions === 0) {
       return answers < MIN_OBSERVATIONS
-        ? unknown('n/a', `${plural(answers, 'answer')} so far, too few to say where the brand sits`)
-        : unknown('n/a', `Your brand was not mentioned in any of ${plural(answers, 'answer')}, so it has no mention position`);
+        ? unknown('Not known', `${plural(answers, 'answer')} so far, too few to say where the brand sits`)
+        : unknown('Not known', `Your brand was not mentioned in any of ${plural(answers, 'answer')}, so it has no mention position`);
     }
     const cell = el('td', CELL);
     // The number alone: the tooltip says it counts ordered answers, and a bare count reads cleaner in a column of positions
@@ -85,8 +85,8 @@ const SENTIMENT = [
 
 /** The share of positive mentions with the four shares as a bar. Never one score: the split is the value. */
 export function sentimentCell(sentiment, absent = 'No answers in this period') {
-  if (sentiment.state === 'none') return unknown('n/a', 'Sentiment is classified on ChatGPT and Gemini answers, and none of them is in view');
-  if (sentiment.state === 'unobserved') return unknown('n/a', absent);
+  if (sentiment.state === 'none') return unknown('Not known', 'Sentiment is classified on ChatGPT and Gemini answers, and none of them is in view');
+  if (sentiment.state === 'unobserved') return unknown('Not known', absent);
   const cell = el('td', CELL);
   if (sentiment.state === 'insufficient') {
     cell.append(insufficient(plural(sentiment.mentions, 'mention')));
@@ -219,7 +219,7 @@ const scopeSentence = (names, answers) => `${names.length === 1 ? `${names[0]} o
 export function brandsCell(brands, label) {
   const cell = el('td', CELL);
   if (brands.shown.length === 0) {
-    cell.append(el('span', 'text-foreground-tertiary', 'n/a'));
+    cell.append(el('span', 'text-foreground-tertiary', 'Not known'));
     cell.dataset.tip = 'Too few answers to list the brands they mention';
     return cell;
   }
@@ -317,7 +317,7 @@ function brandRow(row, brands, holder = { node: null }) {
 export function citedLinksCell({ links, answers }, label, absent = 'No answers in this period') {
   const cell = el('td', CELL);
   if (answers === 0) {
-    cell.append(el('span', 'text-foreground-tertiary', 'n/a'));
+    cell.append(el('span', 'text-foreground-tertiary', 'Not known'));
     cell.dataset.tip = absent;
     return cell;
   }

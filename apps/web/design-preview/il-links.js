@@ -29,7 +29,7 @@ const STATUS_MENU = [['active', 'Current'], ['lost', 'Lost since last crawl'], [
 let typing = false;
 // Which links the table lists: the ones the crawl in view has, the ones it lost since the crawl before, or both
 let status = 'active';
-const shortDate = (n) => crawls.find((crawl) => crawl.n === n)?.short ?? 'n/a';
+const shortDate = (n) => crawls.find((crawl) => crawl.n === n)?.short ?? 'Not known';
 const isLost = (link) => activeN() > 1 && link.lastSeen === activeN() - 1;
 const firstSeen = (link) => shortDate(link.since);
 // A lost link shows the crawl that first lacked it, which is the crawl in view at the latest, never a later one

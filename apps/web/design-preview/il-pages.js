@@ -195,7 +195,7 @@ function csvRows(list) {
     [...header, 'Distinct anchors (editorial)', 'Generic anchor share', 'Anchor matches keyword'],
     ...rows.map((row, index) => {
       const anchors = anchorStats(list[index].id);
-      return [...row, anchors.distinct, anchors.total ? pct(anchors.genericShare) : '', anchors.matchesKeyword === null ? 'n/a' : anchors.matchesKeyword ? 'Yes' : 'No'];
+      return [...row, anchors.distinct, anchors.total ? pct(anchors.genericShare) : '', anchors.matchesKeyword === null ? 'Not known' : anchors.matchesKeyword ? 'Yes' : 'No'];
     }),
   ];
 }
@@ -287,7 +287,7 @@ function issuesCell(page) {
 
 function topAnchor(page) {
   const text = anchorStats(page.id).top[0]?.text;
-  return text ? el('span', 'type-table text-foreground truncate', `"${text}"`) : muted('n/a');
+  return text ? el('span', 'type-table text-foreground truncate', `"${text}"`) : muted('Not known');
 }
 
 function chips(page) {
@@ -312,14 +312,14 @@ function citationsCell(page) {
 
 function anchorsCell(page) {
   const stats = anchorStats(page.id);
-  if (stats.total === 0) return muted('n/a');
+  if (stats.total === 0) return muted('Not known');
   const share = Math.round(stats.genericShare * 100);
   return el('span', `type-table num truncate ${stats.genericShare > 0.5 ? 'text-warning-text' : 'text-foreground'}`, `${stats.distinct} distinct, ${share}% generic`);
 }
 
 function anchorMatchCell(page) {
   const { matchesKeyword } = anchorStats(page.id);
-  return matchesKeyword === null ? muted('n/a') : el('span', 'type-table text-foreground', matchesKeyword ? 'Yes' : 'No');
+  return matchesKeyword === null ? muted('Not known') : el('span', 'type-table text-foreground', matchesKeyword ? 'Yes' : 'No');
 }
 
 function cellFor(column, page) {
@@ -354,7 +354,7 @@ function cellFor(column, page) {
     impressions: () => (page.status === 200 ? numeric(number(monthTotals(searchPageOf(page.path).id).impressions)) : na('Only a page that returns 200 has search data')),
     change: () => deltaCell(pageDelta(page.id).editorialIn),
     keywords: () => numeric(String(keywordsOf(page.id).length)),
-    avgRank: () => (avgRank(page.id) === null ? muted('n/a') : numeric(avgRank(page.id).toFixed(1))),
+    avgRank: () => (avgRank(page.id) === null ? muted('Not known') : numeric(avgRank(page.id).toFixed(1))),
     citations: () => citationsCell(page),
     anchors: () => anchorsCell(page),
     anchorMatch: () => anchorMatchCell(page),

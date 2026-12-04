@@ -239,14 +239,14 @@ describe('useGroupedColumns', () => {
       expect(screen.getByTestId('cell')).toHaveTextContent('1 cited');
     });
 
-    it('shows the newest check time, and n/a when none was checked', () => {
+    it('shows the newest check time, and Not known when none was checked', () => {
       const shown = renderCell('last_observed_at', groupRow());
       expect(screen.getByTestId('cell')).toHaveTextContent(formatTableDateTime('2026-10-30T08:00:00Z', 'UTC'));
       shown.unmount();
       const none = rowsOf([tracked('t9', 'never', { groups: ['crm'] })])[0];
       if (none === undefined) throw new Error('No row');
       renderCell('last_observed_at', none);
-      expect(screen.getByTestId('cell')).toHaveTextContent('n/a');
+      expect(screen.getByTestId('cell')).toHaveTextContent('Not known');
     });
 
     it('leaves every other column empty, the Country column too', () => {
