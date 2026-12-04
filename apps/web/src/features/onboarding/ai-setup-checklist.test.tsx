@@ -135,7 +135,7 @@ describe('AiSetupChecklist, the steps', () => {
     const rows = within(screen.getByRole('list')).getAllByRole('listitem');
     // The same 24 prompts on three engines are 24, not 72
     expect(rows[1]).toHaveTextContent('24 active prompts');
-    expect(rows[2]).toHaveTextContent('First answers arrive after the next Monday or Thursday run');
+    expect(rows[2]).toHaveTextContent('First answers arrive after the next run');
   });
 
   it('is complete with an engine, a prompt and an answer, and offers Dismiss only when the page handles it', async () => {

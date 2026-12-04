@@ -65,6 +65,7 @@ export function useScheduleWords(): ScheduleWords {
       const time = clockOf(schedule.window_start_local);
       const hours = schedule.window_hours;
       if (schedule.cadence === 'daily') return t('when.daily', { time, hours });
+      if (schedule.cadence === 'every_two_days') return t('when.everyTwoDays', { time, hours });
       if (schedule.cadence === 'monthly' && schedule.month_day !== null) {
         return t('when.monthly', { day: schedule.month_day, time, hours });
       }

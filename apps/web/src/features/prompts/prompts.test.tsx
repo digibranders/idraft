@@ -145,7 +145,7 @@ describe('Prompts', () => {
     renderOnPrompts(promptsAs('viewer'));
     expect(
       await screen.findByText(
-        'No data yet. Each prompt is asked four times a week, on Sunday, Monday, Wednesday and Friday, and its first answers arrive after the next run.',
+        'No data yet. Each prompt is asked every other day, and its first answers arrive after the next run.',
       ),
     ).toBeInTheDocument();
   });
@@ -211,7 +211,7 @@ describe('Prompts', () => {
 });
 
 const NO_ANSWERS_TEXT =
-  'No data yet. Each prompt is asked four times a week, on Sunday, Monday, Wednesday and Friday, and its first answers arrive after the next run.';
+  'No data yet. Each prompt is asked every other day, and its first answers arrive after the next run.';
 const NO_MATCH_TITLE = 'No prompts match';
 const NO_PROMPTS_TITLE = 'No prompts yet';
 const SUMMARY_PATH = mswPath(`${P}/ai/prompts-summary`);
@@ -1267,7 +1267,7 @@ describe('Prompts: Mentioned and Cited per platform, filters and sort', () => {
       expect(within(table).queryByText(/^0 of 0$/)).toBeNull();
       // Prompt 4 has no answer on ChatGPT, nor have any on Gemini; prompt 5's two answers are all invalid
       expect(cellOf(table, 4, 'No answers')).toHaveAccessibleDescription(
-        'No answer in this period yet. Each prompt is asked four times a week.',
+        'No answer in this period yet. Each prompt is asked every other day.',
       );
       expect(cellOf(table, 5, 'Not known')).toHaveAccessibleDescription('2 answers in this period, none of them valid');
     });
@@ -1296,7 +1296,7 @@ describe('Prompts: Mentioned and Cited per platform, filters and sort', () => {
       const loaded = await grid();
       await within(loaded).findByText('1 of 4');
       expect(cellOf(loaded, 2, 'No answers')).toHaveAccessibleDescription(
-        'No answer in this period yet. Each prompt is asked four times a week.',
+        'No answer in this period yet. Each prompt is asked every other day.',
       );
     });
   });

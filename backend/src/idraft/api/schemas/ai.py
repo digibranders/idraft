@@ -423,8 +423,8 @@ class EngineEstimate(BaseModel):
     engine_code: EngineCode
     prompts_fit: int = Field(description="Prompts it would create that the engine takes.")
     answers_per_month: int = Field(
-        description="Answers in an average month: prompts x runs a week x answers per run x 52 "
-        "weeks / 12 months, rounded down."
+        description="Answers in an average month: prompts x answers per run x 365 days / (a run "
+        "every 2 days x 12 months), rounded down."
     )
     monthly_cost_usd: Usd | None = Field(
         description="What those answers cost, to the cent. Null when the price book has no price."
@@ -483,7 +483,7 @@ class ProjectEngine(BaseModel):
         description="Active prompts that fit the engine's length limit: what one run asks it."
     )
     estimated_monthly_cost_usd: Usd | None = Field(
-        description="Active prompts x runs a week x 52 / 12 x the task price, as if the engine "
+        description="Active prompts x 365 / 24 runs a month x the task price, as if the engine "
         "were on. Null when the price book has no price."
     )
 

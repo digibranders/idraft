@@ -320,6 +320,8 @@ schedules = Table(
     Column("window_hours", SmallInteger, nullable=False, server_default=FetchedValue()),
     Column("weekday", SmallInteger),
     Column("month_day", SmallInteger),
+    # Every second day only: a day the schedule has a window on (`every_two_days`).
+    Column("anchor_date", Date),
     Column("priority", Text, nullable=False, server_default=FetchedValue()),
     Column("provider_mode", Text, nullable=False, server_default=FetchedValue()),
     Column("selector", JSONB, nullable=False, server_default=FetchedValue()),

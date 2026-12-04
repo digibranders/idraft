@@ -199,7 +199,7 @@ export function initAddPrompts({ update, showPrompt }) {
 
   const heading = h('h2', 'type-section-title', 'Add prompts');
   heading.id = 'dlg-prompts-title';
-  const description = h('p', 'type-body text-foreground-secondary', `Asked on ${formatList(ADD_ENGINES.map((engine) => engine.label))} four times a week (Sunday, Monday, Wednesday and Friday).`);
+  const description = h('p', 'type-body text-foreground-secondary', `Asked on ${formatList(ADD_ENGINES.map((engine) => engine.label))} every other day.`);
   description.id = 'add-desc';
   const closeButton = button('ml-auto size-control-sm shrink-0 rounded-md flex items-center justify-center text-foreground-tertiary hover:bg-surface-hover hover:text-foreground', icon('x', 'size-icon-md'), null, { 'aria-label': 'Close', 'data-tip': 'Close (Esc)', 'data-dialog-close': '' });
   const header = h('div', 'shrink-0 px-6 pt-6 pb-4 flex items-start gap-4', h('div', 'flex min-w-0 flex-1 flex-col gap-1', heading, description), closeButton);

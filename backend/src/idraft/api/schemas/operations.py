@@ -36,7 +36,7 @@ Workload = Literal[
     "ga4_sync",
     "cloudflare_sync",
 ]
-Cadence = Literal["daily", "weekly", "monthly", "cron"]
+Cadence = Literal["daily", "every_two_days", "weekly", "monthly", "cron"]
 SchedulePriority = Literal["high", "standard", "low"]
 ProviderMode = Literal["standard_queue", "priority_queue", "live"]
 
@@ -83,6 +83,11 @@ class ScheduleInput(Body):
     month_day: Annotated[int, Field(ge=1, le=28)] | None = Field(
         default=None, description="Monthly cadence: 1 to 28, so every month has the day."
     )
+    anchor_date: date | None = Field(
+        default=None,
+        description="Every second day: a local day with a window; the others are two days from "
+        "it. Left out, it is today in the project's time zone.",
+    )
     priority: SchedulePriority = "standard"
     provider_mode: ProviderMode | None = Field(
         default=None,
@@ -96,6 +101,8 @@ class ScheduleInput(Body):
             raise ValueError("`weekday` is given exactly when the cadence is weekly")
         if (self.cadence == "monthly") != (self.month_day is not None):
             raise ValueError("`month_day` is given exactly when the cadence is monthly")
+        if self.anchor_date is not None and self.cadence != "every_two_days":
+            raise ValueError("`anchor_date` is given only when the cadence is every_two_days")
         return self
 
 
@@ -108,6 +115,7 @@ class ScheduleUpdate(Patch):
     window_hours: Annotated[int, Field(ge=1, le=24)] | None = None
     weekday: Annotated[int, Field(ge=0, le=6)] | None = None
     month_day: Annotated[int, Field(ge=1, le=28)] | None = None
+    anchor_date: date | None = None
     cadence: Cadence | None = None
     priority: SchedulePriority | None = None
     provider_mode: ProviderMode | None = None
@@ -119,6 +127,7 @@ class ScheduleUpdate(Patch):
         "timezone",
         "window_start_local",
         "window_hours",
+        "anchor_date",
         "cadence",
         "priority",
         "provider_mode",
@@ -144,6 +153,7 @@ class Schedule(BaseModel):
     window_hours: int
     weekday: int | None
     month_day: int | None
+    anchor_date: date | None
     priority: SchedulePriority
     provider_mode: ProviderMode
     selector: Selector

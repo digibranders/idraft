@@ -55,6 +55,7 @@ def windows_in(schedule: repository.LiveSchedule, start: datetime, end: datetime
         window_start_local=schedule.window_start_local,
         weekday=schedule.weekday,
         month_day=schedule.month_day,
+        anchor_date=schedule.anchor_date,
     )
     first = next_occurrence(rule, start - _ONE_MICROSECOND)
     return len(occurrences_until(rule, first, end - _ONE_MICROSECOND))

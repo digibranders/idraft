@@ -1,14 +1,12 @@
-"""The project's AI answer schedules (spec 2026-11-11 section 4.3; docs/21-scheduler-workers.md
-section 2; plan decision A4).
+"""The project's AI answer schedule (spec 2026-11-11 section 4.3; docs/21-scheduler-workers.md
+section 2; plan decision A4; owner decision 2026-12-04).
 
-The base plan asks every active prompt `BASE_PLAN.runs_per_week` times a week. A schedule has one
-rule, and `ops.schedules` reserves a `cron` cadence that no rule computes yet
-(`idraft.domain.schedules`): the planner passes a cron schedule over. So four times a week is
-four weekly schedules on Sunday, Monday, Wednesday and Friday: a run every other day, with the
-one day of a week that has seven. (Strictly every second day would need a cadence of its own
-and an anchor date; four weekly rules need nothing new.) Each opens at 01:00 project
-time for eight hours (doc 21 section 2; doc 07 section 4.3 keeps eight hours after the spike), on
-the plan's queue, for every active prompt of the project.
+The base plan asks every active prompt once every `BASE_PLAN.run_every_days` days: one schedule
+with the cadence `every_two_days`, anchored on the local day it is made. Started on a Monday it
+has a window on Monday, Wednesday, Friday, Sunday, Tuesday and so on, whatever the weekday. The
+window opens at 01:00 project time for eight hours (doc 21 section 2; doc 07 section 4.3 keeps
+eight hours after the spike), on the plan's queue, for every active prompt of the project, so a
+prompt added between two windows is asked in the next one with all the others.
 """
 
 from __future__ import annotations
@@ -17,6 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime, time
 from typing import Final
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,41 +25,31 @@ from idraft.domain.ai_engines import BASE_PLAN
 from idraft.domain.schedules import Cadence, ScheduleRule, next_occurrence
 from idraft.domain.workloads import TaskWorkload
 
-
-@dataclass(frozen=True, slots=True)
-class AiRun:
-    # 0 is Sunday, as in `ops.schedules.weekday`.
-    weekday: int
-    name: str
+# One schedule per project: the cadence is the project's, not a prompt's.
+AI_SCHEDULES_MAX: Final = 1
 
 
 @dataclass(frozen=True, slots=True)
 class AiScheduleRule:
+    name: str
     window_start_local: time
     window_hours: int
-    runs: tuple[AiRun, ...]
 
 
 AI_SCHEDULE: Final = AiScheduleRule(
-    window_start_local=time(1, 0),
-    window_hours=8,
-    runs=(
-        AiRun(0, "AI answers, Sunday"),
-        AiRun(1, "AI answers, Monday"),
-        AiRun(3, "AI answers, Wednesday"),
-        AiRun(5, "AI answers, Friday"),
-    ),
+    name="AI answers, every other day", window_start_local=time(1, 0), window_hours=8
 )
 
 
 async def ensure_ai_schedule(
     db: AsyncSession, *, workspace_id: UUID, project_id: UUID, now: datetime
 ) -> None:
-    """The project's AI answer schedules, made when an engine is turned on, so answers start by
-    themselves. A project with any live `ai_prompt` schedule, one a person paused or changed
-    included, is left as it is. A project whose schedules were all deleted gets two new ones (the
-    deleted rows stay, runs name them). The caller holds the project row, so two of these never run
-    at once for one project."""
+    """The project's AI answer schedule, made when an engine is turned on, so answers start by
+    themselves. The anchor day is the local day it is made on, and the first window is the first
+    01:00 on the every second day grid after now. A project with any live `ai_prompt` schedule,
+    one a person paused or changed included, is left as it is. A project whose schedules were all
+    deleted gets a new one (the deleted rows stay, runs name them). The caller holds the project
+    row, so two of these never run at once for one project."""
     found = await db.execute(
         select(schedules.c.id)
         .where(
@@ -80,26 +69,26 @@ async def ensure_ai_schedule(
             )
         )
     ).scalar_one()
-    for run in AI_SCHEDULE.runs:
-        rule = ScheduleRule(
-            cadence=Cadence.WEEKLY,
+    anchor_date = now.astimezone(ZoneInfo(timezone)).date()
+    rule = ScheduleRule(
+        cadence=Cadence.EVERY_TWO_DAYS,
+        timezone=timezone,
+        window_start_local=AI_SCHEDULE.window_start_local,
+        anchor_date=anchor_date,
+    )
+    await db.execute(
+        insert(schedules).values(
+            workspace_id=workspace_id,
+            project_id=project_id,
+            workload=TaskWorkload.AI_PROMPT.value,
+            name=AI_SCHEDULE.name,
+            cadence=rule.cadence.value,
+            anchor_date=anchor_date,
             timezone=timezone,
             window_start_local=AI_SCHEDULE.window_start_local,
-            weekday=run.weekday,
+            window_hours=AI_SCHEDULE.window_hours,
+            provider_mode=BASE_PLAN.provider_mode,
+            selector={"all": True},
+            next_run_at=next_occurrence(rule, now),
         )
-        await db.execute(
-            insert(schedules).values(
-                workspace_id=workspace_id,
-                project_id=project_id,
-                workload=TaskWorkload.AI_PROMPT.value,
-                name=run.name,
-                cadence=rule.cadence.value,
-                weekday=run.weekday,
-                timezone=timezone,
-                window_start_local=AI_SCHEDULE.window_start_local,
-                window_hours=AI_SCHEDULE.window_hours,
-                provider_mode=BASE_PLAN.provider_mode,
-                selector={"all": True},
-                next_run_at=next_occurrence(rule, now),
-            )
-        )
+    )

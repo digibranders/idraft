@@ -86,10 +86,11 @@ export const ENGINE_FACTS: Readonly<Record<EngineCode, ProjectEngine['engine']>>
   },
 };
 
-/** The base plan (spec section 4.7): 150 active prompts a workspace, asked four times a week. */
+/** The base plan (spec section 4.7): 150 active prompts a workspace, asked every other day. */
 export const PROMPT_QUOTA = 150;
 /** The longest prompt any engine takes (plan A `PROMPT_TEXT_MAX`). */
 export const PROMPT_TEXT_MAX = 2000;
+/** Fixture: two runs a week, not the API's run every second day; the fixture keeps its own figures. */
 const RUNS_PER_WEEK = 2;
 const MICROS_PER_CENT = 10_000;
 

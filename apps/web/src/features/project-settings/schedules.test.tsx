@@ -106,6 +106,7 @@ const SCHEDULE: Schedule = {
   cadence: 'weekly',
   weekday: 3,
   month_day: null,
+  anchor_date: null,
   cron_expr: null,
   window_start_local: '06:30:00',
   window_hours: 4,

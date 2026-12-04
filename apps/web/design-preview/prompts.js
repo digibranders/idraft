@@ -191,7 +191,7 @@ function countCell(prompt, code, metric) {
   const counts = countsOf(prompt, code, metric);
   if (counts.n === 0) {
     cell.append(el('span', 'text-foreground-tertiary', 'No answers'));
-    cell.dataset.tip = 'No answer in this period yet. Each prompt is asked four times a week.';
+    cell.dataset.tip = 'No answer in this period yet. Each prompt is asked every other day.';
   } else cell.append(el('span', 'num', formatSampleCount(counts.k, counts.n)));
   return cell;
 }

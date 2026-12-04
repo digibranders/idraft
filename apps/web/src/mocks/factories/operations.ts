@@ -126,6 +126,7 @@ export function scheduleView(world: OperationWorld, schedule: StoredSchedule, no
     cron_expr: null,
     weekday: schedule.weekday,
     month_day: schedule.month_day,
+    anchor_date: null,
     window_start_local: schedule.window_start_local,
     window_hours: schedule.window_hours,
     timezone: schedule.timezone,

@@ -125,6 +125,7 @@ def _rule(schedule: Row[tuple[Any, ...]]) -> ScheduleRule:
         # The schema lets any schedule carry a weekday; only a weekly one runs by it.
         weekday=schedule.weekday if cadence is Cadence.WEEKLY else None,
         month_day=schedule.month_day if cadence is Cadence.MONTHLY else None,
+        anchor_date=schedule.anchor_date if cadence is Cadence.EVERY_TWO_DAYS else None,
     )
 
 

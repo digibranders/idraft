@@ -116,7 +116,7 @@ describe('aiSetupSteps, First answers', () => {
   it('waits for the next run when engines and prompts are both done', () => {
     expect(stepOf(steps(ok(three(1, 24)), ok(false)), 'answers')).toMatchObject({
       done: false,
-      fact: 'First answers arrive after the next Monday or Thursday run',
+      fact: 'First answers arrive after the next run',
     });
   });
 

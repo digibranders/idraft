@@ -1,6 +1,6 @@
 """When a schedule's windows start (docs/21-scheduler-workers.md section 3)."""
 
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -34,6 +34,9 @@ def rules(draw: st.DrawFn) -> ScheduleRule:
         window_start_local=draw(local_times),
         weekday=draw(st.integers(0, 6)) if cadence is Cadence.WEEKLY else None,
         month_day=draw(st.integers(1, MONTH_DAY_MAX)) if cadence is Cadence.MONTHLY else None,
+        anchor_date=draw(st.dates(date(2024, 1, 1), date(2030, 12, 31)))
+        if cadence is Cadence.EVERY_TWO_DAYS
+        else None,
     )
 
 
@@ -56,7 +59,9 @@ def test_the_next_window_is_after_the_instant_and_none_lies_between(
     # Nothing was skipped: asking again from just before it gives the same window.
     assert next_occurrence(rule, found - timedelta(seconds=1)) == found
     # The longest wait is a full period plus the hour a clock change can add in these zones.
-    limit = {Cadence.DAILY: 1, Cadence.WEEKLY: 7, Cadence.MONTHLY: 31}[rule.cadence]
+    limit = {Cadence.DAILY: 1, Cadence.EVERY_TWO_DAYS: 2, Cadence.WEEKLY: 7, Cadence.MONTHLY: 31}[
+        rule.cadence
+    ]
     assert found - after <= timedelta(days=limit, hours=1)
 
 
@@ -172,6 +177,11 @@ def test_a_monthly_window_falls_on_its_day_in_every_month() -> None:
         ({"cadence": Cadence.WEEKLY}, "a weekly rule names its weekday"),
         ({"cadence": Cadence.DAILY, "weekday": 1}, "a weekly rule names its weekday"),
         ({"cadence": Cadence.WEEKLY, "weekday": 7}, "weekday is 0"),
+        ({"cadence": Cadence.EVERY_TWO_DAYS}, "an every other day rule names its anchor day"),
+        (
+            {"cadence": Cadence.DAILY, "anchor_date": date(2026, 12, 7)},
+            "an every other day rule names its anchor day",
+        ),
         ({"cadence": Cadence.MONTHLY}, "a monthly rule names its day"),
         ({"cadence": Cadence.DAILY, "month_day": 5}, "a monthly rule names its day"),
         # A month may have no 29th, so the rule would have no window that month.
@@ -185,8 +195,8 @@ def test_a_monthly_window_falls_on_its_day_in_every_month() -> None:
             "carries no zone",
         ),
         # `ops.schedules.cadence` also allows `cron`, which has no rule here yet.
-        ({"cadence": "cron"}, "the cadence is daily, weekly or monthly"),
-        ({"cadence": "daily"}, "the cadence is daily, weekly or monthly"),
+        ({"cadence": "cron"}, "the cadence is daily, every other day, weekly or monthly"),
+        ({"cadence": "daily"}, "the cadence is daily, every other day, weekly or monthly"),
     ],
 )
 def test_a_rule_that_makes_no_sense_is_refused(fields: dict[str, object], reason: str) -> None:
@@ -242,3 +252,70 @@ def test_after_a_change_the_next_window_is_later_and_outside_the_last_ones_perio
 def test_the_instant_asked_about_must_carry_a_zone() -> None:
     with pytest.raises(ValueError, match="aware"):
         next_occurrence(_daily("UTC", time(2, 0)), datetime(2026, 9, 30))
+
+
+def _every_other_day(zone: str, anchor: date, at: time = time(1, 0)) -> ScheduleRule:
+    return ScheduleRule(
+        cadence=Cadence.EVERY_TWO_DAYS, timezone=zone, window_start_local=at, anchor_date=anchor
+    )
+
+
+def test_an_every_other_day_rule_falls_on_its_anchor_and_every_second_day_after_it() -> None:
+    # Started on a Monday: Monday, Wednesday, Friday, Sunday, Tuesday, Thursday, and so on.
+    rule = _every_other_day("Asia/Kolkata", date(2026, 12, 7))
+
+    found = occurrences_until(rule, _utc("2026-12-06T19:30:00"), _utc("2026-12-20T00:00:00"))
+
+    local = [day.astimezone(ZoneInfo("Asia/Kolkata")) for day in found]
+    assert [day.strftime("%a %d") for day in local] == [
+        "Mon 07",
+        "Wed 09",
+        "Fri 11",
+        "Sun 13",
+        "Tue 15",
+        "Thu 17",
+        "Sat 19",
+    ]
+    assert {day.time() for day in local} == {time(1, 0)}
+
+
+def test_an_every_other_day_rule_started_on_tuesday_has_its_own_days() -> None:
+    rule = _every_other_day("UTC", date(2026, 12, 8))
+
+    found = occurrences_until(rule, _utc("2026-12-08T01:00:00"), _utc("2026-12-15T00:00:00"))
+
+    assert [day.strftime("%a %d") for day in found] == ["Tue 08", "Thu 10", "Sat 12", "Mon 14"]
+
+
+def test_an_every_other_day_rule_counts_from_an_anchor_in_the_past_or_the_future() -> None:
+    before = _every_other_day("UTC", date(2026, 11, 29))
+    after = _every_other_day("UTC", date(2026, 12, 21))
+    now = _utc("2026-12-07T12:00:00")
+
+    # Both anchors put the 7th on the grid; at noon its window has passed, so the next is the 9th.
+    assert next_occurrence(before, now) == _utc("2026-12-09T01:00:00")
+    assert next_occurrence(after, now) == _utc("2026-12-09T01:00:00")
+    assert next_occurrence(before, _utc("2026-12-07T00:30:00")) == _utc("2026-12-07T01:00:00")
+
+
+def test_an_every_other_day_rule_keeps_its_days_across_a_month_and_a_clock_change() -> None:
+    rule = _every_other_day("America/New_York", date(2026, 10, 30))
+
+    found = occurrences_until(rule, _utc("2026-10-30T05:00:00"), _utc("2026-11-08T12:00:00"))
+
+    local = [day.astimezone(ZoneInfo("America/New_York")) for day in found]
+    assert [day.strftime("%m-%d %H:%M") for day in local] == [
+        "10-30 01:00",
+        "11-01 01:00",
+        "11-03 01:00",
+        "11-05 01:00",
+        "11-07 01:00",
+    ]
+
+
+def test_a_changed_every_other_day_rule_does_not_collect_a_day_twice() -> None:
+    rule = _every_other_day("UTC", date(2026, 12, 7), time(5, 0))
+    # Today's 01:00 window ran; at 02:00 the window moves to 05:00: the day after tomorrow.
+    found = next_after_change(rule, _utc("2026-12-07T02:00:00"), _utc("2026-12-07T01:00:00"))
+
+    assert found == _utc("2026-12-09T05:00:00")

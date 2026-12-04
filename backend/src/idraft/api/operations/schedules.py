@@ -14,13 +14,15 @@ import json
 from collections.abc import Mapping
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
-from datetime import datetime, time
+from datetime import date, datetime, time
 from typing import Final
 from uuid import UUID
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from idraft.ai.schedule import AI_SCHEDULES_MAX
 from idraft.api import audit
 from idraft.api.keywords import repository as keywords
 from idraft.api.operations import schedules_repository as repository
@@ -81,15 +83,15 @@ WORKLOADS: Final[Mapping[str, WorkloadRules]] = {
         needs_selector=True,
     ),
     # AI answers (spec 2026-11-11 section 4.3): every active prompt of the project, kept to the
-    # base plan (plan decision A3): the standard queue, weekly, and as many schedules as the plan
-    # has runs a week. `idraft.ai.schedule` makes those schedules when an engine is turned on.
+    # base plan (plan decision A3): the standard queue and one schedule that runs every second
+    # day. `idraft.ai.schedule` makes it when an engine is turned on.
     "ai_prompt": WorkloadRules(
         selectors=frozenset({"all"}),
         provider_modes=frozenset({BASE_PLAN.provider_mode}),
         default_mode=BASE_PLAN.provider_mode,
         needs_selector=True,
-        cadences=frozenset({Cadence.WEEKLY.value}),
-        max_per_project=BASE_PLAN.runs_per_week,
+        cadences=frozenset({Cadence.EVERY_TWO_DAYS.value}),
+        max_per_project=AI_SCHEDULES_MAX,
     ),
 }
 
@@ -171,7 +173,7 @@ def _shape_errors(workload: str, cadence: str, provider_mode: str) -> list[Field
             FieldError(
                 "cadence",
                 "cadence_not_supported",
-                "A schedule runs daily, weekly or monthly.",
+                "A schedule runs daily, every other day, weekly or monthly.",
             )
         ]
     rules = WORKLOADS[workload]
@@ -202,6 +204,7 @@ def _rule(
     window_start_local: time,
     weekday: int | None,
     month_day: int | None,
+    anchor_date: date | None,
 ) -> ScheduleRule:
     try:
         return ScheduleRule(
@@ -210,6 +213,7 @@ def _rule(
             window_start_local=window_start_local,
             weekday=weekday,
             month_day=month_day,
+            anchor_date=anchor_date,
         )
     except ValueError:
         # Shapes are checked before; a zone PostgreSQL knows and Python does not is left.
@@ -228,6 +232,7 @@ def _snapshot(record: ScheduleRecord) -> audit.Snapshot:
         "window_hours": record.window_hours,
         "weekday": record.weekday,
         "month_day": record.month_day,
+        "anchor_date": None if record.anchor_date is None else record.anchor_date.isoformat(),
         "priority": record.priority,
         "provider_mode": record.provider_mode,
         "selector": json.dumps(record.selector, sort_keys=True),
@@ -355,12 +360,17 @@ class ScheduleService:
             await check_timezone(db, body.timezone)
             await self._references(db, access, project_id, body.selector)
             await self._room(db, access, project_id, body.workload)
+            now = await _now(db)
+            anchor_date = body.anchor_date
+            if body.cadence == Cadence.EVERY_TWO_DAYS.value and anchor_date is None:
+                anchor_date = _local_day(now, body.timezone)
             rule = _rule(
                 cadence=body.cadence,
                 timezone=body.timezone,
                 window_start_local=body.window_start_local,
                 weekday=body.weekday,
                 month_day=body.month_day,
+                anchor_date=anchor_date,
             )
             created = await repository.insert_schedule(
                 db,
@@ -375,10 +385,11 @@ class ScheduleService:
                     "window_hours": body.window_hours,
                     "weekday": body.weekday,
                     "month_day": body.month_day,
+                    "anchor_date": anchor_date,
                     "priority": body.priority,
                     "provider_mode": provider_mode,
                     "selector": _given(body.selector),
-                    "next_run_at": next_occurrence(rule, await _now(db)),
+                    "next_run_at": next_occurrence(rule, now),
                 },
             )
             await audit.record(
@@ -421,6 +432,11 @@ class ScheduleService:
             timezone = body.timezone or current.timezone
             if "timezone" in given:
                 await check_timezone(db, timezone)
+            anchor_date, anchor_errors = _anchor(
+                body, current, cadence, _local_day(await _now(db), timezone)
+            )
+            if anchor_errors:
+                raise invalid_fields(anchor_errors)
             if body.selector is not None:
                 await self._references(db, access, project_id, body.selector)
             window_start_local = body.window_start_local or current.window_start_local
@@ -430,13 +446,22 @@ class ScheduleService:
                 window_start_local=window_start_local,
                 weekday=weekday,
                 month_day=month_day,
+                anchor_date=anchor_date,
             )
-            same_rule = (cadence, timezone, window_start_local, weekday, month_day) == (
+            same_rule = (
+                cadence,
+                timezone,
+                window_start_local,
+                weekday,
+                month_day,
+                anchor_date,
+            ) == (
                 current.cadence,
                 current.timezone,
                 current.window_start_local,
                 current.weekday,
                 current.month_day,
+                current.anchor_date,
             )
             # A change that leaves the rule alone leaves the next window alone, so a window
             # that is due and not yet planned is still planned. A new rule starts after now,
@@ -462,6 +487,7 @@ class ScheduleService:
                     "window_hours": body.window_hours or current.window_hours,
                     "weekday": weekday,
                     "month_day": month_day,
+                    "anchor_date": anchor_date,
                     "priority": body.priority or current.priority,
                     "provider_mode": provider_mode,
                     "selector": _given(selector),
@@ -531,6 +557,7 @@ class ScheduleService:
                 window_start_local=current.window_start_local,
                 weekday=current.weekday,
                 month_day=current.month_day,
+                anchor_date=current.anchor_date,
             )
             upcoming = next_after_change(
                 rule,
@@ -578,6 +605,36 @@ def _days(
     else:
         month_day = None
     return weekday, month_day, errors
+
+
+def _local_day(instant: datetime, timezone: str) -> date:
+    """The day an instant is on in a zone."""
+    try:
+        return instant.astimezone(ZoneInfo(timezone)).date()
+    except (ZoneInfoNotFoundError, ValueError, OSError):
+        # A zone PostgreSQL knows and Python does not.
+        raise invalid_field(
+            "timezone", code="timezone_unknown", message="Unknown time zone."
+        ) from None
+
+
+def _anchor(
+    body: ScheduleUpdate, current: ScheduleRecord, cadence: str, today: date
+) -> tuple[date | None, list[FieldError]]:
+    """The anchor day after the change: kept while the cadence uses it, today in the project's
+    zone when the cadence starts to and none is given, and dropped when it no longer does."""
+    given = body.model_fields_set
+    if cadence != Cadence.EVERY_TWO_DAYS:
+        if "anchor_date" in given and body.anchor_date is not None:
+            return None, [
+                FieldError(
+                    "anchor_date", "not_applicable", "Only every second day schedules have one."
+                )
+            ]
+        return None, []
+    if "anchor_date" in given and body.anchor_date is not None:
+        return body.anchor_date, []
+    return (current.anchor_date or today), []
 
 
 async def pause_schedule(

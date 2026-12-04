@@ -17,7 +17,7 @@ Related: [03-system-architecture.md](03-system-architecture.md) sections 5 to 7,
 | Workload | Subject | Default cadence | Default window (project local time) | Provider mode |
 |---|---|---|---|---|
 | `seo_rank` | tracked keyword | daily (depth per profile), deep check on `deep_check_weekday` | 02:00, 6 hours | standard queue |
-| `ai_prompt` | prompt version x engine x location x replicate | four times a week, Sunday, Monday, Wednesday and Friday (every other day, from 2026-12-03) | 01:00, 8 hours | standard queue |
+| `ai_prompt` | prompt version x engine x location x replicate | every second day from the day the project starts (one schedule with the cadence `every_two_days` and an anchor day; 2026-12-04) | 01:00, 8 hours | standard queue |
 | `ai_mode_keyword` | tracked keyword (opt-in groups) | weekly | 01:00, 8 hours | standard queue |
 | `keyword_metrics` | keyword x location x language | monthly on the 20th, plus on creation | 03:00, 2 hours | live (Labs) |
 | `discovery` | seed set (`subject_type = 'seed_set'`) | monthly, or manual | 04:00, 4 hours | live |

@@ -2225,7 +2225,7 @@ export interface paths {
         };
         /**
          * The AI engines and how the project runs them
-         * @description Every engine offered, configured or not. `estimated_monthly_cost_usd` is what the engine costs a month with the project's active prompts on the base plan (runs a week, one answer, standard queue), as if it were on.
+         * @description Every engine offered, configured or not. `estimated_monthly_cost_usd` is what the engine costs a month with the project's active prompts on the base plan (a run every second day, one answer, standard queue), as if it were on.
          */
         get: operations["list_engines_api_v1_workspaces__workspace_id__projects__project_id__engines_get"];
         put?: never;
@@ -2246,7 +2246,7 @@ export interface paths {
         get?: never;
         /**
          * Turn an engine on or off for the project
-         * @description The first engine turned on makes the project's AI answer schedules (four times a week, every other day). `location_ids` must be active countries (`422 validation_failed` with `location_not_supported`). The provider is DataForSEO and the engine gives one answer per prompt and run. `provider_params.device` (`desktop` or `mobile`) is for Google AI Mode only (`422 validation_failed` with `device_not_supported` for the others); leave it out to keep the saved device.
+         * @description The first engine turned on makes the project's AI answer schedule (every second day from the day it is made). `location_ids` must be active countries (`422 validation_failed` with `location_not_supported`). The provider is DataForSEO and the engine gives one answer per prompt and run. `provider_params.device` (`desktop` or `mobile`) is for Google AI Mode only (`422 validation_failed` with `device_not_supported` for the others); leave it out to keep the saved device.
          */
         put: operations["put_engine_api_v1_workspaces__workspace_id__projects__project_id__engines__engine_code__put"];
         post?: never;
@@ -3687,7 +3687,7 @@ export interface paths {
         put?: never;
         /**
          * Check prompts before saving them
-         * @description Nothing is stored. For each text, as it would be saved: whether it names an own brand (`contains_brand_alias`, with the name's place in UTF-16 code units) and each engine it is too long for (`engine_limit`: a warning when the engine skips it, an error when it is too long to save). `quota` is the workspace's active prompt limit and use. With `items` (text, language and country) each result also says which prompt of the project it is (`tracked`, archived ones too) or, when none, the one that differs only in case and spacing (`near_duplicate_of`), and `quota.would_create` counts the items saving would create: not tracked, not a repeat of an earlier item, not too long to save. Five rules read the text, after `contains_brand_alias` and before `engine_limit`: `contains_competitor_alias` (a warning, a note when the text compares with `vs` or `versus`; it never makes the prompt branded), `leading_wording` (a superlative within 3 words of an own or competitor name, or "why is X the best"), `multiple_questions`, `word_count` (5 to 60 words; scripts written without spaces count half their characters) and `language_mismatch` (the text reads as another script, or for en, de, fr, es, it, pt and nl another language, than the item's `language_code`, or the body's for `texts`; texts under 4 words and unknown languages are not checked). The competitor and leading rules carry a span; the others carry none. Every result has `suggested_prompt_type`, the type the wording rule gives the text. With `items`, `estimate` says what the prompts that would be created cost on the standard queue, for each of `engine_codes` or, left out, each engine the project has on: the prompts the engine takes, the answers a month at two runs a week (rounded down), the cost a month to the cent, and the answers and cost of one run now. An engine the price book has no price for has null costs.
+         * @description Nothing is stored. For each text, as it would be saved: whether it names an own brand (`contains_brand_alias`, with the name's place in UTF-16 code units) and each engine it is too long for (`engine_limit`: a warning when the engine skips it, an error when it is too long to save). `quota` is the workspace's active prompt limit and use. With `items` (text, language and country) each result also says which prompt of the project it is (`tracked`, archived ones too) or, when none, the one that differs only in case and spacing (`near_duplicate_of`), and `quota.would_create` counts the items saving would create: not tracked, not a repeat of an earlier item, not too long to save. Five rules read the text, after `contains_brand_alias` and before `engine_limit`: `contains_competitor_alias` (a warning, a note when the text compares with `vs` or `versus`; it never makes the prompt branded), `leading_wording` (a superlative within 3 words of an own or competitor name, or "why is X the best"), `multiple_questions`, `word_count` (5 to 60 words; scripts written without spaces count half their characters) and `language_mismatch` (the text reads as another script, or for en, de, fr, es, it, pt and nl another language, than the item's `language_code`, or the body's for `texts`; texts under 4 words and unknown languages are not checked). The competitor and leading rules carry a span; the others carry none. Every result has `suggested_prompt_type`, the type the wording rule gives the text. With `items`, `estimate` says what the prompts that would be created cost on the standard queue, for each of `engine_codes` or, left out, each engine the project has on: the prompts the engine takes, the answers a month at a run every second day (rounded down), the cost a month to the cent, and the answers and cost of one run now. An engine the price book has no price for has null costs.
          */
         post: operations["lint_prompts_api_v1_workspaces__workspace_id__projects__project_id__prompts_lint_post"];
         delete?: never;
@@ -3919,7 +3919,7 @@ export interface paths {
         put?: never;
         /**
          * Create a schedule
-         * @description `keyword_metrics` (provider mode `live`; selector `stale_days`, `all`, `groups`, `terms`) and `seo_rank` (selector `all`, `groups`, `terms`, `priority_lte`, and not empty) are offered; others are `422 validation_failed` with `workload_not_available`. Cadence `daily`, `weekly` (with `weekday`, 0 is Sunday) or `monthly` (with `month_day`, 1 to 28); `cron` is `cadence_not_supported`. A selector member the workload does not take is `selector_not_supported` at `selector.<member>`. `next_run_at` is the next window start in the schedule's time zone.
+         * @description `keyword_metrics` (provider mode `live`; selector `stale_days`, `all`, `groups`, `terms`) and `seo_rank` (selector `all`, `groups`, `terms`, `priority_lte`, and not empty) are offered; others are `422 validation_failed` with `workload_not_available`. Cadence `daily`, `weekly` (with `weekday`, 0 is Sunday), `every_two_days` (a window every second day from `anchor_date`, today in the project's zone when left out) or `monthly` (with `month_day`, 1 to 28); `cron` is `cadence_not_supported`. A selector member the workload does not take is `selector_not_supported` at `selector.<member>`. `next_run_at` is the next window start in the schedule's time zone.
          */
         post: operations["create_schedule_api_v1_workspaces__workspace_id__projects__project_id__schedules_post"];
         delete?: never;
@@ -8329,7 +8329,7 @@ export interface components {
         EngineEstimate: {
             /**
              * Answers Per Month
-             * @description Answers in an average month: prompts x runs a week x answers per run x 52 weeks / 12 months, rounded down.
+             * @description Answers in an average month: prompts x answers per run x 365 days / (a run every 2 days x 12 months), rounded down.
              */
             answers_per_month: number;
             engine_code: components["schemas"]["EngineCode"];
@@ -13610,7 +13610,7 @@ export interface components {
             engine: components["schemas"]["Engine"];
             /**
              * Estimated Monthly Cost Usd
-             * @description Active prompts x runs a week x 52 / 12 x the task price, as if the engine were on. Null when the price book has no price.
+             * @description Active prompts x 365 / 24 runs a month x the task price, as if the engine were on. Null when the price book has no price.
              */
             estimated_monthly_cost_usd: string | null;
             /**
@@ -15329,11 +15329,13 @@ export interface components {
         };
         /** Schedule */
         Schedule: {
+            /** Anchor Date */
+            anchor_date: string | null;
             /**
              * Cadence
              * @enum {string}
              */
-            cadence: "daily" | "weekly" | "monthly" | "cron";
+            cadence: "daily" | "every_two_days" | "weekly" | "monthly" | "cron";
             /**
              * Created At
              * Format: date-time
@@ -15395,10 +15397,15 @@ export interface components {
         /** ScheduleInput */
         ScheduleInput: {
             /**
+             * Anchor Date
+             * @description Every second day: a local day with a window; the others are two days from it. Left out, it is today in the project's time zone.
+             */
+            anchor_date?: string | null;
+            /**
              * Cadence
              * @enum {string}
              */
-            cadence: "daily" | "weekly" | "monthly" | "cron";
+            cadence: "daily" | "every_two_days" | "weekly" | "monthly" | "cron";
             /** Cron Expr */
             cron_expr?: string | null;
             /**
@@ -15480,10 +15487,15 @@ export interface components {
          */
         ScheduleUpdate: {
             /**
+             * Anchor Date
+             * Format: date
+             */
+            anchor_date?: string;
+            /**
              * Cadence
              * @enum {string}
              */
-            cadence?: "daily" | "weekly" | "monthly" | "cron";
+            cadence?: "daily" | "every_two_days" | "weekly" | "monthly" | "cron";
             /** Month Day */
             month_day?: number | null;
             /** Name */
@@ -29740,15 +29752,15 @@ export const runDetailStatusValues: ReadonlyArray<FlattenedDeepRequired<componen
 export const runDetailTriggerValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RunDetail"]["trigger"]> = ["schedule", "manual", "backfill", "retry"];
 export const runDetailWorkloadValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RunDetail"]["workload"]> = ["seo_rank", "ai_prompt", "ai_mode_keyword", "keyword_metrics", "discovery", "ai_benchmark", "gsc_sync", "bing_sync", "ga4_sync", "cloudflare_sync"];
 export const runSkipReasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RunSkip"]["reason"]> = ["prompt_too_long", "location_not_enabled", "check_pending", "prompt_pending"];
-export const scheduleCadenceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Schedule"]["cadence"]> = ["daily", "weekly", "monthly", "cron"];
+export const scheduleCadenceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Schedule"]["cadence"]> = ["daily", "every_two_days", "weekly", "monthly", "cron"];
 export const schedulePriorityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Schedule"]["priority"]> = ["high", "standard", "low"];
 export const scheduleProvider_modeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Schedule"]["provider_mode"]> = ["standard_queue", "priority_queue", "live"];
 export const scheduleWorkloadValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Schedule"]["workload"]> = ["seo_rank", "ai_prompt", "ai_mode_keyword", "keyword_metrics", "discovery", "ai_benchmark", "gsc_sync", "bing_sync", "ga4_sync", "cloudflare_sync"];
-export const scheduleInputCadenceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleInput"]["cadence"]> = ["daily", "weekly", "monthly", "cron"];
+export const scheduleInputCadenceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleInput"]["cadence"]> = ["daily", "every_two_days", "weekly", "monthly", "cron"];
 export const scheduleInputPriorityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleInput"]["priority"]> = ["high", "standard", "low"];
 export const scheduleInputProvider_modeAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleInput"]["provider_mode"]> = ["standard_queue", "priority_queue", "live"];
 export const scheduleInputWorkloadValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleInput"]["workload"]> = ["seo_rank", "ai_prompt", "ai_mode_keyword", "keyword_metrics", "discovery", "ai_benchmark", "gsc_sync", "bing_sync", "ga4_sync", "cloudflare_sync"];
-export const scheduleUpdateCadenceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleUpdate"]["cadence"]> = ["daily", "weekly", "monthly", "cron"];
+export const scheduleUpdateCadenceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleUpdate"]["cadence"]> = ["daily", "every_two_days", "weekly", "monthly", "cron"];
 export const scheduleUpdatePriorityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleUpdate"]["priority"]> = ["high", "standard", "low"];
 export const scheduleUpdateProvider_modeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleUpdate"]["provider_mode"]> = ["standard_queue", "priority_queue", "live"];
 export const scopeCountScopeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScopeCount"]["scope"]> = ["editorial", "auto_generated", "template"];

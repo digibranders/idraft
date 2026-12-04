@@ -166,6 +166,7 @@ describe('the next scheduled answers', () => {
     cron_expr: null,
     weekday: 1,
     month_day: null,
+    anchor_date: null,
     window_start_local: '01:00:00',
     window_hours: 8,
     timezone: 'Europe/Berlin',

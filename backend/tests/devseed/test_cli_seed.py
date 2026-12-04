@@ -87,7 +87,7 @@ def test_one_command_seeds_the_project_and_a_second_run_changes_nothing(
     assert "created." in out
     assert "Topics: 29 terms made." in out
     assert "Engines turned on: chatgpt_web, gemini_web. Engines widened: none." in out
-    assert "WARNING: AI schedules paused: 4." in out
+    assert "WARNING: AI schedules paused: 1." in out
     assert "Prompts: 72 made, 0 found, 0 archived, 0 differing from the fixture." in out
     assert "Active prompts in the workspace: 72 of 150." in out
 

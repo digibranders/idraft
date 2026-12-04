@@ -431,6 +431,7 @@ class LiveSchedule:
     window_start_local: time
     weekday: int | None
     month_day: int | None
+    anchor_date: date | None
     provider_mode: str
     schedule_id: UUID
 
@@ -450,6 +451,7 @@ async def live_ai_schedules(
             s.window_start_local,
             s.weekday,
             s.month_day,
+            s.anchor_date,
             s.provider_mode,
         )
         .where(
@@ -472,6 +474,7 @@ async def live_ai_schedules(
             window_start_local=row.window_start_local,
             weekday=row.weekday,
             month_day=row.month_day,
+            anchor_date=row.anchor_date,
             provider_mode=row.provider_mode,
             schedule_id=row.id,
         )
