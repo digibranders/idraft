@@ -78,6 +78,10 @@ cut from `origin/develop` at 261b5ed4. Every path below is relative to that work
   `backend/src/idraft/api/ai/source_repository.py`, schemas in `backend/src/idraft/api/schemas/ai_sources.py`,
   tests `backend/tests/api/ai/test_fanout_queries.py`, `test_fanout_bound.py`, `test_fanout_topics.py` with
   helpers in `sources_support.py`. The AI overview card reads this route with its current defaults.
+- Learned in Task 1: `core.urls` names its address column `canonical_url`; `insert_citations` returns the
+  set of cited `url_id`s and `insert_retrieved(...)` in `collectors/ai_answer_rows.py` writes the rows; the
+  table object is `ai_retrieval_results` in `db/tables.py`; the cross-tenant test that iterates
+  `_TENANT_ROWS` is `test_no_request_with_another_workspaces_ids_changes_anything`.
 - `backend/src/idraft/api/ai/retrieval_routes.py` is an empty router already included by `api/main.py`.
 - OpenAPI is regenerated with `cd backend && uv run python -m idraft.api.openapi > openapi/v1.json`.
 - Web: `apps/web/src/lib/fanout/` and `apps/web/src/components/app/fanout/` exist, are tested, and are used
@@ -103,13 +107,13 @@ cut from `origin/develop` at 261b5ed4. Every path below is relative to that work
   filter (WP-66), an intent label for a fan-out query (the app has no rule for free text), the count and
   filter of fan-out queries new in the period (a "New" badge on the rows stays, from the existing
   previous-period read), a platform picker (one platform qualifies), CSV export, the prompt group column.
-- **Drawers use the shared `Inspector`** (`apps/web/src/components/app/inspector/`). Making it overlay
-  instead of dock is the work of branch `ui/inspector-overlay`; nothing here hand-rolls an overlay.
+- **Drawers use the shared `Inspector`** (`apps/web/src/components/app/inspector/`). It already lays over the
+  page and never docks (commit abfddee3, in this branch's base); nothing here hand-rolls an overlay.
 
 ## File map
 
 Backend, new:
-- `backend/src/idraft/db/migrations/versions/0058_retrieval_results.py`
+- `backend/src/idraft/db/migrations/versions/0059_retrieval_results.py`
 - `backend/src/idraft/collectors/retrieval_backfill.py`
 - `backend/src/idraft/api/ai/fanout_repository.py` (the new fan-out and retrieval statements; it imports
   `_issued`, `_answers_with_queries`, `counted_answers`, `page_of`, `order_by`, `week_of` from
@@ -139,7 +143,7 @@ Web, changed: `apps/web/src/lib/fanout/` (new reads and types), `apps/web/src/mo
 ## Task 1: store the pages an answer retrieved
 
 **Files:**
-- Create: `backend/src/idraft/db/migrations/versions/0058_retrieval_results.py`
+- Create: `backend/src/idraft/db/migrations/versions/0059_retrieval_results.py`
 - Modify: `backend/src/idraft/db/tables.py`, `backend/src/idraft/db/maintenance.py`,
   `backend/src/idraft/providers/dataforseo/ai_parse.py`, `backend/src/idraft/collectors/ai_answer_rows.py`,
   `backend/src/idraft/collectors/ai_prompt_ingest.py`, `docs/04-data-model.md`,
@@ -231,7 +235,7 @@ citations and retrieved pages in one `urls_for` call).
   `test_no_search_results_key_gives_no_retrieved_pages`, and one assertion that
   `extras["search_results"]` is still 12.
 - [ ] **Step 3:** implement the parser change. Run the parser tests.
-- [ ] **Step 4:** migration 0058, the `Table` in `tables.py` (next to `ai_citations`, with `_answer_key()`),
+- [ ] **Step 4:** migration 0059, the `Table` in `tables.py` (next to `ai_citations`, with `_answer_key()`),
   `"ai.retrieval_results"` in `AI_ANALYZE_TABLES`, and the table in `_TENANT_ROWS` of
   `tests/security/test_cross_tenant.py`.
 - [ ] **Step 5:** ingest tests in `tests/collectors/test_retrieval_ingest.py`, modelled on
@@ -938,15 +942,17 @@ data line from Task 10.
   390 px: the four tabs, both drawers, the empty and not-exposed states. Stop the server afterwards.
 - [ ] A search for em dashes and en dashes over the diff prints nothing.
 - [ ] Hand over to the owner. Not done here: merging into `develop`, pushing, `infra/ship.sh`, running
-  migration 0058 and `backfill-retrieval-results` on the server.
+  migration 0059 and `backfill-retrieval-results` on the server.
 
 ## Order and risks
 
 Tasks run in number order, one agent at a time: 1 and 2 (storage), 3 to 7 (reads, each regenerating
 `openapi/v1.json`), 8 (client), 9 to 14 (web), 15 (finish).
 
-- **Migration number.** 0058 is free on `origin/develop` today. If `develop` gains a 0058 before the merge,
-  renumber and fix `down_revision`.
+- **Migration number.** 0059: the release session said on 2026-12-04 that the schedule change on
+  `backend/every-two-days` takes 0058. Until that lands, `down_revision` is `0057_keyword_notes`; at the
+  rebase before the handover it is set to the newest migration on `origin/develop`, and the chain must have
+  one head.
 - **Old answers.** Until `backfill-retrieval-results` has run on the server, retrieved pages exist only for
   answers ingested after the release. The API reports the gap (`answers_not_stored`) and the page says so.
 - **Roles are as of ingest** (or as of the backfill run for old answers), like citations. A competitor added
@@ -955,7 +961,5 @@ Tasks run in number order, one agent at a time: 1 and 2 (storage), 3 to 7 (reads
   what the existing read does for at most 92 days. If the page turns out slow on a large project, the
   `ai.fanout_queries` table of `docs/04-data-model.md` is the upgrade, and the reads change in one place
   (`_issued`).
-- **The inspector docks** until `ui/inspector-overlay` is merged; the drawers here follow whatever the
-  shared `Inspector` does.
 - **Full test suite.** Only targeted tests run in this worktree. `infra/ship.sh` runs every check at
   release time.
