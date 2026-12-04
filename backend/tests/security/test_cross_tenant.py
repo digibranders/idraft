@@ -307,6 +307,18 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
         _W + "/projects/{project_id}/internal-links/pages/{url_id}/notes/{note_id}/restore",
     ): {},
     ("POST", _W + "/projects/{project_id}/internal-links/pages/{url_id}/note-attachments"): {},
+    # Notes on a tracked keyword.
+    ("POST", _W + "/projects/{project_id}/tracked-keywords/{tracked_keyword_id}/notes"): {
+        "body": "Planted note"
+    },
+    (
+        "PATCH",
+        _W + "/projects/{project_id}/tracked-keywords/{tracked_keyword_id}/notes/{note_id}",
+    ): {"body": "Taken over"},
+    (
+        "POST",
+        _W + "/projects/{project_id}/tracked-keywords/{tracked_keyword_id}/notes/{note_id}/restore",
+    ): {},
     # WP-41 versions
     # WP-42 panels-api
     # WP-44 links-generate
@@ -456,6 +468,14 @@ NOTE_ROUTES = {
         404,
         "not_found",
     ),
+    (
+        "PATCH",
+        _W + "/projects/{project_id}/tracked-keywords/{tracked_keyword_id}/notes/{note_id}",
+    ): (403, "forbidden"),
+    (
+        "POST",
+        _W + "/projects/{project_id}/tracked-keywords/{tracked_keyword_id}/notes/{note_id}/restore",
+    ): (404, "not_found"),
 }
 # Routes that take a file instead of JSON.
 UPLOADS = {
@@ -1474,6 +1494,17 @@ async def _tenant(resources: Resources, pg: PostgresServer, label: str, fake: Fa
         owner.id,
     )
     more_ids["note_id"] = str(page_note["id"])
+    # The keyword note takes the page note's id: both kinds answer to the `{note_id}` parameter.
+    await execute(
+        pg,
+        "INSERT INTO core.keyword_notes (id, workspace_id, project_id, tracked_keyword_id, "
+        "author_id, body) VALUES ($1, $2, $3, $4, $5, 'Moved the guide to the product page.')",
+        page_note["id"],
+        workspace.id,
+        project_id,
+        tracked["id"],
+        owner.id,
+    )
     attachment_id = uuid.uuid4()
     more_ids["attachment_id"] = str(attachment_id)
     await execute(
@@ -1808,6 +1839,7 @@ _TENANT_ROWS = {
     "core.page_terms": "workspace_id",
     "core.page_notes": "workspace_id",
     "core.page_note_attachments": "workspace_id",
+    "core.keyword_notes": "workspace_id",
     "seo.crawl_runs": "workspace_id",
     "seo.crawl_pages": "workspace_id",
     "seo.crawl_links": "workspace_id",

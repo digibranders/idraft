@@ -17,6 +17,7 @@ from idraft.api.cannibalization import model
 from idraft.api.cannibalization import search_console as console
 from idraft.api.cannibalization.repository import KeywordSeries, UrlInfo, load_series
 from idraft.api.keywords.gsc_repository import GscScope, scope_of
+from idraft.api.keywords.keyword_notes import keyword_notes_count
 from idraft.api.problems import NotFoundError
 from idraft.api.schemas.cannibalization import (
     CannKeywordDetail,
@@ -254,6 +255,11 @@ class CannibalizationService:
                 tracked_keyword_id=tracked_keyword_id,
             )
             totals = await self._totals(db, access, scope, days, device, results)
+            note_count = (
+                await keyword_notes_count(db, access.workspace_id, project_id, tracked_keyword_id)
+                if results
+                else 0
+            )
         if not results:
             raise NotFoundError
         (result,) = results
@@ -278,6 +284,7 @@ class CannibalizationService:
                 if page in urls
             ],
             checks=checks,
+            note_count=note_count,
         )
 
     async def page_number_inputs(

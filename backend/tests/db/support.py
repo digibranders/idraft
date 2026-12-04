@@ -75,6 +75,7 @@ TENANT_TABLES: dict[str, str] = {
     "core.page_terms": "workspace_id",
     "core.page_notes": "workspace_id",
     "core.page_note_attachments": "workspace_id",
+    "core.keyword_notes": "workspace_id",
     "seo.crawl_runs": "workspace_id",
     "seo.crawl_pages": "workspace_id",
     "seo.crawl_links": "workspace_id",
@@ -320,6 +321,14 @@ async def seed_keywords(
         "config_version, depth_profile, valid_from) VALUES ($1, $2, 1, 'standard', now())",
         tracked_id,
         workspace_id,
+    )
+    await db.execute(
+        "INSERT INTO core.keyword_notes (workspace_id, project_id, tracked_keyword_id, "
+        "author_id, body) VALUES ($1, $2, $3, $4, 'Moved the guide to the product page.')",
+        workspace_id,
+        project_id,
+        tracked_id,
+        owner_id,
     )
     group_id: uuid.UUID = await db.fetchval(
         "INSERT INTO seo.keyword_groups (workspace_id, project_id, name, path) "

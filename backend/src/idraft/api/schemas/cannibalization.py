@@ -296,6 +296,7 @@ class CannKeywordDetail(BaseModel):
     keyword: CannKeyword
     urls: list[CannUrl]
     checks: list[CannCheck]
+    note_count: int = Field(description="The keyword's notes that are not deleted.")
 
 
 class CannKeywordDetailResponse(BaseModel):

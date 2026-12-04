@@ -164,6 +164,29 @@ async def test_one_keyword_with_every_check(
     assert missing.status_code == 404
 
 
+async def test_a_keyword_counts_its_notes_that_are_not_deleted(
+    api: httpx.AsyncClient, world: tuple[Workspace, uuid.UUID, Caller, dict[str, str]]
+) -> None:
+    workspace, project, owner, ids = world
+    notes = project_url(workspace, project, "tracked-keywords", ids["crm"], "notes")
+
+    async def count(name: str) -> int:
+        response = await _get(api, workspace, project, owner, "keywords", ids[name], days="14")
+        assert response.status_code == 200, response.text
+        found: int = response.json()["data"]["note_count"]
+        return found
+
+    before = await count("crm")
+    first = await api.post(notes, json={"body": "one"}, headers=owner.headers)
+    await api.post(notes, json={"body": "two"}, headers=owner.headers)
+    both = await count("crm")
+    await api.delete(f"{notes}/{first.json()['data']['id']}", headers=owner.headers)
+
+    assert (before, both) == (0, 2)
+    assert await count("crm") == 1
+    assert await count("crm tools") == 0
+
+
 async def test_a_project_of_another_workspace_is_not_found(
     api: httpx.AsyncClient,
     world: tuple[Workspace, uuid.UUID, Caller, dict[str, str]],
