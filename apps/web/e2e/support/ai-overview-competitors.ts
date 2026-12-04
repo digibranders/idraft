@@ -19,11 +19,12 @@ export const RETRY = 'Try again';
 export const TRACKED_SET = /Tracked brands: you and \d+ competitors?\./;
 
 /**
- * The ids the Competitive preset gives the three competitor cards that follow the page scope (`presets/presets.ts`):
- * they have no platform option, so one instance of each answers for the Platform the page is on.
+ * The ids the Competitive preset gives the two competitor cards that follow the page scope and read the prompts summary
+ * (`presets/presets.ts`), and its Top mentioned brands card, which reads the brand leaders: they have no platform option,
+ * so one instance of each answers for the Platform the page is on.
  */
 export const PRESET_FAMILY = {
-  shareOfVoice: 'share-of-voice',
+  topMentioned: 'top-mentioned-brands',
   overTime: 'sov-over-time',
   lostTo: 'lost-to-competitor',
 } as const;
@@ -44,9 +45,8 @@ const customizeButton = (page: Page): Locator => page.getByRole('button', { name
 const saveBar = (page: Page): Locator => page.locator('[data-slot="layout-save-bar"]');
 const polite = (page: Page): Locator => page.locator('#live-region-polite');
 
-/** The three competitor cards of the Competitive preset, by the headings they draw. */
+/** The competitor cards of the Competitive preset that read the prompts summary, by the headings they draw. */
 export const familyCards = (page: Page): ReadonlyArray<{ name: string; card: Locator }> => [
-  { name: 'Share of voice', card: cardById(page, PRESET_FAMILY.shareOfVoice) },
   { name: 'Share of voice over time', card: cardById(page, PRESET_FAMILY.overTime) },
   { name: 'Lost to competitor', card: cardById(page, PRESET_FAMILY.lostTo) },
 ];

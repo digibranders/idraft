@@ -166,6 +166,8 @@ export type PromptSummaryRow = Schemas['PromptSummaryRow'];
 export type PromptAiOverview = Schemas['PromptAiOverview'];
 export type TopicSummaryRow = Schemas['TopicSummaryRow'];
 export type PromptsSummary = Schemas['PromptsSummary'];
+export type BrandLeadersResponse = Schemas['BrandLeadersResponse'];
+export type BrandLeader = Schemas['BrandLeader'];
 export type SummaryEntity = Schemas['SummaryEntity'];
 export type ObservationFacts = Schemas['ObservationFacts'];
 

@@ -8,7 +8,7 @@ import { leadsOf, type CompetitorLead, type LeadRead } from './model/lead-rule';
 import { colorSlots } from './model/tracked-set';
 import type { TrackedSet } from './model/types';
 import { useCardPlatforms } from './parts/card-engine';
-import { CompetitorDot } from './parts/competitor-bars';
+import { BrandDot } from '../leaders/parts/leader-bars';
 import { frameSummary, useFrameState, type DataSituation, type FrameState } from './parts/frame-state';
 import { loadingBodyHeight } from './skeletons';
 import { useCardExport } from '../engines/use-card-seams';
@@ -178,7 +178,7 @@ export default function LostToCard({ item, options, live }: CardProps): ReactEle
                       onClick={(event) => open(lead.entity.entityId, event.currentTarget)}
                       className="inline-flex items-center gap-2 rounded-sm outline-none hover:underline focus-visible:focus-ring"
                     >
-                      <CompetitorDot slot={slots?.get(lead.entity.entityId) ?? null} />
+                      <BrandDot slot={slots?.get(lead.entity.entityId) ?? null} />
                       {lead.entity.name}
                     </button>
                   </th>

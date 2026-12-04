@@ -3373,6 +3373,9 @@
     .\@2xl\:min-h-\[520px\] {
       min-height: 520px;
     }
+    .\@2xl\:min-h-\[544px\] {
+      min-height: 544px;
+    }
     .\@2xl\:min-h-\[585px\] {
       min-height: 585px;
     }

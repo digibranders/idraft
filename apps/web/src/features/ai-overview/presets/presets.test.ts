@@ -49,9 +49,9 @@ const PACKINGS: readonly Packing[] = [
   {
     name: 'Default',
     document: SCREENS.ai_overview.builtin,
-    wide: [[12], [8, 4], [6, 6], [12], [4, 4, 4], [12]],
-    medium: [[12], [12], [6, 6], [6], [12], [6, 6], [6], [12]],
-    acceptedMedium: [4, 7],
+    wide: [[12], [8, 4], [4, 4, 4], [12], [4, 4, 4], [12]],
+    medium: [[12], [12], [6, 6], [6, 6], [12], [6, 6], [6], [12]],
+    acceptedMedium: [7],
   },
   {
     name: 'Executive',
@@ -126,14 +126,15 @@ describe.each(PRESET_PACKINGS.map((packing) => [packing.name, packing.document] 
 });
 
 describe('the built-in layout of ai_overview', () => {
-  it('is the Default: ten cards in order, without Lost to competitor', () => {
+  it('is the Default: eleven cards in order, the row of three tops and no Lost to competitor', () => {
     const { cards } = SCREENS.ai_overview.builtin;
     expect(cards?.map((card) => card.type)).toEqual([
       'ai.visibility_split',
       'ai.rate_trend_by_engine',
       'ai.outcome_mix',
-      'ai.share_of_voice',
+      'ai.top_mentioned_brands',
       'sources.top_domains',
+      'ai.top_recommended_brands',
       'ai.topic_heatmap',
       'ai.position_distribution',
       'ai.sentiment_by_engine',

@@ -25,7 +25,7 @@ import {
 import { expectNoSeriousViolations } from '../support/layouts';
 
 /**
- * The three competitor cards of the AI visibility screen (Share of voice, Share of voice over time, Competitor gap):
+ * The competitor cards of the AI visibility screen (Top mentioned brands, Share of voice over time, Competitor gap):
  * they follow the page scope, so the Platform of the page decides what they draw and they have no platform option.
  * The Competitive preset holds all three; the checks are the platform scope, the Table view, the competitor names as
  * buttons, every card at four widths in both themes, and a failed read.
@@ -40,10 +40,9 @@ test.describe('the competitor cards', () => {
   test('All platforms draws the average of the platforms and names how many took part', async ({ page }) => {
     await saveFamilyLayout(page);
     await awaitFamilyReady(page);
-    const share = cardById(page, PRESET_FAMILY.shareOfVoice);
-    await expect(share.getByRole('heading', { level: 2, name: 'Share of voice' })).toBeVisible();
-    await expect(share).toContainText(/avg of \d+ platforms?/);
-    await expect(share).toContainText(TRACKED_SET);
+    const share = cardById(page, PRESET_FAMILY.topMentioned);
+    await expect(share.getByRole('heading', { level: 2, name: 'Top mentioned brands' })).toBeVisible();
+    await expect(share).toContainText(/Counted over .+, answers of all platforms together\./);
     await expect(cardById(page, PRESET_FAMILY.overTime)).toContainText(/avg of \d+ platforms?, stacked to 100%/);
     await expect(cardById(page, PRESET_FAMILY.lostTo).getByRole('columnheader', { name: 'They lead' })).toBeVisible();
   });
@@ -54,15 +53,14 @@ test.describe('the competitor cards', () => {
     await saveFamilyLayout(page);
     await openOverview(page, 1280, '?engine=chatgpt_web');
     await awaitFamilyReady(page);
-    const share = cardById(page, PRESET_FAMILY.shareOfVoice);
-    await expect(share).toContainText(/of [\d,]+ answers? that mention a tracked brand/);
-    await expect(share).not.toContainText(/avg of/);
+    const share = cardById(page, PRESET_FAMILY.topMentioned);
+    await expect(share).toContainText(/Counted on ChatGPT\./);
     await expect(cardById(page, PRESET_FAMILY.overTime)).toContainText('stacked to 100%');
   });
 
-  test('a competitor name is a button that opens its drawer, and your own row is not', async ({ page }) => {
+  test('a tracked competitor name is a button that opens its drawer, and your own row is not', async ({ page }) => {
     await saveFamilyLayout(page);
-    const share = cardById(page, PRESET_FAMILY.shareOfVoice);
+    const share = cardById(page, PRESET_FAMILY.topMentioned);
     await awaitCardReady(share);
     expect(await share.getByRole('button', { name: /^Open / }).count()).toBeGreaterThan(0);
     await expect(share.getByRole('button', { name: /\(you\)/ })).toHaveCount(0);
@@ -71,14 +69,14 @@ test.describe('the competitor cards', () => {
     await expect(gap.getByRole('button', { name: /^Prompts where you lead: \d+ of \d+$/ }).first()).toBeVisible();
   });
 
-  test('the Table view of Share of voice lists every brand with its share', async ({ page }) => {
+  test('the Table view of Top mentioned brands lists every brand with its share', async ({ page }) => {
     await saveFamilyLayout(page);
-    const card = cardById(page, PRESET_FAMILY.shareOfVoice);
+    const card = cardById(page, PRESET_FAMILY.topMentioned);
     await awaitCardReady(card);
     await tableButton(card).click();
     await expect(tableButton(card)).toHaveAttribute('aria-pressed', 'true');
     const table = card.getByRole('table');
-    for (const name of ['Brand', 'Share of voice']) {
+    for (const name of ['Brand', 'Share of brand mentions']) {
       await expect(table.getByRole('columnheader', { name, exact: true })).toBeVisible();
     }
     expect(await table.getByRole('row').count()).toBeGreaterThan(2);
@@ -125,7 +123,7 @@ test.describe('the competitor cards', () => {
 
     // The read works again: Try again on one card brings its figures back
     await setSummaryFault(page, false);
-    const card = cardById(page, PRESET_FAMILY.shareOfVoice);
+    const card = cardById(page, PRESET_FAMILY.overTime);
     await card.getByRole('button', { name: RETRY }).click();
     await expect(card.getByText(/^Could not load /)).toHaveCount(0);
     await awaitCardReady(card);

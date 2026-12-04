@@ -6322,47 +6322,6 @@
         "infoFormula": "{metric, select, share_of_voice {Your brand's mentions divided by all tracked-brand mentions, yours and your competitors', on each platform. An answer that names three tracked brands adds three mentions.} other {Each prompt gives the answers that mention the brand divided by its valid answers. The rate is the mean of the prompts, each counted once.}}"
       },
       "notAvailable": {},
-      "scopeShare": {
-        "title": "Share of voice",
-        "subject": "share of voice",
-        "metaAverage": "average of {count, plural, one {# platform} other {# platforms}}",
-        "metaOne": "of {count, number} brand mentions",
-        "caption": "Share of voice by brand",
-        "labelHeader": "Brand",
-        "valueHeader": "Share of voice",
-        "contextHeader": "Brand mentions",
-        "you": "{name} (you)",
-        "open": "Open {name}",
-        "ofBrandMentions": "{k, number} of {n, number} brand mentions",
-        "noteOf": "{k, number} of {n, number}",
-        "rowTipOne": "{name}: {value}, {k, number} of {n, number} brand mentions",
-        "platformCount": "{platform} {k, number} of {n, number}",
-        "rowTipAverage": "{name}: {value}, average of {count, plural, one {# platform} other {# platforms}}, each counting once. Brand mentions: {counts}",
-        "rowText": "{name}: {value}",
-        "rowTextUnknown": "{name}: no share",
-        "summary": "Share of voice, {list}.",
-        "emptyTitle": "Not enough data",
-        "emptyReason": "Too few answers on this platform.",
-        "noAnswersReason": "No valid answers in this scope yet.",
-        "notCollected": {
-          "title": "Not collected yet",
-          "reason": "The mentions of each tracked brand are not collected yet, so no share of voice is drawn."
-        },
-        "capped": {
-          "title": "More than 20 tracked brands",
-          "reason": "The API lists the mentions of the first 20 tracked brands, so the share of each brand cannot be read."
-        },
-        "moreRows": "{count, plural, one {# more brand is} other {# more brands are}} in the table view.",
-        "fileName": "share-of-voice",
-        "statusHeader": "Status",
-        "statusRead": "read",
-        "statusUnknown": "not enough answers",
-        "info": {
-          "what": "How much of the brand talk in answers is about you, compared with your competitors.",
-          "how": "Your brand's mentions over all tracked-brand mentions: x of y brand mentions, where y adds up the mentions of you and of every tracked competitor. It depends on which competitors are tracked: adding one lowers every other share. Watched brands do not count. A share needs at least 4 brand mentions. For All platforms it is the average of the platforms, each counting once. Click a competitor to open it."
-        },
-        "unknownValue": "n/a"
-      },
       "scopeGap": {
         "title": "Lost to competitor",
         "subject": "Lost to competitor",
@@ -6438,6 +6397,62 @@
         "capped": {
           "title": "More than 20 tracked brands",
           "reason": "The API lists the mentions of the first 20 tracked brands, so the share of each brand cannot be read and no layer is drawn."
+        }
+      }
+    },
+    "leaders": {
+      "common": {
+        "you": "{name} (you)",
+        "open": "Open {name}",
+        "rank": "place {rank}",
+        "rankHeader": "Place",
+        "kindHeader": "Kind",
+        "kindOwn": "You",
+        "kindTracked": "Tracked brand",
+        "kindOther": "Other brand"
+      },
+      "topMentionedBrands": {
+        "title": "Top mentioned brands",
+        "subject": "top mentioned brands",
+        "caption": "Brands mentioned in the answers, most first",
+        "labelHeader": "Brand",
+        "valueHeader": "Share of brand mentions",
+        "contextHeader": "Answers mentioning it",
+        "meta": "of {total} brand mentions",
+        "countOf": "{count, number} of {total, number}",
+        "rowTip": "{name}: {value}, mentioned in {count} of {total} brand mentions, place {rank} of {ranked}",
+        "rowText": "{name}: {value}, place {rank}",
+        "summary": "Top mentioned brands: {list}.",
+        "summaryNone": "Top mentioned brands. No brand is mentioned yet.",
+        "platforms": "{count, plural, one {Counted on {list}.} other {Counted over {list}, answers of all platforms together.}}",
+        "coverage": "Brands you do not track are counted on {read} of {answers} answers. The rest are read when the data is refreshed.",
+        "moreRows": "{count, plural, one {# more brand is} other {# more brands are}} not shown.",
+        "fileName": "top-mentioned-brands",
+        "info": {
+          "what": "The brands AI answers name most, with you marked among them.",
+          "how": "Every brand the valid answers mention, not only the ones you track. A brand's share is the answers that mention it over the answers that mention every brand. Brands you do not track are found in the text of the answers by rules, so a few may not be brands."
+        }
+      },
+      "topRecommendedBrands": {
+        "title": "Top recommended brands",
+        "subject": "top recommended brands",
+        "caption": "Brands recommended in the answers, most first",
+        "labelHeader": "Brand",
+        "valueHeader": "Share of recommendations",
+        "contextHeader": "Answers recommending it",
+        "meta": "of {total} recommendations",
+        "countOf": "{count, number} of {total, number}",
+        "rowTip": "{name}: {value}, recommended in {count} of {total} recommendations, place {rank} of {ranked}",
+        "rowText": "{name}: {value}, place {rank}",
+        "summary": "Top recommended brands: {list}.",
+        "summaryNone": "Top recommended brands. No brand is recommended yet.",
+        "platforms": "{count, plural, one {Counted on {list}.} other {Counted over {list}, answers of all platforms together.}}",
+        "coverage": "Brands you do not track are counted on {read} of {answers} answers. The rest are read when the data is refreshed.",
+        "moreRows": "{count, plural, one {# more brand is} other {# more brands are}} not shown.",
+        "fileName": "top-recommended-brands",
+        "info": {
+          "what": "The brands AI answers recommend most, with you marked among them.",
+          "how": "Every brand the valid answers recommend, not only the ones you track. A brand is recommended in an answer when the answer lists it among the first choices of a list of suggestions or endorses it. A brand's share is the answers that recommend it over all recommendations. This is read by rules, so it can miss or over count."
         }
       }
     },

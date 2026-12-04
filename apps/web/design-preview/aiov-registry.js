@@ -4,7 +4,7 @@
  * `ai.visibility_split`, `ai.position_distribution`, `ai.sentiment_by_engine`,
  * `traffic.ai_referrals` and `ai.unlinked_mentions` (spec section 5).
  */
-import { gapCard, headlineRow, outcomeCard, sovCard, sovOverTimeCard, trendCard } from './aiov-cards-core.js';
+import { gapCard, headlineRow, outcomeCard, sovOverTimeCard, topMentionedCard, topRecommendedCard, trendCard } from './aiov-cards-core.js';
 import { calendarCard, changesCard, domainsCard, fanoutCard, groupExtremesCard, groupHeatmapCard, groupPromptsCard, groupVersusAllCard, ownPagesCard, positionCard, referralCard, sentimentCard, sourceTypesCard, unlinkedCard } from './aiov-cards-more.js';
 
 /** The group select decides what the group card shows: every group as a heat map, or the prompts of the one chosen. */
@@ -18,12 +18,13 @@ export const CARD_REGISTRY = [
   { key: 'ai.visibility_split', title: 'AI visibility rate (headline)', description: 'AI visibility rate with its four outcomes, and the key numbers beside it.', group: 'Overview', widths: ['full'], build: headlineRow },
   { key: 'ai.rate_trend_by_engine', title: 'Rate by platform over time', description: 'Visibility, mention, citation or share of voice over the weekly runs.', group: 'Overview', widths: ['two_thirds', 'full', 'half'], build: trendCard },
   { key: 'ai.outcome_mix', title: 'Outcome split by platform', description: 'Mentioned and cited, mentioned only, cited only and neither, per platform.', group: 'Overview', widths: ['third', 'half'], build: outcomeCard },
-  { key: 'ai.share_of_voice', title: 'Share of voice', description: 'Your share of tracked-brand mentions beside each competitor.', group: 'Competitors', widths: ['half', 'third'], build: sovCard },
+  { key: 'ai.top_mentioned_brands', title: 'Top mentioned brands', description: 'The brands AI answers name most, with you marked among them.', group: 'Competitors', widths: ['third', 'half'], build: topMentionedCard },
+  { key: 'ai.top_recommended_brands', title: 'Top recommended brands', description: 'The brands AI answers recommend most, with you marked among them.', group: 'Competitors', widths: ['third', 'half'], build: topRecommendedCard },
   { key: 'ai.sov_over_time', title: 'Share of voice over time', description: 'The share of every tracked brand over the weekly runs, stacked to 100%.', group: 'Competitors', widths: ['half', 'two_thirds', 'full'], build: sovOverTimeCard },
   { key: 'ai.lost_to_competitor', title: 'Lost to competitor', description: 'For each competitor, the prompts where they are mentioned more often than you, and where you lead.', group: 'Competitors', widths: ['half', 'full'], build: gapCard },
   { key: 'ai.topic_heatmap', title: 'Groups by platform', description: 'A rate for every group on every platform. With one group chosen, its prompts.', group: 'Groups', widths: ['two_thirds', 'full'], build: heatmapOrPrompts },
   { key: 'ai.topic_extremes', title: 'Strongest and weakest groups', description: 'The groups where the brand is strongest and weakest. With one group chosen, how it compares with all groups.', group: 'Groups', widths: ['third', 'half'], build: extremes },
-  { key: 'sources.top_domains', title: 'Top cited domains', description: 'The domains answers cite most, with your site highlighted.', group: 'Citations', widths: ['half', 'third'], build: domainsCard },
+  { key: 'sources.top_domains', title: 'Top cited domains', description: 'The domains answers cite most, with your site highlighted.', group: 'Citations', widths: ['third', 'half'], build: domainsCard },
   { key: 'ai.citation_share_by_domain_type', title: 'Citations by domain type', description: 'Citation units by domain type, as a treemap.', group: 'Citations', widths: ['half', 'third'], build: sourceTypesCard },
   { key: 'sources.own_pages', title: 'Your pages cited', description: 'The pages of your domain that answers cite.', group: 'Citations', widths: ['half', 'third'], build: ownPagesCard },
   { key: 'ai.unlinked_mentions', title: 'Mentioned, not cited', description: 'Prompts that mention you without citing you.', group: 'Citations', widths: ['half', 'third'], build: unlinkedCard },
@@ -46,12 +47,14 @@ export const MIN_HEIGHT = {
   'ai.visibility_split': '@4xl:min-h-[203px]',
   'ai.rate_trend_by_engine': '@2xl:min-h-[430px]',
   'ai.outcome_mix': '@2xl:min-h-[430px]',
-  'ai.share_of_voice': '@2xl:min-h-[306px]',
+  // The three tops of the row (ten bars and your own row under them) keep one height
+  'ai.top_mentioned_brands': '@2xl:min-h-[544px]',
+  'ai.top_recommended_brands': '@2xl:min-h-[544px]',
   'ai.sov_over_time': '@2xl:min-h-[362px]',
   'ai.lost_to_competitor': '@2xl:min-h-[306px]',
   'ai.topic_heatmap': '@2xl:min-h-[585px]',
   'ai.topic_extremes': '@2xl:min-h-[518px]',
-  'sources.top_domains': '@2xl:min-h-[450px]',
+  'sources.top_domains': '@2xl:min-h-[544px]',
   'ai.citation_share_by_domain_type': '@2xl:min-h-[298px]',
   'sources.own_pages': '@2xl:min-h-[306px]',
   'ai.unlinked_mentions': '@2xl:min-h-[491px]',

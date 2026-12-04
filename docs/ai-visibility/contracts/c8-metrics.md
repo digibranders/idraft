@@ -329,7 +329,7 @@ without a test fails it.
 | `ai.by_engine`, `ai.outcome_mix`, `ai.answer_funnel`, `ai.sample_coverage` (coverage also needs prompt rows) | `GET {P}/ai/metrics/overview`: the same overview |
 | `ai.mention_trend`, `ai.rate_trend_by_engine` (CH-01) | `GET {P}/ai/metrics/ai.mention_rate/series`, and for the rate trend `GET {P}/ai/metrics/ai.citation_rate/series` and `GET {P}/ai/metrics/ai.share_of_voice/series` |
 | `ai.competitor_trend` (CH-06), `ai.sov_over_time` (CH-19) | `GET {P}/ai/metrics/ai.mention_rate/series?entity_ids=` and `GET {P}/ai/metrics/ai.share_of_voice/series?entity_ids=` |
-| `ai.share_of_voice` (CH-02), `ai.competitor_table`, `competitors.share_of_voice`, `competitors.summary` | `GET {P}/ai/competitors`, or `GET {P}/overview/competitors` for the SOV columns |
+| `ai.competitor_table`, `competitors.share_of_voice`, `competitors.summary` | `GET {P}/ai/competitors`, or `GET {P}/overview/competitors` for the SOV columns |
 | `ai.lost_to_competitor` (CH-05) | `GET {P}/ai/competitors?include=lost_prompts` |
 | `ai.country_breakdown` (CH-23) | `GET {P}/ai/metrics/ai.mention_rate/breakdown?dimension=country` |
 | `ai.topic_heatmap` and the topic family, `ai.topic_trends` | `GET {P}/ai/prompts-summary?rows=topics&include=series`: unchanged, WP-12; `GET {P}/ai/metrics/ai.mention_rate/breakdown?dimension=topic` is the same numbers |

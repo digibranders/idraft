@@ -1,18 +1,21 @@
 'use client';
 
+import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import type { ReactElement } from 'react';
+import { useMemo, type ReactElement } from 'react';
 
 import { MIN_DOMAIN_UNITS } from './data/source-filters';
 import { useSourceDomains } from './data/source-reads';
 import { domainRows, type DomainFigures } from './model/domain-rows';
-import { DomainBars, type DomainBarRow } from './parts/domain-bars';
 import { useCitationsDrill } from './parts/drill';
 import { useFrameState, type DataSituation } from './parts/frame-state';
 import { footnoteLines, metaLine } from './parts/source-meta';
 import { engineLabel } from '../engines/engine-role';
+import { trackedSlots } from '../leaders/model/leader-rows';
+import { LeaderBars, type LeaderBarRow } from '../leaders/parts/leader-bars';
 import { useCardDensity } from '../engines/use-card-density';
 import { useCardExport } from '../engines/use-card-seams';
+import { useOverview } from '../../overview-context';
 import type { Say } from '../say';
 import { BarListTable, barListCsv, type BarListProps, type ComparisonRow } from '@/components/app/chart/bar-list';
 import { ChartFrame } from '@/components/app/chart/chart-frame';
@@ -21,11 +24,12 @@ import { visibleUrlText } from '@/components/app/cells/visible-text';
 import type { CardProps } from '@/features/layouts';
 import type { DomainRole } from '@/lib/citations/types';
 import { safeText, type CsvTable } from '@/lib/csv/csv-write';
+import { projectEntitiesQuery } from '@/lib/entities/project-entities';
 import { displayDomain, formatInteger, formatList, formatPercent } from '@/lib/format';
 
-/** The `rows` option (catalog 5, 8 or 10, default 8). */
+/** The `rows` option (catalog 5, 8 or 10, default 10: the top ten, as the other two cards of the row). */
 const ROW_OPTIONS = [5, 8, 10] as const;
-const DEFAULT_ROWS = 8;
+const DEFAULT_ROWS = 10;
 
 function rowsOf(option: string | undefined): number {
   const rows = Number(option);
@@ -45,7 +49,8 @@ const SUMMARY_LEADERS = 3;
 
 /**
  * CH-07 and OV-CIT-01: the domains answers cite most, by citation units, one line each (the domain and its role badge,
- * a bar, the share with one decimal), yours in `chart-1`. The units of every platform in scope are one pool (the API
+ * a pill bar, the share with one decimal), yours in `chart-1` and a competitor's in its brand colour, in the bar style of
+ * the brand cards (../leaders). The units of every platform in scope are one pool (the API
  * aggregates them), so the footnote names the platforms and each row's tooltip and the Table view carry the split. A
  * share over fewer than 4 valid answers has no percent. Flagged citations are left out, as on the headline.
  */
@@ -57,6 +62,10 @@ export default function TopDomainsCard({ item, options, live }: CardProps): Reac
   const insufficient = useTranslations('common.insufficient');
   const density = useCardDensity();
   const citations = useCitationsDrill();
+  const { workspaceId, project } = useOverview();
+  const entities = useQuery(projectEntitiesQuery({ workspaceId, projectId: project.id }));
+  // A competitor's domain takes the colour of that competitor on the brand cards beside it
+  const slots = useMemo(() => trackedSlots(entities.data?.data ?? null), [entities.data]);
   const limit = rowsOf(options.rows);
   const roles = options.role === undefined ? NO_ROLES : (ROLE_FILTERS[options.role] ?? NO_ROLES);
   const reads = useSourceDomains({ limit, roles, subscribed: live });
@@ -93,18 +102,21 @@ export default function TopDomainsCard({ item, options, live }: CardProps): Reac
       ),
     );
 
-  const rowOf = (figure: DomainFigures): ComparisonRow & { barRow: DomainBarRow } => {
+  const rowOf = (figure: DomainFigures): ComparisonRow & { barRow: LeaderBarRow } => {
     const name = visibleUrlText(displayDomain(figure.domain));
     const role = roleWords(ROLE_KEY[figure.role]);
     const href = citations({ tab: 'pages', owner: figure.role }) ?? undefined;
     // A third party is most rows, so it carries no badge; only your site and a competitor are named
     const badge = figure.role === 'third_party' ? undefined : <DomainRoleBadge role={figure.role} />;
     const base = { id: figure.id, label: name, own: figure.own, href, badge };
-    const bar = (value: number | null, valueText: string, tip: string): DomainBarRow => ({
+    const slot = figure.entityId === null ? undefined : slots.get(figure.entityId);
+    const bar = (value: number | null, valueText: string, tip: string): LeaderBarRow => ({
       id: figure.id,
       label: name,
-      own: figure.own,
+      kind: figure.own ? 'own' : slot === undefined ? 'other' : 'tracked',
+      slot: slot ?? null,
       badge,
+      roleText: badge === undefined ? undefined : role,
       value,
       valueText,
       tip,
@@ -204,7 +216,7 @@ export default function TopDomainsCard({ item, options, live }: CardProps): Reac
           </div>
         )
       }
-      body={<DomainBars rows={rows.map((row) => row.barRow)} caption={t('caption')} />}
+      body={<LeaderBars rows={rows.map((row) => row.barRow)} caption={t('caption')} />}
       table={<BarListTable {...list} />}
       menu={{ fileName: t('fileName'), csv }}
       {...frame}
