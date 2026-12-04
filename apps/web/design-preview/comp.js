@@ -267,7 +267,7 @@ function visibilityTab({ model, entities }) {
   );
 }
 
-const KEYWORDS = ['crm for small business', 'best crm software', 'sales pipeline software', 'crm pricing', 'free crm', 'crm with email automation', 'crm for startups', 'customer database software'];
+const KEYWORDS = ['soc-as-a-service', 'ai driven soc', 'best soc as a service', 'managed security service provider solutions', 'socaas provider', 'soc service providers', 'managed soc providers', 'security operations center as a service'];
 function seoTab({ entities }) {
   const brands = entities.slice(0, 4);
   const rows = KEYWORDS.map((keyword) => ({ keyword, ranks: brands.map((e, i) => { const r = seeded(hash(`${keyword}|${e.name}`))(); return r > (i === 0 ? 0.88 : 0.93) ? null : Math.max(1, Math.round(r * (i === 0 ? 22 : 16)) + 1); }) }));

@@ -359,16 +359,16 @@ function entityLabel(entity) {
  * recommendations (a fixture: the real card reads them from the API, `GET ai/brands/leaders`).
  */
 const OTHER_BRANDS = [
-  ['ActiveCampaign', 0.22, 0.3],
-  ['Copper', 0.18, 0.24],
-  ['Insightly', 0.15, 0.2],
-  ['Keap', 0.12, 0.18],
-  ['Close', 0.1, 0.15],
-  ['Nutshell', 0.08, 0.12],
-  ['Bitrix24', 0.06, 0.1],
-  ['Capsule', 0.05, 0.08],
-  ['Streak', 0.04, 0.06],
-  ['Less Annoying CRM', 0.03, 0.05],
+  ['Palo Alto Networks', 0.22, 0.3],
+  ['Arctic Wolf', 0.18, 0.24],
+  ['Sophos', 0.15, 0.2],
+  ['Rapid7', 0.12, 0.18],
+  ['Secureworks', 0.1, 0.15],
+  ['Tata Communications', 0.08, 0.12],
+  ['Sequretek', 0.06, 0.1],
+  ['Quick Heal', 0.05, 0.08],
+  ['Trend Micro', 0.04, 0.06],
+  ['IBM Security', 0.03, 0.05],
 ];
 /** Sample share of each tracked brand's mentions that recommend it, you first. */
 const RECOMMENDED_OF_MENTIONS = [0.34, 0.41, 0.3, 0.27, 0.22, 0.2, 0.18];

@@ -109,7 +109,7 @@ export function openAddDialog({ onAdded }) {
     label.append(el('span', 'type-label', 'URLs'), el('span', 'type-meta', `One per line, up to 500. Paths or full URLs on ${HOST_NAME}.`));
     const area = el('textarea', 'h-40 px-2 py-2 rounded-md border border-border bg-surface text-foreground type-table placeholder:text-foreground-tertiary');
     area.setAttribute('aria-label', 'URLs to track');
-    area.placeholder = `/pricing\nhttps://${HOST_NAME}/features/lead-scoring\n/blog/crm-data-migration`;
+    area.placeholder = `/incident-response\nhttps://${HOST_NAME}/red-teaming\n/cloud-security`;
     area.value = tab === 'paste' && checked.length > 0 ? checked.map((r) => r.line).join('\n') : '';
     label.append(area);
     const run = button('Check pages', { className: BUTTON, onClick: () => {
