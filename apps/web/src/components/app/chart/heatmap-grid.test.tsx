@@ -452,14 +452,14 @@ describe('HeatmapGrid', () => {
     });
   });
 
-  it('lays the key out as a flex-wrap list of three even columns, so nine items leave no single orphan', () => {
+  it('lays the key out as one wrapping row of nine items, small swatches and no fixed column width', () => {
     const { rerender } = renderWithProviders(<HeatmapGrid {...BASE} />);
     const check = (): void => {
       const key = screen.getByRole('list', { name: 'Key to the cell fills' });
       expect(key).toHaveClass('flex', 'flex-wrap');
       const items = within(key).getAllByRole('listitem');
       expect(items).toHaveLength(9);
-      items.forEach((item) => expect(item).toHaveClass('w-1/3'));
+      items.forEach((item) => expect(item).not.toHaveClass('w-1/3'));
     };
     check();
     rerender(<HeatmapGrid {...BASE} scale="diverging" />);

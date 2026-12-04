@@ -36,7 +36,8 @@ describe('ScopeUnavailableCard', () => {
 
 describe('cardMinHeight', () => {
   it('has a class for the cards the preview sizes and none for the rest', () => {
-    expect(cardMinHeight('ai.topic_heatmap')).toBe('md:min-h-146.25');
+    expect(cardMinHeight('ai.topic_extremes')).toBe('md:min-h-129.5');
+    expect(cardMinHeight('ai.topic_heatmap')).toBe('');
     expect(cardMinHeight('traffic.ai_referrals')).toBe('md:min-h-130 xl:min-h-86.5');
     expect(cardMinHeight('ai.top_prompts')).toBe('');
     expect(cardMinHeight('toString')).toBe('');
