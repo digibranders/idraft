@@ -122,7 +122,8 @@ describe('the Groups tab: the views', () => {
     }
     expect(shown.some((header) => header.startsWith('Platform gap'))).toBe(false);
     expect(screen.getByRole('radio', { name: 'List' })).toBeChecked();
-    expect(reads.count()).toBe(0);
+    // One read of the brand counts: the Share of voice column is always shown and is a count of mentions
+    await waitFor(() => expect(reads.count()).toBe(1));
   });
 
   it('an unknown view is the List', async () => {
@@ -281,13 +282,13 @@ describe('the Groups tab: the views', () => {
     expect(screen.queryByRole('button', { name: /^Show all/ })).toBeNull();
   });
 
-  it('reads no entities: neither the List nor the By platform view asks for them', async () => {
+  it('reads the entities once for the brand counts: the List and the By platform view share that read', async () => {
     const reads = watchEntityReads();
     const { user } = renderOn('');
     await treegrid();
     await user.click(screen.getByRole('radio', { name: 'By platform' }));
     await screen.findByRole('columnheader', { name: /^Platform gap/ });
-    expect(reads.count()).toBe(0);
+    await waitFor(() => expect(reads.count()).toBe(1));
   });
 
   it('fills the group order store in drawn order and empties it on unmount', async () => {

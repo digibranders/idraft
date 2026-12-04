@@ -1637,7 +1637,9 @@ describe('Prompts: the Groups tab', () => {
     const second = gate();
     let calls = 0;
     server.use(
-      http.get(SUMMARY_PATH, async () => {
+      http.get(SUMMARY_PATH, async ({ request }) => {
+        // The brand counts of the Share of voice column are their own read: only the page's read is counted
+        if (new URL(request.url).searchParams.get('rows') === 'topics') return undefined;
         calls += 1;
         if (calls > 1) await second.opened;
         return HttpResponse.json({
@@ -1764,7 +1766,8 @@ describe('Prompts: the Groups tab', () => {
       engines: [topicCells('chatgpt_web', [])],
     };
     server.use(
-      http.get(SUMMARY_PATH, () => {
+      http.get(SUMMARY_PATH, ({ request }) => {
+        if (new URL(request.url).searchParams.get('rows') === 'topics') return undefined;
         calls += 1;
         return calls === 2
           ? HttpResponse.json({ code: 'boom' }, { status: 500 })
