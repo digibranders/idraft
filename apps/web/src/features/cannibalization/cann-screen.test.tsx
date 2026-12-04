@@ -132,7 +132,7 @@ describe('the Cannibalization screen', () => {
     expect(screen.queryByRole('link', { name: /Switching/ })).toBeNull();
   });
 
-  it('has the columns Keyword, URLs, Rank, Ranking page and Remark, with the verdict and its sentence last', async () => {
+  it('has the columns Keyword, Location, URLs, the three Search Console numbers and Ranking page', async () => {
     serve();
     render();
     const table = await screen.findByRole('table', { name: TABLE });
@@ -140,14 +140,16 @@ describe('the Cannibalization screen', () => {
     const headers = within(table)
       .getAllByRole('columnheader')
       .map((header) => header.textContent);
-    const labels = ['Keyword', 'URLs', 'Rank', 'Ranking page', 'Remark'];
+    const labels = ['Keyword', 'Location', 'URLs', 'Impressions', 'Clicks', 'Avg position', 'Ranking page'];
     expect(headers).toHaveLength(labels.length);
     labels.forEach((label, index) => expect(headers[index]).toMatch(new RegExp(`^${label}`)));
     const alpha = within(table).getByRole('button', { name: 'Open alpha' }).closest('tr');
     if (alpha === null) throw new Error('The row of alpha is missing');
-    const cells = within(alpha).getAllByRole('cell');
-    expect(cells.at(-1)).toHaveTextContent('Likely cannibalization');
-    expect(cells.at(-1)).toHaveTextContent('A and B take turns. 6 places lower when B ranks.');
+    const cells = within(alpha)
+      .getAllByRole('cell')
+      .map((cell) => cell.textContent);
+    expect(cells.slice(1, 6)).toEqual(['India', '2', '1,200', '34', '6.3']);
+    expect(within(table).queryByRole('columnheader', { name: /Remark|Rank$/ })).toBeNull();
     expect(
       within(alpha).getByRole('button', { name: /^2 pages for alpha: page A, \/a; page B, \/b\./ }),
     ).toHaveTextContent('2');
@@ -198,11 +200,6 @@ describe('the Cannibalization screen: before the first verdicts', () => {
       ),
     ).toBeVisible();
     expect(screen.getByRole('button', { name: /^Early signs/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(
-      within(table).getByText('B also ranked on 3 of 6 checks, beside A. Too early for a verdict.', {
-        exact: false,
-      }),
-    ).toBeVisible();
     expect(within(table).queryByRole('button', { name: 'Open plain one' })).toBeNull();
     expect(within(table).queryByRole('columnheader', { name: /Rank gap|Switches|Together/ })).toBeNull();
     expect(screen.getByText('2 too early to judge', { exact: false })).toBeVisible();
@@ -225,8 +222,8 @@ describe('the Cannibalization screen: export, widths, period notes and the live 
     expect(saved.blobs).toHaveLength(1);
     expect(saved.blobs[0]?.name).toBe('cannibalization-keywords-desktop-30d-2026-11-26.csv');
     const text = await saved.blobs[0]?.blob.text();
-    expect(text).toContain('Keyword,URLs,Pages,Rank,Ranking page,Status,Rank gap (places)');
-    expect(text).toContain('alpha,2,A /a; B /b,3,/a,Likely cannibalization');
+    expect(text).toContain('Keyword,Location,URLs,Pages,Impressions,Clicks,Avg position,Ranking page');
+    expect(text).toContain('alpha,India,2,A /a; B /b,1200,34,6.3,/a');
     expect(text).not.toContain('Volume');
     expect(text).not.toContain('gamma');
     expect(screen.getByText(/^Exported 2 rows/)).toHaveTextContent(
@@ -243,26 +240,19 @@ describe('the Cannibalization screen: export, widths, period notes and the live 
     expect(screen.getByText('Nov 13 to Nov 26, 2026')).toBeVisible();
   });
 
-  it('shows the short status word and keeps the full name for a screen reader', async () => {
-    serve();
-    render();
-    const table = await screen.findByRole('table', { name: TABLE });
-    expect(within(table).getAllByText('Likely cannibalization', { selector: '.sr-only' }).length).toBeGreaterThan(0);
-  });
-
   it('offers Reset column widths only while a column differs, and takes it back', async () => {
     serve();
     const { user } = render();
     const table = await screen.findByRole('table', { name: TABLE });
     expect(screen.queryByRole('button', { name: 'Reset column widths' })).toBeNull();
-    const rank = within(table).getByRole('separator', { name: 'Resize the Rank column' });
+    const rank = within(table).getByRole('separator', { name: 'Resize the Clicks column' });
     rank.focus();
     await user.keyboard('{ArrowRight}');
-    expect(rank).toHaveAttribute('aria-valuenow', '80');
+    expect(rank).toHaveAttribute('aria-valuenow', '100');
     await user.click(await screen.findByRole('button', { name: 'Reset column widths' }));
-    expect(within(table).getByRole('separator', { name: 'Resize the Rank column' })).toHaveAttribute(
+    expect(within(table).getByRole('separator', { name: 'Resize the Clicks column' })).toHaveAttribute(
       'aria-valuenow',
-      '64',
+      '84',
     );
     expect(screen.queryByRole('button', { name: 'Reset column widths' })).toBeNull();
   });
@@ -275,16 +265,16 @@ describe('the Cannibalization screen: export, widths, period notes and the live 
     ).toBeVisible();
   });
 
-  it('says a keyword is not ranked rather than n/a', async () => {
-    server.use(
-      http.get(BASE, () =>
-        HttpResponse.json({ data: cannConflicts([cannKeyword('beta', 'likely', { current_rank: null })]) }),
-      ),
-    );
+  it('says n/a and why in the header when the project has no Search Console numbers', async () => {
+    const list = cannConflicts([cannKeyword('beta', 'likely', { impressions: null, clicks: null, position: null })]);
+    const search_console = { state: 'not_connected' as const, date_from: null, date_to: null };
+    server.use(http.get(BASE, () => HttpResponse.json({ data: { ...list, meta: { ...list.meta, search_console } } })));
     render();
     const table = await screen.findByRole('table', { name: TABLE });
-    expect(within(table).getByText('Not ranked')).toBeInTheDocument();
-    expect(screen.queryByText('n/a')).toBeNull();
+    expect(within(table).getAllByText('n/a')).toHaveLength(3);
+    expect(within(table).getByRole('columnheader', { name: /^Impressions/ })).toHaveTextContent(
+      'Connect Search Console in Integrations to see this number.',
+    );
   });
 
   // Last in the file: in jsdom a popover that was opened leaves the next test's dropdown not visible

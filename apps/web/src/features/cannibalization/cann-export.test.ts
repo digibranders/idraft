@@ -25,12 +25,7 @@ describe('keywordTable', () => {
     current_url_id: 'a',
     current_rank: 4,
   });
-  const words = {
-    header: names(KEYWORD_COLUMNS),
-    status: (verdict: string) => `S ${verdict}`,
-    earlySign: (early: boolean) => (early ? 'Yes' : 'No'),
-    evidence: (kw: { keyword: string }) => `E ${kw.keyword}`,
-  };
+  const words = { header: names(KEYWORD_COLUMNS) };
   const table = keywordTable([row], words);
 
   it('writes the header words and one line per keyword', () => {
@@ -39,21 +34,19 @@ describe('keywordTable', () => {
   });
 
   it('keeps numbers as numbers, leaves what is not known empty and lists the pages that count', () => {
-    expect(table.rows[0]).toEqual(["'=cmd", 1, 'A /a', 4, '/a', 'S likely', 6, 0, 46, 'No', 'E =cmd']);
+    expect(table.rows[0]).toEqual(["'=cmd", 'India', 1, 'A /a', 1200, 34, 6.3, '/a']);
   });
 
-  it('leaves the gap, switches and together empty for a keyword with no verdict, and says the early sign', () => {
-    const early = cannKeyword('early', 'insufficient', { early_sign: true, rank_gap: 9, together_rate: 0.5 });
-    const [line] = keywordTable([early], words).rows;
-    expect(line?.slice(6, 9)).toEqual([null, null, null]);
-    expect(line?.slice(9)).toEqual(['Yes', 'E early']);
+  it('leaves the Search Console cells empty for a project with no numbers', () => {
+    const bare = cannKeyword('bare', 'none', { impressions: null, clicks: null, position: null });
+    expect(keywordTable([bare], words).rows[0]?.slice(4, 7)).toEqual([null, null, null]);
   });
 
   it('counts and lists every page of a keyword when none ranked on enough checks', () => {
     const thin = cannKeyword('thin', 'insufficient', {
       pages: [cannPage('b', 'B', 1, { path: '/b' }), cannPage('a', 'A', 2, { path: '/a' })],
     });
-    expect(keywordTable([thin], words).rows[0]?.slice(1, 3)).toEqual([2, 'A /a; B /b']);
+    expect(keywordTable([thin], words).rows[0]?.slice(2, 4)).toEqual([2, 'A /a; B /b']);
   });
 
   it('is written as CSV text that a spreadsheet reads as text for a formula', () => {

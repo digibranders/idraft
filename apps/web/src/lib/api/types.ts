@@ -187,5 +187,7 @@ export type CannConflictList = Schemas['ConflictList'];
 export type CannSwitchList = Schemas['SwitchList'];
 export type CannPairList = Schemas['PairList'];
 export type CannKeywordDetail = Schemas['CannKeywordDetail'];
+export type CannKeywordSearchConsole = Schemas['CannKeywordSearchConsole'];
+export type CannPageNumbers = Schemas['CannPageNumbers'];
 export type CannCheck = Schemas['CannCheck'];
 export type CannUrl = Schemas['CannUrl'];

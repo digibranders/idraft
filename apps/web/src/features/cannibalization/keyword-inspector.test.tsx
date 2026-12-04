@@ -62,6 +62,13 @@ const KEYWORD = cannKeyword('alpha', 'likely', {
     { date: '2026-11-02', kind: 'page', url_id: 'b', rank: 8, together: false },
   ],
 });
+const NUMBERS = {
+  search_console: { state: 'ok', date_from: '2026-10-28', date_to: '2026-11-24' },
+  pages: [
+    { url_id: 'a', impressions: 900, clicks: 30, position: 4.25, impression_share: 0.75, click_share: 1 },
+    { url_id: 'b', impressions: 300, clicks: 0, position: null, impression_share: 0.25, click_share: 0 },
+  ],
+};
 const CHECKS = [cannCheck('2026-11-01', { a: 3, b: 12 }), cannCheck('2026-11-02', { a: 11, b: 8 })];
 
 function serve(status: 'ok' | 'missing' | 'error' = 'ok'): { asked: URL[] } {
@@ -74,6 +81,7 @@ function serve(status: 'ok' | 'missing' | 'error' = 'ok'): { asked: URL[] } {
       if (status === 'error') return problem(request, 'internal_error');
       return HttpResponse.json({ data: cannDetail(KEYWORD, CHECKS) });
     }),
+    http.get(`${BASE}/keywords/:id/search-console`, () => HttpResponse.json({ data: NUMBERS })),
   );
   return { asked };
 }
@@ -101,9 +109,9 @@ describe('the keyword inspector', () => {
     const { asked } = serve();
     const { container } = render({ searchParams: 'inspect=cann-keyword:alpha&device=mobile&days=14' });
     const drawer = await screen.findByRole('complementary', { name: 'alpha' });
-    expect(await within(drawer).findByText(/took turns as the ranking page 1 time/)).toBeVisible();
-    expect(within(drawer).getByText('/blog/guide and /blog/compared', { exact: false })).toBeVisible();
-    expect(within(drawer).getByText('+6')).toBeVisible();
+    expect(await within(drawer).findByText('+6')).toBeVisible();
+    expect(within(drawer).queryByText(/took turns as the ranking page/)).toBeNull();
+    expect(within(drawer).getByText('India')).toBeVisible();
     expect(within(drawer).getByRole('heading', { name: 'Rank by page' })).toBeVisible();
     // causes are hypotheses, and the target mismatch is named
     expect(within(drawer).getByRole('button', { name: 'About the possible causes' })).toHaveAccessibleDescription(
@@ -143,13 +151,26 @@ describe('the keyword inspector', () => {
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     const table = screen.getByRole('table', { name: /Your pages for this keyword/ });
-    for (const name of ['URL', 'Ranked on', 'Median rank', 'Best rank', 'Target']) {
+    for (const name of ['URL', 'Impressions', 'Impr. share', 'Clicks', 'Click share', 'Avg position', 'Target']) {
       expect(within(table).getByRole('columnheader', { name })).toBeVisible();
     }
     const guide = within(table).getByRole('row', { name: /\/blog\/guide/ });
     expect(within(guide).getByText('Best page')).toBeVisible();
-    expect(within(guide).getByText('80% of checks')).toBeVisible();
-    expect(within(guide).getByText('4')).toBeVisible();
+    await within(guide).findByText('900');
+    const numbers = (row: HTMLElement): (string | null)[] =>
+      within(row)
+        .getAllByRole('cell')
+        .slice(0, 5)
+        .map((cell) => cell.textContent);
+    expect(numbers(guide)).toEqual(['900', '75%', '30', '100%', '4.3']);
+    expect(numbers(within(table).getByRole('row', { name: /\/blog\/compared/ }))).toEqual([
+      '300',
+      '25%',
+      '0',
+      '0%',
+      'n/a',
+    ]);
+    expect(screen.getByText(/^Search Console, Oct 28 to Nov 24, 2026\. Shares are among these pages\./)).toBeVisible();
     expect(
       within(within(table).getByRole('row', { name: /\/blog\/compared/ })).getByRole('button', {
         name: 'Clear target page, now /blog/compared',

@@ -8908,10 +8908,12 @@
     },
     "columns": {
       "keyword": "Keyword",
+      "location": "Location",
       "urls": "URLs",
-      "rank": "Rank",
+      "impressions": "Impressions",
+      "clicks": "Clicks",
+      "position": "Avg position",
       "history": "Ranking page",
-      "remark": "Remark",
       "when": "When",
       "switch": "Switch",
       "rankChange": "Rank",
@@ -8920,9 +8922,18 @@
     },
     "tips": {
       "urls": "How many of your pages ranked for the keyword in the period. Open it for the list with addresses and numbers.",
-      "rank": "Best rank of your pages on the last check.",
-      "history": "Which page ranked on each day of the period, one slot per day. A faint slot is a day with no check. A color change is a switch.",
-      "remark": "The verdict (likely cannibalization, co-ranking, unstable page, or none) and one sentence of what the checks show. A keyword that is too early or too deep has no verdict. The figures are in the keyword details and in the export."
+      "location": "Where the keyword is checked. The Search Console numbers are for the country of this location.",
+      "impressions": "Times your site showed in Google for this keyword, from Search Console, over all your pages.",
+      "clicks": "Clicks to your site from Google for this keyword, from Search Console.",
+      "position": "Average position of your site for this keyword, as Search Console reports it. It is not the rank of the daily check.",
+      "searchConsole": {
+        "ok": "{from} to {to}, this device.",
+        "pending": "Search Console is connected and the first numbers are still being collected.",
+        "not_connected": "Connect Search Console in Integrations to see this number.",
+        "reauth_required": "Search Console needs a new sign-in in Integrations.",
+        "no_access": "The connected Google account can no longer read this Search Console property."
+      },
+      "history": "Which page ranked on each day of the period, one slot per day. A faint slot is a day with no check. A color change is a switch."
     },
     "cells": {
       "pageName": "Page {letter}:",
@@ -9061,15 +9072,22 @@
       "pages": {
         "title": "Your pages for this keyword",
         "meta": "{count, plural, one {# page} other {# pages}}",
-        "caption": "Your pages for this keyword, with how often each ranked and the button that sets the target page",
+        "caption": "Your pages for this keyword, with each page's Search Console numbers and the button that sets the target page",
         "columns": {
           "url": "URL",
-          "ranked": "Ranked on",
-          "median": "Median rank",
-          "best": "Best rank",
+          "impressions": "Impressions",
+          "impressionShare": "Impr. share",
+          "clicks": "Clicks",
+          "clickShare": "Click share",
+          "position": "Avg position",
           "target": "Target"
         },
-        "share": "{share} of checks",
+        "source": {
+          "loading": "Reading the numbers from Search Console.",
+          "ok": "Search Console, {range}. Shares are among these pages. A search that shows two of them counts for each, so the rows do not add up to the keyword's total.",
+          "failed": "Search Console is busy, so the numbers are not shown."
+        },
+        "retry": "Try again",
         "emptyTitle": "No page ranks",
         "emptyReason": "None of your pages was in the top 100 in this period.",
         "setTarget": "Set as target page",
@@ -9093,19 +9111,14 @@
       "failedDescription": "Nothing was saved. Try again.",
       "keywordColumns": {
         "keyword": "Keyword",
+        "location": "Location",
         "urls": "URLs",
         "pages": "Pages",
-        "rank": "Rank",
-        "rankingPage": "Ranking page",
-        "status": "Status",
-        "gap": "Rank gap (places)",
-        "switches": "Switches",
-        "together": "Together (percent of checks)",
-        "earlySign": "Early sign",
-        "evidence": "Remark"
-      },
-      "yes": "Yes",
-      "no": "No"
+        "impressions": "Impressions",
+        "clicks": "Clicks",
+        "position": "Avg position",
+        "rankingPage": "Ranking page"
+      }
     },
     "widths": {
       "reset": "Reset column widths",
@@ -9118,7 +9131,8 @@
       "volume": "Not known",
       "overlap": "Not known",
       "gap": "Not known",
-      "target": "No target set"
+      "target": "No target set",
+      "searchConsole": "n/a"
     },
     "line": {
       "likely": "{a} and {b} take turns. {places, plural, one {# place} other {# places}} lower when {b} ranks.",

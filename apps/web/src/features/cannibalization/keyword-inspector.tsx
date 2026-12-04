@@ -1,5 +1,6 @@
 'use client';
 
+import { MapPin } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useContext, useMemo, type ReactElement } from 'react';
 
@@ -136,6 +137,8 @@ function KeywordDrawer({
                 projectSlug={projectSlug}
                 keywordId={keywordId}
                 stale={stale}
+                device={state.device}
+                days={state.days}
               />
             }
           />
@@ -170,6 +173,7 @@ function KeywordDrawer({
             <span className="flex flex-wrap items-center gap-1.5">
               <VerdictBadge verdict={keyword.verdict} />
               {keyword.early_sign ? <EarlySignBadge /> : null}
+              <Badge icon={MapPin}>{keyword.location.name}</Badge>
               <Badge>{toolbar(keyword.device)}</Badge>
               <Badge>{t('period', { days: state.days })}</Badge>
             </span>

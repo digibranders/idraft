@@ -7,7 +7,8 @@ import { useMemo, type ReactElement } from 'react';
 
 import { internalLinksQuery, targetChoices, type PageRef } from './cann-evidence';
 import { PageMark } from './cann-parts';
-import type { CannScope } from './cann-reads';
+import type { CannState } from './cann-model';
+import { useKeywordSearchConsole, type CannScope } from './cann-reads';
 import { useTargetWrite } from './use-target-write';
 import { InspectorSection } from '@/components/app/inspector/inspector-section';
 import { EmptyState } from '@/components/app/status/empty-state';
@@ -15,8 +16,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Tooltip } from '@/components/ui/tooltip';
-import type { CannKeywordDetail } from '@/lib/api/types';
-import { formatInteger, formatPercent } from '@/lib/format';
+import { Skeleton } from '@/components/ui/skeleton';
+import type { CannKeywordDetail, CannPageNumbers } from '@/lib/api/types';
+import { formatDateRange, formatDecimal, formatInteger, formatPercent } from '@/lib/format';
 import { useCan } from '@/lib/permissions';
 import { keywordDetailPath, projectPath, withQuery } from '@/lib/routes/paths';
 import { cn } from '@/lib/utils';
@@ -30,10 +32,32 @@ export interface InspectorPagesProps {
   keywordId: string;
   /** The read is the last keyword's or a refresh of this one's: the page addresses on screen may not be this keyword's. */
   stale: boolean;
+  /** The page's device and period: the Search Console numbers are read for them. */
+  device: CannState['device'];
+  days: CannState['days'];
 }
 
 /** Only a web address opens: a stored address of another kind is shown as text. */
 const isWebAddress = (url: string): boolean => /^https?:\/\//i.test(url);
+
+const NUMBER_COLUMNS = ['impressions', 'impressionShare', 'clicks', 'clickShare', 'position'] as const;
+
+/** One Search Console cell of a page; `none` where the project has no numbers or the page has no position. */
+function numberText(column: (typeof NUMBER_COLUMNS)[number], page: CannPageNumbers | undefined, none: string): string {
+  if (page === undefined) return none;
+  switch (column) {
+    case 'impressions':
+      return formatInteger(page.impressions);
+    case 'impressionShare':
+      return formatPercent(page.impression_share, { decimals: 0 });
+    case 'clicks':
+      return formatInteger(page.clicks);
+    case 'clickShare':
+      return formatPercent(page.click_share, { decimals: 0 });
+    case 'position':
+      return page.position === null ? none : formatDecimal(page.position, 1);
+  }
+}
 
 const HEAD = 'px-2 py-2 type-label whitespace-nowrap text-foreground-tertiary';
 const CELL = 'px-2 py-3 align-middle whitespace-nowrap';
@@ -53,17 +77,31 @@ export function InspectorPages({
   projectSlug,
   keywordId,
   stale,
+  device,
+  days,
 }: InspectorPagesProps): ReactElement {
   const t = useTranslations('cannibalization.inspector.pages');
   const popover = useTranslations('cannibalization.popover');
   const cells = useTranslations('cannibalization.cells');
   const unknown = useTranslations('cannibalization.unknown');
+  const tips = useTranslations('cannibalization.tips');
   const canWrite = useCan('keywords:write');
   const { write, pending } = useTargetWrite(scope);
   const { keyword } = detail;
   const pages = useMemo(() => targetChoices(detail), [detail]);
   const links = internalLinksQuery(detail);
   const idle = pending || stale || keyword.tracked_keyword_id !== keywordId;
+  const numbers = useKeywordSearchConsole(scope, keywordId, { device, days });
+  const found = numbers.data;
+  const byPage = useMemo(() => new Map((found?.pages ?? []).map((page) => [page.url_id, page])), [found]);
+  const console = found?.search_console;
+  // Under the table: where the numbers come from and the days they cover, or why there are none
+  let source: string;
+  if (numbers.status === 'loading') source = t('source.loading');
+  else if (console === undefined) source = t('source.failed');
+  else if (console.state === 'ok' && console.date_from !== null && console.date_to !== null)
+    source = t('source.ok', { range: formatDateRange(console.date_from, console.date_to) });
+  else source = tips(`searchConsole.${console.state}`, { from: '', to: '' });
   const press = (page: { url: string; path: string } | null): void => {
     if (idle) return;
     void write({ trackedKeywordId: keyword.tracked_keyword_id, keyword: keyword.keyword, page });
@@ -78,22 +116,18 @@ export function InspectorPages({
       empty={<EmptyState variant="inline" title={t('emptyTitle')} reason={t('emptyReason')} headingLevel={3} />}
     >
       <div className="overflow-x-auto">
-        <table className="w-full min-w-136 border-collapse text-left">
+        <table className="w-full min-w-152 border-collapse text-left">
           <caption className="sr-only">{t('caption')}</caption>
           <thead>
             <tr className="border-b border-border-subtle">
               <th scope="col" className={cn(HEAD, 'sticky left-0 z-(--z-pinned-cell) bg-surface')}>
                 {t('columns.url')}
               </th>
-              <th scope="col" className={cn(HEAD, 'w-px text-right')}>
-                {t('columns.ranked')}
-              </th>
-              <th scope="col" className={cn(HEAD, 'w-px text-right')}>
-                {t('columns.median')}
-              </th>
-              <th scope="col" className={cn(HEAD, 'w-px text-right')}>
-                {t('columns.best')}
-              </th>
+              {NUMBER_COLUMNS.map((column) => (
+                <th key={column} scope="col" className={cn(HEAD, 'w-px text-right')}>
+                  {t(`columns.${column}`)}
+                </th>
+              ))}
               <th scope="col" className={cn(HEAD, 'sticky right-0 z-(--z-pinned-cell) w-px bg-surface text-right')}>
                 {t('columns.target')}
               </th>
@@ -109,17 +143,15 @@ export function InspectorPages({
                   <PageCell page={page} openLabel={popover('openPage', { path: page.path })} />
                   <span className="sr-only">{cells('pageName', { letter: page.letter })}</span>
                 </th>
-                <td className={cn(CELL, 'text-right num')}>
-                  {page.ranked === 0
-                    ? unknown('rank')
-                    : t('share', { share: formatPercent(page.share, { decimals: 0 }) })}
-                </td>
-                <td className={cn(CELL, 'text-right num')}>
-                  {page.median === null ? unknown('rank') : formatInteger(page.median)}
-                </td>
-                <td className={cn(CELL, 'text-right num')}>
-                  {page.bestEver === null ? unknown('rank') : formatInteger(page.bestEver)}
-                </td>
+                {NUMBER_COLUMNS.map((column) => (
+                  <td key={column} className={cn(CELL, 'text-right num')}>
+                    {numbers.status === 'loading' ? (
+                      <Skeleton shape="text-13" className="ml-auto w-10" />
+                    ) : (
+                      numberText(column, byPage.get(page.id), unknown('searchConsole'))
+                    )}
+                  </td>
+                ))}
                 <td className={cn(CELL, 'sticky right-0 z-(--z-pinned-cell) bg-surface text-right')}>
                   <TargetCell
                     page={page}
@@ -135,6 +167,21 @@ export function InspectorPages({
         </table>
       </div>
       <div className="flex flex-col gap-2 border-t border-border-subtle px-4 py-3">
+        <p className="type-meta" role={numbers.status === 'error' ? 'alert' : undefined}>
+          {source}
+          {numbers.status === 'error' ? (
+            <>
+              {' '}
+              <button
+                type="button"
+                className="rounded-sm text-link outline-none hover:underline focus-visible:focus-ring"
+                onClick={numbers.retry}
+              >
+                {t('retry')}
+              </button>
+            </>
+          ) : null}
+        </p>
         {canWrite ? null : <p className="type-meta">{t('noAccess')}</p>}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {links === null ? null : (
