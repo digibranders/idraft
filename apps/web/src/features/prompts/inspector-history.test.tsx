@@ -368,7 +368,7 @@ describe('the latest answers of the History tab', () => {
       expect(within(row).getByText('Recommended: not collected yet')).toBeInTheDocument();
       expect(within(row).queryByText(/^Recommended: (yes|no)$/)).toBeNull();
     }
-    expect(screen.getByText('Recommended is not collected yet, so its column says "Not known".')).toBeInTheDocument();
+    expect(screen.getByText('Recommended is not collected yet, so its column says “Not known”.')).toBeInTheDocument();
   });
 
   it('shows Recommended as a mark where the facts have it, and Not known where the platform is not classified', () => {
@@ -383,7 +383,7 @@ describe('the latest answers of the History tab', () => {
     const [yes, unclassified] = bodyRows() as [HTMLElement, HTMLElement];
     expect(within(yes).getByText('Recommended: yes')).toBeInTheDocument();
     expect(within(unclassified).queryByText(/^Recommended: (yes|no)$/)).toBeNull();
-    expect(screen.queryByText('Recommended is not collected yet, so its column says "Not known".')).toBeNull();
+    expect(screen.queryByText('Recommended is not collected yet, so its column says “Not known”.')).toBeNull();
   });
 
   it('says an answer that is not counted or still being read in words, never as a rate', () => {
