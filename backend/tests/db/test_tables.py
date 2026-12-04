@@ -89,6 +89,7 @@ DECLARED = {
     "ai.prompt_terms",
     "ai.observations",
     "ai.citations",
+    "ai.retrieval_results",
     "ai.derivations",
     "ai.entity_mentions",
     "ai.observation_brands",

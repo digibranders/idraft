@@ -1271,20 +1271,28 @@ CREATE TABLE ai.fanout_queries (
 ) PARTITION BY RANGE (observed_at);
 CREATE INDEX ON ai.fanout_queries (project_id, normalized_text);
 
--- Search results the engine retrieved but did not necessarily cite (only when provider exposes them).
+-- Pages the engine's search returned for the answer, cited or not (only when the provider exposes them).
+-- There is no fanout_seq: the provider does not say which search found which page.
 CREATE TABLE ai.retrieval_results (
-    observation_id      bigint NOT NULL,
-    observed_at         timestamptz NOT NULL,
-    fanout_seq          smallint,                     -- NULL when provider does not tie results to a query
-    result_index        smallint NOT NULL,
-    workspace_id        uuid NOT NULL,
-    url_id              bigint NOT NULL,
-    domain_id           integer NOT NULL,
-    title               text,
-    was_cited           boolean NOT NULL,
+    observation_id   bigint NOT NULL,
+    observed_at      timestamptz NOT NULL,
+    result_index     smallint NOT NULL CHECK (result_index >= 1),
+    workspace_id     uuid NOT NULL,
+    project_id       uuid NOT NULL,
+    engine_code      text NOT NULL,
+    url_id           bigint NOT NULL,
+    domain_id        integer NOT NULL,
+    title            text,
+    was_cited        boolean NOT NULL,
+    domain_role      text NOT NULL CHECK (domain_role IN ('own','competitor','third_party')),
+    role_entity_id   uuid,
     PRIMARY KEY (observation_id, observed_at, result_index),
-    FOREIGN KEY (observation_id, observed_at) REFERENCES ai.observations (id, observed_at)
+    FOREIGN KEY (observation_id, observed_at, workspace_id)
+        REFERENCES ai.observations (id, observed_at, workspace_id) ON DELETE CASCADE
 ) PARTITION BY RANGE (observed_at);
+CREATE INDEX retrieval_results_project_domain_observed
+    ON ai.retrieval_results (project_id, domain_id, observed_at);
+CREATE INDEX retrieval_results_url_observed ON ai.retrieval_results (url_id, observed_at);
 ```
 
 ### 8.5 Extraction outputs (versioned)

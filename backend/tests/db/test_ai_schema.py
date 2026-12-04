@@ -22,6 +22,7 @@ type Db = asyncpg.Connection[asyncpg.Record]
 PARTITIONED = (
     "ai.observations",
     "ai.citations",
+    "ai.retrieval_results",
     "ai.entity_mentions",
     "ai.observation_facts",
     "ai.observation_brands",

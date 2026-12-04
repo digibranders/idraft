@@ -30,6 +30,7 @@ from idraft.collectors.ai_answer_rows import (
     insert_citations,
     insert_fact,
     insert_mentions,
+    insert_retrieved,
 )
 from idraft.collectors.ai_context import AiContextCache
 from idraft.collectors.ingest_waits import IngestReport, not_now
@@ -177,7 +178,7 @@ async def _keep(db: AsyncSession, task: FetchedTask, body: bytes, contexts: AiCo
     observation_id = await _insert_observation(db, task, subject, answer, observed_at, facts)
     if observation_id is None:
         return  # this task has its observation already
-    await insert_citations(
+    cited_url_ids = await insert_citations(
         db,
         workspace_id=task.workspace_id,
         project_id=task.project_id,
@@ -186,6 +187,17 @@ async def _keep(db: AsyncSession, task: FetchedTask, body: bytes, contexts: AiCo
         observed_at=observed_at,
         kept=kept,
         facts=facts,
+    )
+    await insert_retrieved(
+        db,
+        workspace_id=task.workspace_id,
+        project_id=task.project_id,
+        engine_code=subject.engine_code,
+        observation_id=observation_id,
+        observed_at=observed_at,
+        retrieved=answer.retrieved,
+        cited_url_ids=cited_url_ids,
+        context=context,
     )
     derivation_id = await current_derivation(
         db, task.workspace_id, task.project_id, context.entity_config_version

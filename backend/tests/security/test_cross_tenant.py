@@ -1244,6 +1244,16 @@ async def _tenant(resources: Resources, pg: PostgresServer, label: str, fake: Fa
         observation_id,
         await url_id(pg, f"https://example.com/{label}-pricing"),
     )
+    # ...and the answer's search retrieved that same page.
+    await execute(
+        pg,
+        "INSERT INTO ai.retrieval_results (observation_id, observed_at, result_index, "
+        "workspace_id, project_id, engine_code, url_id, domain_id, was_cited, domain_role) "
+        "SELECT c.observation_id, c.observed_at, 1, c.workspace_id, c.project_id, c.engine_code, "
+        "c.url_id, c.domain_id, true, c.domain_role FROM ai.citations c "
+        "WHERE c.observation_id = $1 AND c.citation_index = 2",
+        observation_id,
+    )
     # An answer of the prompt of the path routes, counted under the derivation of the one above,
     # so the gap drawer of `prompt_id` has an answer to show.
     version = await fetchrow(
@@ -1829,6 +1839,7 @@ _TENANT_ROWS = {
     "ai.derivations": "workspace_id",
     "ai.observations": "workspace_id",
     "ai.citations": "workspace_id",
+    "ai.retrieval_results": "workspace_id",
     "ai.entity_mentions": "workspace_id",
     "ai.observation_brands": "workspace_id",
     "ai.observation_facts": "workspace_id",

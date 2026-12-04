@@ -1633,6 +1633,25 @@ ai_citations = Table(
     schema="ai",
 )
 
+ai_retrieval_results = Table(
+    "retrieval_results",
+    metadata,
+    Column("observation_id", BigInteger, primary_key=True),
+    Column("observed_at", DateTime(timezone=True), primary_key=True),
+    Column("result_index", SmallInteger, primary_key=True),
+    Column("workspace_id", Uuid, nullable=False),
+    Column("project_id", Uuid, nullable=False),
+    Column("engine_code", Text, nullable=False),
+    Column("url_id", BigInteger, nullable=False),
+    Column("domain_id", Integer, nullable=False),
+    Column("title", Text),
+    Column("was_cited", Boolean, nullable=False),
+    Column("domain_role", Text, nullable=False),
+    Column("role_entity_id", Uuid),
+    _answer_key(),
+    schema="ai",
+)
+
 ai_derivations = Table(
     "derivations",
     metadata,

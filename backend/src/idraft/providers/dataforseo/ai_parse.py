@@ -40,6 +40,8 @@ REFUSAL_MAX_CHARS: Final = 40
 REFUSAL_LONG_CHARS: Final = 300
 # A source's quote is cut to this many characters.
 QUOTE_MAX_CHARS: Final = 1000
+# The most retrieved pages kept of one answer: bounds the rows and keeps the index in a smallint.
+RETRIEVED_MAX: Final = 200
 # What a refusal opens with, without case.
 REFUSALS: Final = (
     "i can't help with",
@@ -68,6 +70,8 @@ READS_PATHS: Final = (
     "tasks[].result[].sources[].source_name",
     "tasks[].result[].sources[].snippet",
     "tasks[].result[].fan_out_queries[]",
+    "tasks[].result[].search_results[].url",
+    "tasks[].result[].search_results[].title",
     "tasks[].result[].brand_entities[].title",
     "tasks[].result[].items[].type",
     "tasks[].result[].items[].markdown",
@@ -107,6 +111,15 @@ class CitedSource:
 
 
 @dataclass(frozen=True, slots=True)
+class RetrievedPage:
+    """A page the engine's search returned for the answer, cited or not."""
+
+    raw_url: str
+    url: CanonicalUrl
+    title: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class NormalizedAnswer:
     status: AnswerStatus
     error_code: str | None
@@ -119,6 +132,7 @@ class NormalizedAnswer:
     sources: tuple[CitedSource, ...]
     fan_out_count: int
     provider_extras: Mapping[str, Any] | None
+    retrieved: tuple[RetrievedPage, ...] = ()
 
     @property
     def is_valid(self) -> bool:
@@ -200,6 +214,7 @@ def parse_ai_answer(engine_code: str, body: bytes | Mapping[str, Any]) -> Normal
         sources=tuple(sources),
         fan_out_count=len(fan_out),
         provider_extras=extras,
+        retrieved=_retrieved(result.get("search_results"), _ad_keys(ads)),
     )
 
 
@@ -357,6 +372,23 @@ class _Sources:
         return found
 
 
+def _retrieved(value: object, advertised: frozenset[str]) -> tuple[RetrievedPage, ...]:
+    """The search results that are web pages, in order, one per canonical URL, never an ad's
+    address, at most `RETRIEVED_MAX`."""
+    pages: dict[str, RetrievedPage] = {}
+    for item in _mappings(value):
+        raw = _text(item.get("url"))
+        if not raw:
+            continue
+        url, key = _identify(raw)
+        if url is None or key in advertised or key in pages:
+            continue
+        pages[key] = RetrievedPage(raw_url=raw, url=url, title=_text(item.get("title")))
+        if len(pages) == RETRIEVED_MAX:
+            break
+    return tuple(pages.values())
+
+
 def _quote(value: object) -> str | None:
     """A provider's passage as plain text: whitespace collapsed, cut to `QUOTE_MAX_CHARS`, None
     when blank or not a string. NUL and lone surrogates are already cleaned from the document."""
@@ -431,6 +463,7 @@ def _with(
         sources=answer.sources,
         fan_out_count=answer.fan_out_count,
         provider_extras=answer.provider_extras,
+        retrieved=answer.retrieved,
     )
 
 

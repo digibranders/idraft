@@ -37,6 +37,7 @@ __all__ = ["auth_app", "import_store", "mailbox", "resources"]
 PARTITIONED = (
     "ai.observations",
     "ai.citations",
+    "ai.retrieval_results",
     "ai.entity_mentions",
     "ai.observation_facts",
     "ai.observation_brands",
@@ -159,6 +160,15 @@ async def test_analyze_ai_tables_gives_every_listed_table_statistics(
             "first_char_offset, rule) SELECT f.observation_id, f.observed_at, 'zeta guard', "
             "f.derivation_id, f.workspace_id, f.project_id, f.engine_code, 'Zeta Guard', 1, 0, "
             "'list_lead' FROM ai.observation_facts f WHERE f.project_id = $1",
+            world.project.id,
+        )
+        # ...nor retrieved pages: each cited page, retrieved by its answer
+        await admin.execute(
+            "INSERT INTO ai.retrieval_results (observation_id, observed_at, result_index, "
+            "workspace_id, project_id, engine_code, url_id, domain_id, was_cited, domain_role) "
+            "SELECT c.observation_id, c.observed_at, c.citation_index, c.workspace_id, "
+            "c.project_id, c.engine_code, c.url_id, c.domain_id, true, c.domain_role "
+            "FROM ai.citations c WHERE c.project_id = $1",
             world.project.id,
         )
         await _forget(admin, PARTITIONED)
