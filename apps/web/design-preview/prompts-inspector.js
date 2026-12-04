@@ -482,7 +482,7 @@ export function initPromptInspector(host) {
   ui.registerInspectorType('prompt', {
     noun: 'prompt',
     back: 'Prompts',
-    width: 440,
+    width: 640,
     defaultTab: 'latest',
     has: (id) => PROMPT_BY_ID.has(id) && host.canOpen(id),
     fill: fillPrompt,

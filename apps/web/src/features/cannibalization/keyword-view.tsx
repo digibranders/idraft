@@ -10,14 +10,11 @@ import { useExportSpec } from './cann-export-button';
 import { CannPanel } from './cann-panel';
 import {
   chipCount,
-  effectiveShow,
   evidenceLine,
   filterKeywords,
-  hiddenPages,
   KEYWORD_SHOWS,
   messageKey,
   namedPages,
-  pagesColumnWidth,
   SEVERITY,
   sortRows,
   tooEarly,
@@ -25,18 +22,17 @@ import {
   type CannState,
   type KeywordShow,
 } from './cann-model';
-import { EarlySignBadge, HistoryStrip, KeywordCell, NoValue, PageChip, VerdictBadge } from './cann-parts';
+import { EarlySignBadge, HistoryStrip, KeywordCell, NoValue, VerdictBadge } from './cann-parts';
 import type { CannRead } from './cann-reads';
-import { PairChip, ReadError, useCannWidths, ViewSwitch } from './cann-view-parts';
+import { ReadError, useCannWidths } from './cann-view-parts';
 import { PagesPopover } from './pages-popover';
 import { PressedGroup } from '@/components/app/filters/pressed-group';
+import { DEFAULT_INSPECTOR_TAB } from '@/components/app/inspector/use-inspector';
 import { Banner } from '@/components/app/status/banner';
 import { EmptyState } from '@/components/app/status/empty-state';
 import { BoardTable, BoardTableSkeleton, type BoardColumn, type BoardSort } from '@/components/app/table/board-table';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { LinkButton } from '@/components/ui/link-button';
-import { Tooltip } from '@/components/ui/tooltip';
 import type { CannConflictList, CannKeyword } from '@/lib/api/types';
 import { formatBusinessDate, formatInteger } from '@/lib/format';
 
@@ -44,7 +40,6 @@ export interface KeywordViewProps {
   read: CannRead<CannConflictList>;
   state: CannState;
   set: (patch: Partial<CannState>) => void;
-  tabs: ReactNode;
   search: string;
   onSearchChange: (search: string) => void;
   activeId: string | null;
@@ -61,22 +56,21 @@ const FLEX_MIN = 200;
 /** The history strip's column: its fixed strip and the cell's padding. */
 const HISTORY_WIDTH = 208;
 const NO_RANGE = { from: '', to: '', days: 0 };
-/** The inspector's tab that lists the keyword's pages. */
-const PAGES_TAB = 'pages';
+/** The inspector's tab that lists the keyword's pages: the pages table is on Evidence. */
+const PAGES_TAB = DEFAULT_INSPECTOR_TAB;
 const DEFAULT_SORT: BoardSort = { key: 'status', dir: 'desc' };
 const NO_ROWS: readonly CannKeyword[] = [];
 
 const SORT_VALUE: Readonly<Record<string, (row: CannKeyword) => string | number>> = {
   keyword: (row) => row.keyword,
-  status: (row) => SEVERITY[row.verdict] * 1e7 + (row.volume ?? 0),
+  status: (row) => SEVERITY[row.verdict],
   rank: (row) => row.current_rank ?? 1000,
-  volume: (row) => row.volume ?? 0,
+  urls: (row) => namedPages(row).length,
 };
 
-const byVolume = (a: CannKeyword, b: CannKeyword): number =>
-  (b.volume ?? 0) - (a.volume ?? 0) || a.keyword.localeCompare(b.keyword);
+const byKeyword = (a: CannKeyword, b: CannKeyword): number => a.keyword.localeCompare(b.keyword);
 
-/** By keyword (docs/33 section 7.2): the keywords with the verdict, the pages, the figures and the history strip. */
+/** The keyword table (docs/33 section 7.2): the count of pages, the rank, the history strip and the remark. */
 export function KeywordView(props: KeywordViewProps): ReactElement {
   const t = useTranslations('cannibalization');
   const { read, state, set, onOrderChange, onOpen, onExportChange } = props;
@@ -84,18 +78,16 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
   const list = read.data;
   const rows = list?.items ?? NO_ROWS;
   const counts = list?.counts;
-  // With no conflict, the table lists the early signs and their chip is the active one
-  const show = effectiveShow(state.show, counts);
+  const { show } = state;
   const visible = useMemo(() => {
-    const filtered = filterKeywords(rows, { ...state, show });
+    const filtered = filterKeywords(rows, state);
     const value = SORT_VALUE[sort.key] ?? SORT_VALUE.status;
-    return value === undefined ? filtered : sortRows(filtered, sort.dir, value, byVolume);
-  }, [rows, state, show, sort]);
+    return value === undefined ? filtered : sortRows(filtered, sort.dir, value, byKeyword);
+  }, [rows, state, sort]);
   useEffect(() => {
     onOrderChange(visible.map((row) => row.tracked_keyword_id));
   }, [visible, onOrderChange]);
 
-  const pagesWidth = useMemo(() => pagesColumnWidth(rows), [rows]);
   const meta = list?.meta;
   const range = useMemo(
     () => (meta === undefined ? NO_RANGE : { from: meta.date_from, to: meta.date_to, days: meta.days }),
@@ -106,40 +98,17 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
       {
         id: 'keyword',
         header: t('columns.keyword'),
-        width: 168,
+        width: 200,
         sortKey: 'keyword',
         cell: (row) => <KeywordCell row={row} />,
       },
       {
-        id: 'status',
-        header: t('columns.status'),
-        tip: t('tips.status'),
-        width: 112,
-        sortKey: 'status',
-        cell: (row) =>
-          // One badge: an early sign is still too early for a verdict, and its tooltip says so
-          row.early_sign ? <EarlySignBadge /> : <VerdictBadge verdict={row.verdict} />,
-      },
-      {
-        id: 'pages',
-        header: t('columns.pages'),
-        tip: t('tips.pages'),
-        width: pagesWidth,
-        cell: (row) => <PagesCell row={row} days={state.days} onOpen={onOpen} />,
-      },
-      {
-        id: 'evidence',
-        header: t('columns.evidence'),
-        tip: t('tips.evidence'),
-        width: null,
-        cell: (row) => {
-          const line = meta === undefined ? null : evidenceLine(row, meta, 'letter');
-          return line === null ? null : (
-            <span className="line-clamp-2 whitespace-normal text-foreground-secondary">
-              {t(`line.${line.key}`, line.values)}
-            </span>
-          );
-        },
+        id: 'urls',
+        header: t('columns.urls'),
+        tip: t('tips.urls'),
+        width: 84,
+        sortKey: 'urls',
+        cell: (row) => <UrlsCell row={row} days={state.days} onOpen={onOpen} />,
       },
       {
         id: 'rank',
@@ -151,23 +120,37 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
         cell: (row) => (row.current_rank === null ? <NoValue kind="rank" /> : formatInteger(row.current_rank)),
       },
       {
-        id: 'volume',
-        header: t('columns.volume'),
-        tip: t('tips.volume'),
-        width: 76,
-        sortKey: 'volume',
-        cellClassName: 'num text-foreground-secondary',
-        cell: (row) => (row.volume === null ? <NoValue kind="volume" /> : formatInteger(row.volume)),
-      },
-      {
         id: 'history',
         header: t('columns.history'),
         tip: t('tips.history'),
         width: HISTORY_WIDTH,
         cell: (row) => <HistoryStrip row={row} range={range} className="w-full" />,
       },
+      {
+        id: 'remark',
+        header: t('columns.remark'),
+        tip: t('tips.remark'),
+        width: null,
+        sortKey: 'status',
+        cell: (row) => {
+          const line = meta === undefined ? null : evidenceLine(row, meta, 'letter');
+          return (
+            <span className="flex min-w-0 items-center gap-2">
+              {/* One badge: an early sign is still too early for a verdict, and its tooltip says so */}
+              <span className="shrink-0">
+                {row.early_sign ? <EarlySignBadge /> : <VerdictBadge verdict={row.verdict} />}
+              </span>
+              {line === null ? null : (
+                <span className="line-clamp-2 min-w-0 whitespace-normal text-foreground-secondary">
+                  {t(`line.${line.key}`, line.values)}
+                </span>
+              )}
+            </span>
+          );
+        },
+      },
     ],
-    [t, pagesWidth, state.days, onOpen, meta, range],
+    [t, state.days, onOpen, meta, range],
   );
 
   const { resize, onResetWidths } = useCannWidths('keywords', columns);
@@ -176,8 +159,7 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
   const exportSpec = useMemo((): ExportSpec | null => {
     if (read.status !== 'ready' || visible.length === 0 || meta === undefined) return null;
     return {
-      table: 'keywords',
-      fileName: exportFileName('keywords', state, meta.date_to),
+      fileName: exportFileName(state, meta.date_to),
       rows: visible.length,
       truncated: cut,
       build: () =>
@@ -195,25 +177,18 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
   useExportSpec(exportSpec, onExportChange);
 
   const controls = (
-    <>
-      <ViewSwitch tab="cannibalization" view={state.view} onChange={(view) => set({ view, pair: '' })} />
-      <PressedGroup<KeywordShow>
-        label={t('show.label')}
-        value={show}
-        onValueChange={(next) => set({ show: next })}
-        items={KEYWORD_SHOWS.map((value) => ({
-          value,
-          label: t(`show.${messageKey(value)}`),
-          count: counts === undefined ? undefined : formatInteger(chipCount(value, counts)),
-        }))}
-      />
-    </>
+    <PressedGroup<KeywordShow>
+      label={t('show.label')}
+      value={show}
+      onValueChange={(next) => set({ show: next })}
+      items={KEYWORD_SHOWS.map((value) => ({
+        value,
+        label: t(`show.${value}`),
+        count: counts === undefined ? undefined : formatInteger(chipCount(value, counts)),
+      }))}
+    />
   );
 
-  const pairIds = state.pair === '' ? [] : state.pair.split('|');
-  const pairLabel = pairIds.map(
-    (id) => rows.flatMap((row) => row.pages).find((page) => page.url_id === id)?.path ?? id,
-  );
   const searching = state.search !== '';
   let body: ReactNode;
   if (read.status === 'loading') {
@@ -235,38 +210,32 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
       />
     );
   } else if (visible.length === 0) {
-    const plain = !searching && state.pair === '' && show !== 'all';
-    body = plain ? (
-      <EmptyState
-        variant="table"
-        headingLevel={2}
-        title={t('keywordTable.emptyTitle')}
-        reason={t('keywordTable.emptyReason', { days: state.days })}
-        primaryAction={
-          <Button variant="secondary" size="sm" onClick={() => set({ show: 'all' })}>
-            {t('keywordTable.showAll')}
-          </Button>
-        }
-      />
-    ) : (
-      <EmptyState
-        variant="table"
-        headingLevel={2}
-        title={t('keywordTable.noMatchTitle')}
-        reason={
-          state.pair === '' ? t('keywordTable.noMatchSearch', { query: state.search }) : t('keywordTable.noMatchPair')
-        }
-        primaryAction={
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => (state.pair === '' ? props.onSearchChange('') : set({ pair: '' }))}
-          >
-            {state.pair === '' ? t('keywordTable.clearSearch') : t('keywordTable.clearPair')}
-          </Button>
-        }
-      />
-    );
+    body =
+      !searching && show !== 'all' ? (
+        <EmptyState
+          variant="table"
+          headingLevel={2}
+          title={t('keywordTable.emptyTitle')}
+          reason={t('keywordTable.emptyReason', { days: state.days })}
+          primaryAction={
+            <Button variant="secondary" size="sm" onClick={() => set({ show: 'all' })}>
+              {t('keywordTable.showAll')}
+            </Button>
+          }
+        />
+      ) : (
+        <EmptyState
+          variant="table"
+          headingLevel={2}
+          title={t('keywordTable.noMatchTitle')}
+          reason={t('keywordTable.noMatchSearch', { query: state.search })}
+          primaryAction={
+            <Button variant="secondary" size="sm" onClick={() => props.onSearchChange('')}>
+              {t('keywordTable.clearSearch')}
+            </Button>
+          }
+        />
+      );
   } else {
     body = (
       <BoardTable<CannKeyword>
@@ -313,19 +282,11 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
     );
   return (
     <CannPanel
-      tabs={props.tabs}
       search={props.search}
       onSearchChange={props.onSearchChange}
       searchPlaceholder={t('search.keywords')}
       controls={controls}
       above={above}
-      summary={
-        <PairChip
-          pair={state.pair}
-          onClear={() => set({ pair: '' })}
-          label={t('pairFilter.text', { a: pairLabel[0] ?? '', b: pairLabel[1] ?? '' })}
-        />
-      }
       notice={
         cut === null
           ? null
@@ -345,7 +306,8 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
   );
 }
 
-function PagesCell({
+/** How many of the site's pages rank for the keyword; the button opens the list of them. */
+function UrlsCell({
   row,
   days,
   onOpen,
@@ -356,37 +318,19 @@ function PagesCell({
 }): ReactElement {
   const t = useTranslations('cannibalization.cells');
   // A keyword whose pages all have fewer ranked checks than the table counts still lists them
-  const shown = namedPages(row);
-  const hidden = hiddenPages(row);
-  const [first, second] = shown;
-  if (first === undefined) return <NoValue kind="page" />;
+  const pages = namedPages(row);
+  if (pages.length === 0) return <NoValue kind="page" />;
   return (
     <PagesPopover
       row={row}
       days={days}
       triggerLabel={t('pagesLabel', {
         keyword: row.keyword,
-        pages: [...shown, ...hidden.filter((page) => !shown.includes(page))]
-          .map((page) => t('pageLabel', { letter: page.letter, path: page.path }))
-          .join('; '),
+        count: pages.length,
+        pages: pages.map((page) => t('pageLabel', { letter: page.letter, path: page.path })).join('; '),
       })}
       onDetails={() => onOpen(row, null, PAGES_TAB)}
-      summary={
-        <span className="flex min-w-0 items-center gap-3">
-          <PageChip page={first} strong />
-          {second === undefined ? null : <PageChip page={second} />}
-          {hidden.length > 0 ? (
-            <Tooltip
-              content={hidden.map((page) => t('pageLabel', { letter: page.letter, path: page.path })).join('; ')}
-              purpose="label"
-            >
-              <span className="inline-flex">
-                <Badge>{t('more', { count: hidden.length })}</Badge>
-              </span>
-            </Tooltip>
-          ) : null}
-        </span>
-      }
+      summary={<span className="num text-foreground">{formatInteger(pages.length)}</span>}
     />
   );
 }

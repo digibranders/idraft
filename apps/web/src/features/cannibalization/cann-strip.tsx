@@ -5,24 +5,12 @@ import { useMemo, type ReactElement } from 'react';
 
 import { countChange } from './cann-model';
 import { MetricStrip, type MetricStripItem } from '@/components/app/metric/metric-strip';
-import type { CannCount, CannConflictList, CannSwitchList } from '@/lib/api/types';
+import type { CannCount, CannConflictList } from '@/lib/api/types';
 import { formatInteger } from '@/lib/format';
 
 type Translate = ReturnType<typeof useTranslations<'cannibalization.measures'>>;
 
-type MeasureKey =
-  | 'conflicts'
-  | 'likely'
-  | 'together'
-  | 'unstable'
-  | 'volume'
-  | 'gap'
-  | 'switches'
-  | 'switchedKeywords'
-  | 'flipFlops'
-  | 'leftTarget'
-  | 'improved'
-  | 'dropped';
+type MeasureKey = 'conflicts' | 'likely' | 'together' | 'unstable' | 'volume' | 'gap';
 
 interface Figure {
   id: MeasureKey;
@@ -81,15 +69,6 @@ const CONFLICT_IDS = [
   'gap',
 ] as const satisfies readonly MeasureKey[];
 const CONFLICT_GROUP = CONFLICT_IDS[0];
-const SWITCH_IDS = [
-  'switches',
-  'switchedKeywords',
-  'flipFlops',
-  'leftTarget',
-  'improved',
-  'dropped',
-] as const satisfies readonly MeasureKey[];
-const SWITCH_GROUP = SWITCH_IDS[0];
 
 export interface ConflictStripProps {
   list: CannConflictList | undefined;
@@ -97,7 +76,7 @@ export interface ConflictStripProps {
   days: number;
 }
 
-/** The six figures of the Cannibalization tab, with the change against the previous period when the API has one. */
+/** The six figures above the table, with the change against the previous period when the API has one. */
 export function ConflictStrip({ list, status, days }: ConflictStripProps): ReactElement {
   const t = useTranslations('cannibalization.measures');
   const head = list?.headline;
@@ -138,52 +117,6 @@ export function ConflictStrip({ list, status, days }: ConflictStripProps): React
       size="line"
       label={t('label')}
       groups={[{ id: CONFLICT_GROUP, items }]}
-      status={head === undefined ? 'loading' : status}
-    />
-  );
-}
-
-export interface SwitchStripProps {
-  list: CannSwitchList | undefined;
-  status: 'loading' | 'ready' | 'refetching';
-  days: number;
-}
-
-/** The six figures of the Switching tab. */
-export function SwitchStrip({ list, status, days }: SwitchStripProps): ReactElement {
-  const t = useTranslations('cannibalization.measures');
-  const head = list?.headline;
-  const figures = useMemo((): Figure[] | null => {
-    if (head === undefined) return null;
-    return [
-      {
-        id: 'switches',
-        value: formatInteger(head.switches.value),
-        count: head.switches,
-        live: { how: t('switches.howLive', { count: head.one_check_changes, days }) },
-      },
-      {
-        id: 'switchedKeywords',
-        value: formatInteger(head.keywords),
-        live: {
-          what: t('switchedKeywords.whatLive', {
-            count: formatInteger(head.keywords),
-            ranked: formatInteger(head.ranked_keywords),
-          }),
-        },
-      },
-      { id: 'flipFlops', value: formatInteger(head.flip_flop_keywords) },
-      { id: 'leftTarget', value: formatInteger(head.left_target) },
-      { id: 'improved', value: formatInteger(head.improved) },
-      { id: 'dropped', value: formatInteger(head.dropped) },
-    ];
-  }, [head, days, t]);
-  const items = useItems(figures, { t, days, hasPrevious: list?.meta.has_previous ?? false }, SWITCH_IDS);
-  return (
-    <MetricStrip
-      size="line"
-      label={t('label')}
-      groups={[{ id: SWITCH_GROUP, items }]}
       status={head === undefined ? 'loading' : status}
     />
   );

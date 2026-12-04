@@ -6,27 +6,23 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, t
 
 import type { ExportSpec } from './cann-export';
 import { ExportButton } from './cann-export-button';
-import { ConflictStrip, SwitchStrip } from './cann-strip';
+import { ConflictStrip } from './cann-strip';
 import { KeywordView } from './keyword-view';
-import { PairView } from './pair-view';
-import { isKeywordGone, type CannTab } from './cann-model';
-import { useConflicts, usePairs, useSwitches } from './cann-reads';
+import { isKeywordGone } from './cann-model';
+import { useConflicts } from './cann-reads';
 import { useCannState } from './cann-state';
 import { ReadError } from './cann-view-parts';
 import { ScopeToolbar, type GroupChoice } from './scope-toolbar';
-import { SwitchingView } from './switching-view';
 import { useFocusReturn } from './use-focus-return';
 import { useSearchDraft } from './use-search-draft';
 import { InspectorLayout } from '@/components/app/inspector/inspector-layout';
 import { useInspector } from '@/components/app/inspector/use-inspector';
-import { TabNav } from '@/components/app/shell/tab-nav';
 import { EmptyState } from '@/components/app/status/empty-state';
 import { RefetchBar } from '@/components/app/status/refetch-bar';
-import { formatInteger } from '@/lib/format';
 import { CannOrderContext } from '@/lib/inspector/cann-order';
 import { useKeywordGroups } from '@/lib/keywords/taxonomy-reads';
 import { useCan } from '@/lib/permissions';
-import { projectPath, rankingsPath, withQuery } from '@/lib/routes/paths';
+import { rankingsPath } from '@/lib/routes/paths';
 
 export interface CannProject {
   id: string;
@@ -38,8 +34,6 @@ export interface CannScreenProps {
   workspaceId: string;
   workspaceSlug: string;
   project: CannProject;
-  /** The route segment: `/seo/cannibalization` or `/seo/cannibalization/switching` (docs/33 section 7.1). */
-  tab: CannTab;
   /**
    * The keyword inspector (`inspect=cann-keyword:<id>`), which the route composes (`CannKeywordInspector`), as the
    * Citations route does for the prompt inspector. It reads the table's order from `CannOrderContext`.
@@ -47,10 +41,9 @@ export interface CannScreenProps {
   keywordInspector?: ReactNode;
 }
 
-const PATHS = { cannibalization: '/seo/cannibalization', switching: '/seo/cannibalization/switching' } as const;
 const NO_GROUPS: readonly GroupChoice[] = [];
 
-/** SEO > Cannibalization (docs/33 section 7): the scope toolbar, the strip of the tab and the table panel. */
+/** SEO > Cannibalization (docs/33 section 7): the scope toolbar, the strip of figures and the table panel. */
 export function CannScreen(props: CannScreenProps): ReactNode {
   const t = useTranslations('cannibalization');
   const canRead = useCan('data:read');
@@ -65,10 +58,9 @@ export function CannScreen(props: CannScreenProps): ReactNode {
   return <CannContent {...props} />;
 }
 
-function CannContent({ workspaceId, workspaceSlug, project, tab, keywordInspector }: CannScreenProps): ReactElement {
-  const t = useTranslations('cannibalization');
+function CannContent({ workspaceId, workspaceSlug, project, keywordInspector }: CannScreenProps): ReactElement {
   const scope = useMemo(() => ({ workspaceId, projectId: project.id }), [workspaceId, project.id]);
-  const { state, set, resetScope, isDefaultScope } = useCannState(tab);
+  const { state, set, resetScope, isDefaultScope } = useCannState();
   const groups = useKeywordGroups(scope);
   const groupChoices = useMemo(
     (): readonly GroupChoice[] | null =>
@@ -80,10 +72,7 @@ function CannContent({ workspaceId, workspaceSlug, project, tab, keywordInspecto
     [groups.data, groups.isError],
   );
 
-  // Both tabs' counts are in the tab labels, so both reads are made; the pairs only when their table is open
   const conflicts = useConflicts(scope, state);
-  const switches = useSwitches(scope, state, true);
-  const pairs = usePairs(scope, state, tab === 'cannibalization' && state.view === 'pairs');
 
   const commitSearch = useCallback((search: string) => set({ search }), [set]);
   const [searchText, setSearchText] = useSearchDraft(state.search, commitSearch);
@@ -102,17 +91,15 @@ function CannContent({ workspaceId, workspaceSlug, project, tab, keywordInspecto
   });
   // Closing the drawer returns focus to the row it opened from, or to the row of the keyword it was stepped to
   const rememberOpener = useFocusReturn(openId);
-  const openKeyword = useCallback(
-    (id: string, opener: HTMLElement | null, tabId?: string): void => {
+  const openRow = useCallback(
+    (row: { tracked_keyword_id: string }, opener: HTMLElement | null, tabId?: string): void => {
       rememberOpener(opener);
-      inspectorRef.current.open({ type: 'cann-keyword', id }, tabId === undefined ? undefined : { tab: tabId });
+      inspectorRef.current.open(
+        { type: 'cann-keyword', id: row.tracked_keyword_id },
+        tabId === undefined ? undefined : { tab: tabId },
+      );
     },
     [rememberOpener],
-  );
-  const openRow = useCallback(
-    (row: { tracked_keyword_id: string }, opener: HTMLElement | null, tabId?: string): void =>
-      openKeyword(row.tracked_keyword_id, opener, tabId),
-    [openKeyword],
   );
   const drawer = openId === null ? null : (keywordInspector ?? null);
 
@@ -130,92 +117,6 @@ function CannContent({ workspaceId, workspaceSlug, project, tab, keywordInspecto
     if (gone) inspectorRef.current.close();
   }, [gone]);
 
-  // The tabs are routes; the scope goes with them, the view and the filters do not
-  const scopeQuery = new URLSearchParams();
-  if (state.device !== 'desktop') scopeQuery.set('device', state.device);
-  if (state.group !== 'all') scopeQuery.set('group', state.group);
-  if (state.days !== 30) scopeQuery.set('days', String(state.days));
-  const hrefOf = (id: CannTab): ReturnType<typeof projectPath> =>
-    withQuery(projectPath(workspaceSlug, project.slug, PATHS[id]), scopeQuery.toString());
-  const conflictCount = conflicts.data?.counts.conflicts;
-  const switchCount = switches.data?.headline.switches.value;
-  const tabs = (
-    <TabNav
-      variant="underline"
-      label={t('tabs.label')}
-      items={[
-        {
-          href: hrefOf('cannibalization'),
-          label: t('tabs.cannibalization'),
-          current: tab === 'cannibalization',
-          badge:
-            conflictCount === undefined
-              ? undefined
-              : { text: formatInteger(conflictCount), spoken: t('tabs.keywordsCount', { count: conflictCount }) },
-        },
-        {
-          href: hrefOf('switching'),
-          label: t('tabs.switching'),
-          current: tab === 'switching',
-          badge:
-            switchCount === undefined
-              ? undefined
-              : { text: formatInteger(switchCount), spoken: t('tabs.switchesCount', { count: switchCount }) },
-        },
-      ]}
-    />
-  );
-
-  const keywordsHref = rankingsPath(workspaceSlug, project.slug);
-  const active = tab === 'cannibalization' ? conflicts : switches;
-  const stripStatus = active.refetching ? 'refetching' : 'ready';
-  let main: ReactNode;
-  if (tab === 'switching') {
-    main = (
-      <SwitchingView
-        switches={switches}
-        keywords={conflicts}
-        state={state}
-        set={set}
-        tabs={tabs}
-        search={searchText}
-        onSearchChange={setSearchText}
-        activeId={openId}
-        onOpen={openKeyword}
-        onOrderChange={setOrder}
-        onExportChange={onExportChange}
-      />
-    );
-  } else if (state.view === 'pairs') {
-    main = (
-      <PairView
-        read={pairs}
-        state={state}
-        set={set}
-        tabs={tabs}
-        search={searchText}
-        onSearchChange={setSearchText}
-        onExportChange={onExportChange}
-      />
-    );
-  } else {
-    main = (
-      <KeywordView
-        read={conflicts}
-        state={state}
-        set={set}
-        tabs={tabs}
-        search={searchText}
-        onSearchChange={setSearchText}
-        activeId={openId}
-        onOpen={openRow}
-        onOrderChange={setOrder}
-        onExportChange={onExportChange}
-        keywordsHref={keywordsHref}
-      />
-    );
-  }
-
   return (
     <CannOrderContext.Provider value={order}>
       <InspectorLayout inspector={drawer}>
@@ -225,24 +126,35 @@ function CannContent({ workspaceId, workspaceSlug, project, tab, keywordInspecto
             state={state}
             groups={groupChoices}
             isDefaultScope={isDefaultScope}
-            dateTo={(tab === 'cannibalization' ? conflicts : switches).data?.meta.date_to ?? null}
+            dateTo={conflicts.data?.meta.date_to ?? null}
             actions={<ExportButton spec={exportSpec} />}
             onChange={set}
             onReset={resetScope}
           />
-          {active.status === 'error' ? (
-            <ReadError read={active} />
+          {conflicts.status === 'error' ? (
+            <ReadError read={conflicts} />
           ) : (
             <div className="relative">
-              {tab === 'cannibalization' ? (
-                <ConflictStrip list={conflicts.data} status={stripStatus} days={state.days} />
-              ) : (
-                <SwitchStrip list={switches.data} status={stripStatus} days={state.days} />
-              )}
-              <RefetchBar active={active.refetching} position="under-section-heading" />
+              <ConflictStrip
+                list={conflicts.data}
+                status={conflicts.refetching ? 'refetching' : 'ready'}
+                days={state.days}
+              />
+              <RefetchBar active={conflicts.refetching} position="under-section-heading" />
             </div>
           )}
-          {main}
+          <KeywordView
+            read={conflicts}
+            state={state}
+            set={set}
+            search={searchText}
+            onSearchChange={setSearchText}
+            activeId={openId}
+            onOpen={openRow}
+            onOrderChange={setOrder}
+            onExportChange={onExportChange}
+            keywordsHref={rankingsPath(workspaceSlug, project.slug)}
+          />
         </div>
       </InspectorLayout>
     </CannOrderContext.Provider>

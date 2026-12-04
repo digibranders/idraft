@@ -483,24 +483,83 @@
 
   function inspectorMode() {
     const vw = root.clientWidth;
-    // The spacer holds the sidebar's layout width (0 below 1024 px, 56 px for the rail, 208 px expanded).
-    const sidebarWidth = $('#sidebar-spacer')?.getBoundingClientRect().width ?? 0;
-    const available = vw - sidebarWidth - 720 - INSPECTOR_MARGIN;
-    if (available >= 360) return { mode: 'docked', width: Math.min(inspectorDef().width, available) };
+    // A drawer lays over the page and never moves it, as in the real app: no docked mode
     if (vw >= 768) return { mode: 'overlay' };
     return { mode: 'sheet' };
   }
 
+  // Every drawer is dragged between 480 and 960 px and never past 60% of the window (as in the real app,
+  // INSPECTOR_WIDTH in lib/inspector/placement.ts); one saved choice per person, shared by all of them
+  const WIDTH_KEY = 'preview-inspector-width';
+  const WIDTH_STEP = 24;
+  const WIDTH_DEFAULT = 640;
+  const widthLimits = () => ({ min: 480, max: Math.max(480, Math.min(960, Math.floor(root.clientWidth * 0.6))) });
+  const clampWidth = (width) => Math.min(Math.max(width, widthLimits().min), widthLimits().max);
+  const savedWidth = () => {
+    const stored = Number(window.localStorage.getItem(WIDTH_KEY));
+    return Number.isFinite(stored) && stored > 0 ? stored : null;
+  };
+  /**
+   * Makes a fixed drawer panel resizable: a drag handle on its left edge (and the left and right arrow keys) sets the
+   * width, kept for the next drawer. `apply()` sets the saved or default width and shows the handle; below 768 px the
+   * drawer is a full-width sheet, so it clears the width and hides the handle.
+   */
+  function attachResizableWidth(panel, defaultWidth = WIDTH_DEFAULT) {
+    const handle = document.createElement('div');
+    handle.setAttribute('role', 'separator');
+    handle.setAttribute('aria-orientation', 'vertical');
+    handle.setAttribute('aria-label', 'Resize drawer');
+    handle.tabIndex = 0;
+    handle.className = 'absolute inset-y-0 left-0 z-10 w-2 cursor-col-resize hover:bg-primary-subtle focus-visible:bg-primary-subtle focus-visible:outline-none';
+    const setWidth = (width, save) => {
+      const next = clampWidth(width);
+      panel.style.width = `${next}px`;
+      handle.setAttribute('aria-valuemin', String(widthLimits().min));
+      handle.setAttribute('aria-valuemax', String(widthLimits().max));
+      handle.setAttribute('aria-valuenow', String(next));
+      if (save) window.localStorage.setItem(WIDTH_KEY, String(next));
+    };
+    handle.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      const startX = event.clientX;
+      const startWidth = panel.getBoundingClientRect().width;
+      handle.setPointerCapture(event.pointerId);
+      const move = (moved) => setWidth(startWidth + startX - moved.clientX, false);
+      const stop = () => {
+        handle.removeEventListener('pointermove', move);
+        handle.removeEventListener('pointerup', stop);
+        handle.removeEventListener('pointercancel', stop);
+        setWidth(panel.getBoundingClientRect().width, true);
+      };
+      handle.addEventListener('pointermove', move);
+      handle.addEventListener('pointerup', stop);
+      handle.addEventListener('pointercancel', stop);
+    });
+    handle.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      setWidth(panel.getBoundingClientRect().width + (event.key === 'ArrowLeft' ? WIDTH_STEP : -WIDTH_STEP), true);
+    });
+    panel.append(handle);
+    // `width` is the drawer's own default; below 768 px a drawer is a full-width sheet
+    const apply = (width) => {
+      const sheet = root.clientWidth < 768;
+      handle.hidden = sheet;
+      if (sheet) panel.style.width = '';
+      else setWidth(savedWidth() ?? width ?? defaultWidth, false);
+    };
+    return { apply };
+  }
+  const inspectorResize = attachResizableWidth(inspector);
+
   function layoutInspector() {
     if (inspector.hidden) return;
-    const { mode, width } = inspectorMode();
+    const { mode } = inspectorMode();
     inspector.classList.remove(...ALL_MODE_CLASSES);
     inspector.classList.add(...MODES[mode]);
-    // The width class is the 400 px default; a narrower dock or a wider type (the prompt inspector is 440 px,
-    // 16 section 2.6) is set inline. Overlays are capped by the viewport through max-w-full.
-    const natural = inspectorDef().width;
-    inspector.style.width = mode === 'docked' && width !== 400 ? `${width}px` : mode === 'overlay' && natural !== 400 ? `${natural}px` : '';
     Object.assign(inspector.style, MODE_STYLES[mode]);
+    // The width is the person's saved choice, else the type's own, else 640 px; a sheet is full width
+    inspectorResize.apply(inspectorDef().width);
     inspector.dataset.mode = mode;
     scrim.hidden = mode !== 'sheet';
     inspector.setAttribute('aria-modal', String(mode === 'sheet'));
@@ -1537,7 +1596,7 @@
 
   const VIEWS = { overview: 'Overview', ai: 'AI visibility', keywords: 'Keywords', pages: 'Pages', 'internal-links': 'Internal links', prompts: 'Prompts', citations: 'Citations', footprint: 'Site footprint', cannibalization: 'Cannibalization', issues: 'Issues', insights: 'Insights', competitors: 'Competitors', reports: 'Reports', settings: 'Settings' };
   // Pages with tabs keep the tab in the route: #/prompts (Topics), #/prompts/explorer
-  const PAGE_TABS = { pages: ['overview', 'all', 'performance'], 'internal-links': ['pages', 'links', 'journey', 'map', 'flow', 'changes', 'opportunities'], prompts: ['topics', 'explorer'], citations: ['pages', 'gaps'], footprint: ['overview', 'pages', 'prompts', 'competition', 'first-party'], cannibalization: ['cannibalization', 'switching'], issues: ['technical', 'on-page'], competitors: ['competitors', 'mentions', 'citations', 'sov', 'visibility', 'seo'] };
+  const PAGE_TABS = { pages: ['overview', 'all', 'performance'], 'internal-links': ['pages', 'links', 'journey', 'map', 'flow', 'changes', 'opportunities'], prompts: ['topics', 'explorer'], citations: ['pages', 'gaps'], footprint: ['overview', 'pages', 'prompts', 'competition', 'first-party'], cannibalization: ['cannibalization'], issues: ['technical', 'on-page'], competitors: ['competitors', 'mentions', 'citations', 'sov', 'visibility', 'seo'] };
   let route = { view: 'keywords', section: null };
 
   function parseRoute(hash) {
@@ -1663,6 +1722,7 @@
     engineLogo,
     hasEngineLogo,
     badge,
+    attachResizableWidth,
     registerInspectorType: (name, definition) => {
       INSPECTOR_TYPES[name] = definition;
     },

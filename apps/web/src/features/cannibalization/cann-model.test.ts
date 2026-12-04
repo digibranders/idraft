@@ -4,28 +4,22 @@ import {
   chipCount,
   countChange,
   daySlots,
-  effectiveShow,
   evidenceLine,
   filterKeywords,
-  filterSwitches,
-  filterSwitchKeywords,
   hasVerdict,
-  hiddenPages,
   isKeywordGone,
   messageKey,
+  namedPages,
   pageToken,
-  pagesColumnWidth,
   parseCann,
   periodRange,
   shownPages,
   stripFacts,
-  switchCounts,
   tooEarly,
-  targetStatus,
   truncation,
   writeCann,
 } from './cann-model';
-import type { CannKeyword, CannPage, CannSwitchRow } from '@/lib/api/types';
+import type { CannKeyword, CannPage } from '@/lib/api/types';
 import { cannKeyword, cannPage } from '@/mocks/cannibalization-fixture';
 
 const page = cannPage;
@@ -41,47 +35,24 @@ const ROWS = [
 ];
 
 const names = (rows: readonly CannKeyword[]): string[] => rows.map((row) => row.keyword);
-const filters = { show: 'conflicts', search: '', pair: '' } as const;
+const filters = { show: 'conflicts', search: '' } as const;
 
 describe('parseCann and writeCann', () => {
   it('reads the defaults from an empty address and writes nothing back', () => {
-    const state = parseCann({}, 'cannibalization');
-    expect(state).toMatchObject({
-      device: 'desktop',
-      days: 30,
-      view: 'keywords',
-      show: 'conflicts',
-      switchedOnly: true,
-    });
-    expect(Object.values(writeCann(state, 'cannibalization')).every((value) => value === null)).toBe(true);
+    const state = parseCann({});
+    expect(state).toMatchObject({ device: 'desktop', days: 30, show: 'all' });
+    expect(Object.values(writeCann(state)).every((value) => value === null)).toBe(true);
   });
 
-  it('opens Switching on Changes and keeps By keyword as the only other view', () => {
-    expect(parseCann({}, 'switching').view).toBe('changes');
-    expect(parseCann({ view: 'keywords' }, 'switching').view).toBe('keywords');
-    expect(parseCann({ view: 'pairs' }, 'switching').view).toBe('changes');
-    expect(writeCann(parseCann({ view: 'keywords' }, 'switching'), 'switching').view).toBe('keywords');
-  });
-
-  it('drops values that do not read: an unknown period, a group that is no id, a half pair', () => {
-    const state = parseCann({ days: '45', group: 'seo', pair: 'a|', device: 'tablet' }, 'cannibalization');
-    expect(state).toMatchObject({ days: 30, group: 'all', pair: '', device: 'desktop' });
+  it('drops values that do not read: an unknown period, a group that is no id, a chip that is gone', () => {
+    const state = parseCann({ days: '45', group: 'seo', device: 'tablet', show: 'co_ranking' });
+    expect(state).toMatchObject({ days: 30, group: 'all', device: 'desktop', show: 'all' });
   });
 
   it('round trips a scope', () => {
     const group = '0a1b2c3d-0000-4000-8000-123456789abc';
-    const state = parseCann(
-      { device: 'mobile', days: '90', group, show: 'likely', pair: 'a|b', switched: 'all' },
-      'cannibalization',
-    );
-    expect(writeCann(state, 'cannibalization')).toMatchObject({
-      device: 'mobile',
-      days: '90',
-      group,
-      show: 'likely',
-      pair: 'a|b',
-      switched: 'all',
-    });
+    const state = parseCann({ device: 'mobile', days: '90', group, show: 'likely' });
+    expect(writeCann(state)).toMatchObject({ device: 'mobile', days: '90', group, show: 'likely' });
   });
 });
 
@@ -97,75 +68,10 @@ describe('filterKeywords', () => {
       'delta',
       'zeta',
     ]);
-    expect(names(filterKeywords(ROWS, { ...filters, show: 'unstable' }))).toEqual(['gamma']);
+    expect(names(filterKeywords(ROWS, { ...filters, show: 'likely' }))).toEqual(['alpha']);
   });
   it('searches the keyword text without case', () => {
     expect(names(filterKeywords(ROWS, { ...filters, search: 'ALP' }))).toEqual(['alpha']);
-  });
-  it('keeps the keywords where both pages of a pair ranked enough checks', () => {
-    // page b ranked only twice on every row, so no keyword has both
-    expect(filterKeywords(ROWS, { ...filters, pair: 'a|b' })).toEqual([]);
-    const both = [keyword('both', 'likely', { pages: [page('a', 'A'), page('b', 'B', 5)] })];
-    expect(names(filterKeywords(both, { ...filters, pair: 'a|b' }))).toEqual(['both']);
-  });
-});
-
-describe('filterSwitchKeywords', () => {
-  const event = {
-    date: '2026-11-01',
-    from_url_id: 'a',
-    to_url_id: 'b',
-    rank_before: 3,
-    rank_after: 4,
-    held_days: 5,
-    is_flip_flop: false,
-  };
-  const rows = [keyword('moved', 'none', { switches: [event] }), keyword('still', 'none'), keyword('off', 'unranked')];
-  it('keeps the keywords that switched, or every ranked one', () => {
-    expect(names(filterSwitchKeywords(rows, { search: '', switchedOnly: true }))).toEqual(['moved']);
-    expect(names(filterSwitchKeywords(rows, { search: '', switchedOnly: false }))).toEqual(['moved', 'still']);
-  });
-});
-
-describe('the Changes filters', () => {
-  const row = (name: string, patch: Partial<CannSwitchRow>, flip = false): CannSwitchRow => ({
-    tracked_keyword_id: name,
-    keyword: name,
-    volume: 1,
-    event: {
-      date: '2026-11-01',
-      from_url_id: 'a',
-      to_url_id: 'b',
-      rank_before: 5,
-      rank_after: 4,
-      held_days: 3,
-      is_flip_flop: flip,
-    },
-    rank_change: 0,
-    left_target: false,
-    from_title: null,
-    to_title: null,
-    from_url: 'https://example.com/a',
-    to_url: 'https://example.com/b',
-    ...patch,
-  });
-  const rows = [
-    row('up', { rank_change: 2 }),
-    row('down', { rank_change: -3, left_target: true }),
-    row('flop', {}, true),
-  ];
-  it('filters by what the new page did to the rank, flip-flops and the target', () => {
-    const pick = (sw: Parameters<typeof filterSwitches>[1]['sw']): string[] =>
-      filterSwitches(rows, { sw, search: '' }).map((entry) => entry.keyword);
-    expect(pick('improved')).toEqual(['up']);
-    expect(pick('dropped')).toEqual(['down']);
-    expect(pick('flip_flop')).toEqual(['flop']);
-    expect(pick('left_target')).toEqual(['down']);
-    expect(pick('all')).toEqual(['up', 'down', 'flop']);
-  });
-  it('counts each chip over the rows the search leaves', () => {
-    expect(switchCounts(rows, '')).toEqual({ all: 3, flip_flop: 1, improved: 1, dropped: 1, left_target: 1 });
-    expect(switchCounts(rows, 'up')).toEqual({ all: 1, flip_flop: 0, improved: 1, dropped: 0, left_target: 0 });
   });
 });
 
@@ -211,17 +117,6 @@ describe('pages and strips', () => {
   });
 });
 
-describe('pagesColumnWidth', () => {
-  const wide = (path: string): CannPage => ({ ...page('x', 'A'), path });
-  it('is at least 176 and grows with the paths shown, up to 200', () => {
-    expect(pagesColumnWidth([])).toBe(176);
-    const some = keyword('k', 'likely', { pages: [wide('/a-longer-path-of-a-page'), page('b', 'B')] });
-    expect(pagesColumnWidth([some])).toBeGreaterThan(176);
-    const huge = keyword('k', 'likely', { pages: [wide('/'.padEnd(120, 'x')), wide('/'.padEnd(120, 'y'))] });
-    expect(pagesColumnWidth([huge])).toBe(200);
-  });
-});
-
 describe('periodRange', () => {
   it('counts both ends of the period', () => {
     expect(periodRange('2026-11-26', 30)).toEqual({ from: '2026-10-28', to: '2026-11-26' });
@@ -231,17 +126,6 @@ describe('periodRange', () => {
 
   it('returns the date itself when it does not read', () => {
     expect(periodRange('soon', 30)).toEqual({ from: 'soon', to: 'soon' });
-  });
-});
-
-describe('targetStatus', () => {
-  const event = { to_url_id: 'b' } as CannSwitchRow['event'];
-  it('says left, back, none or other', () => {
-    expect(targetStatus({ left_target: true, event }, { target_url_id: 'a' })).toBe('left');
-    expect(targetStatus({ left_target: false, event }, { target_url_id: 'b' })).toBe('back');
-    expect(targetStatus({ left_target: false, event }, { target_url_id: null })).toBe('none');
-    expect(targetStatus({ left_target: false, event }, { target_url_id: 'c' })).toBe('other');
-    expect(targetStatus({ left_target: false, event }, undefined)).toBe('other');
   });
 });
 
@@ -325,13 +209,6 @@ describe('the early signs', () => {
       }),
     ).toBe(6);
   });
-  it('makes their chip the active one only on the default chip with no conflict', () => {
-    expect(effectiveShow('conflicts', { conflicts: 0, early: 2 })).toBe('early');
-    expect(effectiveShow('conflicts', { conflicts: 1, early: 2 })).toBe('conflicts');
-    expect(effectiveShow('conflicts', { conflicts: 0, early: 0 })).toBe('conflicts');
-    expect(effectiveShow('likely', { conflicts: 0, early: 2 })).toBe('likely');
-    expect(effectiveShow('conflicts', undefined)).toBe('conflicts');
-  });
   it('knows which verdicts are verdicts', () => {
     expect(['likely', 'co_ranking', 'unstable', 'none'].every((v) => hasVerdict(v as CannKeyword['verdict']))).toBe(
       true,
@@ -365,17 +242,16 @@ describe('tooEarly', () => {
   });
 });
 
-describe('the Pages cell order', () => {
+describe('the pages the URLs cell counts', () => {
   it('lists the pages in letter order even when the API sends B first', () => {
     const row = keyword('k', 'likely', { pages: [page('b', 'B', 8), page('a', 'A', 20), page('c', 'C', 5)] });
     expect(shownPages(row).map((entry) => entry.letter)).toEqual(['A', 'B', 'C']);
   });
-  it('keeps the letters of the pages beyond the two shown, and of a page only the strip draws', () => {
-    const row = keyword('k', 'likely', {
-      pages: [page('a', 'A', 20), page('b', 'B', 8), page('c', 'C', 5), page('d', 'D', 1), page('e', 'E', 1)],
-      strip: [{ date: '2026-11-01', kind: 'page', url_id: 'd', rank: 5, together: false }],
-    });
-    expect(hiddenPages(row).map((entry) => entry.letter)).toEqual(['C', 'D']);
+  it('counts the pages ranked on enough checks, or every page when none was', () => {
+    const some = keyword('k', 'likely', { pages: [page('a', 'A', 20), page('b', 'B', 8), page('d', 'D', 1)] });
+    expect(namedPages(some).map((entry) => entry.letter)).toEqual(['A', 'B']);
+    const thin = keyword('k', 'insufficient', { pages: [page('b', 'B', 1), page('a', 'A', 2)] });
+    expect(namedPages(thin).map((entry) => entry.letter)).toEqual(['A', 'B']);
   });
 });
 

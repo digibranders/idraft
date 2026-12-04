@@ -4,14 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CannScreen, type CannScreenProps } from './cann-screen';
 import { PermissionProvider } from '@/lib/permissions';
-import {
-  cannConflicts,
-  cannKeyword,
-  cannPage,
-  cannPairs,
-  cannSwitchRow,
-  cannSwitches,
-} from '@/mocks/cannibalization-fixture';
+import { cannConflicts, cannKeyword, cannPage } from '@/mocks/cannibalization-fixture';
 import { membershipFactory } from '@/mocks/factories/identity';
 import { MOCK_PROJECTS, MOCK_WORKSPACE, mockUser } from '@/mocks/fixtures';
 import { problem } from '@/mocks/respond';
@@ -37,8 +30,8 @@ const PROPS: CannScreenProps = {
   workspaceId: MOCK_WORKSPACE.workspace_id,
   workspaceSlug: 'digibranders',
   project: { id: fynix.project_id, slug: 'fynix', name: 'Fynix' },
-  tab: 'cannibalization',
 };
+const TABLE = 'Tracked keywords and the pages of yours that rank for them';
 
 const STRIP = [
   { t: 0, x: 'a' },
@@ -72,20 +65,14 @@ function serve(): { asked: URL[] } {
       asked.push(new URL(request.url));
       return HttpResponse.json({ data: cannConflicts(KEYWORDS) });
     }),
-    http.get(`${BASE}/pairs`, () => HttpResponse.json({ data: cannPairs() })),
-    http.get(`${BASE}/switches`, () =>
-      HttpResponse.json({
-        data: cannSwitches([cannSwitchRow('alpha'), cannSwitchRow('beta', { rank_change: -2, left_target: true })]),
-      }),
-    ),
   );
   return { asked };
 }
 
-function render(options: ProvidedRenderOptions = {}, props: Partial<CannScreenProps> = {}) {
+function render(options: ProvidedRenderOptions = {}) {
   return renderWithProviders(
     <PermissionProvider membership={membershipFactory('editor')}>
-      <CannScreen {...PROPS} {...props} />
+      <CannScreen {...PROPS} />
     </PermissionProvider>,
     options,
   );
@@ -102,13 +89,13 @@ afterEach(() => {
 });
 
 describe('the Cannibalization screen', () => {
-  it('shows the strip with changes, the conflicts by default and the text alternative of a history strip', async () => {
+  it('shows the strip with changes, the conflicts on their chip and the text alternative of a history strip', async () => {
     const { asked } = serve();
-    const { container } = render();
+    const { container } = render({ searchParams: 'show=conflicts' });
     // Six figures; the change against the period before is shown where the API has one
     expect(await screen.findByLabelText(/^Keywords with a conflict: 2, −2\. /)).toBeVisible();
     expect(screen.getByLabelText(/^Co-ranking: 1\. /)).toBeVisible();
-    const table = await screen.findByRole('table', { name: 'Keywords where more than one of your pages competes' });
+    const table = await screen.findByRole('table', { name: TABLE });
     expect(within(table).getByRole('button', { name: 'Open alpha' })).toBeVisible();
     expect(within(table).getByRole('button', { name: 'Open beta' })).toBeVisible();
     // gamma has no conflict, zeta is too early to judge
@@ -128,29 +115,46 @@ describe('the Cannibalization screen', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('shows every ranked keyword for All keywords, and the page pairs for that view', async () => {
+  it('opens on All keywords with every ranked keyword, four chips and no table switch', async () => {
     serve();
-    const { user } = render({ searchParams: 'show=all' });
-    const table = await screen.findByRole('table', { name: /Keywords where more than one/ });
+    render();
+    const table = await screen.findByRole('table', { name: TABLE });
     expect(within(table).getByRole('button', { name: 'Open gamma' })).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'By page pair' }));
-    const pairs = await screen.findByRole('table', { name: 'Pairs of your pages that compete' });
-    expect(within(pairs).getByRole('button', { name: 'Show the keywords of /a and /b' })).toBeVisible();
+    expect(screen.getByRole('button', { name: /^All keywords/ })).toHaveAttribute('aria-pressed', 'true');
+    const chips = within(screen.getByRole('group', { name: 'Show' })).getAllByRole('button');
+    expect(chips.map((chip) => chip.textContent.replace(/\d+$/, ''))).toEqual([
+      'All keywords',
+      'Conflicts',
+      'Likely',
+      'Early signs',
+    ]);
+    expect(screen.queryByRole('button', { name: 'By page pair' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Switching/ })).toBeNull();
   });
 
-  it('shows the Switching tab with its strip, chart and changes', async () => {
+  it('has the columns Keyword, URLs, Rank, Ranking page and Remark, with the verdict and its sentence last', async () => {
     serve();
-    render({ searchParams: '' }, { tab: 'switching' });
-    expect(await screen.findByLabelText(/^Confirmed switches: 2\. /)).toBeVisible();
-    expect(screen.getByRole('heading', { name: 'Switches per week' })).toBeVisible();
-    const table = await screen.findByRole('table', { name: 'Confirmed switches of the ranking page' });
-    expect(within(table).getAllByRole('button', { name: /^Open / })).toHaveLength(2);
-    expect(within(table).getByText('Left the target')).toBeVisible();
+    render();
+    const table = await screen.findByRole('table', { name: TABLE });
+    // A header's text is its label, then its tooltip
+    const headers = within(table)
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent);
+    const labels = ['Keyword', 'URLs', 'Rank', 'Ranking page', 'Remark'];
+    expect(headers).toHaveLength(labels.length);
+    labels.forEach((label, index) => expect(headers[index]).toMatch(new RegExp(`^${label}`)));
+    const alpha = within(table).getByRole('button', { name: 'Open alpha' }).closest('tr');
+    if (alpha === null) throw new Error('The row of alpha is missing');
+    const cells = within(alpha).getAllByRole('cell');
+    expect(cells.at(-1)).toHaveTextContent('Likely cannibalization');
+    expect(cells.at(-1)).toHaveTextContent('A and B take turns. 6 places lower when B ranks.');
+    expect(
+      within(alpha).getByRole('button', { name: /^2 pages for alpha: page A, \/a; page B, \/b\./ }),
+    ).toHaveTextContent('2');
   });
 
   it('says there is nothing to judge for a project with no tracked keywords', async () => {
     server.use(http.get(BASE, () => HttpResponse.json({ data: cannConflicts([]) })));
-    server.use(http.get(`${BASE}/switches`, () => HttpResponse.json({ data: cannSwitches([]) })));
     render();
     expect(await screen.findByRole('heading', { name: 'No tracked keywords yet' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Go to Keywords' })).toHaveAttribute(
@@ -161,7 +165,6 @@ describe('the Cannibalization screen', () => {
 
   it('shows an error with Try again when the read fails', async () => {
     server.use(http.get(BASE, ({ request }) => problem(request, 'internal_error')));
-    server.use(http.get(`${BASE}/switches`, () => HttpResponse.json({ data: cannSwitches([]) })));
     render();
     expect((await screen.findAllByText('Could not load cannibalization'))[0]).toBeVisible();
     await waitFor(() => expect(screen.getAllByRole('button', { name: 'Try again' })[0]).toBeVisible());
@@ -186,10 +189,9 @@ describe('the Cannibalization screen: before the first verdicts', () => {
       http.get(BASE, () =>
         HttpResponse.json({ data: { ...list, meta: { ...list.meta, checks_collected: 6, min_checks: 10 } } }),
       ),
-      http.get(`${BASE}/switches`, () => HttpResponse.json({ data: cannSwitches([]) })),
     );
-    render();
-    const table = await screen.findByRole('table', { name: /Keywords where more than one/ });
+    render({ searchParams: 'show=early' });
+    const table = await screen.findByRole('table', { name: TABLE });
     expect(
       screen.getByText(
         '6 of 10 checks collected. Verdicts start when a keyword has 10 ranked checks, in about 4 days.',
@@ -215,18 +217,17 @@ describe('the Cannibalization screen: export, widths, period notes and the live 
           data: { ...cannConflicts(KEYWORDS), meta: { ...cannConflicts(KEYWORDS).meta, total: 812 } },
         }),
       ),
-      http.get(`${BASE}/pairs`, () => HttpResponse.json({ data: cannPairs() })),
-      http.get(`${BASE}/switches`, () => HttpResponse.json({ data: cannSwitches([]) })),
     );
-    const { user } = render();
-    await screen.findByRole('table', { name: /Keywords where more than one/ });
+    const { user } = render({ searchParams: 'show=conflicts' });
+    await screen.findByRole('table', { name: TABLE });
     expect(screen.getByText('Showing the first 4 of 812 keywords')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Export this table as CSV' }));
     expect(saved.blobs).toHaveLength(1);
     expect(saved.blobs[0]?.name).toBe('cannibalization-keywords-desktop-30d-2026-11-26.csv');
     const text = await saved.blobs[0]?.blob.text();
-    expect(text).toContain('Keyword,Status,Pages,Rank,Rank gap (places)');
-    expect(text).toContain('alpha,Likely cannibalization');
+    expect(text).toContain('Keyword,URLs,Pages,Rank,Ranking page,Status,Rank gap (places)');
+    expect(text).toContain('alpha,2,A /a; B /b,3,/a,Likely cannibalization');
+    expect(text).not.toContain('Volume');
     expect(text).not.toContain('gamma');
     expect(screen.getByText(/^Exported 2 rows/)).toHaveTextContent(
       'Exported 2 rows as cannibalization-keywords-desktop-30d-2026-11-26.csv. The page read the first 4 of 812 keywords, so the file does not hold the rest.',
@@ -236,7 +237,7 @@ describe('the Cannibalization screen: export, widths, period notes and the live 
   it('puts the date range of each period under its option', async () => {
     serve();
     const { user } = render();
-    await screen.findByRole('table', { name: /Keywords where more than one/ });
+    await screen.findByRole('table', { name: TABLE });
     await user.click(screen.getByRole('combobox', { name: 'Period: Last 30 days' }));
     expect(await screen.findByText('Oct 28 to Nov 26, 2026')).toBeVisible();
     expect(screen.getByText('Nov 13 to Nov 26, 2026')).toBeVisible();
@@ -245,14 +246,14 @@ describe('the Cannibalization screen: export, widths, period notes and the live 
   it('shows the short status word and keeps the full name for a screen reader', async () => {
     serve();
     render();
-    const table = await screen.findByRole('table', { name: /Keywords where more than one/ });
+    const table = await screen.findByRole('table', { name: TABLE });
     expect(within(table).getAllByText('Likely cannibalization', { selector: '.sr-only' }).length).toBeGreaterThan(0);
   });
 
   it('offers Reset column widths only while a column differs, and takes it back', async () => {
     serve();
     const { user } = render();
-    const table = await screen.findByRole('table', { name: /Keywords where more than one/ });
+    const table = await screen.findByRole('table', { name: TABLE });
     expect(screen.queryByRole('button', { name: 'Reset column widths' })).toBeNull();
     const rank = within(table).getByRole('separator', { name: 'Resize the Rank column' });
     rank.focus();
@@ -274,28 +275,24 @@ describe('the Cannibalization screen: export, widths, period notes and the live 
     ).toBeVisible();
   });
 
-  it('names what a switch did to the target page, and says it is not ranked rather than n/a', async () => {
+  it('says a keyword is not ranked rather than n/a', async () => {
     server.use(
       http.get(BASE, () =>
-        HttpResponse.json({
-          data: cannConflicts([
-            cannKeyword('alpha', 'likely', { target_url_id: 'b' }),
-            cannKeyword('beta', 'likely', { target_url_id: null, current_rank: null }),
-          ]),
-        }),
-      ),
-      http.get(`${BASE}/pairs`, () => HttpResponse.json({ data: cannPairs() })),
-      http.get(`${BASE}/switches`, () =>
-        HttpResponse.json({ data: cannSwitches([cannSwitchRow('alpha'), cannSwitchRow('beta')]) }),
+        HttpResponse.json({ data: cannConflicts([cannKeyword('beta', 'likely', { current_rank: null })]) }),
       ),
     );
-    render({ searchParams: '' }, { tab: 'switching' });
-    const table = await screen.findByRole('table', { name: 'Confirmed switches of the ranking page' });
-    expect(within(table).getByText('Back on target')).toBeVisible();
-    expect(within(table).getByText('No target set')).toBeVisible();
-    expect(
-      screen.getByText('The first move of a flip-flop shows as Moved until the page returns.', { exact: false }),
-    ).toBeVisible();
+    render();
+    const table = await screen.findByRole('table', { name: TABLE });
+    expect(within(table).getByText('Not ranked')).toBeInTheDocument();
     expect(screen.queryByText('n/a')).toBeNull();
+  });
+
+  // Last in the file: in jsdom a popover that was opened leaves the next test's dropdown not visible
+  it('opens the list of pages from the count in URLs', async () => {
+    serve();
+    const { user } = render();
+    const table = await screen.findByRole('table', { name: TABLE });
+    await user.click(within(table).getByRole('button', { name: /^2 pages for alpha/ }));
+    expect(await screen.findByRole('dialog', { name: 'Pages for alpha' })).toBeVisible();
   });
 });
