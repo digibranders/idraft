@@ -12055,7 +12055,7 @@ export interface components {
              * Engine Code
              * @enum {string}
              */
-            engine_code: "chatgpt_web" | "gemini_web" | "google_ai_mode";
+            engine_code: "chatgpt_web" | "gemini_web" | "google_ai_mode" | "google_ai_overview";
             /** Label */
             label: string;
             /** Previous Answers Citing */
@@ -12092,7 +12092,7 @@ export interface components {
              * Engine Code
              * @enum {string}
              */
-            engine_code: "chatgpt_web" | "gemini_web" | "google_ai_mode";
+            engine_code: "chatgpt_web" | "gemini_web" | "google_ai_mode" | "google_ai_overview";
             /** Label */
             label: string;
         };
@@ -29213,8 +29213,8 @@ export const outlineTextStateValues: ReadonlyArray<FlattenedDeepRequired<compone
 export const overviewSitemapStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["OverviewSitemap"]["state"]> = ["read", "no_sitemap"];
 export const pageAiStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PageAi"]["state"]> = ["ready", "no_prompts", "no_answers"];
 export const pageAiAlongsideDomain_roleValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PageAiAlongside"]["domain_role"]> = ["own", "competitor", "third_party"];
-export const pageAiPlatformEngine_codeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PageAiPlatform"]["engine_code"]> = ["chatgpt_web", "gemini_web", "google_ai_mode"];
-export const pageAiPromptPlatformEngine_codeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PageAiPromptPlatform"]["engine_code"]> = ["chatgpt_web", "gemini_web", "google_ai_mode"];
+export const pageAiPlatformEngine_codeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PageAiPlatform"]["engine_code"]> = ["chatgpt_web", "gemini_web", "google_ai_mode", "google_ai_overview"];
+export const pageAiPromptPlatformEngine_codeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PageAiPromptPlatform"]["engine_code"]> = ["chatgpt_web", "gemini_web", "google_ai_mode", "google_ai_overview"];
 export const pageBreakdownMetaDimensionValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PageBreakdownMeta"]["dimension"]> = ["query", "country", "device"];
 export const pageBreakdownMetaStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PageBreakdownMeta"]["state"]> = ["ok", "pending", "not_connected", "reauth_required", "no_access"];
 export const pageChangeDepth_stateAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["PageChange"]["depth_state"]> = ["lost", "found"];

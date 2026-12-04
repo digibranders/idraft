@@ -67,25 +67,27 @@ class PageAiSite:
 EXPECTED: dict[str, Any] = {
     "state": "ready",
     "days": 28,
-    "answers": 8,
-    "answers_citing": 6,
+    "answers": 9,
+    "answers_citing": 7,
     "previous_answers": 2,
     "previous_answers_citing": 2,
     "platforms": [
         ("chatgpt_web", "ChatGPT", 4, 3, 1),
         ("gemini_web", "Gemini", 3, 3, 1),
         ("google_ai_mode", "Google AI Mode", 1, 0, 0),
+        ("google_ai_overview", "Google AI Overview", 1, 1, 0),
     ],
     "prompts": [
         {
             "key": "p1",
             "text": "Best managed SOC providers",
-            "answers": 4,
-            "answers_citing": 3,
+            "answers": 5,
+            "answers_citing": 4,
             "platforms": [
                 ("chatgpt_web", 2, 2),
                 ("gemini_web", 1, 1),
                 ("google_ai_mode", 1, 0),
+                ("google_ai_overview", 1, 1),
             ],
         },
         {
@@ -97,6 +99,7 @@ EXPECTED: dict[str, Any] = {
                 ("chatgpt_web", 2, 1),
                 ("gemini_web", 1, 1),
                 ("google_ai_mode", 0, 0),
+                ("google_ai_overview", 0, 0),
             ],
         },
         {
@@ -108,6 +111,7 @@ EXPECTED: dict[str, Any] = {
                 ("chatgpt_web", 0, 0),
                 ("gemini_web", 1, 1),
                 ("google_ai_mode", 0, 0),
+                ("google_ai_overview", 0, 0),
             ],
         },
     ],
@@ -362,6 +366,9 @@ async def page_ai_site(
         cites=(cited,),
     )
 
+    # Google AI Overview is read from the prompt's keyword and counts like any platform.
+    await _seed_aio_answer(pg, world, p1, days_ago=_days_ago_noon(3), url=CITED_URL)
+
     if include_excluded:
         paused = await add_prompt(pg, project, "Paused prompt", active=False)
         await _seed_answer(
@@ -381,7 +388,6 @@ async def page_ai_site(
             cites=(cited,),
             superseded=True,
         )
-        await _seed_aio_answer(pg, world, p1, days_ago=_days_ago_noon(3), url=CITED_URL)
         other_id = await make_project(pg, workspace.id, name="Other")
         other_project = Project(workspace.id, other_id)
         other_world = World(

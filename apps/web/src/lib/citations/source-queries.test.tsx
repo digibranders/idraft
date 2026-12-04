@@ -354,7 +354,7 @@ describe('a read answers the typed page through the mock', () => {
     expect(page?.data).toHaveLength(2);
     expect(page?.page.total).toBeGreaterThan(2);
     expect(page?.meta.citation_units).toBeGreaterThan(0);
-    expect(page?.meta.by_role_by_engine).toHaveLength(3);
+    expect(page?.meta.by_role_by_engine).toHaveLength(4);
     expect(page?.data[0]?.source_share.denominator).toBe(page?.meta.citation_units);
   });
 
@@ -386,6 +386,7 @@ describe('a read answers the typed page through the mock', () => {
       'chatgpt_web',
       'gemini_web',
       'google_ai_mode',
+      'google_ai_overview',
     ]);
     expect(result.current.data?.meta.distinct_domains).toBeGreaterThan(0);
   });

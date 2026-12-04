@@ -15,7 +15,7 @@ from idraft.api.schemas.ai_sources import DomainRole
 PROMPT_LIMIT: Final = 25
 ALONGSIDE_LIMIT: Final = 10
 PageAiState = Literal["ready", "no_prompts", "no_answers"]
-PageAiPlatformCode = Literal["chatgpt_web", "gemini_web", "google_ai_mode"]
+PageAiPlatformCode = Literal["chatgpt_web", "gemini_web", "google_ai_mode", "google_ai_overview"]
 
 
 class PageAiWindow(BaseModel):
