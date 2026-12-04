@@ -502,6 +502,10 @@ QUERIES: dict[tuple[str, str], dict[str, str]] = {
         "filter[country_iso]": "US",
         "include": "topics",
     },
+    ("GET", _W + "/projects/{project_id}/ai/fanout-queries/detail"): {
+        "normalized_text": "{fanout_query}"
+    },
+    ("GET", _W + "/projects/{project_id}/ai/fanout-answers"): {"filter[prompt_id]": "{prompt_id}"},
     # AI visibility packages, one line each (docs/ai-visibility/MASTER-PLAN.md section 3.6): add
     # your entries under your own line, nowhere else in this table.
     # WP-03 contract-pack
@@ -1162,6 +1166,7 @@ async def _tenant(resources: Resources, pg: PostgresServer, label: str, fake: Fa
     # WP-56 rederive-candidates
 
     # WP-57 retrieval-fanout
+    more_ids["fanout_query"] = f"best crm software {label}"
 
     # WP-58 stats-api
 

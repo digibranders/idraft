@@ -16,7 +16,7 @@ export function PerAnswerCard({ context }: { context: TabContext }): ReactElemen
     totals.answers === 0
       ? []
       : histogram.map((bucket) => {
-          const label = t(`buckets.${bucket.bucket === '5+' ? 'five' : bucket.bucket}`);
+          const label = t(`buckets.${bucket.bucket === '5+' ? 'five' : (`n${bucket.bucket}` as const)}`);
           return {
             id: bucket.bucket,
             label,

@@ -9221,11 +9221,11 @@
           "label": "Fan-out queries issued",
           "value": "Answers, of {total}",
           "buckets": {
-            "0": "None",
-            "1": "1",
-            "2": "2",
-            "3": "3",
-            "4": "4",
+            "n0": "None",
+            "n1": "1",
+            "n2": "2",
+            "n3": "3",
+            "n4": "4",
             "five": "5 or more"
           },
           "row": "{label}: {count, plural, one {# answer} other {# answers}} of {total, number}, {share}",
@@ -9289,7 +9289,7 @@
           "types": {
             "own": "Your site",
             "competitor": "Competitor",
-            "third_party": "Other"
+            "thirdParty": "Other"
           },
           "all": "All retrieved pages",
           "emptyTitle": "No page retrieved",
@@ -9357,7 +9357,7 @@
         "noneTitle": "No answer ran a search",
         "noneReason": "{answers, plural, one {# {platform} answer was} other {# {platform} answers were}} read in this period, and none issued a fan-out query.",
         "noMatchTitle": "No fan-out query matches",
-        "noMatchReason": "No fan-out query contains \"{query}\".",
+        "noMatchReason": "No fan-out query contains “{query}”.",
         "clearSearch": "Clear search",
         "noFitTitle": "No fan-out query fits this filter",
         "noFitReason": "Choose another filter to see the fan-out queries of this period.",
@@ -9417,7 +9417,7 @@
           "roles": {
             "own": "Your site",
             "competitor": "Competitor",
-            "third_party": "Other"
+            "thirdParty": "Other"
           }
         }
       },
@@ -9489,7 +9489,7 @@
         "emptyTitle": "No prompt has an answer in this period",
         "emptyReason": "Choose a longer period or wait for the next run.",
         "noMatchTitle": "No prompt matches",
-        "noMatchReason": "No prompt contains \"{query}\".",
+        "noMatchReason": "No prompt contains “{query}”.",
         "clearSearch": "Clear the search",
         "loadFailedTitle": "The prompts could not be loaded",
         "loadFailedReason": "The server did not answer. Try again in a moment."
@@ -9505,13 +9505,13 @@
           "all": "All domain types",
           "own": "Your site",
           "competitor": "Competitors",
-          "third_party": "Other",
-          "never-cited": "Retrieved, never cited"
+          "thirdParty": "Other",
+          "neverCited": "Retrieved, never cited"
         },
         "types": {
           "own": "Your site",
           "competitor": "Competitor",
-          "third_party": "Other"
+          "thirdParty": "Other"
         },
         "searchLabel": {
           "domain": "Search domains",
@@ -9556,7 +9556,7 @@
             "domain": "No domain fits",
             "page": "No page fits"
           },
-          "noMatchSearch": "Nothing retrieved in this period contains \"{query}\".",
+          "noMatchSearch": "Nothing retrieved in this period contains “{query}”.",
           "noMatchRole": "Nothing retrieved in this period fits the choice.",
           "clearSearch": "Clear search",
           "showAll": "Show all domain types"

@@ -1,6 +1,8 @@
 import type { useTranslations } from 'next-intl';
 import type { ReactElement } from 'react';
 
+import { ROLE_KEYS } from '../state';
+
 import { DomainChip } from '@/components/app/cells/domain-chip';
 import { Favicon } from '@/components/app/cells/domain-cell';
 import { URLCell } from '@/components/app/cells/url-cell';
@@ -88,7 +90,7 @@ export function pageColumns({ level, t, total, platform }: PageColumnsContext): 
       id: 'type',
       header: t('columns.type'),
       width: 130,
-      cell: (row) => <span className="text-foreground">{t(`types.${row.domain_role}`)}</span>,
+      cell: (row) => <span className="text-foreground">{t(`types.${ROLE_KEYS[row.domain_role]}`)}</span>,
     },
     {
       id: 'retrieved',

@@ -6,6 +6,8 @@ import type { ReactElement, ReactNode } from 'react';
 import type { DrawerOpeners } from './types';
 import { queryTargetId } from './targets';
 import { InspectorSection } from '@/components/app/inspector/inspector-section';
+import { ROLE_KEYS } from '../state';
+
 import { EmptyState } from '@/components/app/status/empty-state';
 import { PlainTable, type PlainColumn } from '@/components/app/table/plain-table';
 import { Badge } from '@/components/ui/badge';
@@ -102,7 +104,7 @@ export function QueryDetailSections({ detail, filters, open }: QueryDetailSectio
         );
       },
     },
-    { id: 'type', header: t('pageType'), cell: (row) => t(`roles.${row.domain_role}`) },
+    { id: 'type', header: t('pageType'), cell: (row) => t(`roles.${ROLE_KEYS[row.domain_role]}`) },
     {
       id: 'retrieved',
       header: t('pageRetrieved'),

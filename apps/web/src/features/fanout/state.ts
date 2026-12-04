@@ -24,6 +24,13 @@ export const ROLE_FILTERS = ['own', 'competitor', 'third_party', 'never-cited'] 
   DomainRole | 'never-cited'
 )[];
 export type RoleFilter = (typeof ROLE_FILTERS)[number];
+/** The message key of each domain type: the catalog's keys are camelCase, the API's values are not. */
+export const ROLE_KEYS = {
+  own: 'own',
+  competitor: 'competitor',
+  third_party: 'thirdParty',
+  'never-cited': 'neverCited',
+} as const satisfies Record<RoleFilter, string>;
 
 export interface FanoutState {
   search: string;

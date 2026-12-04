@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useMemo, type ReactElement } from 'react';
 
 import { boardSortOf, sortString } from '../list-sort';
-import { ROLE_FILTERS, type Level, type RoleFilter } from '../state';
+import { ROLE_FILTERS, ROLE_KEYS, type Level, type RoleFilter } from '../state';
 import type { TabContext } from '../tab-context';
 import { TablePanel } from '../toolbar';
 import { pageColumns, rowKey } from './page-columns';
@@ -56,7 +56,7 @@ export function PagesTab({ context }: { context: TabContext }): ReactElement {
       placeholder={t('role.all')}
       value={role ?? ALL}
       onValueChange={(next) => set({ role: next === ALL ? null : next })}
-      options={ROLE_CHOICES.map((value) => ({ value, label: t(`role.${value}`) }))}
+      options={ROLE_CHOICES.map((value) => ({ value, label: t(`role.${value === ALL ? ALL : ROLE_KEYS[value]}`) }))}
     />
   );
 

@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useMemo, type ReactElement } from 'react';
 
+import { ROLE_KEYS } from '../state';
 import type { TabContext } from '../tab-context';
 import { tabHref } from '../tab-href';
 import { DomainChip } from '@/components/app/cells/domain-chip';
@@ -32,7 +33,7 @@ export function DomainsCard({ context }: { context: TabContext }): ReactElement 
   const rows = useMemo(() => read.data?.data ?? [], [read.data]);
   const columns: readonly PlainColumn<RetrievalRow>[] = [
     { id: 'domain', header: t('domain'), cell: (row) => <DomainChip domain={row.registrable_domain} /> },
-    { id: 'type', header: t('type'), cell: (row) => t(`types.${row.domain_role}`) },
+    { id: 'type', header: t('type'), cell: (row) => t(`types.${ROLE_KEYS[row.domain_role]}`) },
     {
       id: 'retrieved',
       header: t('retrieved'),
