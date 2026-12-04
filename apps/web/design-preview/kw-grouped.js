@@ -659,7 +659,7 @@ view.addEventListener('keydown', (event) => {
  * then the theme switch, help and the account. The preview's own top bar also has a search, a date range, a location
  * and notifications, which the app does not show here; they come back when the page is left.
  */
-const WORKSPACE = 'Fynix Digital';
+const WORKSPACE = 'Digibranders';
 const PROJECT = 'Eventus Security';
 const crumb = document.querySelector('button.truncate[data-popup="menu-project"]');
 const sidebarName = document.querySelector('[data-project-name]');
