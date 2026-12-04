@@ -7775,6 +7775,7 @@
         "negative": "Negative",
         "mixed": "Mixed",
         "coverage": "{share} of mentions classified",
+        "mentions": "{count, plural, one {# mention} other {# mentions}}",
         "notClassifiedChip": "Not classified",
         "notClassifiedNote": "not classified",
         "tooFewNote": "too few mentions",

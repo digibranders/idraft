@@ -1,6 +1,6 @@
 {
   "generated_by": "apps/web: pnpm gen:layout-catalog",
-  "source_sha256": "15cc92905324df668bc043ed47f21f481578ade06f5866b7ee5440cee6aa7b4f",
+  "source_sha256": "e048bcac3330aae22622d6777c72a02e9475b5fe2dd226f0a9cf70afba0c78b7",
   "limits": {
     "cards": 12,
     "numbers": 6
