@@ -562,7 +562,10 @@ function FrameShell({
         ) : null}
       </div>
       {legend}
-      {hasControls ? null : viewsGroup}
+      {/* The controls share the row of the title, ahead of the views, so a card with tabs spends no row on them; the
+          row wraps, and on a narrow card the controls and the views drop under the title as one line */}
+      {hasControls ? <div className="flex flex-wrap items-center gap-x-2 gap-y-2">{controls}</div> : null}
+      {viewsGroup}
     </>
   );
 
@@ -588,12 +591,6 @@ function FrameShell({
       ) : (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">{header}</div>
       )}
-      {hasControls ? (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
-          {controls}
-          {viewsGroup}
-        </div>
-      ) : null}
       {/* Read before the chart, which is why it comes first; the canvas also points at it */}
       <p id={summaryId} className="sr-only">
         {summary}
