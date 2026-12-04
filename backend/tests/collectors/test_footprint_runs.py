@@ -10,10 +10,12 @@ from typing import Any
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from structlog.testing import capture_logs
 
 from idraft.collectors import footprint_runs
 from idraft.collectors.footprint_runs import GateClosedError, GateReason, post_pending, queue_run
 from idraft.domain.retries import ProviderErrorKind
+from idraft.providers.contract import ProviderCallError, ProviderError
 from tests.api.auth.support import Workspace, execute, fetch, fetchrow
 from tests.collectors.footprint_support import ReadApi, open_project, provider_error
 from tests.collectors.support import NOW, Project, make_budget
@@ -200,6 +202,37 @@ async def test_a_timeout_is_not_sent_again_and_frees_the_slot(
     assert api.paid == sent
     # The slot is free for a read someone asks for.
     assert (await _queue(worker_db, ReadApi(), workspace, project)).created
+
+
+async def test_a_rejected_request_logs_the_providers_status_and_message(
+    migrated: PostgresServer, worker_db: Sessions
+) -> None:
+    workspace, project = await open_project(migrated)
+    rejected = ProviderCallError(
+        ProviderError(
+            kind=K.INVALID_REQUEST, message="Invalid Field: 'search_scope'.", provider_status=40501
+        )
+    )
+    api = ReadApi(fail={1: rejected})
+    queued = await _queue(worker_db, api, workspace, project)
+
+    with capture_logs() as logs:
+        report = await _post(worker_db, api)
+
+    assert (report.posted, report.failed) == (0, 1)
+    row = await _read(migrated, queued.id)
+    assert (row["state"], row["failure_kind"], row["cost_usd"]) == (
+        "failed",
+        "invalid_request",
+        None,
+    )
+    (entry,) = [e for e in logs if e["event"] == "footprint call failed"]
+    assert (entry["endpoint"], entry["kind"], entry["provider_status"]) == (
+        "search_mentions",
+        "invalid_request",
+        40501,
+    )
+    assert entry["provider_message"] == "Invalid Field: 'search_scope'."
 
 
 @pytest.mark.parametrize("kind", [K.RATE_LIMITED, K.NOT_SENT])

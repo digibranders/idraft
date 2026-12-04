@@ -10281,6 +10281,53 @@
         "title": "FootprintDomainOut",
         "type": "object"
       },
+      "FootprintFailedRead": {
+        "properties": {
+          "cost_usd": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when nothing was charged.",
+            "title": "Cost Usd"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "kind": {
+            "description": "`invalid_request`, `auth`, `gate_budget`, and so on.",
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason": {
+            "description": "A sentence for the page, with what the read cost.",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "reason",
+          "finished_at",
+          "cost_usd"
+        ],
+        "title": "FootprintFailedRead",
+        "type": "object"
+      },
       "FootprintFirstParty": {
         "properties": {
           "bing": {
@@ -10519,6 +10566,17 @@
             "title": "Estimate Usd",
             "type": "string"
           },
+          "failed_read": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FootprintFailedRead"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The brand's newest read when it failed and nothing newer is under way or done."
+          },
           "in_source": {
             "title": "In Source",
             "type": "boolean"
@@ -10676,6 +10734,7 @@
           "markets",
           "estimate_usd",
           "last_read",
+          "failed_read",
           "strip",
           "monthly",
           "source_mix",

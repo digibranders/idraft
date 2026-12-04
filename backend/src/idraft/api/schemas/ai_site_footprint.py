@@ -75,6 +75,13 @@ class FootprintLastRead(BaseModel):
     platforms: list[FootprintPlatformCount]
 
 
+class FootprintFailedRead(BaseModel):
+    kind: str = Field(description="`invalid_request`, `auth`, `gate_budget`, and so on.")
+    reason: str = Field(description="A sentence for the page, with what the read cost.")
+    finished_at: datetime | None
+    cost_usd: Decimal | None = Field(description="Null when nothing was charged.")
+
+
 class FootprintStrip(BaseModel):
     answers: int
     volume: int | None = Field(description="Null under `all` (two algorithms) and with no answers.")
@@ -143,6 +150,9 @@ class FootprintOverview(BaseModel):
     markets: list[FootprintMarketOut]
     estimate_usd: Decimal = Field(description="The most one read can cost now.")
     last_read: FootprintLastRead | None = Field(description="Null until a read has finished.")
+    failed_read: FootprintFailedRead | None = Field(
+        description="The brand's newest read when it failed and nothing newer is under way or done."
+    )
     strip: FootprintStrip | None = Field(
         description="Null unless `state` is `ready` and the platform is in the source."
     )
