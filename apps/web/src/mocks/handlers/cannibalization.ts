@@ -11,7 +11,7 @@ import {
   cannSwitchRow,
   cannSwitches,
 } from '../cannibalization-fixture';
-import type { CannKeyword, CannStripCell } from '@/lib/api/types';
+import type { CannKeyword, CannStripCell, Schemas } from '@/lib/api/types';
 
 const P = '/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization';
 const BASE_DAYS = 30;
@@ -29,6 +29,12 @@ const PAGE_URLS = {
 
 /** Forgets every target a test or a visit set. */
 export const resetMockTargets = (): void => targets.clear();
+
+/** Keyword notes of the mocked app, by tracked keyword id, newest first; they last until the page is reloaded. */
+type KeywordNote = Schemas['KeywordNote'];
+const NOTES = '*/api/v1/workspaces/:workspace_id/projects/:project_id/tracked-keywords/:tracked_keyword_id/notes';
+const notes = new Map<string, KeywordNote[]>();
+const deleted = new Map<string, KeywordNote>();
 
 export interface MockScope {
   device: 'desktop' | 'mobile';
@@ -247,7 +253,69 @@ export const cannibalizationHandlers: HttpHandler[] = [
       cell.url_id === null ? cannCheck(cell.date, {}) : cannCheck(cell.date, { [cell.url_id]: cell.rank ?? 0 }),
     );
     const detail = cannDetail(row, checks);
-    return HttpResponse.json({ data: { ...detail, meta: { ...detail.meta, ...metaOf(scope, 1) } } });
+    const note_count = (notes.get(row.tracked_keyword_id) ?? []).length;
+    return HttpResponse.json({ data: { ...detail, note_count, meta: { ...detail.meta, ...metaOf(scope, 1) } } });
+  }),
+  mock('get', `${P}/keywords/{tracked_keyword_id}/search-console`, () =>
+    HttpResponse.json({
+      data: {
+        search_console: { state: 'ok', date_from: '2026-10-28', date_to: '2026-11-24' },
+        pages: [
+          { url_id: 'a', impressions: 900, clicks: 30, position: 4.3, impression_share: 0.75, click_share: 0.88 },
+          { url_id: 'b', impressions: 300, clicks: 4, position: 11.6, impression_share: 0.25, click_share: 0.12 },
+        ],
+      },
+    }),
+  ),
+  http.get(NOTES, ({ params }) => {
+    const data = notes.get(String(params.tracked_keyword_id)) ?? [];
+    return HttpResponse.json({ data, meta: { limit: 20, next_cursor: null, has_more: false, total: data.length } });
+  }),
+  http.post(NOTES, async ({ request, params }) => {
+    const id = String(params.tracked_keyword_id);
+    const { body } = (await request.json()) as { body: string };
+    const note: KeywordNote = {
+      id: `note-${String(Date.now())}`,
+      author: { id: 'mock-user', name: 'You' },
+      body,
+      mentions: [],
+      created_at: new Date().toISOString(),
+      edited_at: null,
+      can_edit: true,
+      can_delete: true,
+    };
+    notes.set(id, [note, ...(notes.get(id) ?? [])]);
+    return HttpResponse.json({ data: note }, { status: 201 });
+  }),
+  http.patch(`${NOTES}/:note_id`, async ({ request, params }) => {
+    const id = String(params.tracked_keyword_id);
+    const { body } = (await request.json()) as { body: string };
+    const note = (notes.get(id) ?? []).find((entry) => entry.id === params.note_id);
+    if (note === undefined) return problem(request, 'not_found');
+    const changed = { ...note, body, edited_at: new Date().toISOString() };
+    notes.set(
+      id,
+      (notes.get(id) ?? []).map((entry) => (entry.id === note.id ? changed : entry)),
+    );
+    return HttpResponse.json({ data: changed });
+  }),
+  http.delete(`${NOTES}/:note_id`, ({ params }) => {
+    const id = String(params.tracked_keyword_id);
+    const note = (notes.get(id) ?? []).find((entry) => entry.id === params.note_id);
+    if (note !== undefined) deleted.set(note.id, note);
+    notes.set(
+      id,
+      (notes.get(id) ?? []).filter((entry) => entry.id !== params.note_id),
+    );
+    return new HttpResponse(null, { status: 204 });
+  }),
+  http.post(`${NOTES}/:note_id/restore`, ({ request, params }) => {
+    const id = String(params.tracked_keyword_id);
+    const note = deleted.get(String(params.note_id));
+    if (note === undefined) return problem(request, 'not_found');
+    deleted.delete(note.id);
+    notes.set(id, [note, ...(notes.get(id) ?? [])]);
+    return HttpResponse.json({ data: note });
   }),
 ];
 
