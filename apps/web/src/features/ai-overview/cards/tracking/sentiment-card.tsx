@@ -15,7 +15,7 @@ import { EngineLogo } from '@/components/app/engine/engine-logo';
 import { PlainTable, type PlainColumn } from '@/components/app/table/plain-table';
 import type { CardProps } from '@/features/layouts';
 import { safeText, type CsvTable } from '@/lib/csv/csv-write';
-import { formatInteger, formatList } from '@/lib/format';
+import { formatInteger, formatList, formatPercent } from '@/lib/format';
 import { namedAnswers, SENTIMENT_KEYS, sentimentOf, type SentimentReading } from '@/lib/prompt-facts';
 
 const TOKENS: Readonly<Record<(typeof SENTIMENT_KEYS)[number], OutcomeToken>> = {
@@ -84,7 +84,7 @@ export default function SentimentCard({ item, live }: CardProps): ReactElement {
   );
 
   const segments: OutcomeSegment[] = SENTIMENT_KEYS.map((key) => ({ id: key, name: t(key), token: TOKENS[key] }));
-  const rows = tones.map(({ code, reading }): OutcomeRow => {
+  const rows = tones.map(({ code, reading, coverage }): OutcomeRow => {
     const base = { id: code, label: nameOf(code), icon: <EngineLogo engine={code} name="" />, selected: false };
     if (reading.state === 'ok' && reading.shares !== null) {
       const { shares, mentions } = reading;
@@ -103,6 +103,8 @@ export default function SentimentCard({ item, live }: CardProps): ReactElement {
             n: mentions,
           }),
           answersText: t('mentions', { count: mentions }),
+          answersTip:
+            coverage === null ? undefined : t('coverage', { share: formatPercent(coverage, { decimals: 0 }) }),
           label: t('summaryPlatform', {
             platform: nameOf(code),
             parts: formatList(
@@ -124,10 +126,9 @@ export default function SentimentCard({ item, live }: CardProps): ReactElement {
       };
     }
     if (reading.state === 'not_collected') return { ...base, value: { kind: 'missing', text: t('notCollectedChip') } };
-    return {
-      ...base,
-      value: { kind: 'missing', text: reading.state === 'none' ? t('notClassifiedChip') : t('tooFewNote') },
-    };
+    const missing =
+      reading.state === 'none' ? 'notClassifiedChip' : reading.state === 'unobserved' ? 'noAnswersNote' : 'tooFewNote';
+    return { ...base, value: { kind: 'missing', text: t(missing) } };
   });
 
   const columns: PlainColumn<PlatformTone>[] = [

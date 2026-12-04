@@ -336,7 +336,14 @@ export function barList(rows, { max, valueText: text = pct0, always = false } = 
 // -------------------------------------------------------------------------------------------------
 // Stacked share bars: one 100% bar per row, with a legend table of the shares and their counts
 
-export function stackedRows({ rows, segments, empty = 'No answers yet' }) {
+// Text color on each segment fill, for the percentage written inside a segment
+const ON_SEGMENT = { 'seq-6': 'text-foreground-inverse', 'seq-4': 'text-foreground', 'seq-3': 'text-foreground', 'chart-bar-neutral': 'text-foreground', 'chart-positive': 'text-foreground-inverse', 'chart-negative': 'text-foreground-inverse', 'chart-other': 'text-foreground-inverse' };
+
+/**
+ * `inline`: the app's OutcomeBars look. A row's `headline` (the rate or the positive share) leads on the right, the
+ * shares are written inside the segments wide enough for them, and the row of shares under the bar is left out.
+ */
+export function stackedRows({ rows, segments, empty = 'No answers yet', inline = false }) {
   const wrap = el('div', 'flex flex-col gap-3');
   const legend = el('div', 'flex flex-wrap gap-x-4 gap-y-1');
   segments.forEach((segment) => {
@@ -350,9 +357,11 @@ export function stackedRows({ rows, segments, empty = 'No answers yet' }) {
   wrap.append(legend);
   rows.forEach((row) => {
     const line = el('div', 'flex flex-col gap-1');
+    if (row.tip) line.dataset.tip = row.tip;
     const label = el('div', 'flex items-baseline gap-2 min-w-0');
     label.append(row.label instanceof Node ? row.label : el('span', 'type-body text-foreground', row.label));
-    if (row.note) label.append(el('span', 'ml-auto type-meta num whitespace-nowrap', row.note));
+    if (row.note) label.append(el('span', `${inline ? '' : 'ml-auto '}type-meta num whitespace-nowrap`, row.note));
+    if (inline && row.headline) label.append(el('span', 'ml-auto type-body-strong num whitespace-nowrap', row.headline));
     line.append(label);
     if (row.shares === null) {
       line.append(insufficient(empty));
@@ -364,7 +373,8 @@ export function stackedRows({ rows, segments, empty = 'No answers yet' }) {
       segments.forEach((segment, index) => {
         const share = row.shares[index];
         if (share <= 0) return;
-        const part = el('div', 'h-full min-w-0');
+        const part = el('div', `h-full min-w-0 ${inline ? `flex items-center justify-center overflow-hidden type-micro num ${ON_SEGMENT[segment.token]}` : ''}`);
+        if (inline && share >= 0.12) part.textContent = pct0(share);
         part.style.width = `${share * 100}%`;
         part.style.background = `var(--${segment.token})`;
         part.dataset.tip = `${segment.label}: ${pct0(share)}${total ? `, ${formatInteger(row.counts[index])} of ${formatInteger(total)} answers` : ''}`;
@@ -382,7 +392,8 @@ export function stackedRows({ rows, segments, empty = 'No answers yet' }) {
         item.title = segment.label;
         values.append(item);
       });
-      line.append(bar, values);
+      line.append(bar);
+      if (!inline) line.append(values);
     }
     wrap.append(line);
   });

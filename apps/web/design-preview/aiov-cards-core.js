@@ -8,10 +8,10 @@
 import { formatInteger } from './vendor/format/number.js';
 import { MEASURES, PLATFORMS, WEEK_LABELS, aggregateFor, entitiesFor, gapFor, platformOf, seriesFor, sovWeeks, trafficFor } from './aiov-data.js';
 import { chartHost, MARKER_PATHS, MARKER_SHAPES, mountChart } from './aiov-charts.js';
-import { ghostTrend, plain, richLineOption, richShareAreaOption, ringsOption, ringTable } from './aiov-rich.js';
+import { ghostTrend, richLineOption, richShareAreaOption, ringsOption } from './aiov-rich.js';
 import { HEAT_METRICS, setScope } from './aiov-controls.js';
 import { CARD_INFO, MEASURE_INFO } from './aiov-info.js';
-import { barList, cardFrame, countsText, el, emptyBody, engineName, infoButton, insufficient, insufficientText, pct0, plural, platformLabel, shareCountsText, sparkline, tableToggle, valueText } from './aiov-parts.js';
+import { barList, cardFrame, countsText, el, emptyBody, engineName, infoButton, insufficient, insufficientText, pct0, plural, platformLabel, shareCountsText, sparkline, stackedRows, tableToggle, valueText } from './aiov-parts.js';
 import { wilsonInterval } from './vendor/stats/index.js';
 
 const ENGINE_TOKEN = { chatgpt_web: 'chart-1', gemini_web: 'chart-2', google_ai_mode: 'chart-3', google_ai_overview: 'chart-4' };
@@ -334,14 +334,11 @@ export function outcomeCard(ctx) {
   const { model } = ctx;
   const rows = outcomesFor(model);
   if (rows.length === 0) return cardFrame({ key: 'ai.outcome_mix', title: 'Outcome split by platform', body: emptyBody('No rate yet', 'These prompts have too few valid answers.') });
-  // One ring per platform with its visibility rate (mentioned or cited, 100% minus "neither") in the middle; the table under
-  // the rings is the legend and the exact shares, because a color never carries a number alone
+  // One 100% bar per platform with its visibility rate (mentioned or cited, 100% minus "neither") on the right and the
+  // shares inside the segments; the Table view and the hover carry the exact counts
   const neither = OUTCOME_SEGMENTS.findIndex((segment) => segment.key === 'neither');
-  const rings = rows.map((row) => ({ label: plain(platformLabel(row.code)), shares: row.shares, counts: row.counts, center: pct0(1 - row.shares[neither]) }));
-  const host = chartHost(176, `Outcome split by platform: ${rings.map((ring) => `${ring.label} ${ring.center} visible`).join(', ')}`);
-  mountChart(host, () => ringsOption({ rows: rings, segments: OUTCOME_SEGMENTS, width: host.clientWidth, height: 176 }), { redrawOnResize: true });
-  const body = el('div', 'flex flex-col gap-3');
-  body.append(host, ringTable({ rows: rings, segments: OUTCOME_SEGMENTS }));
+  const bars = rows.map((row) => ({ label: platformLabel(row.code), shares: row.shares, counts: row.counts, note: `${formatInteger(row.counts.reduce((a, b) => a + b, 0))} answers`, headline: pct0(1 - row.shares[neither]) }));
+  const body = stackedRows({ rows: bars, segments: OUTCOME_SEGMENTS, inline: true });
   return cardFrame({
     key: 'ai.outcome_mix',
     title: 'Outcome split by platform',

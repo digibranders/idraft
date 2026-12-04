@@ -523,10 +523,10 @@ function renderHeatmap() {
   grid.firstChild.append(header);
   grid.lastChild.append(...rows);
   frame.append(grid);
-  const key = el('ul', 'flex max-w-dialog-md flex-wrap gap-x-6 gap-y-2 type-meta');
+  const key = el('ul', 'flex flex-wrap gap-x-4 gap-y-1 type-meta');
   BINS.forEach((bin) => {
-    const item = el('li', 'flex w-44 items-center gap-2');
-    item.append(el('span', `size-4 shrink-0 rounded-xs ${bin.fill}`), bin.label);
+    const item = el('li', 'flex items-center gap-1.5 whitespace-nowrap');
+    item.append(el('span', `size-3 shrink-0 rounded-xs ${bin.fill}`), bin.label);
     key.append(item);
   });
   wrap.append(title, frame, key, el('p', 'type-meta', 'Each prompt is in one group, so the groups add up to the prompts in view. Each cell is prompt weighted.'));
