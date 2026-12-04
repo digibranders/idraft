@@ -1868,9 +1868,6 @@
   .bg-chart-bar-neutral {
     background-color: var(--chart-bar-neutral);
   }
-  .bg-chart-other {
-    background-color: var(--chart-other);
-  }
   .bg-foreground {
     background-color: var(--foreground);
   }
@@ -3357,11 +3354,20 @@
     .\@2xl\:min-h-\[214px\] {
       min-height: 214px;
     }
+    .\@2xl\:min-h-\[251px\] {
+      min-height: 251px;
+    }
     .\@2xl\:min-h-\[298px\] {
       min-height: 298px;
     }
     .\@2xl\:min-h-\[306px\] {
       min-height: 306px;
+    }
+    .\@2xl\:min-h-\[315px\] {
+      min-height: 315px;
+    }
+    .\@2xl\:min-h-\[326px\] {
+      min-height: 326px;
     }
     .\@2xl\:min-h-\[346px\] {
       min-height: 346px;
@@ -3369,26 +3375,26 @@
     .\@2xl\:min-h-\[350px\] {
       min-height: 350px;
     }
-    .\@2xl\:min-h-\[362px\] {
-      min-height: 362px;
+    .\@2xl\:min-h-\[364px\] {
+      min-height: 364px;
     }
-    .\@2xl\:min-h-\[430px\] {
-      min-height: 430px;
+    .\@2xl\:min-h-\[396px\] {
+      min-height: 396px;
     }
-    .\@2xl\:min-h-\[450px\] {
-      min-height: 450px;
+    .\@2xl\:min-h-\[406px\] {
+      min-height: 406px;
     }
-    .\@2xl\:min-h-\[491px\] {
-      min-height: 491px;
+    .\@2xl\:min-h-\[466px\] {
+      min-height: 466px;
     }
-    .\@2xl\:min-h-\[518px\] {
-      min-height: 518px;
+    .\@2xl\:min-h-\[471px\] {
+      min-height: 471px;
+    }
+    .\@2xl\:min-h-\[506px\] {
+      min-height: 506px;
     }
     .\@2xl\:min-h-\[520px\] {
       min-height: 520px;
-    }
-    .\@2xl\:min-h-\[544px\] {
-      min-height: 544px;
     }
     .\@2xl\:grid-cols-2 {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3435,8 +3441,8 @@
     .\@4xl\:min-h-\[203px\] {
       min-height: 203px;
     }
-    .\@4xl\:min-h-\[346px\] {
-      min-height: 346px;
+    .\@4xl\:min-h-\[302px\] {
+      min-height: 302px;
     }
     .\@4xl\:grid-cols-3 {
       grid-template-columns: repeat(3, minmax(0, 1fr));
