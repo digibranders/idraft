@@ -25,6 +25,16 @@ describe('the id of a fan-out query drawer', () => {
     });
   });
 
+  it('survives the address for punctuation, a site: operator and non-Latin text', () => {
+    for (const text of ['c++ & c# "soc"? #1', 'site:example.com soc 2', 'бест сок аудит', '最佳 soc 审计', 'a+b=c&d']) {
+      const id = queryTargetId('chatgpt_web', text);
+      const address = new URLSearchParams({ inspect: `fanout-query:${id}` }).toString();
+      const target = parseInspectTarget(new URLSearchParams(address).get('inspect'));
+      expect(target?.type).toBe('fanout-query');
+      expect(parseQueryTargetId(target?.id ?? '')).toEqual({ engine: 'chatgpt_web', text });
+    }
+  });
+
   it('opens nothing for an id that is not one', () => {
     expect(parseQueryTargetId('chatgpt_web')).toBeNull();
     expect(parseQueryTargetId(':text')).toBeNull();

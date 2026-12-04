@@ -407,7 +407,10 @@ Rules that hold across them:
 - Retrieved pages come from `ai.retrieval_results`, stored at ingest with the role the URL had then. An
   answer collected before the table existed has none until `backfill-retrieval-results` has run;
   `answers_not_stored` counts the answers whose provider listed search results with none stored, and
-  `answers_with_retrieval` is the denominator for anything said about retrieval.
+  `answers_with_retrieval` is the denominator of a row's `retrieved` (the pages list and one query).
+  The exception is `fanout-overview`: `totals.own_retrieved` counts answers that searched, a cited page
+  included, so it is a share of `answers_with_fanout`, and a lower bound while `answers_not_stored` is
+  above 0. The page says so beside the number.
 - An answer that cited the project's own site counts as having retrieved it, listed or not.
 - A mean with no answer behind it is null, never 0; a platform without fan-out has null fan-out columns.
 - Added words and brands named are read by rule from the query text (`fanout_wording.py`): English stop

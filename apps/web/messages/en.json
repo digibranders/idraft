@@ -9417,7 +9417,7 @@
           "roles": {
             "own": "Your site",
             "competitor": "Competitor",
-            "third_party": "Other site"
+            "third_party": "Other"
           }
         }
       },
