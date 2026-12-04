@@ -666,3 +666,296 @@ statement; the fan-out columns are filled only for an engine with `exposes_fanou
 
 **Done when:** the ten tests pass, and `git diff --stat origin/develop -- backend/openapi/v1.json` shows
 the five new paths and the extended one.
+
+---
+
+## Rules for the web tasks (8 to 14), on top of the rules above
+
+- Before any markup or style: read `AI_DEVELOPMENT_UI_RULES.md`, `DESIGN_SYSTEM.md` and
+  `docs/glossary/final-list.md`. The project's design system outranks any generic taste.
+- Reuse first. Tables: `components/app/data-table` and `components/app/table/board-table.tsx` as the Site
+  footprint tabs use them. Charts: `components/app/chart` (`chart-frame`, `bar-list`, `echart`,
+  `small-multiples`). Strip: `components/app/metric/metric-strip.tsx`. States:
+  `components/app/status/{empty-state,inline-error,refetch-bar}`. Fan-out parts: `components/app/fanout`.
+  Drawers: `components/app/inspector`. No new primitive, no new dependency, no hand-rolled SVG icon.
+- The reference for what the page shows is the design preview, read only:
+  `/Users/a12345/Desktop/AI/idraft/platform/.claude/worktrees/fanout-preview/apps/web/design-preview/fo.js`.
+  Take its layout, card order, column order and wording. Do not copy its code (it is plain DOM code), do not
+  copy `fo-raw.js` or `fo-data.js`, and leave out everything this plan lists under "Not in this version".
+- The owner's standing corrections: a filter shows its value only ("All fan-out queries", never
+  "Show: All"); table toolbars stay lean (search, one filter, nothing that barely changes the list, no badge
+  in the bar); bars follow the AI visibility page (the shared `bar-list`, your site in `chart-1`, each brand
+  in its own `chart-N` token, no grey cylinders); a record opens in the shared inspector.
+- Every state is built: loading (skeleton in the final shape), empty, error with retry, the platform that
+  does not show its searches (`NotExposedState`), partial data (`answers_not_stored > 0` and
+  `answers_truncated > 0` each get one plain note). Every percent shows its count. A null number renders as
+  the house "not available" text, never 0.
+- Strings go in `messages/en.json` under the existing top-level `fanout` namespace, in a new `page` object
+  (`fanout.page.*`). `src/lib/glossary/glossary-words.test.ts` must pass.
+- Tests sit beside the files, with MSW, in the style of the Site footprint tests. Each tab test covers:
+  rows render from the mock, the empty state, the failed state, one sort or filter writing the address.
+- Checks for a web task: eslint and prettier on the changed files, vitest on the changed test files with
+  `--maxWorkers=1`, `src/lib/glossary/glossary-words.test.ts`, and once at the end
+  `pnpm typecheck`. Nothing else.
+
+## Task 8: generated client
+
+**Files:** `apps/web/src/lib/api/schema.ts` (generated).
+
+- [ ] **Step 1:** `cd apps/web && pnpm gen:api`. Nothing is edited by hand.
+- [ ] **Step 2:** `pnpm typecheck` (the existing code must still compile: the new fields are optional).
+- [ ] **Step 3:** commit `Web: regenerate the API client for the fan-out reads`.
+
+**Done when:** `Schemas['FanoutOverview']`, `Schemas['FanoutQueryDetail']`, `Schemas['FanoutPromptPage']`,
+`Schemas['FanoutAnswerPage']` and `Schemas['RetrievalPage']` exist and typecheck is clean.
+
+## Task 9: reads, types and mocks
+
+**Files:**
+- Modify: `apps/web/src/lib/fanout/types.ts`, `apps/web/src/lib/fanout/fanout-queries.ts`,
+  `apps/web/src/lib/fanout/fanout-queries.test.ts`, `apps/web/src/mocks/handlers/fanout.ts`,
+  `apps/web/src/mocks/handlers/ai-overview.ts` (the existing `fanout-queries` handler only)
+- Create: `apps/web/src/mocks/data/fanout-page.ts`, `apps/web/src/mocks/handlers/fanout.test.ts` (extend it
+  if it exists)
+
+Types added to `types.ts`, each straight from `Schemas[...]`: `FanoutOverview`, `FanoutQueryDetail`,
+`FanoutPromptPage`, `FanoutPromptRow`, `FanoutAnswerPage`, `FanoutAnswerRow`, `RetrievalPage`,
+`RetrievalRow`, `FanoutOwnState` (`NonNullable<FanoutQueryRow['own_state']>`).
+
+Reads added to `fanout-queries.ts`, each `apiQuery` options like `fanoutQuery`, each throwing
+`EngineNotExposedError` for an engine without fan-out, each leaving an unset value out of the request:
+
+```ts
+export interface FanoutListOptions extends FanoutReadOptions {
+  sort?: string;            // as the route takes it, `-` for descending
+  search?: string;
+  own?: FanoutOwnState;
+  retrieval?: boolean;      // include=retrieval
+  weeks?: boolean;          // include=weeks
+}
+export function fanoutQuery(scope, filters, options: FanoutListOptions)        // extended, same name
+export function fanoutDetailQuery(scope, filters, normalizedText: string)
+export function fanoutPromptsQuery(scope, filters, options: { sort?: string; search?: string; limit: number; offset?: number })
+export function fanoutAnswersQuery(scope, filters: FanoutFilters & { promptId: string }, options: { limit: number; offset?: number })
+export function retrievalQuery(scope, filters, options: { level: 'domain' | 'page'; role?: DomainRole; neverCited?: boolean; sort?: string; search?: string; limit: number; offset?: number })
+export function fanoutOverviewQuery(scope, filters)
+```
+
+Mocks. `mocks/data/fanout-page.ts` builds one small, internally consistent world for the Eventus project
+the other mocks use (find it: `rg -l "eventus" apps/web/src/mocks`): about 12 prompts, 4 weeks, 40 fan-out
+queries, 30 retrieved pages over about 14 domains, with eventussecurity.com retrieved in some answers and
+cited in fewer. Every count in every response is derived from that one list of answers by small functions,
+so the tabs agree with each other. Texts are written for the mock: nothing is copied from a capture.
+`fanoutHandlers` answers the five new routes. The existing `fanout-queries` handler in `ai-overview.ts`
+keeps answering that route and learns `sort`, the search parameter, `filter[own]`, `include=retrieval` and
+`include=weeks` (its existing tests must pass unchanged).
+
+- [ ] **Step 1:** tests first: in `fanout-queries.test.ts` one test per new read (the path, the query
+  object, an unset option absent from it, `EngineNotExposedError`); in the handlers test one test per route
+  (shape matches the schema type, counts agree across routes: the overview's `answers_with_fanout` equals
+  the sum the prompts route gives).
+- [ ] **Step 2:** implement, run the changed tests and the existing `src/lib/fanout` and
+  `src/mocks/handlers/ai-overview.test.ts` tests, typecheck, commit
+  `Web: fan-out reads and mocks for the page`.
+
+**Done when:** those tests pass and no existing fan-out or AI overview test changed.
+
+## Task 10: the page shell
+
+**Files:**
+- Create: `apps/web/src/app/[workspace]/[project]/ai/fanout/{fanout-route.tsx,page.tsx,page.test.tsx}`,
+  `.../fanout/queries/page.tsx`, `.../fanout/prompts/page.tsx`, `.../fanout/pages/page.tsx`,
+  `apps/web/src/features/fanout/{index.ts,screen.tsx,screen.test.tsx,tabs.ts,tab-href.ts,state.ts,state.test.ts,tab-context.ts,tab-body.tsx,toolbar.tsx,toolbar.test.tsx,measures-strip.tsx,measures-model.ts,measures-model.test.ts,scope.ts}`
+- Modify: `apps/web/src/lib/navigation/registry.ts`, `apps/web/src/lib/navigation/registry.test.ts`,
+  `apps/web/messages/en.json`
+
+Copy from Site footprint and change: `site-footprint-route.tsx` to `fanout-route.tsx` (`FanoutRoute`,
+`tab: FanoutTab`), the tab page files, `tabs.ts`, `tab-href.ts`, `state.ts`, `tab-context.ts`,
+`tab-body.tsx`, `screen.tsx`, `toolbar.tsx`, `measures-strip.tsx`. Leave out its brand picker, refresh
+control, market chip and export.
+
+- Tabs: `export const FANOUT_TABS = ['overview', 'queries', 'prompts', 'pages'] as const;` Overview is the
+  index route; labels "Overview", "Fan-out queries", "Prompts", "Pages".
+- Navigation: `NavKey` `'fanout'`, `path: '/ai/fanout'`, `icon: Split` from `lucide-react`, `section: 1`,
+  `group: 'ai'`, `permission: 'data:read'`, `status: 'live'`, placed right after `siteFootprint`. Label
+  "Fan-out queries". Update every key list in `registry.test.ts` and add the same three assertions
+  `siteFootprint` has (once, right after `siteFootprint`, the object shape).
+- Address state (nuqs, defaults never written): the date range through `useDateRangeParams` as
+  `features/ai-overview/scope/use-overview-scope.ts` uses it (default 28 days), `q` (search, at most 200
+  characters), `sort`, `own` (Fan-out queries tab), `level` and `role` (Pages tab); `inspect` and `itab`
+  belong to `useInspector`. `tab-href.ts` drops `q`, `sort`, `own`, `level`, `role`, `inspect`, `itab` when
+  the tab changes and keeps the dates.
+- `scope.ts`: one hook that reads the project's engines (`projectEnginesQuery`), splits them with
+  `engineSplit` from `lib/fanout`, and returns `{ scope, filters, engine, without }` for the reads. With no
+  engine that shows its searches the screen renders `NotExposedState` and nothing else.
+- Top bar: the date range picker (`components/app/date-range`). Under it the measures strip, then the tab
+  row (`TabNav`, `variant="segmented"`), then the tab body. Tabs 11 to 14 fill the bodies: in this task each
+  body is the loading skeleton of its final shape behind a `TabBody` switch.
+- Strip, from `fanoutOverviewQuery` (`measures-model.ts` is pure and tested): "Answers that searched"
+  (`answers_with_fanout / answers`, context "x of y answers"), "Fan-out queries per answer" (`fanout_mean`,
+  one decimal, context "up to {fanout_max}"), "Fan-out queries" (`distinct_queries`, context "different
+  wordings"), "Your site retrieved" (`own_retrieved / answers_with_fanout`, context "x answers"), "Your
+  site cited" (`own_cited / answers_with_fanout`). With `answers_with_fanout = 0` the four ratios are "not
+  available", not 0%.
+- Notes under the strip, each one line, from the existing `components/app/fanout` notes where one fits:
+  the platforms that do not show their searches (`EngineNote`), truncated lists (`TruncatedNote`), and a new
+  line when `answers_not_stored > 0`: "The pages retrieved are known for {stored} of {total} answers that
+  searched."
+
+- [ ] **Step 1:** tests first: `state.test.ts` (parse and write, defaults not written, a bad sort falls
+  back), `measures-model.test.ts` (the five items, the zero-search case, null mean), `toolbar.test.tsx`
+  (search writes `q` after the draft delay, clear), `screen.test.tsx` (strip and tabs render from the mock;
+  not-exposed state; failed overview shows the error with retry; a tab link keeps the dates and drops `q`),
+  `page.test.tsx` (copy of the Site footprint one), `registry.test.ts`.
+- [ ] **Step 2:** implement; checks; commit `Fan-out queries page: route, navigation, strip and tabs`.
+
+**Done when:** the tests pass and `/ai/fanout`, `/ai/fanout/queries`, `/ai/fanout/prompts`,
+`/ai/fanout/pages` are routes in the typed route list (`pnpm typecheck` runs `next typegen`).
+
+## Task 11: Overview tab
+
+**Files:** create `apps/web/src/features/fanout/overview/{overview-tab.tsx,overview-tab.test.tsx,card-kit.ts}`
+and one file per card; modify `tab-body.tsx`, `messages/en.json`.
+
+Cards, in this order, in the two-column grid `features/site-footprint/overview/overview-tab.tsx` uses, each
+in the shared chart frame with its own empty state:
+
+1. `searched-trend-card.tsx` "Answers that ran a search": weekly share `answers_with_fanout / answers`
+   from `overview.weeks`, a line through the shared `echart` wrapper as `answers-trend-card.tsx` does; a
+   week with no answers is a gap, not a zero.
+2. `per-answer-card.tsx` "Fan-out queries per answer": the six histogram buckets as a bar list ("None",
+   "1", "2", "3", "4", "5 or more"), share of answers with the count beside it.
+3. `own-funnel-card.tsx` "Your site in these searches": three bars: answers that ran a search, your site
+   retrieved, your site cited, the last two in `chart-1` with their share of the first.
+4. `brands-card.tsx` "Brands the fan-out queries name": `overview.brands` as a bar list, your site in
+   `chart-1`, each competitor in its own chart token (the `EntitySwatch` colors the AI visibility cards
+   use), meta "share of {n} fan-out queries".
+5. `added-words-card.tsx` "What ChatGPT adds to your prompts": `overview.added_words`, the word in quotes,
+   the count of fan-out queries that add it. When `queries_scanned < totals.distinct_queries`, the meta
+   says "from the {n} most issued fan-out queries".
+6. `domains-card.tsx` "Where the searches land": the top 8 rows of `retrievalQuery({ level: 'domain',
+   limit: 8 })`: domain (the shared domain chip), domain type, retrieved, cited, with a link to the Pages
+   tab.
+7. `platforms-card.tsx` "By platform": a small table from `overview.engines`: platform (the shared
+   `EngineBadge`), answers, ran a search, fan-out queries per answer. A platform with
+   `exposes_fanout = false` shows "Does not show its searches" across the last two cells.
+
+- [ ] **Step 1:** `overview-tab.test.tsx` first: each card's title and one value from the mock; the
+  zero-search world shows each card's empty state; the capped wording meta; the not-shown platform row.
+- [ ] **Step 2:** implement; checks; commit `Fan-out queries page: Overview tab`.
+
+## Task 12: Fan-out queries tab and the query drawer
+
+**Files:** create `apps/web/src/features/fanout/queries/{queries-tab.tsx,queries-tab.test.tsx,query-columns.tsx,use-queries.ts,own-cell.tsx}`,
+`apps/web/src/features/fanout/drawers/{query-drawer.tsx,query-drawer.test.tsx,use-drawers.tsx}`; modify
+`tab-body.tsx`, `screen.tsx` (mount the drawers as Site footprint does), `messages/en.json`.
+
+Table (copy `features/site-footprint/pages/pages-tab.tsx`, `page-columns.tsx`, `use-pages.ts`), reading
+`fanoutQuery` with `minSupport: 1`, `retrieval: true`, `weeks: true`, the address's `sort`, `q`, `own`,
+pages of 50 with the table footer's "Show more". `MinSupportControl` is not mounted.
+
+Columns: "Fan-out query" (the text, a `NewBadge` when the existing previous-period verdict says new),
+"Answers" (`observations` with a share bar of `meta.answers`, sortable), "Trend" (the shared sparkline of
+`weeks`), "Prompts" (sortable), "Your site" (`own-cell.tsx`: "Cited", "Retrieved, not cited" or "Not
+retrieved", with the count of answers), "Pages retrieved", "Last seen" (sortable). Default sort
+`-observations`.
+
+Toolbar: search ("Search fan-out queries") and one value-only select: "All fan-out queries", "Your site
+not retrieved", "Retrieved, not cited", "Your site cited", writing `own`.
+
+Empty states: no answer searched in the period; no fan-out query matches the search (with "Clear
+search"); none fits the filter (with "Show all fan-out queries").
+
+Drawer (`inspect=fanout-query:<engine>:<normalized text, URI encoded>`; copy
+`features/site-footprint/drawers/page-drawer.tsx` and `use-drawers.tsx`, with stepping through the table's
+order and focus back to the row), reading `fanoutDetailQuery`. Sections: "This fan-out query" (answers,
+prompts, first seen, last seen, the words added to the prompt, the brands it names), "Answers by week"
+(bar per week), "Your site in these answers" (answers, retrieved, cited), "Prompts whose answers issued
+it" (prompt text, answers; a row opens the prompt drawer), "Issued in the same answers" (query, answers; a
+row opens that query), "Retrieved in the same answers" (page, domain type, retrieved, cited) with the line
+"ChatGPT does not say which search found which page."
+
+- [ ] **Step 1:** tests first: rows from the mock; sorting a column writes `sort`; the select writes `own`
+  and shows its value only (no "Show:" text in the trigger); search empty state with its action; opening a
+  row writes `inspect` and the drawer shows the six sections; a `404` detail shows the drawer's error state.
+- [ ] **Step 2:** implement; checks; commit `Fan-out queries page: Fan-out queries tab and query drawer`.
+
+## Task 13: Prompts tab and the prompt drawer
+
+**Files:** create `apps/web/src/features/fanout/prompts/{prompts-tab.tsx,prompts-tab.test.tsx,prompt-columns.tsx,use-prompts.ts}`,
+`apps/web/src/features/fanout/drawers/{prompt-drawer.tsx,prompt-drawer.test.tsx}`; modify
+`drawers/use-drawers.tsx`, `tab-body.tsx`, `messages/en.json`.
+
+Table from `fanoutPromptsQuery` (copy `features/site-footprint/prompts/`). Columns: "Prompt", "Ran a
+search" (`answers_with_fanout` of `answers` with the share), "Per answer" (`fanout_mean`, one decimal),
+"Fan-out queries" (`distinct_queries`), "Same every time" (`stable_queries` of `distinct_queries`; "not
+available" when null), "Issued most" (`top_query`), "Your site" (retrieved and cited answers). Sortable:
+ran a search, per answer, fan-out queries, prompt. Toolbar: search ("Search prompts") only.
+
+Drawer (`inspect=fanout-prompt:<prompt id>`): the row's facts ("How this prompt fans out"), "Fan-out
+queries its answers issued" (the shared `FanoutQueryList` from `components/app/fanout`, fed by `fanoutQuery`
+with `promptId` and `minSupport: 1`; a row opens the query drawer), and "Answers" from
+`fanoutAnswersQuery` (20, newest first): the date, the queries in the order issued, "Your site retrieved"
+or "cited" when true, and "{n} more not stored" when `truncated`. A link "Open the prompt" goes to the
+prompt's own drawer on the Prompts page, built the way `features/site-footprint/drawers/prompt-drawer.tsx`
+links there.
+
+- [ ] **Step 1:** tests first: rows from the mock; null mean and null stable render "not available"; sort
+  writes the address; the drawer lists queries and answers; a truncated answer shows its note; an answer
+  without a search reads "Answered without a search".
+- [ ] **Step 2:** implement; checks; commit `Fan-out queries page: Prompts tab and prompt drawer`.
+
+## Task 14: Pages tab
+
+**Files:** create `apps/web/src/features/fanout/pages/{pages-tab.tsx,pages-tab.test.tsx,page-columns.tsx,use-retrieval.ts}`;
+modify `tab-body.tsx`, `messages/en.json`.
+
+Table from `retrievalQuery`. A segmented toggle "Domains" and "Pages" writes `level`. Columns: "Domain" or
+"Page" (the shared domain chip or URL cell; untrusted text is never rendered as a link except through those
+cells), "Domain type" ("Your site", "Competitor", "Other"), "Retrieved" (answers, with a share bar of
+`meta.answers_with_retrieval`), "Cited", "Then cited" (`cited / retrieved` with both counts), "Pages"
+(domain level), "Fan-out queries" (tooltip: "Different fan-out queries issued in the answers that retrieved
+it. ChatGPT does not say which one found it."). Sortable: retrieved, cited, fan-out queries, name. Toolbar:
+search and one value-only select: "All domain types", "Your site", "Competitors", "Retrieved, never cited"
+(`role` and the never-cited flag). When `meta.answers_not_stored > 0` the table footer carries the partial
+data line from Task 10.
+
+- [ ] **Step 1:** tests first: both levels from the mock; the select writes the address and shows its value
+  only; the never-cited choice sends `filter[cited]=never`; empty and failed states; the partial data line.
+- [ ] **Step 2:** implement; checks; commit `Fan-out queries page: Pages tab`.
+
+## Task 15: finish (the coordinator, not a subagent)
+
+- [ ] Read the whole diff: `git diff origin/develop...ai/fanout-page --stat`, then file by file.
+- [ ] Backend: `uv run ruff check`, `ruff format --check`, `mypy` and `lint-imports` on the changed files
+  and packages; the new and the three existing fan-out test files, the parser and ingest tests,
+  `tests/api/test_route_access.py`, and the cross-tenant scan of the new table, each `-n 0 --no-cov`.
+- [ ] Web: `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, vitest on `src/features/fanout`,
+  `src/lib/fanout`, `src/components/app/fanout`, `src/mocks/handlers`, `src/lib/navigation`,
+  `src/lib/glossary`, `--maxWorkers=1`.
+- [ ] One `pnpm build` through `infra/dev/heavy`.
+- [ ] Browser pass on the built-in browser with the mocks on (`NEXT_PUBLIC_API_MOCKING=all`), at 1280 and
+  390 px: the four tabs, both drawers, the empty and not-exposed states. Stop the server afterwards.
+- [ ] `rg "—|–"` over the diff prints nothing.
+- [ ] Hand over to the owner. Not done here: merging into `develop`, pushing, `infra/ship.sh`, running
+  migration 0058 and `backfill-retrieval-results` on the server.
+
+## Order and risks
+
+Tasks run in number order, one agent at a time: 1 and 2 (storage), 3 to 7 (reads, each regenerating
+`openapi/v1.json`), 8 (client), 9 to 14 (web), 15 (finish).
+
+- **Migration number.** 0058 is free on `origin/develop` today. If `develop` gains a 0058 before the merge,
+  renumber and fix `down_revision`.
+- **Old answers.** Until `backfill-retrieval-results` has run on the server, retrieved pages exist only for
+  answers ingested after the release. The API reports the gap (`answers_not_stored`) and the page says so.
+- **Roles are as of ingest** (or as of the backfill run for old answers), like citations. A competitor added
+  later is not applied to stored rows.
+- **Read cost.** The fan-out reads unnest the stored JSON for every counted answer in the window. That is
+  what the existing read does for at most 92 days. If the page turns out slow on a large project, the
+  `ai.fanout_queries` table of `docs/04-data-model.md` is the upgrade, and the reads change in one place
+  (`_issued`).
+- **The inspector docks** until `ui/inspector-overlay` is merged; the drawers here follow whatever the
+  shared `Inspector` does.
+- **Full test suite.** Only targeted tests run in this worktree. `infra/ship.sh` runs every check at
+  release time.
