@@ -20,10 +20,12 @@ from idraft.api.cannibalization.model import (
 )
 from idraft.api.cannibalization.repository import KeywordSeries
 from idraft.api.resources import Resources
+from idraft.domain.countries import ISO3_OF
 from idraft.ranks.cannibalization import Check
 from tests.api.auth.support import Workspace
 from tests.api.entities.support import Caller
 from tests.api.keywords.support import project_url, tracked_id
+from tests.api.keywords.test_tracked_keyword_gsc import END, START, _property, _rows
 from tests.api.keywords.test_tracked_keyword_ranks import Ledger, _check, _world, worker_db
 from tests.collectors.rank_support import OWN_HOST
 from tests.conftest import PostgresServer
@@ -175,7 +177,7 @@ async def test_a_project_of_another_workspace_is_not_found(
 
 def test_conflicts_by_page_counts_each_page_of_a_conflict() -> None:
     checks = tuple(Check(day=100 + d, readable=True, ranks=((1, 4), (2, 9))) for d in range(CHECKS))
-    series = KeywordSeries(uuid.uuid4(), "k", 100, None, (), checks)
+    series = KeywordSeries(uuid.uuid4(), "k", "k", "India", "IN", 100, None, (), checks)
     results: list[Result] = analyse_all([series], Window(today=100 + CHECKS - 1, days=30))
 
     found = conflicts_by_page(results)
@@ -220,7 +222,7 @@ async def test_too_deep_and_early_signs(
 def test_counts_sort_and_filter_know_too_deep_and_early_signs() -> None:
     def keyword(name: str, ranks: tuple[tuple[int, int], ...], days: int) -> KeywordSeries:
         checks = tuple(Check(day=100 + d, readable=True, ranks=ranks) for d in range(days))
-        return KeywordSeries(uuid.uuid4(), name, 100, None, (), checks)
+        return KeywordSeries(uuid.uuid4(), name, name, "India", "IN", 100, None, (), checks)
 
     results = analyse_all(
         [
@@ -236,3 +238,47 @@ def test_counts_sort_and_filter_know_too_deep_and_early_signs() -> None:
     assert [r.series.keyword for r in sort_results(results)] == ["sign", "quiet", "deep"]
     assert [r.series.keyword for r in results if matches(r, "early")] == ["sign"]
     assert switch_rows(results, {}) == []
+
+
+async def test_search_console_numbers_beside_the_rows(
+    api: httpx.AsyncClient,
+    migrated: PostgresServer,
+    world: tuple[Workspace, uuid.UUID, Caller, dict[str, str]],
+) -> None:
+    """Without a property every number is null and the state says why. With one, a keyword's
+    row sums its country's final rows of the device over all pages; no rows is 0."""
+    workspace, project, owner, ids = world
+
+    before = (await _get(api, workspace, project, owner, verdict="all")).json()["data"]
+    pages = await _get(api, workspace, project, owner, "keywords", ids["crm"], "search-console")
+
+    assert before["meta"]["search_console"] == {
+        "state": "not_connected",
+        "date_from": None,
+        "date_to": None,
+    }
+    assert {row["impressions"] for row in before["items"]} == {None}
+    assert pages.json()["data"] == {
+        "search_console": before["meta"]["search_console"],
+        "pages": [],
+    }
+
+    country = before["items"][0]["location"]["country_iso"]
+    integration = await _property(migrated, workspace, project)
+    seeded = (migrated, workspace, project, integration)
+    await _rows(*seeded, END, "CRM", ISO3_OF[country], "DESKTOP", 4, 40)
+    await _rows(*seeded, START, "crm", ISO3_OF[country], "DESKTOP", 1, 10)
+    await _rows(*seeded, END, "crm", ISO3_OF[country], "MOBILE", 9, 90)
+    await _rows(*seeded, END, "crm", ISO3_OF[country], "DESKTOP", 7, 70, url_id=5)
+
+    after = (await _get(api, workspace, project, owner, verdict="all")).json()["data"]
+
+    rows = {row["keyword"]: row for row in after["items"]}
+    assert after["meta"]["search_console"] == {
+        "state": "ok",
+        "date_from": START.isoformat(),
+        "date_to": END.isoformat(),
+    }
+    assert (rows["crm"]["impressions"], rows["crm"]["clicks"]) == (50, 5)
+    assert rows["crm"]["position"] == pytest.approx(20 / 50)
+    assert (rows["crm quote"]["impressions"], rows["crm quote"]["position"]) == (0, None)

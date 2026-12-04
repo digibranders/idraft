@@ -75,6 +75,8 @@ class GscScope:
     state: Literal["ok", "pending", "not_connected"]
     integration_id: UUID | None = None
     window: tuple[date, date] | None = None
+    # Every day before the window is stored too, so a longer period can be summed.
+    history_complete: bool = False
 
 
 async def scope_of(db: AsyncSession, workspace_id: UUID, project_id: UUID) -> GscScope:
@@ -104,10 +106,12 @@ async def scope_of(db: AsyncSession, workspace_id: UUID, project_id: UUID) -> Gs
     ).one_or_none()
     if row is None or row.status != "active" or row.connection_status != "active":
         return GscScope("not_connected")
-    window = PullState.read(row.backfill_state).window
-    if window is None:
+    state = PullState.read(row.backfill_state)
+    if state.window is None:
         return GscScope("pending", integration_id=row.id)
-    return GscScope("ok", integration_id=row.id, window=window)
+    return GscScope(
+        "ok", integration_id=row.id, window=state.window, history_complete=state.complete
+    )
 
 
 async def gsc_of(
