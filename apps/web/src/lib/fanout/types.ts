@@ -13,6 +13,18 @@ export type FanoutQueryRow = Schemas['FanoutQueryRow'];
 export type FanoutMeta = Schemas['FanoutMeta'];
 export type FanoutCitedDomain = Schemas['FanoutCitedDomain'];
 export type FanoutTopic = Schemas['FanoutTopic'];
+export type FanoutOverview = Schemas['FanoutOverview'];
+export type FanoutQueryDetail = Schemas['FanoutQueryDetail'];
+export type FanoutPromptPage = Schemas['FanoutPromptPage'];
+export type FanoutPromptRow = Schemas['FanoutPromptRow'];
+export type FanoutAnswerPage = Schemas['FanoutAnswerPage'];
+export type FanoutAnswerRow = Schemas['FanoutAnswerRow'];
+export type RetrievalPage = Schemas['RetrievalPage'];
+export type RetrievalRow = Schemas['RetrievalRow'];
+/** Whether an answer of the query retrieved or cited your site: the `own_state` of a row read with `include=retrieval`. */
+export type FanoutOwnState = NonNullable<FanoutQueryRow['own_state']>;
+/** What a retrieved page's domain is to the project. */
+export type DomainRole = RetrievalRow['domain_role'];
 
 /** The engine a read names: its code and whether it shows the queries it issues, which the project's engines say. */
 export type FanoutEngine = Pick<Schemas['Engine'], 'engine_code' | 'exposes_fanout'>;

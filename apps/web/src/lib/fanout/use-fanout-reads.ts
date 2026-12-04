@@ -54,6 +54,8 @@ export interface FanoutReadsOptions {
   topics?: boolean;
   /** `false` reads nothing, while the surface is not the one shown. Default true. */
   enabled?: boolean;
+  /** Ask the current and the previous read for `include=retrieval`, as every read of the fan-out page does. Default false. */
+  retrieval?: boolean;
 }
 
 type Options = ReturnType<typeof fanoutQuery>;
@@ -90,15 +92,19 @@ function useFanoutRead(options: Options | null): FanoutRead {
 export function useFanoutReads(
   source: SourceScope,
   filters: FanoutFilters | undefined,
-  { minSupport, limit, previous = false, topics = false, enabled = true }: FanoutReadsOptions,
+  { minSupport, limit, previous = false, topics = false, enabled = true, retrieval = false }: FanoutReadsOptions,
 ): FanoutReads {
   const asked = enabled ? filters : undefined;
   return {
-    current: useFanoutRead(asked === undefined ? null : fanoutQuery(source, asked, { minSupport, limit })),
+    current: useFanoutRead(asked === undefined ? null : fanoutQuery(source, asked, { minSupport, limit, retrieval })),
     previous: useFanoutRead(
       asked === undefined || !previous
         ? null
-        : fanoutQuery(source, { ...asked, ...previousWindow(asked) }, { minSupport: 1, limit: PREVIOUS_LIMIT }),
+        : fanoutQuery(
+            source,
+            { ...asked, ...previousWindow(asked) },
+            { minSupport: 1, limit: PREVIOUS_LIMIT, retrieval },
+          ),
     ),
     topics: useFanoutRead(
       asked === undefined || !topics ? null : fanoutQuery(source, asked, { minSupport, limit: PAGE_MAX, topics: true }),

@@ -13,6 +13,8 @@ import {
 } from './citations-model';
 import { booleanQuery, offsetPageOf, offsetPaging, queryError, unknownQuery, uuidError } from './rules';
 import { fanoutQueryRows, truncatedAnswerIds, type FanoutAnswer } from '../ai-fanout-queries';
+import { fanoutWorldOf } from '../data/fanout-page';
+import { listRead } from '../data/fanout-page-reads';
 import { ENGINE_CODES, ENGINE_FACTS } from '../prompt-fixtures';
 import { promptsOf } from '../prompts-state';
 import { invalid, mock, problem } from '../respond';
@@ -33,6 +35,11 @@ import { formatIsoDate } from '@/lib/format';
  * answers in scope on the engines that show their fan-out (ChatGPT). Unlike the API, an engine filter naming an
  * engine that shows none is not a `422 engine_has_no_fanout` here: it is no answers, and the engine is in
  * `engines_without_fanout`.
+ *
+ * The Fan-out queries page (WP-24) reads this route too. A request that carries a parameter of the page (`sort`, `q`,
+ * `filter[own]`, `include=retrieval` or `include=weeks`) is answered from the world of ../data/fanout-page.ts, the
+ * one the detail, prompts, answers, retrieval and overview routes (./fanout.ts) answer from, so the page's tabs
+ * agree. A request without one is answered as above. Every read of the page must therefore pass `include=retrieval`.
  */
 
 const P = '/api/v1/workspaces/{workspace_id}/projects/{project_id}';
@@ -47,6 +54,9 @@ const ALLOWED = [
   'to',
   'min_support',
   'include',
+  'sort',
+  'q',
+  'filter[own]',
   'filter[country_iso]',
   'filter[engine_code_in]',
   'filter[prompt_id]',
@@ -58,6 +68,18 @@ const ALLOWED = [
 /** The fewest answers a query is listed for, when the request does not say (the API's default). */
 const DEFAULT_MIN_SUPPORT = 2;
 const MAX_MIN_SUPPORT = 1000;
+const INCLUDES = ['topics', 'retrieval', 'weeks'];
+const SORTS = [
+  '-observations',
+  'observations',
+  '-prompts',
+  'prompts',
+  '-last_seen_at',
+  'last_seen_at',
+  'query_text',
+  '-query_text',
+];
+const OWN_STATES = ['none', 'retrieved', 'cited'] as const;
 
 const isEngine = (value: string): value is EngineCode => ENGINE_CODES.some((code) => code === value);
 
@@ -155,7 +177,18 @@ export const aiOverviewHandlers: HttpHandler[] = [
     }
     const includeBranded = booleanQuery(url, 'include_branded', false);
     if (typeof includeBranded !== 'boolean') errors.push(includeBranded);
-    const withTopics = listOf(url, 'include', ['topics'], 1, errors).includes('topics');
+    const include = listOf(url, 'include', INCLUDES, INCLUDES.length, errors);
+    const withTopics = include.includes('topics');
+    const sort = url.searchParams.get('sort');
+    if (sort !== null && !SORTS.includes(sort))
+      errors.push(queryError('sort', 'enum', `Allowed: ${SORTS.join(', ')}.`));
+    const own = OWN_STATES.find((state) => state === url.searchParams.get('filter[own]')) ?? null;
+    if (url.searchParams.has('filter[own]') && own === null) {
+      errors.push(queryError('filter[own]', 'enum', `Allowed: ${OWN_STATES.join(', ')}.`));
+    }
+    const pageRead =
+      ['sort', 'q', 'filter[own]'].some((name) => url.searchParams.has(name)) ||
+      include.some((name) => name !== 'topics');
     const minSupport = minSupportOf(url, errors);
     const paging = offsetPaging(url);
     if (Array.isArray(paging)) errors.push(...paging);
@@ -185,6 +218,35 @@ export const aiOverviewHandlers: HttpHandler[] = [
       includeEngineInternal: false,
     });
     const showing = scope.engines.filter((code) => ENGINE_FACTS[code].exposes_fanout);
+    if (pageRead) {
+      const world = fanoutWorldOf(projectId, now);
+      const { rows, meta } = listRead(
+        world,
+        {
+          from: scope.window.first,
+          to: scope.window.last,
+          promptId,
+          termIds: termId === null ? null : termSubtree(caller.world.terms, termId),
+          country,
+          includeBranded: scope.includeBranded,
+        },
+        {
+          engineCodes: showing,
+          enginesWithout: scope.engines.filter((code) => !ENGINE_FACTS[code].exposes_fanout),
+          timezone: zone,
+        },
+        {
+          minSupport,
+          sort: sort ?? '-observations',
+          q: url.searchParams.get('q') ?? '',
+          own,
+          retrieval: include.includes('retrieval'),
+          weeks: include.includes('weeks'),
+          topics: withTopics,
+        },
+      );
+      return HttpResponse.json({ ...offsetPageOf(rows, paging), meta });
+    }
     const counted = countedAnswers(answersWithCitations(projectId, now), { ...scope, engines: showing });
     const issuing = counted.flatMap(fanoutAnswerOf);
     // The topic terms a prompt is tagged with: terms of a `topic` vocabulary, whatever else it is tagged with
