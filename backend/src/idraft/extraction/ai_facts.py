@@ -39,7 +39,7 @@ from __future__ import annotations
 import re
 import uuid
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Final, Literal
 
 from idraft.extraction.aliases import AliasMatcher, MatchMethod, MatchResult
@@ -51,7 +51,8 @@ from idraft.extraction.urls import CanonicalUrl
 
 # 2: stages 9 and 10 (recommendation and sentiment).
 # 3: stage 8 (the brand names no tracked entity claims).
-EXTRACTOR_VERSION: Final = 3
+# 4: stage 9 for every brand of the answer, not only the own one (`is_recommended` on both facts).
+EXTRACTOR_VERSION: Final = 4
 # `[text](target "title")`: a markdown link or image. The text may hold one level of brackets
 # (AI Mode's `[[1]](url)`), the target may be `<...>`, the title may use either kind of quote.
 _LINK: Final = re.compile(
@@ -99,6 +100,9 @@ class MentionFact:
     match_method: MatchMethod
     status: StoredStatus
     confidence: float
+    # Whether the answer recommends this brand (stage 9 for every brand, not only the own one);
+    # False for an uncertain mention
+    is_recommended: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -163,6 +167,7 @@ def extract_answer_facts(
         for span in mention.spans
     ]
     brands = discover_brands(shown, claimed) if text else ()
+    mentions, brands = _judged(shown, mentions, brands)
     fact = ObservationFact(
         is_valid=is_valid,
         own_mentioned=bool(own),
@@ -183,6 +188,35 @@ def extract_answer_facts(
         had_structured_list=False,
     )
     return AnswerFacts(citations=citations, mentions=mentions, fact=fact, brands=brands)
+
+
+def _judged(
+    shown: str, mentions: tuple[MentionFact, ...], brands: tuple[BrandFact, ...]
+) -> tuple[tuple[MentionFact, ...], tuple[BrandFact, ...]]:
+    """Stage 9 for every brand the answer names: each is judged with the spans of all the others
+    as the competitors. An uncertain mention is not judged."""
+    every = [span for mention in mentions for span in mention.evidence_spans]
+    every += [span for brand in brands for span in brand.spans]
+
+    def others(own: Sequence[tuple[int, int]]) -> list[tuple[int, int]]:
+        return [span for span in every if span not in own]
+
+    judged_mentions = tuple(
+        replace(
+            mention,
+            is_recommended=is_recommended(
+                shown, mention.evidence_spans, others(mention.evidence_spans)
+            ),
+        )
+        if mention.status == "accepted"
+        else mention
+        for mention in mentions
+    )
+    judged_brands = tuple(
+        replace(brand, is_recommended=is_recommended(shown, brand.spans, others(brand.spans)))
+        for brand in brands
+    )
+    return judged_mentions, judged_brands
 
 
 def blank_link_targets(text: str) -> str:
