@@ -12,6 +12,7 @@ import {
   chipCount,
   filterKeywords,
   KEYWORD_SHOWS,
+  messageKey,
   namedPages,
   sortRows,
   tooEarly,
@@ -102,7 +103,7 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
     const consoleTip = (key: 'impressions' | 'clicks' | 'position'): string =>
       console === undefined
         ? t(`tips.${key}`)
-        : `${t(`tips.${key}`)} ${t(`tips.searchConsole.${console.state}`, {
+        : `${t(`tips.${key}`)} ${t(`tips.searchConsole.${messageKey(console.state)}`, {
             from: console.date_from === null ? '' : formatBusinessDate(console.date_from, { withYear: false }),
             to: console.date_to === null ? '' : formatBusinessDate(console.date_to, { withYear: false }),
           })}`;

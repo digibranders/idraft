@@ -5406,7 +5406,7 @@
         "citedLabel": "Cited",
         "recommendedLabel": "Recommended",
         "recommendedNotCollected": "Recommended: not collected yet",
-        "recommendedNote": "Recommended is not collected yet, so its column says \"Not known\"."
+        "recommendedNote": "Recommended is not collected yet, so its column says “Not known”."
       },
       "competitors": {
         "title": "Brands",
@@ -6762,7 +6762,7 @@
         "pooledTitle": "{weeks, plural, one {# week} other {# weeks}} to {date}",
         "weekTitle": "Week of {date}",
         "cellSubject": "{prompt}, {title}: {value}",
-        "footnoteColumns": "Columns are weeks, oldest first, each labelled with its Monday. Cell colour by rate: {bins}. A week without a valid answer is \"Not known\"."
+        "footnoteColumns": "Columns are weeks, oldest first, each labelled with its Monday. Cell colour by rate: {bins}. A week without a valid answer is “Not known”."
       },
       "scatter": {
         "title": "Citation against mention by group on {engine}",
@@ -6795,7 +6795,7 @@
           "summary": "{measure} of {groups, plural, one {# group} other {# groups}} on {platforms}. Choose a cell to open the group on that platform.",
           "metricLabel": "Metric",
           "notCollected": "{group} on {platform}: not collected yet",
-          "footnoteNotCollected": "{platform} is not collected yet: its column says \"Not known\" and it is not in the average.",
+          "footnoteNotCollected": "{platform} is not collected yet: its column says “Not known” and it is not in the average.",
           "outsideGroups": "{count, plural, one {# prompt is} other {# prompts are}} in no group listed here."
         },
         "measure": {
@@ -6977,7 +6977,7 @@
         "footnote": "Costs are estimates from the price book for the active prompts of each platform. Platforms are listed one by one and never added up.",
         "summary": "{on} of {total, plural, one {# platform is} other {# platforms are}} on: {list}.",
         "summaryNone": "No platform is on, and {total, plural, one {# platform is} other {# platforms are}} listed.",
-        "partial": "Schedules could not be read, so days and next runs show \"Not known\"",
+        "partial": "Schedules could not be read, so days and next runs show “Not known”",
         "emptyTitle": "No platform is set up",
         "emptyReason": "Turn on a platform to start asking your prompts.",
         "toEngines": "Turn on platforms",
@@ -7557,7 +7557,7 @@
         "empty": "No platform is on for this project, or none has an answer in this scope.",
         "info": {
           "what": "You and this competitor on each platform.",
-          "how": "A platform with fewer than 4 valid answers shows \"Not known\". Google AI Overview is read from rank checks and counts only the checks that showed one."
+          "how": "A platform with fewer than 4 valid answers shows “Not known”. Google AI Overview is read from rank checks and counts only the checks that showed one."
         }
       },
       "prompts": {
@@ -8922,9 +8922,9 @@
       "searchConsole": {
         "ok": "{from} to {to}, this device.",
         "pending": "Search Console is connected and the first numbers are still being collected.",
-        "not_connected": "Connect Search Console in Integrations to see this number.",
-        "reauth_required": "Search Console needs a new sign-in in Integrations.",
-        "no_access": "The connected Google account can no longer read this Search Console property."
+        "notConnected": "Connect Search Console in Integrations to see this number.",
+        "reauthRequired": "Search Console needs a new sign-in in Integrations.",
+        "noAccess": "The connected Google account can no longer read this Search Console property."
       },
       "history": "Which page ranked on each day of the period, one slot per day. A faint slot is a day with no check. A color change is a switch."
     },
@@ -12981,7 +12981,7 @@
       },
       "competitorPlatforms": {
         "what": "You and this competitor on each platform.",
-        "how": "A platform with fewer than 4 valid answers shows \"Not known\". Google AI Overview is read from rank checks and counts only the checks that showed one."
+        "how": "A platform with fewer than 4 valid answers shows “Not known”. Google AI Overview is read from rank checks and counts only the checks that showed one."
       },
       "competitorGroups": {
         "what": "The groups where this kind of lead happens most.",

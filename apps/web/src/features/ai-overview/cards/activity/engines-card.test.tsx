@@ -139,7 +139,7 @@ describe('the engines and schedule card', () => {
     render();
     const grid = await table();
     expect(rowOf(grid, 'ChatGPT')).toHaveTextContent('Not known');
-    expect(screen.getByText('Schedules could not be read, so days and next runs show "Not known"')).toBeInTheDocument();
+    expect(screen.getByText('Schedules could not be read, so days and next runs show “Not known”')).toBeInTheDocument();
   });
 
   it('shows the error with its id and reads again on Try again', async () => {
