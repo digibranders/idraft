@@ -2142,6 +2142,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/keywords/{tracked_keyword_id}/search-console": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One tracked keyword: Search Console numbers for each of its pages
+         * @description Impressions, clicks and average position of the keyword on each page that ranked for it in the period, with each page's share among those pages. Asked of Search Console on the first read of a period and kept for a few hours; `429 gsc_busy` when the call budget is spent. `pages` is empty unless `search_console.state` is ok.
+         */
+        get: operations["keyword_search_console_api_v1_workspaces__workspace_id__projects__project_id__cannibalization_keywords__tracked_keyword_id__search_console_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/pairs": {
         parameters: {
             query?: never;
@@ -6380,6 +6400,8 @@ export interface components {
             best_median: number | null;
             /** Checks */
             checks: number;
+            /** Clicks */
+            clicks: number | null;
             /** Current Rank */
             current_rank: number | null;
             /** Current Url Id */
@@ -6400,8 +6422,15 @@ export interface components {
             group_ids: string[];
             /** Held Now Days */
             held_now_days: number;
+            /**
+             * Impressions
+             * @description Search Console impressions of the keyword in its country on the device, over all pages. Null unless `meta.search_console.state` is ok; 0 with no rows.
+             */
+            impressions: number | null;
             /** Keyword */
             keyword: string;
+            /** @description Where the keyword is checked. */
+            location: components["schemas"]["CannLocation"];
             /** Longest Hold Days */
             longest_hold_days: number;
             /**
@@ -6413,6 +6442,11 @@ export interface components {
             one_check_changes: number;
             /** Pages */
             pages: components["schemas"]["CannPage"][];
+            /**
+             * Position
+             * @description Average position by Search Console; null with no impressions.
+             */
+            position: number | null;
             /** Previous Verdict */
             previous_verdict: ("likely" | "co_ranking" | "unstable" | "none" | "unranked" | "insufficient" | "too_deep") | null;
             /** Rank Gap */
@@ -6458,6 +6492,29 @@ export interface components {
         /** CannKeywordDetailResponse */
         CannKeywordDetailResponse: {
             data: components["schemas"]["CannKeywordDetail"];
+        };
+        /** CannKeywordSearchConsole */
+        CannKeywordSearchConsole: {
+            /**
+             * Pages
+             * @description One entry per page of the keyword in the period; empty unless ok.
+             */
+            pages: components["schemas"]["CannPageNumbers"][];
+            search_console: components["schemas"]["CannSearchConsole"];
+        };
+        /** CannKeywordSearchConsoleResponse */
+        CannKeywordSearchConsoleResponse: {
+            data: components["schemas"]["CannKeywordSearchConsole"];
+        };
+        /** CannLocation */
+        CannLocation: {
+            /**
+             * Country Iso
+             * @description ISO 3166-1 alpha-2.
+             */
+            country_iso: string;
+            /** Name */
+            name: string;
         };
         /** CannMeta */
         CannMeta: {
@@ -6513,6 +6570,8 @@ export interface components {
              * @default 10
              */
             min_checks: number;
+            /** @description Where the keyword rows' impressions, clicks and position come from. The days are the period once the whole history is stored, the latest 28 final days until then. */
+            search_console: components["schemas"]["CannSearchConsole"];
             /**
              * Total
              * @description Rows matching the filters, before `limit`.
@@ -6561,6 +6620,27 @@ export interface components {
             /** Url Id */
             url_id: string;
         };
+        /** CannPageNumbers */
+        CannPageNumbers: {
+            /** Click Share */
+            click_share: number;
+            /** Clicks */
+            clicks: number;
+            /**
+             * Impression Share
+             * @description This page's impressions over the sum of the keyword's listed pages, 0 to 1. A search that shows two of the pages counts for each, so the sum is not the keyword's total.
+             */
+            impression_share: number;
+            /** Impressions */
+            impressions: number;
+            /**
+             * Position
+             * @description Null with no impressions.
+             */
+            position: number | null;
+            /** Url Id */
+            url_id: string;
+        };
         /** CannPair */
         CannPair: {
             a: components["schemas"]["CannPairPage"];
@@ -6590,6 +6670,22 @@ export interface components {
             url: string;
             /** Url Id */
             url_id: string;
+        };
+        /** CannSearchConsole */
+        CannSearchConsole: {
+            /**
+             * Date From
+             * @description First final day the numbers cover; null unless ok.
+             */
+            date_from: string | null;
+            /** Date To */
+            date_to: string | null;
+            /**
+             * State
+             * @description `ok` when the numbers are there. `pending` until the first pull has stored its days; `not_connected` without an active Search Console property.
+             * @enum {string}
+             */
+            state: "ok" | "pending" | "not_connected" | "reauth_required" | "no_access";
         };
         /** CannStripCell */
         CannStripCell: {
@@ -23277,6 +23373,44 @@ export interface operations {
             };
         };
     };
+    keyword_search_console_api_v1_workspaces__workspace_id__projects__project_id__cannibalization_keywords__tracked_keyword_id__search_console_get: {
+        parameters: {
+            query?: {
+                /** @description Desktop and mobile are never mixed. */
+                device?: "desktop" | "mobile";
+                /** @description The period in days. */
+                days?: "14" | "30" | "90";
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                tracked_keyword_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CannKeywordSearchConsoleResponse"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     pairs_api_v1_workspaces__workspace_id__projects__project_id__cannibalization_pairs_get: {
         parameters: {
             query?: {
@@ -28973,6 +29107,8 @@ export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationGe
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationGetParametersQueryVerdictValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization"]["get"]["parameters"]["query"]["verdict"]> = ["conflicts", "all", "likely", "co_ranking", "unstable", "none", "unranked", "insufficient", "too_deep", "early"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationKeywordsTracked_keyword_idGetParametersQueryDeviceValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/keywords/{tracked_keyword_id}"]["get"]["parameters"]["query"]["device"]> = ["desktop", "mobile"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationKeywordsTracked_keyword_idGetParametersQueryDaysValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/keywords/{tracked_keyword_id}"]["get"]["parameters"]["query"]["days"]> = ["14", "30", "90"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationKeywordsTracked_keyword_idSearchConsoleGetParametersQueryDeviceValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/keywords/{tracked_keyword_id}/search-console"]["get"]["parameters"]["query"]["device"]> = ["desktop", "mobile"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationKeywordsTracked_keyword_idSearchConsoleGetParametersQueryDaysValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/keywords/{tracked_keyword_id}/search-console"]["get"]["parameters"]["query"]["days"]> = ["14", "30", "90"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationPairsGetParametersQueryDeviceValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/pairs"]["get"]["parameters"]["query"]["device"]> = ["desktop", "mobile"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationPairsGetParametersQueryDaysValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/pairs"]["get"]["parameters"]["query"]["days"]> = ["14", "30", "90"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idCannibalizationSwitchesGetParametersQueryDeviceValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/switches"]["get"]["parameters"]["query"]["device"]> = ["desktop", "mobile"];
@@ -29075,6 +29211,7 @@ export const cannKeywordPrevious_verdictAnyOf0Values: ReadonlyArray<FlattenedDee
 export const cannKeywordVerdictValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannKeyword"]["verdict"]> = ["likely", "co_ranking", "unstable", "none", "unranked", "insufficient", "too_deep"];
 export const cannMetaDaysValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannMeta"]["days"]> = [14, 30, 90];
 export const cannMetaDeviceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannMeta"]["device"]> = ["desktop", "mobile"];
+export const cannSearchConsoleStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannSearchConsole"]["state"]> = ["ok", "pending", "not_connected", "reauth_required", "no_access"];
 export const cannStripCellKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannStripCell"]["kind"]> = ["page", "none", "unreadable"];
 export const cardItemWidthAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CardItem"]["width"]> = ["third", "half", "two_thirds", "full"];
 export const changeAlertChannelValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ChangeAlert"]["channel"]> = ["app", "email", "slack"];
