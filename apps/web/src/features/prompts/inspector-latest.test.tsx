@@ -252,14 +252,14 @@ describe('the facts of a Latest card', () => {
     expect(facts).not.toHaveTextContent(/Rank/);
   });
 
-  it('says Yes or No for a recommendation the facts carry, and n/a for a platform that is not classified', async () => {
+  it('says Yes or No for a recommendation the facts carry, and Not known for a platform that is not classified', async () => {
     serveCitations([], { facts: withFacts({ recommended: true }) });
     const first = renderLatest();
     expect(await screen.findByLabelText('Facts of this answer')).toHaveTextContent('Recommended Yes');
     first.unmount();
     serveCitations([], { facts: withFacts({ recommended: null }) });
     renderLatest();
-    expect(await screen.findByLabelText('Facts of this answer')).toHaveTextContent('Recommended n/a');
+    expect(await screen.findByLabelText('Facts of this answer')).toHaveTextContent('Recommended Not known');
   });
 
   it('says Rank with its place of the list for an answer that is a list, and instead of the recommendation', async () => {

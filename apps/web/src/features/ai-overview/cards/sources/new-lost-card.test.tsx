@@ -279,7 +279,7 @@ describe('the new and lost sources card (CH-22, WB-OV-12)', () => {
     const sentences = await screen.findAllByText('No answers in the period before: new domains cannot be told');
     expect(sentences.some((node) => node.tagName === 'P')).toBe(true);
     const tabs = await toolbar();
-    const unknown = within(tabs).getByRole('button', { name: 'New, n/a' });
+    const unknown = within(tabs).getByRole('button', { name: 'New, Not known' });
     expect(unknown).toHaveAttribute('aria-disabled', 'true');
     expect(screen.queryByText(/new domains?$/)).not.toBeInTheDocument();
     expect(screen.queryByText('a.com')).not.toBeInTheDocument();

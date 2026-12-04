@@ -28,7 +28,7 @@ vi.mock('@/components/app/chart/echart', async () => (await import('@/test/weekl
 /*
  * The weekly cards of share of voice (Share of voice over time, its rank, the competitor trend) read the per-brand weekly
  * cells of `include=series,entities` and write each brand's week as "x of y brand mentions" in the tooltip, the Table
- * view and the export, with the weeks a pooled point holds, n/a for a week with no tracked-brand mention, and a reason
+ * view and the export, with the weeks a pooled point holds, Not known for a week with no tracked-brand mention, and a reason
  * where the read has no counts to give.
  */
 
@@ -138,12 +138,12 @@ describe('the share of voice over time card writes x of y brand mentions', () =>
     expect(tooltipText(3)).not.toContain('together');
   });
 
-  it('shows n/a, not 0, for a week with no tracked-brand mention, and the few of a thin week', async () => {
+  it('shows Not known, not 0, for a week with no tracked-brand mention, and the few of a thin week', async () => {
     serveWorld(weeklySummary({ weeks: WEEKS_WITH_GAP }), entityRows());
     const { user } = renderCard('ai.sov_over_time', SovOverTimeCard, {}, { searchParams: ONE_PLATFORM });
     await screen.findByTestId('echart-canvas');
     // The week of Oct 26 is between two weeks that have answers
-    expect(tooltipText(1)).toContain('n/a: no brand mentions that week');
+    expect(tooltipText(1)).toContain('No brand mentions that week');
     expect(tooltipText(1)).not.toMatch(/0%|0 of/);
     await user.click(screen.getByRole('button', { name: 'Table' }));
     // The Table view's own word for a cell without a value
@@ -157,7 +157,7 @@ describe('the share of voice over time card writes x of y brand mentions', () =>
     expect(tooltipText(1)).toContain('Too few brand mentions that week: 3 brand mentions, fewer than 4');
   });
 
-  it('exports the mentions and the brand mentions of every brand and week, the weeks a point holds, and n/a for no mention', async () => {
+  it('exports the mentions and the brand mentions of every brand and week, the weeks a point holds, and Not known for no mention', async () => {
     serveWorld(weeklySummary({ weeks: [...POOLED_WEEKS.slice(0, 5), idleWeek('2026-11-16')] }), entityRows());
     const { user } = renderCard('ai.sov_over_time', SovOverTimeCard, {}, { searchParams: ONE_PLATFORM });
     await screen.findByTestId('echart-canvas');
@@ -239,11 +239,11 @@ describe('the share of voice rank card writes x of y brand mentions', () => {
     expect(tooltipText(2)).toContain('Week of Nov 2, 4 weeks together (Oct 19 to Nov 9, 2026)');
   });
 
-  it('says n/a, not 0, for a week with no tracked-brand mention', async () => {
+  it('says Not known, not 0, for a week with no tracked-brand mention', async () => {
     serveWorld(weeklySummary({ weeks: WEEKS_WITH_GAP }), entityRows());
     const { user } = renderCard('ai.sov_rank', SovRankCard, options);
     await screen.findByTestId('echart-canvas');
-    expect(tooltipText(1)).toContain('n/a: no brand mentions this week');
+    expect(tooltipText(1)).toContain('No brand mentions this week');
     const [block] = await readExport(user);
     expect(block?.rows).toContainEqual(['2026-10-26', 'Fynix', null, null, null, null, null, 'none']);
   });

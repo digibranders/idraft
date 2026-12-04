@@ -76,7 +76,7 @@ function responsePreview(prompt, engine) {
   facts.append(fact('Mentioned', latest.mentioned ? 'Yes' : 'No'), fact('Cited', latest.cited ? 'Yes' : 'No'));
   if (!engine.asked) return overviewPreview(prompt, card, header, answer, facts);
   if (answer.rank) facts.append(fact('Rank', `${answer.rank} of ${answer.listed}`));
-  else facts.append(fact('Recommended', latest.recommended === null ? 'n/a' : latest.recommended ? 'Yes' : 'No'));
+  else facts.append(fact('Recommended', latest.recommended === null ? 'Not known' : latest.recommended ? 'Yes' : 'No'));
   const footer = el('footer', 'flex flex-wrap items-center gap-1.5');
   answer.sources.slice(0, 3).forEach((domain) => footer.append(el('span', `${NEUTRAL_BADGE}`, domain)));
   if (answer.sources.length > 3) footer.append(el('span', 'h-badge inline-flex items-center px-2 rounded-sm border border-neutral-border bg-surface text-neutral-text type-micro', `+${answer.sources.length - 3}`));
@@ -116,12 +116,12 @@ function fillStrip(prompt) {
   const cards = ENGINES.map((engine) => {
     const counts = countsOf(prompt, engine.code, 'mention');
     const status = rateState(counts.n);
-    const value = status === 'ok' ? el('span', 'type-metric-sm num shrink-0', percent0(counts.k / counts.n)) : el('span', 'type-metric-sm num shrink-0 text-foreground-tertiary', 'n/a');
+    const value = status === 'ok' ? el('span', 'type-metric-sm num shrink-0', percent0(counts.k / counts.n)) : el('span', 'type-metric-sm num shrink-0 text-foreground-tertiary', 'Not known');
     const note = status === 'ok' ? `${formatSampleCount(counts.k, counts.n)} answers` : status === 'insufficient' ? `${plural(counts.n, 'answer')}, too few` : absenceOf(prompt, engine.code).note;
     return strengthCard(engine.label, engine.name, value, note);
   });
   const citation = averageFor(prompt, ENGINES.map((engine) => engine.code), 'citation');
-  const value = el('span', `type-metric-sm num shrink-0${citation.value === null ? ' text-foreground-tertiary' : ''}`, citation.value === null ? 'n/a' : percent0(citation.value));
+  const value = el('span', `type-metric-sm num shrink-0${citation.value === null ? ' text-foreground-tertiary' : ''}`, citation.value === null ? 'Not known' : percent0(citation.value));
   const citationCard = strengthCard('Citation rate', null, value, citation.used > 0 ? `average of ${citation.used}` : ENGINES.some((engine) => prompt.engines[engine.code].n > 0) ? 'not enough data' : 'not collected yet');
   // Four engines fill two rows of two; the average of them takes the full width below
   citationCard.classList.add('col-span-2');
@@ -129,11 +129,11 @@ function fillStrip(prompt) {
   $('[data-prompt-kv]', inspector).replaceChildren(...cards);
 }
 
-/** Yes, no, or "n/a" where the engine's answers are not classified for it (null). */
+/** Yes, no, or "Not known" where the engine's answers are not classified for it (null). */
 const yesNo = (value, label) => {
   const cell = el('td', '');
   if (value === null) {
-    const none = el('span', 'type-meta', 'n/a');
+    const none = el('span', 'type-meta', 'Not known');
     none.dataset.tip = `${label}: ${NOT_CLASSIFIED}`;
     cell.append(none);
     return cell;
@@ -237,10 +237,10 @@ function countCell(counts, className) {
   const cell = el('td', `${className} num whitespace-nowrap`);
   const status = rateState(counts.n);
   if (counts.reason) {
-    const none = el('span', 'text-foreground-tertiary', 'n/a');
+    const none = el('span', 'text-foreground-tertiary', 'Not known');
     none.dataset.tip = counts.reason;
     cell.append(none);
-  } else if (status === 'none') cell.append(el('span', 'text-foreground-tertiary', 'n/a'));
+  } else if (status === 'none') cell.append(el('span', 'text-foreground-tertiary', 'Not known'));
   else if (status === 'insufficient') cell.append(el('span', 'text-foreground-tertiary', plural(counts.n, 'answer')));
   else cell.textContent = formatSampleCount(counts.k, counts.n);
   return cell;

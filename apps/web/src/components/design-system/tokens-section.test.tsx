@@ -38,7 +38,7 @@ describe('TokensSection with the real tokens', () => {
     const surface = await screen.findByText('surface', { selector: 'span' });
     expect(surface.nextElementSibling?.textContent).toMatch(/^#[0-9A-F]{6}$/);
     expect(screen.queryByText('Not read yet')).not.toBeInTheDocument();
-    expect(within(matrix()).queryByText('n/a')).not.toBeInTheDocument();
+    expect(within(matrix()).queryByText('Not known')).not.toBeInTheDocument();
     expect(firstRatio()).toMatch(/^\d+\.\d{2}:1$/);
     expect(within(pairsTable()).getAllByText('Pass')).toHaveLength(CONTRAST_PAIRS.length);
   });

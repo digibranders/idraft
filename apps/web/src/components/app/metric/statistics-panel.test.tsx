@@ -113,7 +113,7 @@ describe('StatisticsPanel', () => {
     );
     expect(unknown.container).not.toHaveTextContent('%');
     expect(unknown.container).not.toHaveTextContent(/(^|\D)0(\D|$)/);
-    expect(screen.getAllByText('n/a').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Not known').length).toBeGreaterThan(0);
   });
 
   it('colours a change only when it is detectable', () => {

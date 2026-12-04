@@ -42,7 +42,7 @@ const groupName = (id) => id.split(':')[1];
 function heatCell(cell, onClick, label) {
   const td = el('td', 'p-0.5');
   if (!cell || cell.state === 'unavailable') {
-    td.append(el('div', 'h-8 flex items-center justify-center type-table text-foreground-tertiary', 'n/a'));
+    td.append(el('div', 'h-8 flex items-center justify-center type-table text-foreground-tertiary', 'Not known'));
     return td;
   }
   if (cell.state !== 'ok') {
@@ -174,7 +174,7 @@ function versusList(ctx) {
     item.dataset.tip = row.tip;
     const line = el('div', 'flex items-baseline justify-between gap-2');
     const figure = el('span', 'inline-flex items-center gap-1.5');
-    figure.append(el('span', `type-body-strong num ${row.value === null ? 'text-foreground-tertiary' : 'text-foreground'}`, row.value === null ? 'n/a' : pct0(row.value)));
+    figure.append(el('span', `type-body-strong num ${row.value === null ? 'text-foreground-tertiary' : 'text-foreground'}`, row.value === null ? 'Not known' : pct0(row.value)));
     if (row.icon) figure.append(row.icon);
     line.append(el('span', 'type-body text-foreground-secondary truncate', row.label), figure);
     // The bar is the group; the tick is all groups
@@ -402,7 +402,7 @@ export function referralCard(ctx) {
   if (traffic.unavailable) return null;
   const lines = traffic.sources.map((source) => ({ name: source.name, token: ENGINE_TOKEN[source.code], values: source.series }));
   const host = chartHost(200, `AI referral visits by platform over the last 8 weeks: ${traffic.sources.map((source) => `${source.name} ${formatInteger(source.sessions)}`).join(', ')}`);
-  mountChart(host, () => richLineOption({ labels: WEEK_LABELS, lines, min: 0, format: (value) => formatInteger(value), tooltipFormat: (value) => (value === null ? 'n/a' : formatInteger(value)) }));
+  mountChart(host, () => richLineOption({ labels: WEEK_LABELS, lines, min: 0, format: (value) => formatInteger(value), tooltipFormat: (value) => (value === null ? 'Not known' : formatInteger(value)) }));
   const legend = el('div', 'mt-2 flex flex-wrap gap-x-4 gap-y-1');
   traffic.sources.forEach((source) => {
     const item = el('span', 'inline-flex items-center gap-1.5 type-meta num');

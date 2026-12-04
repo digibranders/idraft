@@ -267,13 +267,13 @@ describe('the co-mentions card', () => {
     for (const zero of zeros) expect(zero).toHaveTextContent('0%');
   });
 
-  it('prints n/a for a diagonal whose answers are not the valid answers of the engine', async () => {
+  it('prints No answers for a diagonal whose answers are not the valid answers of the engine', async () => {
     const brands = FOUR.map((brand) => (brand.entity.name === 'HubSpot' ? { ...brand, k: 40, trials: 80 } : brand));
     serve(pairsRead(brands));
     renderCard();
     const table = await grid();
     const diagonal = within(table).getByRole('gridcell', { name: 'HubSpot: not available' });
-    expect(diagonal).toHaveTextContent('n/a');
+    expect(diagonal).toHaveTextContent('No answers');
     expect(diagonal.textContent).not.toMatch(/%/);
   });
 
@@ -380,14 +380,14 @@ describe('the co-mentions card', () => {
     ]);
   });
 
-  it('writes n/a, never 0, for a cell with no answers in the export', async () => {
+  it('writes Not known, never 0, for a cell with no answers in the export', async () => {
     const brands = FOUR.map((brand) => (brand.entity.name === 'HubSpot' ? { ...brand, k: 40, trials: 80 } : brand));
     serve(pairsRead(brands));
     renderCard();
     await grid();
     const [block] = sink.read().blocks;
     const row = block?.rows.find((candidate) => candidate[0] === 'HubSpot');
-    expect(row?.[2]).toBe('n/a');
+    expect(row?.[2]).toBe('Not known');
   });
 
   it('moves across the cells with the arrow keys, from the one tab stop of the grid', async () => {
@@ -504,7 +504,7 @@ describe('the co-mentions card', () => {
     const table = await grid();
     const text = printed(table);
     expect(text.length).toBeGreaterThan(1);
-    for (const value of text.flat()) expect(value).toMatch(/^(\d+(\.\d)?%|n\/a|\d+ ans)$/);
+    for (const value of text.flat()) expect(value).toMatch(/^(\d+(\.\d)?%|Not known|\d+ ans)$/);
     for (const [row, line] of text.entries()) {
       for (const [column, value] of line.entries()) expect(at(at(text, column), row)).toBe(value);
     }
@@ -518,7 +518,7 @@ describe('the co-mentions card', () => {
     await waitFor(() => {
       expect(printed(table).flat().length).toBeGreaterThan(1);
     });
-    for (const value of printed(table).flat()) expect(value).toMatch(/^(\d+(\.\d)?%|n\/a|\d+ ans)$/);
+    for (const value of printed(table).flat()) expect(value).toMatch(/^(\d+(\.\d)?%|Not known|\d+ ans)$/);
   });
 
   it('passes axe when ready', async () => {

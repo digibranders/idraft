@@ -138,7 +138,7 @@ function rankTable(row, shown) {
   const rows = window.map((check) => {
     const tr = el('tr', 'h-row-compact border-t border-border-subtle');
     tr.append(el('td', 'pl-4 pr-2 text-foreground-secondary', dateOf(check.d)));
-    shown.forEach((id) => tr.append(el('td', 'px-2 num text-foreground', check.readable ? String(check.ranks.find((rank) => rank.page === id)?.rank ?? 'n/a') : 'hidden')));
+    shown.forEach((id) => tr.append(el('td', 'px-2 num text-foreground', check.readable ? String(check.ranks.find((rank) => rank.page === id)?.rank ?? 'Not known') : 'hidden')));
     return tr;
   });
   const wrap = el('div', 'max-h-64 overflow-y-auto');
@@ -166,9 +166,9 @@ function fillEvidence(row) {
   const { now } = row;
   const summary = el('dl', 'grid grid-cols-3 gap-3');
   summary.append(
-    kv('Rank gap', now.penalty > 0 ? `+${formatInteger(now.penalty)}` : 'n/a', 'Places lower the keyword ranks when another page, not the page to compare with, is the ranking page'),
+    kv('Rank gap', now.penalty > 0 ? `+${formatInteger(now.penalty)}` : 'Not known', 'Places lower the keyword ranks when another page, not the page to compare with, is the ranking page'),
     kv('Switches', formatInteger(now.events.length), `Confirmed switches in the last ${row.days} days. ${plural(now.flickers, 'one-check change')} not counted`),
-    kv('Together', now.coRate > 0 ? pct0(now.coRate) : 'n/a', 'Share of checks with two of your pages in the top 20'),
+    kv('Together', now.coRate > 0 ? pct0(now.coRate) : 'Not known', 'Share of checks with two of your pages in the top 20'),
   );
   const sentence = el('p', 'type-body text-foreground border-t border-border-subtle pt-3', sentenceOf({ ...row, days: row.days }));
   const body = el('div', 'flex flex-col gap-3');
@@ -291,7 +291,7 @@ function pagesTable(row) {
     button.dataset.tip = isTarget ? 'Target page' : 'Set as target page';
     button.dataset.previewNote = isTarget ? 'Clearing the target page' : 'Setting a target page';
     target.append(button);
-    tr.append(name, number(formatInteger(stats.impressions)), number(pct0(stats.impressionShare)), number(formatInteger(stats.clicks)), number(pct0(stats.clickShare)), number(stats.position === null || entry.ranked === 0 ? 'n/a' : stats.position.toFixed(1)), target);
+    tr.append(name, number(formatInteger(stats.impressions)), number(pct0(stats.impressionShare)), number(formatInteger(stats.clicks)), number(pct0(stats.clickShare)), number(stats.position === null || entry.ranked === 0 ? 'Not known' : stats.position.toFixed(1)), target);
     return tr;
   });
   if (rows.length === 0) return emptyBody('No page ranks', 'None of your pages was in the top 100 in this period.');

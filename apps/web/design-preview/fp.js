@@ -124,7 +124,7 @@ function self(text) {
 const card = (options) => cardFrame({ ...options, title: self(options.title), meta: self(options.meta) });
 
 /** Modeled demand is never added across platforms, so a row of All platforms has none. */
-const volumeText = (value) => (value === null ? 'n/a' : formatInteger(value));
+const volumeText = (value) => (value === null ? 'Not known' : formatInteger(value));
 const dot = (token) => {
   const mark = el('span', 'size-2 shrink-0 rounded-full');
   mark.style.background = `var(--${token})`;
@@ -261,7 +261,7 @@ function stripItem({ key, label, value, context, tip }) {
   const item = el('div', 'flex h-control min-w-0 items-center gap-2 bg-surface px-3');
   const dt = el('dt', 'min-w-0 flex-1 truncate type-meta text-foreground-secondary', self(label));
   const dd = el('dd', 'flex shrink-0 items-center gap-1.5 rounded-sm outline-none focus-visible:focus-ring-inset');
-  dd.append(el('span', `num type-body-strong ${value === 'n/a' ? 'text-foreground-tertiary' : 'text-foreground'}`, value));
+  dd.append(el('span', `num type-body-strong ${value === 'Not known' ? 'text-foreground-tertiary' : 'text-foreground'}`, value));
   const hint = self([INFO[key].what, context && `${context.charAt(0).toUpperCase()}${context.slice(1)}.`, tip, INFO[key].how].filter(Boolean).join(' '));
   dd.tabIndex = 0;
   dd.dataset.tip = hint;
@@ -275,7 +275,7 @@ function renderStrip(data) {
   const here = market();
   const none = scope() === null || !hasData();
   const all = scope() === 'all';
-  const na = 'n/a';
+  const na = 'Not known';
   const bySource = (values, format) => PLATFORM_IDS.map((id) => `${MARKETS[id].engine} ${format(values[id])}`).join(', ');
   strip.replaceChildren(
     stripItem({
@@ -549,7 +549,7 @@ function trendCard() {
       const chart = chartHost(232, `Answers citing you per month, ${labels[0]} to ${labels.at(-1)}. ${PLATFORM_IDS.map((id) => `${MARKETS[id].label}: ${history[id].map((month) => month.answers).join(', ')}`).join('. ')}.`);
       chart.dataset.chart = 'footprint-trend';
       host.append(chart);
-      return lateChart(chart, () => richLineOption({ labels, lines, min: 0, max: top, format: (value) => String(value), tooltipFormat: (value) => (value === null ? 'n/a' : `${formatInteger(value)} answers`) }));
+      return lateChart(chart, () => richLineOption({ labels, lines, min: 0, max: top, format: (value) => String(value), tooltipFormat: (value) => (value === null ? 'Not known' : `${formatInteger(value)} answers`) }));
     },
     drawTable: (host) => host.append(numbersTable(['Month', ...PLATFORM_IDS.map((id) => MARKETS[id].label)], history.google.map((month, at) => [month.label, ...PLATFORM_IDS.map((id) => formatInteger(history[id][at].answers))]))),
   });
@@ -599,7 +599,7 @@ const OWNER_SEGMENTS = [
 function citedMixCard() {
   const rows = seriesOf(scope()).map((id) => {
     const mix = sourceMix(id);
-    return { label: MARKETS[id].label, shares: mix.shares, counts: mix.counts, center: mix.shares === null ? 'n/a' : pct0(mix.shares[0]) };
+    return { label: MARKETS[id].label, shares: mix.shares, counts: mix.counts, center: mix.shares === null ? 'Not known' : pct0(mix.shares[0]) };
   });
   const height = rows.length === 1 ? 150 : 176;
   const host = chartHost(height, `Whose pages the answers cite: ${rows.map((row) => `${row.label}, yours ${row.center}`).join('; ')}`);
@@ -938,7 +938,7 @@ function renderPrompts(data) {
       },
     },
     { key: 'sources', label: 'Sources', width: 96, sortable: true, tip: 'How many pages the answer cites in all', cell: (row) => el('span', 'num text-foreground-secondary', formatInteger(row.sources.length)) },
-    ...(chatGpt || all ? [{ key: 'fanout', label: 'Fan-out', width: 96, tip: 'Searches ChatGPT ran to build the answer. Google AI Overview data has none.', cell: (row) => (row.p === 'google' ? el('span', 'text-foreground-tertiary', 'n/a') : el('span', row.fo.length === 0 ? 'text-foreground-tertiary' : 'num text-foreground-secondary', row.fo.length === 0 ? 'None' : formatInteger(row.fo.length))) }] : []),
+    ...(chatGpt || all ? [{ key: 'fanout', label: 'Fan-out', width: 96, tip: 'Searches ChatGPT ran to build the answer. Google AI Overview data has none.', cell: (row) => (row.p === 'google' ? el('span', 'text-foreground-tertiary', 'Not known') : el('span', row.fo.length === 0 ? 'text-foreground-tertiary' : 'num text-foreground-secondary', row.fo.length === 0 ? 'None' : formatInteger(row.fo.length))) }] : []),
     { key: 'last', label: 'Last seen', width: 124, sortable: true, tip: 'The latest day the sample recorded this answer', cell: (row) => el('span', 'text-foreground-secondary whitespace-nowrap', dateText(row.l)) },
   ];
   const table = buildTable({ columns, rows: visible, sort, onSort: (next) => set({ promptSort: next }), open: (row, opener) => openRow('fp-prompt', row.id, opener), openLabel: (row) => row.q });

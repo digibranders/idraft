@@ -29,7 +29,7 @@ const hash = (text) => [...text].reduce((sum, char) => (sum * 31 + char.charCode
 function rateLine(label, value, change, note) {
   const row = el('div', 'flex items-baseline justify-between gap-3 min-w-0');
   const dd = el('dd', 'flex items-baseline gap-1 whitespace-nowrap');
-  if (value === null) dd.append(el('span', 'text-foreground-tertiary', 'n/a'));
+  if (value === null) dd.append(el('span', 'text-foreground-tertiary', 'Not known'));
   else {
     dd.append(el('span', 'num type-body-strong', percent0(value)), ' ', el('span', 'type-label text-foreground-tertiary', note));
     const delta = deltaNode(change);
@@ -67,7 +67,7 @@ function engineRow(topic, engine) {
   row.append(
     label,
     track,
-    el('span', `w-10 shrink-0 text-right type-table num${rate === null ? ' text-foreground-tertiary' : ''}`, rate === null ? 'n/a' : percent0(rate)),
+    el('span', `w-10 shrink-0 text-right type-table num${rate === null ? ' text-foreground-tertiary' : ''}`, rate === null ? 'Not known' : percent0(rate)),
     // The rate is the mean of the prompts' own rates: it says so, and the pooled answers (their own percent) are in the tip
     el('span', 'w-20 shrink-0 text-right type-meta', pooled.n === 0 ? 'no answers' : `average of ${topic.prompts.filter((prompt) => countsOf(prompt, engine.code, 'mention').observations > 0).length}`),
   );
@@ -106,7 +106,7 @@ function renderTrend() {
       grid: charts.GRID,
       xAxis: { type: 'category', data: WEEKS, boundaryGap: false, ...axes.x, axisLabel: { ...axes.x.axisLabel, interval: 1 } },
       yAxis: { type: 'value', min: 0, max: top, interval: top / 2, ...axes.y, axisLabel: { ...axes.y.axisLabel, formatter: (v) => `${v}%` } },
-      tooltip: charts.tooltipTheme((rows) => rows.map((row) => ({ color: row.color, name: row.seriesName, value: row.value === null || row.value === undefined ? 'n/a' : `${Math.round(row.value)}%` }))),
+      tooltip: charts.tooltipTheme((rows) => rows.map((row) => ({ color: row.color, name: row.seriesName, value: row.value === null || row.value === undefined ? 'Not known' : `${Math.round(row.value)}%` }))),
       series: series.map((entry) => ({
         name: entry.name,
         type: 'line',
@@ -139,7 +139,7 @@ const row = (cells, className = '') => {
   tr.append(...cells);
   return tr;
 };
-const rateText = (value) => el('span', value === null ? 'text-foreground-tertiary' : '', value === null ? 'n/a' : percent0(value));
+const rateText = (value) => el('span', value === null ? 'text-foreground-tertiary' : '', value === null ? 'Not known' : percent0(value));
 
 function promptCells(prompt, withChange) {
   const scope = scopeCodes();
@@ -156,7 +156,7 @@ function promptCells(prompt, withChange) {
   const cells = [name, mention, citation];
   if (withChange) {
     const change = el('td', 'pl-2 pr-4');
-    change.append(deltaNode(changeFor(prompt, scope, 'mention')) ?? el('span', 'text-foreground-tertiary', 'n/a'));
+    change.append(deltaNode(changeFor(prompt, scope, 'mention')) ?? el('span', 'text-foreground-tertiary', 'Not known'));
     cells.push(change);
   }
   return cells;

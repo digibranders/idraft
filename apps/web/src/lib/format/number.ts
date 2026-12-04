@@ -4,7 +4,7 @@
  */
 
 export const MINUS = '−'; // typographic minus sign, same advance width as "+" in tabular figures
-export const EMPTY_VALUE = 'n/a';
+export const EMPTY_VALUE = 'Not known';
 
 const DEFAULT_LOCALE = 'en-US';
 

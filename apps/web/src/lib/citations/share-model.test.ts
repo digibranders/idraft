@@ -105,7 +105,7 @@ describe('engineTotals and engineShare', () => {
     expect(engineShare(rowOf(), 'gemini_web', totals)).toEqual({ value: 0.25, units: 5, total: 20 });
   });
 
-  it('engineShare is n/a when the engine total is 0, never 0', () => {
+  it('engineShare is Not known when the engine total is 0, never 0', () => {
     const totals = engineTotals(
       metaOf({ by_role_by_engine: [block(10, 20, 30, 'chatgpt_web'), block(0, 0, 0, 'gemini_web')] }),
     );
@@ -118,7 +118,7 @@ describe('engineTotals and engineShare', () => {
     expect(engineShare(silent, 'gemini_web', totals)).toBeNull();
   });
 
-  it('engineShare is n/a without totals, for an engine they do not list and for an engine the row does not list', () => {
+  it('engineShare is Not known without totals, for an engine they do not list and for an engine the row does not list', () => {
     const totals = engineTotals(metaOf({ by_role_by_engine: [block(10, 20, 30, 'chatgpt_web')] }));
     expect(engineShare(rowOf(), 'chatgpt_web', null)).toBeNull();
     expect(engineShare(rowOf(), 'gemini_web', totals)).toBeNull();

@@ -558,12 +558,12 @@ describe('the banner, the lists and the answers in one tab', () => {
     expect(await screen.findByText('Citation 2 of 2')).toBeInTheDocument();
   });
 
-  it('keeps the answers and says n/a for their citations when the citation list fails', async () => {
+  it('keeps the answers and says Not known for their citations when the citation list fails', async () => {
     serve({ failCitations: true });
     renderTab();
     expect(await screen.findByText('The citations of the answers could not be loaded.')).toBeInTheDocument();
     const table = await screen.findByRole('table', { name: 'Your page cited in each answer' });
-    expect(within(table).getAllByText('n/a')).toHaveLength(2);
+    expect(within(table).getAllByText('Not known')).toHaveLength(2);
   });
 
   it('opens an answer from its date', async () => {

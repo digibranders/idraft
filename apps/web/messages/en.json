@@ -2037,7 +2037,7 @@
     },
     "heatmap": {
       "insufficient": "{count, number} ans",
-      "none": "n/a",
+      "none": "No answers",
       "expand": "Expand {name}",
       "collapse": "Collapse {name}",
       "key": "Key to the cell fills",
@@ -2454,7 +2454,7 @@
       "validCounts": "{valid, number} of {planned, number} {planned, plural, one {answer} other {answers}} valid",
       "thin": "{planned, number} planned, too few for a rate",
       "degraded": "Below {threshold}, so this platform is degraded in this run.",
-      "none": "n/a",
+      "none": "None planned",
       "noneReason": "No answers were planned on this platform in this run.",
       "invalid": {
         "partial": "{count, number} partial counted",
@@ -3184,7 +3184,7 @@
       "inconclusiveTooltip": "The latest check could not say whether your site is absent, so the rank was not changed.",
       "unconfirmedTooltip": "The latest check did not find this keyword, and the one before did. A second check confirms the drop before it stands.",
       "notRanking": "Not ranking",
-      "unavailable": "n/a",
+      "unavailable": "Not known",
       "lastGood": "Last successful check: {date}.",
       "new": "New",
       "lost": "Lost",
@@ -3259,7 +3259,7 @@
       "cited": "#{position}",
       "absent": "No AIO",
       "notLoaded": "Not loaded",
-      "unknown": "n/a",
+      "unknown": "Not known",
       "pending": "Pending",
       "failed": "Check failed",
       "failedTooltip": "The last check failed. It will be tried again.",
@@ -3283,7 +3283,7 @@
       "mismatchChoice": "Ranks with another URL"
     },
     "competitor": {
-      "notTracked": "n/a",
+      "notTracked": "Not tracked",
       "speech": "{name}: {rank}",
       "failed": "The project competitors did not load."
     },
@@ -3302,7 +3302,7 @@
       "top10": "Top 10",
       "top20": "Top 20",
       "ofChecked": "of {count} checked",
-      "unavailable": "n/a",
+      "unavailable": "Not known",
       "failed": "The summary did not load."
     },
     "filters": {
@@ -3674,7 +3674,7 @@
       "aioCitedAt": "Cited #{position}",
       "aioChecks": "{present} of {of, plural, one {1 check} other {# checks}}",
       "aioNoChecks": "No readable checks in this period",
-      "unavailable": "n/a",
+      "unavailable": "Not known",
       "partialError": "Some figures did not load"
     },
     "snapshots": {
@@ -5386,7 +5386,7 @@
         "replicate": "replicate {n, number}",
         "yes": "Yes",
         "no": "No",
-        "notApplicable": "n/a",
+        "notApplicable": "Not known",
         "notCollected": "Not collected yet",
         "rank": "Rank",
         "rankOf": "{place, number} of {listed, number}",
@@ -5405,7 +5405,7 @@
         "citedLabel": "Cited",
         "recommendedLabel": "Recommended",
         "recommendedNotCollected": "Recommended: not collected yet",
-        "recommendedNote": "Recommended is not collected yet, so its column says n/a."
+        "recommendedNote": "Recommended is not collected yet, so its column says \"Not known\"."
       },
       "competitors": {
         "title": "Brands",
@@ -6064,7 +6064,7 @@
           "how": "One point for each weekly run, one line for each platform, with their average dashed. For a single platform the shaded band is the 95% range the true rate likely sits in. {kind, select, year {With Compare on, a second dashed line shows the same period last year, week for week.} other {With Compare on, a dashed vertical line separates the previous {days, plural, one {# day} other {# days}} from the current {days, plural, one {# day} other {# days}}.}}"
         },
         "legend": {
-          "none": "n/a"
+          "none": "No answers"
         }
       },
       "outcomeSplit": {
@@ -6231,7 +6231,7 @@
         "exportAnswers": "Brand mentions of all tracked brands",
         "exportPooled": "Weeks held",
         "exportState": "Status",
-        "footerNone": "n/a: no brand mentions this week",
+        "footerNone": "No brand mentions this week",
         "footerAnswers": "{answers, plural, one {# brand mention} other {# brand mentions}} among all tracked brands",
         "footerPooled": "{answers, plural, one {# brand mention} other {# brand mentions}} among all tracked brands, {weeks, plural, one {# week} other {# weeks}} together",
         "footerGap": "Too few brand mentions ({answers, number}): this week has no rank",
@@ -6372,7 +6372,7 @@
         "exportState": "Status",
         "tooltipAnswersOne": "{answers, plural, one {Of # brand mention among all tracked brands that week} other {Of # brand mentions among all tracked brands that week}}",
         "tooltipAverage": "Average of the platforms that have enough brand mentions that week",
-        "tooltipNone": "n/a: no brand mentions that week",
+        "tooltipNone": "No brand mentions that week",
         "tooFew": "Too few brand mentions that week: {answers, plural, one {# brand mention} other {# brand mentions}}, fewer than {min, number}",
         "cell": "{value}, {k, number} of {answers, number} brand mentions",
         "platformCount": "{platform} {k, number} of {n, number}",
@@ -6761,7 +6761,7 @@
         "pooledTitle": "{weeks, plural, one {# week} other {# weeks}} to {date}",
         "weekTitle": "Week of {date}",
         "cellSubject": "{prompt}, {title}: {value}",
-        "footnoteColumns": "Columns are weeks, oldest first, each labelled with its Monday. Cell colour by rate: {bins}. A week without a valid answer is n/a."
+        "footnoteColumns": "Columns are weeks, oldest first, each labelled with its Monday. Cell colour by rate: {bins}. A week without a valid answer is \"Not known\"."
       },
       "scatter": {
         "title": "Citation against mention by group on {engine}",
@@ -6794,7 +6794,7 @@
           "summary": "{measure} of {groups, plural, one {# group} other {# groups}} on {platforms}. Choose a cell to open the group on that platform.",
           "metricLabel": "Metric",
           "notCollected": "{group} on {platform}: not collected yet",
-          "footnoteNotCollected": "{platform} is not collected yet: its column says n/a and it is not in the average.",
+          "footnoteNotCollected": "{platform} is not collected yet: its column says \"Not known\" and it is not in the average.",
           "outsideGroups": "{count, plural, one {# prompt is} other {# prompts are}} in no group listed here."
         },
         "measure": {
@@ -6832,7 +6832,7 @@
           "summary": "{group} against all groups by {measure}, on each platform and on average.",
           "listLabel": "{group} against all groups",
           "average": "Average",
-          "valueNone": "n/a",
+          "valueNone": "Not known",
           "against": "All groups {rate}",
           "againstNone": "All groups: no rate",
           "tooFew": "Not enough data",
@@ -6976,7 +6976,7 @@
         "footnote": "Costs are estimates from the price book for the active prompts of each platform. Platforms are listed one by one and never added up.",
         "summary": "{on} of {total, plural, one {# platform is} other {# platforms are}} on: {list}.",
         "summaryNone": "No platform is on, and {total, plural, one {# platform is} other {# platforms are}} listed.",
-        "partial": "Schedules could not be read, so days and next runs show n/a",
+        "partial": "Schedules could not be read, so days and next runs show \"Not known\"",
         "emptyTitle": "No platform is set up",
         "emptyReason": "Turn on a platform to start asking your prompts.",
         "toEngines": "Turn on platforms",
@@ -7384,7 +7384,7 @@
       "label": "AI visibility rate (headline)",
       "keyNumbers": "Key numbers",
       "hero": "AI visibility rate",
-      "notAvailable": "n/a",
+      "notAvailable": "Not known",
       "tooFew": "Not enough data",
       "notCollected": "Not collected yet",
       "capped": "Over 20 tracked brands",
@@ -7503,7 +7503,7 @@
       "notFound": "Could not open this competitor",
       "errorTitle": "Could not load this competitor",
       "errorReason": "The server did not answer. Your scope is unchanged.",
-      "na": "n/a",
+      "na": "Not known",
       "notCollectedTitle": "Not collected yet",
       "summary": {
         "title": "You against {name}",
@@ -7556,7 +7556,7 @@
         "empty": "No platform is on for this project, or none has an answer in this scope.",
         "info": {
           "what": "You and this competitor on each platform.",
-          "how": "A platform with fewer than 4 valid answers shows n/a. Google AI Overview is read from rank checks and counts only the checks that showed one."
+          "how": "A platform with fewer than 4 valid answers shows \"Not known\". Google AI Overview is read from rank checks and counts only the checks that showed one."
         }
       },
       "prompts": {
@@ -7828,7 +7828,8 @@
     "showMore": "Show {count} more",
     "showFewer": "Show fewer",
     "listLabel": "{section}: list",
-    "na": "n/a",
+    "na": "Not known",
+    "volumeNone": "No volume",
     "sections": {
       "untracked": {
         "title": "Keywords not tracked as prompts",
@@ -8050,7 +8051,7 @@
         "how": "An answer is recorded again when the provider asks the prompt again.",
         "context": "of {count, plural, one {# answer} other {# answers}}"
       },
-      "na": "n/a"
+      "na": "Not known"
     },
     "export": {
       "pagesFile": "site-footprint-pages",
@@ -8185,7 +8186,7 @@
         "platform": "Platform",
         "volume": "AI search volume",
         "pagesCited": "Pages cited",
-        "volumeNone": "n/a",
+        "volumeNone": "No volume",
         "volumeNoneReason": "The modeled volume of two platforms is not added, so a prompt has none under All platforms. Choose one platform to see it.",
         "caption": "Prompts that cite {site}, by AI search volume"
       }
@@ -8338,7 +8339,7 @@
       },
       "you": "{own, select, true {Your site} other {{domain}}}",
       "competitor": "Competitor",
-      "volumeNone": "n/a",
+      "volumeNone": "No volume",
       "competitorsEmptyTitle": "No competitor counts",
       "competitorsEmptyChatGpt": "Competitor counts are read for Google AI Overview only, so there are none for this platform.",
       "competitorsEmptyBrand": "Competitors are tracked for your site only, so a brand you added has none.",
@@ -11273,7 +11274,7 @@
       "stripLabel": "Pages by tier",
       "pages": "{count, plural, one {# page} other {# pages}}",
       "share": "{share} of pages, average depth {depth}",
-      "shareNoDepth": "{share} of pages, depth n/a",
+      "shareNoDepth": "{share} of pages, depth not known",
       "sentence": "{from} send {count, plural, one {# link} other {# links}} to {to} ({scope}).",
       "sentenceNone": "No pages in other tiers link to {to} pages ({scope}).",
       "untieredPages": "Untiered pages",
@@ -11964,7 +11965,7 @@
       "lostNone": "No editorial links to {tiers} pages were lost since the last crawl.",
       "lostMore": "Plus {count} more.",
       "footer": "Link counts use editorial links, one per pair of pages.",
-      "notAvailable": "n/a"
+      "notAvailable": "Not known"
     },
     "context": {
       "label": "Crawl in scope",
@@ -12479,7 +12480,7 @@
       "notConnected": "Not connected",
       "connectSearchConsole": "Connect Search Console",
       "notCollected": "Not collected yet",
-      "na": "n/a",
+      "na": "Not known",
       "noSitemap": "The crawl found no sitemap",
       "linksDropped": "This crawl no longer holds its links",
       "gscNotConnected": "Search Console is not connected",
@@ -12964,7 +12965,7 @@
       },
       "competitorPlatforms": {
         "what": "You and this competitor on each platform.",
-        "how": "A platform with fewer than 4 valid answers shows n/a. Google AI Overview is read from rank checks and counts only the checks that showed one."
+        "how": "A platform with fewer than 4 valid answers shows \"Not known\". Google AI Overview is read from rank checks and counts only the checks that showed one."
       },
       "competitorGroups": {
         "what": "The groups where this kind of lead happens most.",

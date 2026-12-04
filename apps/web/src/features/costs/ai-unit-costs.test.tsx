@@ -128,9 +128,13 @@ describe('Unit costs tab, cost per AI answer', () => {
     const table = await openTable();
     const chatgpt = await within(table).findByRole('row', { name: /ChatGPT/ });
     // The count sits in the figure's cell, under it, so a phone that scrolls the later columns away still shows it
-    expect(cells(chatgpt)).toEqual(['ChatGPT', '$0.0015148 answers', 'n/a']);
+    expect(cells(chatgpt)).toEqual(['ChatGPT', '$0.0015148 answers', 'Not known']);
     expect(within(chatgpt).getByText('148 answers')).toBeVisible();
-    expect(cells(within(table).getByRole('row', { name: /Gemini/ }))).toEqual(['Gemini', '$0.000940 answers', 'n/a']);
+    expect(cells(within(table).getByRole('row', { name: /Gemini/ }))).toEqual([
+      'Gemini',
+      '$0.000940 answers',
+      'Not known',
+    ]);
     expect(within(table).getByRole('row', { name: /Gemini/ })).toHaveTextContent('40 answers');
     // The engines keep the fixed order of every engine list
     expect(
@@ -195,15 +199,15 @@ describe('Unit costs tab, cost per AI answer', () => {
     expect(asked.every((query) => query.get('filter[project_id]') === cleanstart.id)).toBe(true);
   });
 
-  it('an engine with no answers reads n/a with the reason, never $0.00', async () => {
+  it('an engine with no answers reads Not known with the reason, never $0.00', async () => {
     serveUnitCosts(() => [unitRow(fynix.id, EVENTUS_LIKE)]);
     renderWithProviders(costsAs(), { searchParams: `?tab=units&project=${fynix.id}` });
     const table = await openTable();
     const mode = await within(table).findByRole('row', { name: /Google AI Mode/ });
     // The reason is text in the row, not a tooltip
     const [engine, cost, price] = cells(mode);
-    expect([engine, price]).toEqual(['Google AI Mode', 'n/a']);
-    expect(cost).toMatch(/^n\/a/);
+    expect([engine, price]).toEqual(['Google AI Mode', 'Not known']);
+    expect(cost).toMatch(/^Not known/);
     // No count line for an engine with no answers
     expect(cost).not.toMatch(/answers?$/);
     expect(within(mode).queryByText(/^\d+ answers?$/)).toBeNull();
@@ -245,8 +249,8 @@ describe('Unit costs tab, cost per AI answer', () => {
     const table = await openTable();
     await waitFor(() => expect(cells(within(table).getByRole('row', { name: /ChatGPT/ }))[2]).toBe('$0.0012'));
     expect(cells(within(table).getByRole('row', { name: /Google AI Mode/ }))[2]).toBe('$0.00125');
-    // The book has no price for the Gemini endpoint: n/a, not a guess
-    expect(cells(within(table).getByRole('row', { name: /Gemini/ }))[2]).toBe('n/a');
+    // The book has no price for the Gemini endpoint: Not known, not a guess
+    expect(cells(within(table).getByRole('row', { name: /Gemini/ }))[2]).toBe('Not known');
     // No read of its own: the tab asked for the price book once, and for no endpoint of it
     expect(asked).toHaveLength(1);
     expect(asked.every((query) => !query.has('filter[endpoint]'))).toBe(true);
@@ -298,7 +302,7 @@ describe('Unit costs tab, cost per AI answer', () => {
         'No AI answers with a cost in September 2026. A figure appears once an AI run has collected answers.',
       ),
     ).toBeInTheDocument();
-    expect(within(table).queryByText('n/a')).toBeNull();
+    expect(within(table).queryByText('Not known')).toBeNull();
   });
 
   it('keeps the rows on screen while another month loads, and marks the region busy', async () => {

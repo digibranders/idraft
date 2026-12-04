@@ -14,7 +14,8 @@ const TREE = [
   term('ads', 'Paid Search'),
 ];
 
-const percent = (value: number | null): string => (value === null ? 'n/a' : `${String(Math.round(value * 100))}%`);
+const percent = (value: number | null): string =>
+  value === null ? 'Not known' : `${String(Math.round(value * 100))}%`;
 const WORDS: HeatWords = {
   rowHeader: 'Group',
   promptsHeader: 'Prompts',
@@ -129,7 +130,7 @@ describe('the cells', () => {
     expect(tech?.cells[1]?.href).toBeUndefined();
   });
 
-  it('are n/a with no answer, and the platform that is not collected says so and leads nowhere', () => {
+  it('are Not known with no answer, and the platform that is not collected says so and leads nowhere', () => {
     const [tech] = model(TOPICS).rows;
     expect(tech?.cells[2]).toMatchObject({ state: 'none', text: '' });
     expect(tech?.cells[2]?.href).toBeUndefined();

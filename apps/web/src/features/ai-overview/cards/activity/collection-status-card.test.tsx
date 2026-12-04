@@ -130,11 +130,11 @@ describe('the collection status card', () => {
     expect(screen.queryByText('All AI schedules are paused')).not.toBeInTheDocument();
   });
 
-  it('shows n/a for the next run when the schedules could not be read, and keeps the rest', async () => {
+  it('shows Not known for the next run when the schedules could not be read, and keeps the rest', async () => {
     serveList(RUNS, [FINISHED]);
     server.use(http.get(SCHEDULES, () => failing('req-schedules')));
     render();
-    expect(await screen.findByText('Next run: n/a')).toBeInTheDocument();
+    expect(await screen.findByText('Next run: Not known')).toBeInTheDocument();
     expect(screen.getByText('238 of 250 answers asked collected, 12 failed')).toBeInTheDocument();
   });
 

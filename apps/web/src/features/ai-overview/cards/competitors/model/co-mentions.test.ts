@@ -92,7 +92,7 @@ describe('coMentionMatrix', () => {
     expect(cellAt(matrix, 1, 1)).toMatchObject({ k: 50, n: 100, value: 0.5 });
   });
 
-  it('a diagonal whose trials differ from the engine answers is n/a', () => {
+  it('a diagonal whose trials differ from the engine answers is Not known', () => {
     const brands = FOUR.map((brand) => (brand.entity.name === 'Zoho' ? { ...brand, trials: 90 } : brand));
     const matrix = matrixOf(brands, PAIRS);
     const zoho = matrix.entities.findIndex((entity) => entity.name === 'Zoho');

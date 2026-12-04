@@ -69,13 +69,13 @@ describe('useRateWords', () => {
       'too few answers (3)',
     );
     expect(inline(figure({ state: 'none', value: null, answers: 0, successes: null, reason: 'noAnswers' }))).toBe(
-      'n/a',
+      'Not known',
     );
   });
 
-  it('writes n/a with the reason the tables give when there is no rate', () => {
+  it('writes Not known with the reason the tables give when there is no rate', () => {
     expect(wordsOf(figure({ state: 'none', value: null, answers: 0, successes: null, reason: 'noneValid' }))).toEqual({
-      text: 'n/a',
+      text: 'Not known',
       basis: 'none',
       reason: 'None valid',
     });

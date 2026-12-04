@@ -54,7 +54,7 @@ const textOf = (row: Prompt): string => row.text;
 const line1 = (row: Prompt): ListLine1 => ({
   identity: row.text,
   valueLabel: 'Mention rate',
-  value: row.rate === null ? <span>n/a</span> : <span>{`${String(row.rate)}%`}</span>,
+  value: row.rate === null ? <span>Not known</span> : <span>{`${String(row.rate)}%`}</span>,
 });
 const line2 = (row: Prompt): ListLine2 => ({
   context: `${row.topic}, ${String(row.engines)} engines`,
@@ -123,7 +123,7 @@ describe('DataTableList rows', () => {
     renderWithProviders(<DataTableList {...props()} />);
     const [, noDelta, unknown] = rowButtons();
     expect(noDelta?.querySelector('[data-slot="list-delta"]')).toBeNull();
-    expect(unknown).toHaveAccessibleName('gamma tools Mention rate n/a Tools, 1 engines');
+    expect(unknown).toHaveAccessibleName('gamma tools Mention rate Not known Tools, 1 engines');
     expect(unknown).not.toHaveTextContent('0');
   });
 

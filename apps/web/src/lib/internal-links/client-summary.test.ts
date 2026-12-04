@@ -27,7 +27,7 @@ const words: ClientSummaryWords = {
   lostMore: (count) => `Plus ${count} more.`,
   tierPair: (a, b) => `${a} and ${b}`,
   tierRange: (a, b) => `${a} to ${b}`,
-  notAvailable: 'n/a',
+  notAvailable: 'Not known',
 };
 
 const input: ClientSummaryInput = {
@@ -87,7 +87,7 @@ describe('client summary html', () => {
     expect(html).toContain('>98.8%</td>');
     expect(html).toContain('>1.3</td>');
     expect(html).toContain('>3.0</td>');
-    expect(html).toContain('>n/a</td>');
+    expect(html).toContain('>Not known</td>');
   });
 
   it('has the flow matrix with From and To headers', () => {

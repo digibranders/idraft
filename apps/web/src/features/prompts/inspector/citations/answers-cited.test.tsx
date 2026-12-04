@@ -238,14 +238,14 @@ describe('the answers section', () => {
     ).toBeInTheDocument();
   });
 
-  it('gives the n/a of an answer past the loaded rows a reason', () => {
+  it('gives the Not known of an answer past the loaded rows a reason', () => {
     const rows = [citation('o1', 1, 'g2.com', 'third_party'), citation('o2', 1, 'g2.com', 'third_party')];
     renderSection({
       answers: readOf(observationPage([observation('o1'), observation('o2', { at: '2026-11-09T09:05:00Z' })])),
       citations: readOf(citationPage(rows, true)),
     });
     const row = rowOf('Nov 9, 09:05');
-    expect(within(row).getAllByText('n/a')).toHaveLength(2);
+    expect(within(row).getAllByText('Not known')).toHaveLength(2);
     expect(screen.getAllByText('Not among the 2 citation rows read for this tab.').length).toBeGreaterThan(0);
   });
 
@@ -273,16 +273,16 @@ describe('the answers section', () => {
 });
 
 describe('the states of the answers section', () => {
-  it('uses n/a, not 0, for an answer whose citations are not loaded, and says why with Retry', async () => {
+  it('uses Not known, not 0, for an answer whose citations are not loaded, and says why with Retry', async () => {
     const retry = vi.fn();
     const { user } = renderSection({
       citations: readOf<CitationPage>(undefined, { status: 'error', retry }),
     });
     const row = rowOf('Nov 11, 09:05');
-    expect(within(row).getAllByText('n/a')).toHaveLength(2);
+    expect(within(row).getAllByText('Not known')).toHaveLength(2);
     expect(within(row).queryByText('0')).toBeNull();
     expect(screen.getByText('The citations of the answers could not be loaded.')).toBeInTheDocument();
-    // Each n/a says why, too
+    // Each Not known says why, too
     expect(screen.getAllByText('The citations of this answer could not be loaded.').length).toBeGreaterThan(0);
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(retry).toHaveBeenCalledTimes(1);
@@ -305,7 +305,7 @@ describe('the states of the answers section', () => {
 
   it('shows the cells of the citations as loading while only they load', () => {
     const { container } = renderSection({ citations: readOf<CitationPage>(undefined) });
-    expect(within(rowOf('Nov 11, 09:05')).queryByText('n/a')).toBeNull();
+    expect(within(rowOf('Nov 11, 09:05')).queryByText('Not known')).toBeNull();
     expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0);
   });
 

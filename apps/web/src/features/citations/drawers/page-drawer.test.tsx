@@ -460,7 +460,7 @@ describe('the page drawer, its states and values', () => {
       expect(axis?.children[1]).toHaveTextContent('Oct 20');
     });
 
-    it('says a share of a page without citations as n/a, not a percent of nothing', async () => {
+    it('says a share of a page without citations as Not known, not a percent of nothing', async () => {
       serve((detail) => {
         detail.page.citations = 0;
         detail.page.previous_citations = 0;
@@ -471,7 +471,7 @@ describe('the page drawer, its states and values', () => {
       const table = await within(drawer).findByRole('table', { name: 'By platform' });
       const rows = within(table).getAllByRole('row').slice(1);
       for (const row of rows) {
-        expect(within(row).getAllByRole('cell')[2]).toHaveTextContent(/^n\/a$/u);
+        expect(within(row).getAllByRole('cell')[2]).toHaveTextContent(/^Not known$/u);
         expect(within(row).getAllByRole('cell')[1]).toHaveTextContent('0');
       }
     });

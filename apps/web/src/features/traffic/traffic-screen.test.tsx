@@ -257,7 +257,7 @@ describe('TrafficScreen', () => {
     ).toBeInTheDocument();
   });
 
-  it('says why the tiles are n/a when the period has no finished day', async () => {
+  it('says why the tiles are Not known when the period has no finished day', async () => {
     serveTraffic((answer) => ({
       data: { totals: null, series: answer.data.series.slice(0, 1), rows: [] },
       meta: { ...answer.meta, totals_window: null, compare_window: null },
@@ -266,7 +266,7 @@ describe('TrafficScreen', () => {
     expect(
       await screen.findByText('The numbers of the period need one finished day, and there is none yet.'),
     ).toBeInTheDocument();
-    expect(within(tiles()).getAllByText('n/a').length).toBeGreaterThan(0);
+    expect(within(tiles()).getAllByText('Not known').length).toBeGreaterThan(0);
     expect(screen.queryByText(/not collected in full/)).toBeNull();
   });
 

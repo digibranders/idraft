@@ -102,12 +102,12 @@ describe('the engines and schedule card', () => {
     expect(screen.getByText('2 of 3 platforms on')).toBeInTheDocument();
   });
 
-  it('shows n/a, never $0.00, for a price the book does not have', async () => {
+  it('shows Not known, never $0.00, for a price the book does not have', async () => {
     serve([projectEngine('chatgpt_web', { cost: null }), projectEngine('gemini_web', { on: false, cost: null })]);
     const { container } = render();
     const grid = await table();
-    expect(rowOf(grid, 'ChatGPT')).toHaveTextContent('n/a');
-    expect(rowOf(grid, 'Gemini')).toHaveTextContent('n/a');
+    expect(rowOf(grid, 'ChatGPT')).toHaveTextContent('Not known');
+    expect(rowOf(grid, 'Gemini')).toHaveTextContent('Not known');
     expect(container.textContent).not.toContain('$0');
   });
 
@@ -133,13 +133,13 @@ describe('the engines and schedule card', () => {
     expect(rowOf(await table(), 'ChatGPT')).toHaveTextContent(words);
   });
 
-  it('shows n/a for days and next run, and says so, when the schedules could not be read', async () => {
+  it('shows Not known for days and next run, and says so, when the schedules could not be read', async () => {
     server.use(http.get(ENGINES, () => HttpResponse.json({ data: THREE })));
     server.use(http.get(SCHEDULES, () => failing('req-schedules')));
     render();
     const grid = await table();
-    expect(rowOf(grid, 'ChatGPT')).toHaveTextContent('n/a');
-    expect(screen.getByText('Schedules could not be read, so days and next runs show n/a')).toBeInTheDocument();
+    expect(rowOf(grid, 'ChatGPT')).toHaveTextContent('Not known');
+    expect(screen.getByText('Schedules could not be read, so days and next runs show "Not known"')).toBeInTheDocument();
   });
 
   it('shows the error with its id and reads again on Try again', async () => {

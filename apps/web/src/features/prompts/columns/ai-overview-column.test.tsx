@@ -50,9 +50,9 @@ describe('the Google AI Overview column', () => {
     );
   });
 
-  it('is n/a without a linked keyword and when the read carries no cell, never a blank', () => {
-    expect(textOf(rowOf(cell({ source_state: 'no_linked_keyword', keyword: null })))).toBe('n/a');
-    expect(textOf(rowOf(undefined))).toBe('n/a');
+  it('is Not known without a linked keyword and when the read carries no cell, never a blank', () => {
+    expect(textOf(rowOf(cell({ source_state: 'no_linked_keyword', keyword: null })))).toBe('Not known');
+    expect(textOf(rowOf(undefined))).toBe('Not known');
   });
 
   it('sorts cited rows by place, then not cited, then none shown, with unknown last', () => {

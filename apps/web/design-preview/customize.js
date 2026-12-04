@@ -151,8 +151,8 @@ const NUMBER_DATA = {
   'ai.citation_rate|google_ai_overview': { value: '41%', delta: '+0.5 pts', tone: 'neutral', context: '158 of 384 Google AI Overviews', href: '#/prompts' },
   'ai.recommendation_rate|chatgpt_web': { value: '18%', delta: '+0.9 pts', tone: 'neutral', context: '324 of 1,800 answers', href: '#/prompts' },
   'ai.recommendation_rate|gemini_web': { value: '15%', delta: '−0.4 pts', tone: 'neutral', context: '194 of 1,296 answers', href: '#/prompts' },
-  'ai.recommendation_rate|google_ai_mode': { value: 'n/a', context: 'not classified for this platform', href: '#/prompts' },
-  'ai.recommendation_rate|google_ai_overview': { value: 'n/a', context: 'not classified for this platform', href: '#/prompts' },
+  'ai.recommendation_rate|google_ai_mode': { value: 'Not known', context: 'not classified for this platform', href: '#/prompts' },
+  'ai.recommendation_rate|google_ai_overview': { value: 'Not known', context: 'not classified for this platform', href: '#/prompts' },
   'ai.share_of_voice|chatgpt_web': { value: '27%', delta: '+1.0 pts', tone: 'neutral', context: '1,204 answers with a tracked brand', href: '#/prompts' },
   'ai.share_of_voice|gemini_web': { value: '24%', delta: '−0.5 pts', tone: 'neutral', context: '842 answers with a tracked brand', href: '#/prompts' },
   'ai.share_of_voice|google_ai_mode': { value: '31%', delta: '−2.2 pts', tone: 'neutral', context: '711 answers with a tracked brand', href: '#/prompts' },
@@ -669,7 +669,7 @@ function createCustomizer(screen) {
       cell.classList.add('hover:bg-surface-hover', 'has-focus-visible:focus-ring-inset');
     }
     const dd = el('dd', 'flex flex-wrap items-baseline gap-x-2 min-w-0');
-    dd.append(el('span', `type-metric num shrink-0${data.value === 'n/a' ? ' text-foreground-tertiary' : ''}`, data.value));
+    dd.append(el('span', `type-metric num shrink-0${data.value === 'Not known' ? ' text-foreground-tertiary' : ''}`, data.value));
     if (data.delta) dd.append(el('span', `type-body-strong num shrink-0 whitespace-nowrap ${TONE_CLASS[data.tone]}`, data.delta));
     dd.append(el('span', 'type-meta truncate min-w-0 basis-full', data.context));
     const pair = el('dl');

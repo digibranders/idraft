@@ -49,10 +49,10 @@ describe('the six measures of the strip', () => {
     expect(values(slots(ADDED_READ, 'chatgpt_web', false)).slice(0, 2)).toEqual(['4', '17']);
   });
 
-  it('renders a share with no answers behind it as n/a, with the reason in its tip', () => {
+  it('renders a share with no answers behind it as Not known, with the reason in its tip', () => {
     const empty = slots({ ...OWN_READ, prompts: [] }, 'google_ai_overview');
     const top = empty[3];
-    expect(top).toMatchObject({ value: 'n/a', unknown: true });
+    expect(top).toMatchObject({ value: 'Not known', unknown: true });
     expect(top?.tip).toContain('No answers cite your site');
     expect(empty.filter((slot) => slot.unknown)).toHaveLength(1);
   });

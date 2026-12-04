@@ -133,10 +133,10 @@ describe('HeatmapGrid', () => {
     expect(cell.innerHTML).not.toMatch(/seq-|div-/);
   });
 
-  it('unknown is never zero: a cell without answers reads n/a on the surface, with no fill', () => {
+  it('unknown is never zero: a cell without answers reads No answers on the surface, with no fill', () => {
     renderWithProviders(<HeatmapGrid {...BASE} />);
     const cell = cellNamed(CRM_CLAUDE);
-    expect(cell).toHaveTextContent('n/a');
+    expect(cell).toHaveTextContent('No answers');
     expect(cell).not.toHaveTextContent('0%');
     expect(classesOf(cell)).toContain('bg-surface');
     expect(classesOf(cell)).not.toMatch(/seq-|div-|insufficient/);

@@ -268,7 +268,7 @@ describe('Costs', () => {
     // The header row, then Sep 1 to Sep 29: the days after today are not asked for
     expect(within(table).getAllByRole('row')).toHaveLength(30);
     const twentieth = within(table).getByRole('row', { name: /^Sep 20/ });
-    expect(within(twentieth).getAllByRole('cell')[0]).not.toHaveTextContent('n/a');
+    expect(within(twentieth).getAllByRole('cell')[0]).not.toHaveTextContent('Not known');
     expect(screen.getByText(/^Cost sources: provider reported/)).toBeInTheDocument();
   });
 

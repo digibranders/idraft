@@ -301,7 +301,7 @@ describe('PageSearchPanel', () => {
       expect(seen).toHaveLength(0);
     });
 
-    it('says a page with no impressions has none, and shows n/a for CTR and position with the reason', async () => {
+    it('says a page with no impressions has none, and shows Not known for CTR and position with the reason', async () => {
       serve(() =>
         answer({
           current: numbers(0, 0, null),
@@ -312,7 +312,7 @@ describe('PageSearchPanel', () => {
       renderPanel();
       const reason = 'Google reported no impressions for this page in this period.';
       const numbersOf = within(await strip());
-      const missing = await numbersOf.findAllByText('n/a');
+      const missing = await numbersOf.findAllByText('Not known');
       expect(missing).toHaveLength(2);
       for (const value of missing) expect(value.closest('dd')).toHaveAccessibleDescription(reason);
       expect(screen.getAllByText(reason).length).toBeGreaterThan(0);

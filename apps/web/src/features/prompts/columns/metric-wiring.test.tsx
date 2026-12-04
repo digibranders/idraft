@@ -109,13 +109,18 @@ describe('the metric columns on the Prompts tab', () => {
     expect(text('recommendation')).toBe('50%');
     expect(text('sentiment')).toBe('67%positive');
     // Share of voice comes from the summary's own cells, which the fixture row leaves empty
-    expect(text('sov')).toBe('n/a');
+    expect(text('sov')).toBe('Not known');
   });
 
-  it('say n/a, never a number, while the facts are not read', () => {
+  it('say Not known, never a number, while the facts are not read', () => {
     renderWithProviders(<Probe withFacts={false} />);
     const text = (id: string): string | null => screen.getByTestId(`cell-${id}`).textContent;
-    expect(['volume', 'position', 'recommendation', 'sentiment'].map(text)).toEqual(['n/a', 'n/a', 'n/a', 'n/a']);
+    expect(['volume', 'position', 'recommendation', 'sentiment'].map(text)).toEqual([
+      'Not known',
+      'Not known',
+      'Not known',
+      'Not known',
+    ]);
     expect(text('intent')).toBe('C');
   });
 
@@ -123,7 +128,7 @@ describe('the metric columns on the Prompts tab', () => {
     const unknownPrompt = { ...ROW, prompt: { ...prompt, prompt_id: 'p2' } };
     renderWithProviders(<Probe withFacts row={unknownPrompt} />);
     const text = (id: string): string | null => screen.getByTestId(`cell-${id}`).textContent;
-    expect(['position', 'recommendation', 'sentiment'].map(text)).toEqual(['n/a', 'n/a', 'n/a']);
+    expect(['position', 'recommendation', 'sentiment'].map(text)).toEqual(['Not known', 'Not known', 'Not known']);
     // The reason is the cell's tooltip: not "Not collected yet"
     expect(screen.getByTestId('cell-position')).not.toHaveTextContent('Not collected');
   });

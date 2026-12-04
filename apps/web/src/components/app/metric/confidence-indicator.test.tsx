@@ -49,11 +49,11 @@ describe('ConfidenceIndicator', () => {
     expect(bar?.querySelector('.bg-foreground')).toHaveStyle({ left: '60%' });
   });
 
-  it('says n/a, and draws no bar, when there is no interval', () => {
+  it('says Not known, and draws no bar, when there is no interval', () => {
     const { container } = render(
       <ConfidenceIndicator estimate={null} low={null} high={null} form="text-and-bar" label={LABEL} />,
     );
-    expect(screen.getByText('n/a')).toBeInTheDocument();
+    expect(screen.getByText('Not known')).toBeInTheDocument();
     expect(container.querySelector('[data-slot="confidence-bar"]')).toBeNull();
   });
 });

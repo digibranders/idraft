@@ -176,7 +176,7 @@ describe('HeadlineCard', () => {
     renderCard();
     for (const label of ['Mention position', 'Recommendation rate', 'Sentiment']) {
       const tile = await tileOf(label);
-      expect(within(tile).getByText('n/a')).toBeInTheDocument();
+      expect(within(tile).getByText('Not known')).toBeInTheDocument();
       expect(within(tile).getByText('Not collected yet')).toBeInTheDocument();
       expect(tile).not.toHaveTextContent(/\d%/);
     }
@@ -189,7 +189,7 @@ describe('HeadlineCard', () => {
     renderCard();
     const tile = await tileOf('AI traffic');
     expect(await within(tile).findByText('420')).toBeInTheDocument();
-    expect(tile).not.toHaveTextContent('n/a');
+    expect(tile).not.toHaveTextContent('Not known');
   });
 
   it('AI traffic is 0 when Google Analytics was read for the whole period and counted no AI visit', async () => {
@@ -199,7 +199,7 @@ describe('HeadlineCard', () => {
     renderCard();
     const tile = await tileOf('AI traffic');
     expect(await within(tile).findByText('0')).toBeInTheDocument();
-    expect(tile).not.toHaveTextContent('n/a');
+    expect(tile).not.toHaveTextContent('Not known');
   });
 
   it('AI traffic says up to which day a period read in part is collected', async () => {
@@ -235,7 +235,7 @@ describe('HeadlineCard', () => {
     renderCard();
     const tile = await tileOf('AI traffic');
     expect(await within(tile).findByText('Not collected yet')).toBeInTheDocument();
-    expect(within(tile).getByText('n/a')).toHaveTextContent('GA4 is connected, visits are not collected yet');
+    expect(within(tile).getByText('Not known')).toHaveTextContent('GA4 is connected, visits are not collected yet');
   });
 
   it('AI traffic says the visits could not be loaded when the read fails, and is not a 0', async () => {
@@ -249,17 +249,17 @@ describe('HeadlineCard', () => {
     renderCard();
     const tile = await tileOf('AI traffic');
     expect(await within(tile).findByText('Could not load AI referral visits')).toBeInTheDocument();
-    expect(within(tile).getByText('n/a')).toBeInTheDocument();
+    expect(within(tile).getByText('Not known')).toBeInTheDocument();
   });
 
-  it('AI traffic offers the way to connect GA4 while it is not connected, and no n/a', async () => {
+  it('AI traffic offers the way to connect GA4 while it is not connected, and no Not known', async () => {
     serve();
     renderCard();
     const tile = await tileOf('AI traffic');
     const connect = await within(tile).findByRole('link', { name: 'Connect GA4' });
     expect(connect.getAttribute('href')).toContain('/integrations');
     expect(within(tile).getByText('GA4 is not connected')).toBeInTheDocument();
-    expect(tile).not.toHaveTextContent('n/a');
+    expect(tile).not.toHaveTextContent('Not known');
   });
 
   it('a group shows the project value beside its own, "All groups 53%"', async () => {
@@ -296,8 +296,8 @@ describe('HeadlineCard', () => {
     serve([promptRow('p1', [cells('chatgpt_web', [1, 0, 1, 0])])]);
     renderCard('&engine=chatgpt_web');
     const tile = await tileOf('Mention rate');
-    expect(within(tile).getByText('n/a')).toHaveTextContent(
-      'n/a, Not enough data: 2 valid answers, a rate needs at least 4',
+    expect(within(tile).getByText('Not known')).toHaveTextContent(
+      'Not known, Not enough data: 2 valid answers, a rate needs at least 4',
     );
     expect(within(tile).getByText('Not enough data')).toBeInTheDocument();
     expect(within(await hero()).getByText('Not enough data')).toBeInTheDocument();

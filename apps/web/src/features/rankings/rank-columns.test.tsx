@@ -85,11 +85,13 @@ describe('useRankColumns trend column', () => {
     ).toBeInTheDocument();
   });
 
-  it('lists the last six months in the cell tip, a month without a volume as n/a', () => {
+  it('lists the last six months in the cell tip, a month without a volume as Not known', () => {
     const { result } = renderHook(() => useRankColumns('UTC'), { wrapper });
     const tip = result.current.trend.cellTip?.(withVolumes([1, 2, 3, 4, 5, 1200, null]));
     expect(tip?.content).toBe('Monthly search volume');
-    expect(tip?.detail).toBe('Apr 2026: 2, May 2026: 3, Jun 2026: 4, Jul 2026: 5, Aug 2026: 1,200, Sep 2026: n/a');
+    expect(tip?.detail).toBe(
+      'Apr 2026: 2, May 2026: 3, Jun 2026: 4, Jul 2026: 5, Aug 2026: 1,200, Sep 2026: Not known',
+    );
   });
 
   it('has no tip where there are no months', () => {

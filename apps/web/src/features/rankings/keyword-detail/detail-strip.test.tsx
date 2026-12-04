@@ -266,19 +266,19 @@ describe('The metric strip', () => {
     );
   });
 
-  it('says a keyword that was never checked has not been, and shows n/a, not zeros, elsewhere', async () => {
+  it('says a keyword that was never checked has not been, and shows Not known, not zeros, elsewhere', async () => {
     const { strip } = await renderStrip(DETAIL_KEYWORDS.pending);
     await waitFor(() => expect(cell(strip, 'Rank')).toHaveTextContent('Not checked yet'));
     for (const label of ['Best rank', 'Average rank', 'Days in top 10', 'Google AI Overview']) {
-      expect(cell(strip, label).textContent, label).toBe('n/a');
+      expect(cell(strip, label).textContent, label).toBe('Not known');
     }
   });
 
-  it('says a keyword whose every check failed has failed, with n/a for the figures', async () => {
+  it('says a keyword whose every check failed has failed, with Not known for the figures', async () => {
     const { strip } = await renderStrip(DETAIL_KEYWORDS.failed);
     await waitFor(() => expect(cell(strip, 'Rank')).toHaveTextContent('Check failed'));
     for (const label of ['Best rank', 'Average rank', 'Days in top 10']) {
-      expect(cell(strip, label).textContent, label).toBe('n/a');
+      expect(cell(strip, label).textContent, label).toBe('Not known');
     }
   });
 
@@ -311,7 +311,7 @@ describe('The metric strip', () => {
       return box;
     };
 
-    it('shows n/a for the figures of the history, one notice, and re-reads only what failed', async () => {
+    it('shows Not known for the figures of the history, one notice, and re-reads only what failed', async () => {
       let failures = 1;
       server.use(
         http.get(mswPath(HISTORY), async ({ request }) => {
@@ -327,8 +327,8 @@ describe('The metric strip', () => {
       const { strip, user } = await renderStrip();
       const notice = await banner();
       expect(screen.getAllByText('Some figures did not load')).toHaveLength(1);
-      expect(cell(strip, 'Average rank').textContent).toBe('n/a');
-      expect(cell(strip, 'Days in top 10').textContent).toBe('n/a');
+      expect(cell(strip, 'Average rank').textContent).toBe('Not known');
+      expect(cell(strip, 'Days in top 10').textContent).toBe('Not known');
       expect(cell(strip, 'Rank').textContent).toMatch(/^\d/);
       const detailBefore = reads(seen, `/tracked-keywords/${DETAIL_KEYWORDS.ranked.id}`).length;
       const aioBefore = reads(seen, '/aio-history').length;
@@ -341,13 +341,13 @@ describe('The metric strip', () => {
       expect(screen.queryByText('Some figures did not load')).not.toBeInTheDocument();
     });
 
-    it('keeps the AI Overview of the keyword and shows n/a for its count when the checks did not load', async () => {
+    it('keeps the AI Overview of the keyword and shows Not known for its count when the checks did not load', async () => {
       server.use(http.get(mswPath(AIO), ({ request }) => problem(request, 'provider_paused')));
       const { strip } = await renderStrip();
       await banner();
       const aio = cell(strip, 'Google AI Overview');
       expect(aio.textContent).toMatch(/Cited|Present|No AIO/);
-      expect(aio).toHaveTextContent('n/a');
+      expect(aio).toHaveTextContent('Not known');
       expect(cell(strip, 'Average rank').textContent).toMatch(/^\d/);
     });
   });

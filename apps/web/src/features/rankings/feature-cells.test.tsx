@@ -113,7 +113,7 @@ describe('AioStatusView', () => {
     expect(screen.getByText('Not loaded')).toHaveClass('text-foreground-tertiary');
 
     rerender(<AioStatusView display={{ kind: 'unknown' }} />);
-    expect(screen.getByText('n/a')).toHaveClass('text-foreground-tertiary');
+    expect(screen.getByText('Not known')).toHaveClass('text-foreground-tertiary');
 
     rerender(<AioStatusView display={{ kind: 'pending' }} />);
     expect(screen.getByText('Pending')).toHaveClass('text-foreground-tertiary');
@@ -122,7 +122,7 @@ describe('AioStatusView', () => {
   it('shows a warning icon with its accessible name when the check failed', () => {
     renderWithProviders(<AioStatusView display={{ kind: 'unknown' }} state="failed" />);
     expect(screen.getByRole('img', { name: 'Check failed' })).toHaveClass('text-warning-text');
-    expect(screen.queryByText('n/a')).not.toBeInTheDocument();
+    expect(screen.queryByText('Not known')).not.toBeInTheDocument();
   });
 
   it('renders a stale marker when stale is true', () => {
@@ -214,14 +214,14 @@ describe('CompetitorRankView', () => {
     expect(screen.getByText('not in top 20')).toHaveClass('sr-only');
   });
 
-  it('renders n/a in tertiary when entry is missing or null', () => {
+  it('renders Not tracked in tertiary when entry is missing or null', () => {
     const { container } = renderWithProviders(<CompetitorRankView entry={null} name="Unknown" />);
-    const na = screen.getByText('n/a');
+    const na = screen.getByText('Not tracked');
     expect(na).toBeInTheDocument();
     expect(na).toHaveClass('text-foreground-tertiary');
     expect(na).not.toHaveAttribute('title');
     expect(container.querySelector('span[aria-label]')).toBeNull();
-    expect(container.querySelector('.sr-only')).toHaveTextContent('Unknown: n/a');
+    expect(container.querySelector('.sr-only')).toHaveTextContent('Unknown: Not tracked');
   });
 
   it('falls back to 2 + position % 5 when color_index is null', () => {

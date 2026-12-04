@@ -76,9 +76,9 @@ describe('CountPopover trigger', () => {
   });
 
   it('is plain text, with no button, for an unknown count, and does not show it as 0', () => {
-    const { container } = renderWithProviders(<CountPopover {...props({ countText: 'n/a', total: null })} />);
+    const { container } = renderWithProviders(<CountPopover {...props({ countText: 'Not known', total: null })} />);
     expect(screen.queryByRole('button')).toBeNull();
-    expect(container).toHaveTextContent('n/a');
+    expect(container).toHaveTextContent('Not known');
     expect(container).not.toHaveTextContent('0');
   });
 

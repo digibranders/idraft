@@ -82,7 +82,7 @@ describe('RankStrip', () => {
     expect(tryAgain).toBeInTheDocument();
 
     expect(screen.getByText('10')).toBeInTheDocument();
-    const naElements = screen.getAllByText('n/a');
+    const naElements = screen.getAllByText('Not known');
     expect(naElements).toHaveLength(3);
 
     server.resetHandlers();

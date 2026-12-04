@@ -185,14 +185,14 @@ describe('ChartFrame', () => {
 
   it('writes the latest values in a legend under the chart when a card opts in', async () => {
     const { user } = renderWithProviders(
-      <ChartFrame {...CATEGORY_BASE} status="ready" legendValues={{ volume: '34%', previous: 'n/a' }} />,
+      <ChartFrame {...CATEGORY_BASE} status="ready" legendValues={{ volume: '34%', previous: 'Not known' }} />,
     );
     const legend = await screen.findByRole('list', { name: /Series in/ });
     expect(
       within(legend)
         .getAllByRole('listitem')
         .map((item) => item.textContent),
-    ).toEqual(['Search volume 34%', 'Previous year n/a']);
+    ).toEqual(['Search volume 34%', 'Previous year Not known']);
     const canvas = screen.getByRole('img', { name: CATEGORY_BASE.title });
     expect(canvas.compareDocumentPosition(legend) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const table = screen.getByRole('button', { name: 'Table' });

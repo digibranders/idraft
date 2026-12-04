@@ -238,7 +238,7 @@ describe('groupMeasures', () => {
     const rows = paired([
       tracked('a-d', 'alpha', { cpc: '0.00' }),
       tracked('b-d', 'bravo', { cpc: '' }),
-      tracked('c-d', 'charlie', { cpc: 'n/a' }),
+      tracked('c-d', 'charlie', { cpc: 'Not known' }),
       tracked('d-d', 'delta', { cpc: '4.00' }),
     ]);
 
