@@ -143,16 +143,18 @@ describe('ChartFrame', () => {
     expect(screen.getByRole('table', { name: 'Search volume by month' })).toBeInTheDocument();
   });
 
-  it('puts the view toggle in the row of the controls when there are controls, and in the header when there are none', async () => {
+  it('puts the controls and the view toggle in the header row beside the title, with or without controls', async () => {
     const { unmount } = renderWithProviders(frame('line', <button type="button">Last 30 days</button>));
     const control = screen.getByRole('button', { name: 'Last 30 days' });
     const views = screen.getByRole('group', { name: 'Search volume by month view' });
-    // Siblings in one row: the controls and the views
-    expect(views.parentElement).toBe(control.parentElement);
+    const header = screen.getByRole('heading', { level: 2 }).closest('section')?.firstElementChild;
+    // One row: the title block, the controls and the views, with no row of their own under the title
+    expect(header?.contains(control)).toBe(true);
+    expect(header?.contains(views)).toBe(true);
     unmount();
     renderWithProviders(frame('line'));
-    const header = screen.getByRole('heading', { level: 2 }).closest('div[class*="flex-wrap"]');
-    expect(header?.contains(screen.getByRole('group', { name: 'Search volume by month view' }))).toBe(true);
+    const bare = screen.getByRole('heading', { level: 2 }).closest('div[class*="flex-wrap"]');
+    expect(bare?.contains(screen.getByRole('group', { name: 'Search volume by month view' }))).toBe(true);
   });
 
   it('makes the scrolling table a named region that the keyboard can reach', async () => {
