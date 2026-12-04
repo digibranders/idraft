@@ -451,8 +451,8 @@
     return img;
   }
   // ---------------------------------------------------------------------------------------------
-  // Inspector (16 section 2): a floating card 12 px from the window edges. It docks when the viewport leaves 360 px
-  // beside a 720 px main column and the margin, overlays from 768 px, and is a full-screen sheet below 768 px.
+  // Inspector (16 section 2): a floating card 12 px from the window edges. It lies over the page from 768 px and never
+  // takes width from it (owner decision of 2026-12-04); below 768 px it is a full-screen sheet.
 
   const inspector = $('#inspector');
   const scrim = $('#inspector-scrim');
@@ -467,14 +467,12 @@
   const INSPECTOR_TYPES = {};
   const inspectorDef = () => INSPECTOR_TYPES[inspectorType];
   const MODES = {
-    docked: ['sticky', 'my-3', 'mr-3', 'shrink-0', 'w-inspector', 'z-(--z-inspector)', 'rounded-xl', 'shadow-inspector'],
     overlay: ['fixed', 'right-3', 'bottom-3', 'w-inspector', 'max-w-full', 'z-(--z-drawer)', 'rounded-xl', 'shadow-inspector'],
     sheet: ['fixed', 'inset-0', 'w-full', 'z-(--z-drawer)', 'border-0'],
   };
   // Heights and offsets that depend on the viewport or the top bar are set inline (no arbitrary utility values).
-  // Docked and overlay both start 12 px under the top bar, which always spans the full width.
+  // The overlay starts 12 px under the top bar, which always spans the full width.
   const MODE_STYLES = {
-    docked: { top: 'calc(var(--size-topbar) + 0.75rem)', height: 'calc(100dvh - var(--size-topbar) - 1.5rem)' },
     overlay: { top: 'calc(var(--size-topbar) + 0.75rem)', height: '' },
     sheet: { top: '', height: '' },
   };
@@ -611,8 +609,7 @@
     history.replaceState(null, '', url);
     if (wasHidden) {
       const mode = inspector.dataset.mode;
-      if (mode === 'docked') enter(inspector, { from: 'none', speed: 'slow' });
-      else enter(inspector, { from: mode === 'sheet' ? 'translateY(24px)' : 'translateX(24px)', speed: 'slow' });
+      enter(inspector, { from: mode === 'sheet' ? 'translateY(24px)' : 'translateX(24px)', speed: 'slow' });
       requestAnimationFrame(() => $('#inspector-title').focus?.());
       window.dispatchEvent(new window.Event('resize'));
     }
@@ -639,8 +636,7 @@
       window.dispatchEvent(new window.Event('resize'));
       if (lastOpener?.isConnected && lastOpener.offsetParent !== null) lastOpener.focus({ preventScroll: true });
     };
-    if (mode === 'docked') done();
-    else exit(inspector, done, { to: mode === 'sheet' ? 'translateY(24px)' : 'translateX(24px)', speed: 'base' });
+    exit(inspector, done, { to: mode === 'sheet' ? 'translateY(24px)' : 'translateX(24px)', speed: 'base' });
   }
 
   function step(delta) {
@@ -1571,7 +1567,7 @@
     openModal(deleteDialog);
     slugInput.focus();
   });
-  slugInput?.addEventListener('input', () => (deleteSubmit.disabled = slugInput.value !== 'fynix-digital'));
+  slugInput?.addEventListener('input', () => (deleteSubmit.disabled = slugInput.value !== 'eventus-security'));
   $('[data-delete-cancel]')?.addEventListener('click', closeDelete);
   $('[data-scrim]', deleteDialog)?.addEventListener('click', closeDelete);
   deleteDialog?.addEventListener('keydown', (event) => {
@@ -1593,9 +1589,9 @@
   // carry ?inspect= keep working. The old #/rankings address still opens it. Destinations that are not built say so
   // instead of navigating.
 
-  const VIEWS = { overview: 'Overview', ai: 'AI visibility', keywords: 'Keywords', pages: 'Pages', 'internal-links': 'Internal links', prompts: 'Prompts', citations: 'Citations', footprint: 'Site footprint', cannibalization: 'Cannibalization', issues: 'Issues', insights: 'Insights', competitors: 'Competitors', reports: 'Reports', settings: 'Settings' };
+  const VIEWS = { overview: 'Overview', ai: 'AI visibility', keywords: 'Keywords', pages: 'Pages', 'internal-links': 'Internal links', prompts: 'Prompts', citations: 'Citations', footprint: 'Site footprint', fanout: 'Fan-out queries', cannibalization: 'Cannibalization', issues: 'Issues', insights: 'Insights', competitors: 'Competitors', reports: 'Reports', settings: 'Settings' };
   // Pages with tabs keep the tab in the route: #/prompts (Topics), #/prompts/explorer
-  const PAGE_TABS = { pages: ['overview', 'all', 'performance'], 'internal-links': ['pages', 'links', 'journey', 'map', 'flow', 'changes', 'opportunities'], prompts: ['topics', 'explorer'], citations: ['pages', 'gaps'], footprint: ['overview', 'pages', 'prompts', 'competition', 'first-party'], cannibalization: ['cannibalization'], issues: ['technical', 'on-page'], competitors: ['competitors', 'mentions', 'citations', 'sov', 'visibility', 'seo'] };
+  const PAGE_TABS = { pages: ['overview', 'all', 'performance'], 'internal-links': ['pages', 'links', 'journey', 'map', 'flow', 'changes', 'opportunities'], prompts: ['topics', 'explorer'], citations: ['pages', 'gaps'], footprint: ['overview', 'pages', 'prompts', 'competition', 'first-party'], fanout: ['overview', 'queries', 'prompts', 'pages'], cannibalization: ['cannibalization'], issues: ['technical', 'on-page'], competitors: ['competitors', 'mentions', 'citations', 'sov', 'visibility', 'seo'] };
   let route = { view: 'keywords', section: null };
 
   function parseRoute(hash) {

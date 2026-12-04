@@ -78,8 +78,8 @@ function set(patch) {
 // Small pieces
 
 const pct0 = (ratio) => formatPercent(ratio, { decimals: 0 });
-const BUTTON = 'h-control px-3 rounded-md border border-border bg-surface flex items-center gap-2 whitespace-nowrap type-body-strong text-foreground hover:bg-surface-hover focus-visible:focus-ring';
-const SMALL_BUTTON = 'h-control-sm px-2 rounded-md border border-border bg-surface flex items-center gap-1.5 whitespace-nowrap type-body-strong text-foreground hover:bg-surface-hover focus-visible:focus-ring';
+export const BUTTON = 'h-control px-3 rounded-md border border-border bg-surface flex items-center gap-2 whitespace-nowrap type-body-strong text-foreground hover:bg-surface-hover focus-visible:focus-ring';
+export const SMALL_BUTTON = 'h-control-sm px-2 rounded-md border border-border bg-surface flex items-center gap-1.5 whitespace-nowrap type-body-strong text-foreground hover:bg-surface-hover focus-visible:focus-ring';
 const HEADER = 'sticky top-0 h-row-header border-b border-border bg-surface-subtle px-3 align-middle font-normal text-left not-last:border-r not-last:border-r-border-subtle';
 const CELL = 'border-b border-border-subtle px-3';
 const PIN = 'sticky left-0 z-(--z-pinned-cell) bg-surface group-hover:bg-surface-hover group-data-[active=true]:bg-surface-selected';
@@ -140,7 +140,7 @@ function ownerLabel(owner) {
 }
 
 /** The marks of the platforms that have no entry in the shared engine logos. */
-function engineMark(name) {
+export function engineMark(name) {
   const files = { Perplexity: 'perplexity', Copilot: 'copilot', Gemini: 'gemini', ChatGPT: 'chatgpt', 'AI Mode': 'google', 'AI Overview': 'google' };
   const img = document.createElement('img');
   img.src = `./vendor/logos/${files[name]}.svg`;
@@ -348,7 +348,7 @@ function plainHeader(label, { tip, className = '' } = {}) {
   return th;
 }
 
-const sorted = (rows, sort, value) =>
+export const sorted = (rows, sort, value) =>
   [...rows].sort((a, b) => {
     const [x, y] = [value(a, sort.key), value(b, sort.key)];
     const order = typeof x === 'string' ? x.localeCompare(y) : x - y;
@@ -359,7 +359,7 @@ const sorted = (rows, sort, value) =>
  * `columns`: `{ key, label, width, tip, sortable, className, cell(row) }`; the first is the pinned column and a width of
  * `null` is the one flexible column. `open(row, opener)` makes the rows open a drawer.
  */
-function buildTable({ columns, rows, sort, onSort, open, openLabel }) {
+export function buildTable({ columns, rows, sort, onSort, open, openLabel }) {
   const table = el('table', 'table-fixed border-separate border-spacing-0 type-table');
   table.dataset.selectable = '';
   table.style.width = '100%';
@@ -462,7 +462,7 @@ const matches = (text) => state.search === '' || text.toLowerCase().includes(sta
 // Overview
 
 /** A compact table inside a card (Compact rows, 12 section 6). */
-function miniTable(heads, rows) {
+export function miniTable(heads, rows) {
   const table = el('table', 'w-full table-fixed type-table');
   const head = el('thead');
   const headRow = el('tr', 'border-t border-border-subtle bg-surface-subtle h-row-compact');
@@ -679,7 +679,7 @@ function openRow(kind, id, opener) {
  * A ranked list of long labels (page paths, domains): the label takes the rest of the row and truncates, the bar and the
  * figure keep their width. barList gives the label its full length, which squeezes the bar in a narrow card.
  */
-function rankList(rows, { max, token = 'chart-1' } = {}) {
+export function rankList(rows, { max, token = 'chart-1' } = {}) {
   const top = max ?? Math.max(...rows.map((row) => row.value), 1);
   const table = el('table', 'w-full table-fixed');
   const tbody = el('tbody');
@@ -1006,7 +1006,7 @@ function renderCompetition(data) {
 // -------------------------------------------------------------------------------------------------
 // First-party reports
 
-function kv(label, value, extra) {
+export function kv(label, value, extra) {
   const item = el('div', 'flex min-w-0 flex-col');
   item.append(el('dt', 'type-label text-foreground-tertiary', label));
   const dd = el('dd', 'flex items-baseline gap-1.5 num type-metric-sm text-foreground', value);
