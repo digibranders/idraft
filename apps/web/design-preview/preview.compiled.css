@@ -1177,9 +1177,6 @@
   .max-w-96 {
     max-width: calc(var(--spacing) * 96);
   }
-  .max-w-\[40rem\] {
-    max-width: 40rem;
-  }
   .max-w-\[calc\(100\%-1\.5rem\)\] {
     max-width: calc(100% - 1.5rem);
   }
@@ -1231,6 +1228,9 @@
   .min-w-24 {
     min-width: calc(var(--spacing) * 24);
   }
+  .min-w-36 {
+    min-width: calc(var(--spacing) * 36);
+  }
   .min-w-40 {
     min-width: calc(var(--spacing) * 40);
   }
@@ -1263,6 +1263,9 @@
   }
   .min-w-\[34rem\] {
     min-width: 34rem;
+  }
+  .min-w-\[44rem\] {
+    min-width: 44rem;
   }
   .min-w-full {
     min-width: 100%;
@@ -2197,6 +2200,9 @@
   .pl-14 {
     padding-left: calc(var(--spacing) * 14);
   }
+  .\!text-left {
+    text-align: left !important;
+  }
   .text-center {
     text-align: center;
   }
@@ -2809,6 +2815,9 @@
   .focus-visible\:bg-primary:focus-visible {
     background-color: var(--primary);
   }
+  .focus-visible\:bg-primary-subtle:focus-visible {
+    background-color: var(--primary-subtle);
+  }
   .focus-visible\:bg-surface-hover:focus-visible {
     background-color: var(--surface-hover);
   }
@@ -2825,6 +2834,10 @@
   .focus-visible\:focus-ring-inset:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: -2px;
+  }
+  .focus-visible\:outline-none:focus-visible {
+    --tw-outline-style: none;
+    outline-style: none;
   }
   .active\:cursor-grabbing:active {
     cursor: grabbing;

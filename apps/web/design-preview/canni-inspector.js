@@ -4,16 +4,22 @@
  * list and empty panels are in index.html, because interactions.js wires inspector tabs once at load.
  *
  * - Evidence: what the detector found in a sentence, the three figures behind it, one line per page of the rank over
- *   time (the chart that shows both co-ranking and switching), the causes worth checking (hypotheses, said so) and the options.
+ *   time (the chart that shows both co-ranking and switching), the causes worth checking (hypotheses, said so). The pages
+ *   table, with each page's Search Console numbers and the set-as-target button, sits under the three figures.
  * - Timeline: which page ranked on each check, one lane per page, and the confirmed switches.
- * - Pages: each of your pages for the keyword with how often it ranked, its median rank and the target mark.
+ * - Notes: what the team wrote about the keyword (the page drawer's box and list, kept per keyword).
  *
  * It reads the scope of the page behind it, so its numbers match the table, and fills again when the scope changes.
  */
 import { formatInteger, formatPercent } from './vendor/format/number.js';
 import { DAYS, MIN_CHECKS, OWN_DOMAIN, VERDICTS, dateOf, pageKeys, pageOf, titleOverlap } from './canni-data.js';
-import { NEUTRAL_BADGE, cardFrame, el, emptyBody, icon } from './aiov-parts.js';
+import { NEUTRAL_BADGE, cardFrame, el, emptyBody, icon, infoButton } from './aiov-parts.js';
 import { MARKER_SHAPES, chartHost, mountChart } from './aiov-charts.js';
+import { activePages } from './il-model.js';
+import { keywordSubject, noteCount, notesTab } from './il-notes.js';
+
+/** The market the ranks are read for (the page shows it in the top bar). */
+const MARKET = 'India';
 
 const ui = window.PreviewUI;
 const charts = window.PreviewCharts;
@@ -49,10 +55,12 @@ function table(heads, rows) {
   return node;
 }
 
+/** One figure: its name with an "i" button that says what it counts, then the number. */
 function kv(label, value, tip) {
   const item = el('div', 'flex min-w-0 flex-col');
-  item.append(el('dt', 'type-label text-foreground-tertiary', label), el('dd', 'num type-body-strong text-foreground', value));
-  if (tip) item.dataset.tip = tip;
+  const name = el('dt', 'flex items-center gap-0.5 type-label text-foreground-tertiary', label);
+  name.append(infoButton(label, tip));
+  item.append(name, el('dd', 'num type-section-title text-foreground', value));
   return item;
 }
 
@@ -77,7 +85,7 @@ function sentenceOf(row) {
 function header(row) {
   const at = page.order().indexOf(row.id);
   ui.$('#inspector-title').textContent = row.keyword;
-  ui.$('[data-inspector-badges]', inspector).replaceChildren(page.verdictBadge(row.now.verdict), ui.badge(row.device === 'desktop' ? 'Desktop' : 'Mobile'), ui.badge(`Last ${row.days} days`));
+  ui.$('[data-inspector-badges]', inspector).replaceChildren(page.verdictBadge(row.now.verdict), ui.badge(MARKET), ui.badge(row.device === 'desktop' ? 'Desktop' : 'Mobile'), ui.badge(`Last ${row.days} days`));
   ui.$('[data-inspector-context]', inspector).textContent = `Keyword${at >= 0 ? ` · ${at + 1} of ${page.order().length}` : ''} · ${plural(row.volume, 'search', 'searches')} a month · ${row.group}`;
 }
 
@@ -163,11 +171,14 @@ function fillEvidence(row) {
     kv('Switches', formatInteger(now.events.length), `Confirmed switches in the last ${row.days} days. ${plural(now.flickers, 'one-check change')} not counted`),
     kv('Together', now.coRate > 0 ? pct0(now.coRate) : 'n/a', 'Share of checks with two of your pages in the top 20'),
   );
-  const sentence = el('p', 'type-body text-foreground', sentenceOf({ ...row, days: row.days }));
-  const note = el('p', 'type-meta', `${VERDICTS[now.verdict].what} This is evidence of competition between your pages, not proof of cause.`);
+  const sentence = el('p', 'type-body text-foreground border-t border-border-subtle pt-3', sentenceOf({ ...row, days: row.days }));
   const body = el('div', 'flex flex-col gap-3');
-  body.append(sentence, summary, note);
-  const blocks = [cardFrame({ key: 'canni.evidence', title: 'What the checks show', meta: `${plural(now.rankedChecks, 'ranked check')}`, body })];
+  body.append(summary, sentence);
+  const about = `${VERDICTS[now.verdict].what} This is evidence of competition between your pages, not proof of cause.`;
+  const blocks = [
+    cardFrame({ key: 'canni.evidence', title: 'What the checks show', meta: `${plural(now.rankedChecks, 'ranked check')}`, body }),
+    cardFrame({ key: 'canni.pages', title: 'Your pages for this keyword', meta: plural(keyRows(row).length, 'page'), body: pagesTable(row), flush: true }),
+  ];
 
   const keys = pageKeys(now);
   const shown = [...keys.keys()].filter((id) => now.pages.find((entry) => entry.page === id).ranked >= 3).slice(0, 4);
@@ -206,18 +217,138 @@ function fillEvidence(row) {
     item.append(icon('circle-help', 'size-icon-sm mt-0.5 shrink-0 text-foreground-tertiary'), el('span', '', text));
     causes.append(item);
   });
-  blocks.push(cardFrame({ key: 'canni.causes', title: 'Possible causes to check', meta: 'hypotheses, not findings', body: causes }));
-
-  const options = el('div', 'flex flex-wrap gap-2');
-  [['target', 'Set the target page', 'Setting a target page'], ['copy', 'Plan a merge or redirect', 'Planning a merge'], ['search', 'Open the SERP', 'Opening the SERP']].forEach(([name, label, note]) => {
-    const button = el('button', SMALL_BUTTON);
-    button.type = 'button';
-    button.dataset.previewNote = note;
-    button.append(icon(name === 'copy' ? 'copy' : name, 'size-icon-sm'), el('span', '', label));
-    options.append(button);
-  });
-  blocks.push(cardFrame({ key: 'canni.options', title: 'Options', meta: 'you decide, nothing changes by itself', body: options }));
+  blocks.push(cardFrame({ key: 'canni.causes', title: 'Possible causes to check', body: causes }));
+  // The "i" button sits after the title, on the title's own row
+  const withInfo = (card, title, text) => card.querySelector('h2').parentElement.append(infoButton(title, text));
+  withInfo(blocks[0], 'What the checks show', about);
+  withInfo(blocks[blocks.length - 1], 'Possible causes to check', 'Hypotheses, not findings');
   panel('canni-evidence').replaceChildren(...blocks);
+}
+
+// -------------------------------------------------------------------------------------------------
+// The pages table of the Evidence tab
+
+/** The pages of the keyword, each with its letter and color. */
+const keyRows = (row) => [...pageKeys(row.now).keys()];
+
+/**
+ * Sample Search Console numbers for each page of a keyword. The real app needs Search Console data by query and
+ * page first (docs/18), so these are drawn from the page's share of checks, its median rank and the keyword's volume.
+ */
+function searchNumbers(row) {
+  const entries = keyRows(row).map((id) => {
+    const entry = row.now.pages.find((item) => item.page === id);
+    const impressions = Math.round(row.volume * 8 * (row.days / 30) * (0.04 + entry.share * 0.5) * (row.device === 'mobile' ? 1.1 : 0.9));
+    const rate = entry.median === null ? 0 : Math.min(0.32, 0.31 / entry.median ** 0.85);
+    return { id, impressions, clicks: Math.round(impressions * rate), position: entry.median === null ? null : entry.median + 0.4 };
+  });
+  const impressions = entries.reduce((total, entry) => total + entry.impressions, 0);
+  const clicks = entries.reduce((total, entry) => total + entry.clicks, 0);
+  return new Map(entries.map((entry) => [entry.id, { ...entry, impressionShare: impressions === 0 ? 0 : entry.impressions / impressions, clickShare: clicks === 0 ? 0 : entry.clicks / clicks }]));
+}
+
+const HEAD = 'px-2 py-2 text-right font-normal type-label whitespace-nowrap text-foreground-tertiary';
+
+/**
+ * One row per page: its address, then impressions, their share, clicks, their share and the average position from
+ * Search Console, then the one write the drawer makes (set the target page). It scrolls sideways when the drawer is
+ * narrow, with the address and the button kept in view. The two links that go on from the finding sit under it.
+ */
+function pagesTable(row) {
+  const keys = pageKeys(row.now);
+  const numbers = searchNumbers(row);
+  const rows = keyRows(row).map((id) => {
+    const entry = row.now.pages.find((item) => item.page === id);
+    const info = pageOf(id);
+    const stats = numbers.get(id);
+    const tr = el('tr', 'border-t border-border-subtle first:border-t-0');
+    const name = el('th', 'sticky left-0 z-10 bg-surface px-2 py-3 text-left font-normal align-middle');
+    name.scope = 'row';
+    const cell = el('span', 'flex min-w-36 items-start gap-2');
+    const link = el('a', `inline-flex items-start gap-1 self-start rounded-sm break-all text-link hover:underline focus-visible:focus-ring ${id === row.now.primary ? 'type-body-strong' : ''}`);
+    link.href = `https://${OWN_DOMAIN}${info.path}`;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.setAttribute('aria-label', `${info.path}, opens the page in a new tab`);
+    link.append(el('span', '', info.path), icon('external-link', 'size-icon-xs mt-1 shrink-0'));
+    const text = el('span', 'flex min-w-0 flex-col gap-1');
+    text.append(link);
+    if (id === row.now.primary || row.now.groupedPages.includes(id)) {
+      const badges = el('span', 'flex flex-wrap gap-1');
+      if (id === row.now.primary) badges.append(el('span', NEUTRAL_BADGE, 'Best page'));
+      if (row.now.groupedPages.includes(id)) badges.append(el('span', NEUTRAL_BADGE, 'Sub-result'));
+      text.append(badges);
+    }
+    cell.append(page.pageMark(keys.get(id).letter, keys.get(id).token), el('span', 'sr-only', `Page ${keys.get(id).letter}: `), text);
+    name.append(cell);
+    const number = (value) => el('td', 'px-2 py-3 num text-right align-middle whitespace-nowrap text-foreground', value);
+    const target = el('td', 'sticky right-0 z-10 bg-surface px-2 py-3 text-right align-middle whitespace-nowrap');
+    // One small icon button: filled when this page is the target (press to clear), plain when it is not (press to set)
+    const isTarget = id === row.target;
+    const button = el('button', `inline-flex size-6 items-center justify-center rounded-md focus-visible:focus-ring ${isTarget ? 'border border-border bg-surface-subtle text-primary-text' : 'text-foreground-secondary hover:bg-surface-hover hover:text-foreground'}`);
+    button.type = 'button';
+    button.append(icon('target', 'size-icon-sm'));
+    button.setAttribute('aria-label', isTarget ? `Clear target page, now ${info.path}` : `Set ${info.path} as target page`);
+    button.dataset.tip = isTarget ? 'Target page' : 'Set as target page';
+    button.dataset.previewNote = isTarget ? 'Clearing the target page' : 'Setting a target page';
+    target.append(button);
+    tr.append(name, number(formatInteger(stats.impressions)), number(pct0(stats.impressionShare)), number(formatInteger(stats.clicks)), number(pct0(stats.clickShare)), number(stats.position === null || entry.ranked === 0 ? 'n/a' : stats.position.toFixed(1)), target);
+    return tr;
+  });
+  if (rows.length === 0) return emptyBody('No page ranks', 'None of your pages was in the top 100 in this period.');
+  const head = el('tr', 'border-b border-border-subtle');
+  [['URL', 'sticky left-0 z-10 bg-surface !text-left'], ['Impressions', 'w-px'], ['Impr. share', 'w-px'], ['Clicks', 'w-px'], ['Clicks share', 'w-px'], ['Avg position', 'w-px'], ['Target', 'sticky right-0 z-10 w-px bg-surface']].forEach(([label, className]) => {
+    const th = el('th', `${HEAD} ${className}`, label);
+    th.scope = 'col';
+    head.append(th);
+  });
+  const node = el('table', 'w-full min-w-[44rem] border-collapse type-table');
+  const thead = el('thead');
+  thead.append(head);
+  const tbody = el('tbody');
+  tbody.append(...rows);
+  node.append(thead, tbody);
+  const scroller = el('div', 'overflow-x-auto');
+  scroller.append(node);
+  const links = el('div', 'flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border-subtle px-4 py-3');
+  [['link', 'Plan a merge or redirect', 'Opens Internal links on the links between the two pages.', 'Planning a merge'], ['search', 'Open the SERP snapshot', 'Opens the keyword on the Keywords page, on its SERP snapshots.', 'Opening the SERP']].forEach(([name, label, tip, note]) => {
+    const button = el('button', 'inline-flex items-center gap-1.5 rounded-sm type-body text-link hover:underline focus-visible:focus-ring');
+    button.type = 'button';
+    button.dataset.tip = tip;
+    button.dataset.previewNote = note;
+    button.append(icon(name, 'size-icon-sm'), el('span', '', label));
+    links.append(button);
+  });
+  return [scroller, links];
+}
+
+// -------------------------------------------------------------------------------------------------
+// Notes
+
+/** What the team wrote about the keyword, newest first; the same box and list as the page drawer's Notes tab. */
+function fillNotes(row) {
+  const subject = keywordSubject(row.id, row.keyword);
+  const blocks = notesTab(subject, {
+    redraw: (key) => {
+      fillNotes(row);
+      panel('canni-notes').querySelector(`[data-restore="${key}"]`)?.focus();
+    },
+    // A page named in a note opens its live address, since the page drawer belongs to Internal links
+    openPage: (id) => {
+      const target = activePages().find((entry) => entry.id === id);
+      if (target) window.open(`https://${OWN_DOMAIN}${target.path}`, '_blank', 'noopener');
+    },
+    goToCheck: () => {},
+  });
+  panel('canni-notes').replaceChildren(...blocks);
+  const tab = ui.$('[data-tab="canni-notes"]', inspector);
+  const count = noteCount(subject);
+  tab.replaceChildren('Notes');
+  if (count > 0) {
+    const badge = el('span', 'ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-sm bg-neutral-subtle px-1 type-label num text-neutral-text', String(count));
+    badge.setAttribute('aria-hidden', 'true');
+    tab.append(badge, el('span', 'sr-only', `, ${plural(count, 'note')}`));
+  }
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -284,43 +415,6 @@ function fillTimeline(row) {
 }
 
 // -------------------------------------------------------------------------------------------------
-// Pages
-
-function fillPages(row) {
-  const { now } = row;
-  const keys = pageKeys(now);
-  const rows = [...keys.keys()].map((id) => {
-    const entry = now.pages.find((item) => item.page === id);
-    const info = pageOf(id);
-    const tr = el('tr', 'border-t border-border-subtle align-top');
-    const name = el('td', 'pl-4 pr-2 py-2 min-w-0');
-    const line = el('span', 'flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1');
-    line.append(page.pageMark(keys.get(id).letter, keys.get(id).token), el('span', 'sr-only', `Page ${keys.get(id).letter}: `), el('span', `${id === now.primary ? 'type-body-strong' : ''} text-foreground`, info.short));
-    if (id === row.target) {
-      const target = el('span', `${NEUTRAL_BADGE} gap-1`);
-      target.append(icon('target', 'size-icon-sm'), el('span', '', 'Target page'));
-      line.append(target);
-    }
-    if (now.groupedPages.includes(id)) line.append(el('span', NEUTRAL_BADGE, 'Sub-result'));
-    // The address is shown whole, wrapped rather than cut, and opens the live page
-    const link = el('a', 'mt-1 inline-flex items-start gap-1 type-meta text-link hover:underline break-all rounded-sm focus-visible:focus-ring');
-    link.href = `https://${OWN_DOMAIN}${info.path}`;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.setAttribute('aria-label', `${info.path}, opens the page in a new tab`);
-    link.append(el('span', '', info.path), icon('external-link', 'size-icon-xs mt-0.5 shrink-0'));
-    name.append(line, el('span', 'block'), link);
-    const cells = [name, el('td', 'px-2 py-2 num text-foreground', pct0(entry.share)), el('td', 'px-2 py-2 num text-foreground-secondary', formatInteger(entry.best)), el('td', 'px-2 py-2 pr-4 num text-foreground', entry.median === null ? 'n/a' : formatInteger(entry.median))];
-    tr.append(...cells);
-    return tr;
-  });
-  const heads = [{ label: 'Page' }, { label: 'Ranked', className: 'w-16' }, { label: 'First', className: 'w-14' }, { label: 'Median', className: 'w-16' }];
-  const body = rows.length === 0 ? emptyBody('No page ranks', 'None of your pages was in the top 100 in this period.') : table(heads, rows);
-  const note = el('p', 'px-4 py-3 border-t border-border-subtle type-meta', 'Ranked: share of checks the page was in the top 100. First: how often it was the ranking page. A sub-result sits under another result at the same rank and is not a second result.');
-  panel('canni-pages').replaceChildren(cardFrame({ key: 'canni.pages', title: 'Your pages for this keyword', meta: plural(rows.length, 'page'), body: [body, ...(rows.length > 0 ? [note] : [])], flush: true }));
-}
-
-// -------------------------------------------------------------------------------------------------
 // Registration and entry points
 
 function fill(id) {
@@ -332,7 +426,7 @@ function fill(id) {
   header(full);
   fillEvidence(full);
   fillTimeline(full);
-  fillPages(full);
+  fillNotes(full);
 }
 
 /** Opens the keyword drawer, on the Evidence tab unless another one is asked for. */
@@ -354,7 +448,8 @@ export function initCannibalizationInspector(options) {
   ui.registerInspectorType('cann-keyword', {
     noun: 'keyword',
     back: 'Cannibalization',
-    width: 440,
+    // Wide enough for the pages table and its Search Console columns; every drawer can be dragged wider or narrower
+    width: 760,
     defaultTab: 'canni-evidence',
     has: (id) => Boolean(rowOf(id)),
     fill,

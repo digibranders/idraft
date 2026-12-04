@@ -49,6 +49,8 @@ export interface InspectorProps {
    * drawer has none. Default `false`.
    */
   hideMoreActions?: boolean | undefined;
+  /** The width in pixels until the person drags it to one of their own: a drawer with a wide table asks for more than 640. */
+  defaultWidth?: number | undefined;
   /** An `InspectorFooter` while a section is in edit mode. */
   footer?: ReactNode;
   /** `InspectorTabs` with their panels, or an `InspectorBody`. */
@@ -82,6 +84,7 @@ export function Inspector({
   onClose,
   onStep,
   hideMoreActions = false,
+  defaultWidth = INSPECTOR_WIDTH.default,
   footer,
   children,
 }: InspectorProps): ReactElement {
@@ -101,7 +104,7 @@ export function Inspector({
   const { mode, width, maxWidth } = inspectorPlacement({
     viewportWidth,
     frameWidth: box?.width ?? viewportWidth,
-    preferred: stored ?? INSPECTOR_WIDTH.default,
+    preferred: stored ?? defaultWidth,
   });
   // While a drag runs the card is drawn at the preview width; the width is saved once, on release
   const drawn = preview === null ? width : fitInspectorWidth(preview, maxWidth);

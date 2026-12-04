@@ -20,6 +20,9 @@ vi.mock('next/navigation', () => ({
   notFound: (): never => {
     throw new missing.NotFound('not found');
   },
+  redirect: (path: string): never => {
+    throw new Error(path);
+  },
 }));
 vi.mock('next-intl/server', () => ({
   getTranslations: (namespace: string) => Promise.resolve((key: string) => `${namespace}.${key}`),
@@ -44,20 +47,19 @@ beforeEach(() => {
 });
 
 describe('Cannibalization of a project', () => {
-  it('renders the Cannibalization tab for a project the member can open', async () => {
+  it('renders Cannibalization for a project the member can open', async () => {
     expect(await CannibalizationPage(props('fynix'))).toMatchObject({
       type: CannScreen,
       props: {
         workspaceId: 'w1',
         workspaceSlug: 'digibranders',
         project: { id: fynix.project_id, slug: 'fynix', name: 'Fynix' },
-        tab: 'cannibalization',
       },
     });
   });
 
-  it('renders the Switching tab on its own route', async () => {
-    expect(await SwitchingPage(props('fynix'))).toMatchObject({ type: CannScreen, props: { tab: 'switching' } });
+  it('sends a saved Switching link to Cannibalization', async () => {
+    await expect(SwitchingPage(props('fynix'))).rejects.toThrow('/digibranders/fynix/seo/cannibalization');
   });
 
   it('404s for a project the member cannot open', async () => {
