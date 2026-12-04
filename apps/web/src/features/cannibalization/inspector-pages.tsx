@@ -7,7 +7,7 @@ import { useMemo, type ReactElement } from 'react';
 
 import { internalLinksQuery, targetChoices, type PageRef } from './cann-evidence';
 import { PageMark } from './cann-parts';
-import type { CannState } from './cann-model';
+import { messageKey, type CannState } from './cann-model';
 import { useKeywordSearchConsole, type CannScope } from './cann-reads';
 import { useTargetWrite } from './use-target-write';
 import { InspectorSection } from '@/components/app/inspector/inspector-section';
@@ -101,7 +101,7 @@ export function InspectorPages({
   else if (console === undefined) source = t('source.failed');
   else if (console.state === 'ok' && console.date_from !== null && console.date_to !== null)
     source = t('source.ok', { range: formatDateRange(console.date_from, console.date_to) });
-  else source = tips(`searchConsole.${console.state}`, { from: '', to: '' });
+  else source = tips(`searchConsole.${messageKey(console.state)}`, { from: '', to: '' });
   const press = (page: { url: string; path: string } | null): void => {
     if (idle) return;
     void write({ trackedKeywordId: keyword.tracked_keyword_id, keyword: keyword.keyword, page });

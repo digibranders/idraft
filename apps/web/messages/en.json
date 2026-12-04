@@ -8922,9 +8922,9 @@
       "searchConsole": {
         "ok": "{from} to {to}, this device.",
         "pending": "Search Console is connected and the first numbers are still being collected.",
-        "not_connected": "Connect Search Console in Integrations to see this number.",
-        "reauth_required": "Search Console needs a new sign-in in Integrations.",
-        "no_access": "The connected Google account can no longer read this Search Console property."
+        "notConnected": "Connect Search Console in Integrations to see this number.",
+        "reauthRequired": "Search Console needs a new sign-in in Integrations.",
+        "noAccess": "The connected Google account can no longer read this Search Console property."
       },
       "history": "Which page ranked on each day of the period, one slot per day. A faint slot is a day with no check. A color change is a switch."
     },
