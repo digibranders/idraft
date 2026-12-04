@@ -51,6 +51,7 @@ import {
   matchesTopics,
   NO_TOPIC,
   parseCountry,
+  parseMetric,
   parseTab,
   SORT_ID,
   PROMPTS_TABS,
@@ -276,10 +277,11 @@ function PromptsContent({ workspaceId, workspaceSlug, project }: PromptsScreenPr
   // Share of voice is a count of brand mentions (D17): the topic rows with their entity cells (the read the Groups tab and
   // its drawer ask for too, so one request) give the counts of the topic rows; the page's own read carries none
   // Asked on the Groups views whatever their metric: the group rows always show a Share of voice column that reads it
-  // The Prompts tab keeps to the one summary read: its rows carry no counts either way
+  // The Prompts tab asks only while the metric is Share of voice (the drawer reads it): its rows carry no counts
+  const [metricParam] = useQueryState('metric', parseAsString);
   const brandCounts = useQuery({
     ...topicEntitiesQuery({ scope, range, includeBranded, brandedOnly, country }),
-    enabled: enabled.length > 0 && tab !== 'prompts',
+    enabled: enabled.length > 0 && (tab !== 'prompts' || parseMetric(metricParam) === 'sov'),
     placeholderData: keepPreviousData,
   });
   const summaryPage = summary.data?.data;

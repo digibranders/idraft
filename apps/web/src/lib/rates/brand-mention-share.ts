@@ -116,9 +116,10 @@ function engineOf(engine: EngineSummary, context: Context, from?: EngineSummary)
   return {
     ...engine,
     share_of_voice: shareCellOf(read, null, engine.share_of_voice),
-    ...(engine.entities === undefined || engine.entities === null
+    // The block takes the entity cells its counts came from: the Share of voice column counts from them, not the cell
+    ...(source.entities === undefined || source.entities === null
       ? {}
-      : { entities: engine.entities.map((cell) => entityCell(cell, read)) }),
+      : { entities: source.entities.map((cell) => entityCell(cell, read)) }),
     ...(engine.previous === undefined || engine.previous === null
       ? {}
       : { previous: previousOf(engine, source, context) }),
