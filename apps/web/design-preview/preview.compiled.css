@@ -642,6 +642,10 @@
     width: calc(var(--spacing) * 2.5);
     height: calc(var(--spacing) * 2.5);
   }
+  .size-3 {
+    width: calc(var(--spacing) * 3);
+    height: calc(var(--spacing) * 3);
+  }
   .size-4 {
     width: calc(var(--spacing) * 4);
     height: calc(var(--spacing) * 4);
@@ -1185,9 +1189,6 @@
   }
   .max-w-\[calc\(100vw-1rem\)\] {
     max-width: calc(100vw - 1rem);
-  }
-  .max-w-dialog-md {
-    max-width: 35rem;
   }
   .max-w-form {
     max-width: 40rem;
@@ -3385,9 +3386,6 @@
     }
     .\@2xl\:min-h-\[520px\] {
       min-height: 520px;
-    }
-    .\@2xl\:min-h-\[585px\] {
-      min-height: 585px;
     }
     .\@2xl\:grid-cols-2 {
       grid-template-columns: repeat(2, minmax(0, 1fr));

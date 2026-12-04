@@ -112,7 +112,7 @@ describe('the mention position card', () => {
     renderCard(PositionDistributionCard, 'cmp=off');
     await screen.findByRole('img', { name: /Mentioned first 50%/ });
     expect(screen.getByText('Too few mentions')).toBeInTheDocument();
-    expect(screen.getByText('too few mentions')).toBeInTheDocument();
+    expect(screen.getByText('Too few mentions')).toBeInTheDocument();
   });
 
   it('has the preview info text behind its info button and passes axe', async () => {
@@ -178,7 +178,7 @@ describe('the sentiment by platform card', () => {
     );
     renderCard(SentimentCard, 'cmp=off');
     await screen.findByRole('img', { name: /Positive 55%/ });
-    expect(screen.getByText('too few mentions')).toBeInTheDocument();
+    expect(screen.getByText('Too few mentions')).toBeInTheDocument();
     // The platform is named but has no shares in the picture
     expect(screen.queryByRole('img', { name: /Gemini.*Positive/ })).not.toBeInTheDocument();
     expect(screen.getByText('Gemini')).toBeInTheDocument();

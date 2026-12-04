@@ -39,6 +39,23 @@ export function clicks(keyword) {
   return Math.round(sum(devicesIn().map((device) => (isRank(keyword.ranks[device]) ? keyword.volume * DEVICE_SHARE[device] * clickRate(keyword.ranks[device]) : 0))));
 }
 
+/** What the Brands column says it is, in its header. */
+export const BRANDS_TIP = 'The competitors that rank for this keyword, best rank first.';
+
+// The mock has no competitor ranks behind it: the competitors that rank for a keyword are drawn from its text. In the
+// app they are read from the competitor ranks of the keyword (include=competitor_ranks).
+const COMPETITORS = ['Northguard', 'Cyberlane', 'Sentrix', 'Blueshield', 'Argus Ops'];
+const BRANDS_SHOWN = 3;
+
+/** The competitors ranking for a keyword, best rank first: the first three by name, then "+N". */
+export function brandsText(keyword) {
+  const seed = [...keyword.keyword].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7);
+  const ranked = COMPETITORS.filter((_, at) => (seed >> at) % 3 !== 0).map((name, at) => ({ name, rank: ((seed + at * 17) % 40) + 1 })).sort((a, b) => a.rank - b.rank);
+  if (ranked.length === 0) return null;
+  const more = ranked.length - BRANDS_SHOWN;
+  return ranked.slice(0, BRANDS_SHOWN).map((entry) => entry.name).join(', ') + (more > 0 ? ` +${more}` : '');
+}
+
 export const COLUMNS = [
   { id: 'country', label: 'Location', width: 120, on: true },
   { id: 'rank', label: 'Rank', width: 128, on: true, sort: 'rank' },
@@ -51,6 +68,7 @@ export const COLUMNS = [
   { id: 'features', label: 'SERP features', width: 128, on: true, not: 'groups' },
   { id: 'aio', label: 'Google AI Overview', width: 160, on: true },
   { id: 'cpc', label: 'CPC (USD)', width: 112, on: true, sort: 'cpc' },
+  { id: 'brands', label: 'Brands', width: 176, on: true, not: 'groups', tip: BRANDS_TIP },
   { id: 'trend', label: 'Trend', width: 96, on: true, not: 'groups' },
   { id: 'priority', label: 'Priority', width: 100, on: false, sort: 'priority' },
   { id: 'group', label: 'Group', width: 160, on: true, only: 'flat' },

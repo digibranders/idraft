@@ -19,19 +19,17 @@ const doc = (list) => ({ schema: 1, cards: list.map(([key, width]) => card(key, 
 export const PRESETS = {
   default: {
     label: 'Default',
-    description: 'One card for each section of the sheet: headline, competitors, groups, citations, mention position, sentiment, AI referral visits, fan-out queries.',
+    description: 'One card for each section of the sheet: headline, outcome split and sentiment, competitors, groups, citations and AI referral visits.',
     document: doc([
       ['ai.visibility_split', 'full'],
-      ['ai.rate_trend_by_engine', 'two_thirds'],
-      ['ai.outcome_mix', 'third'],
+      ['ai.rate_trend_by_engine', 'full'],
+      ['ai.outcome_mix', 'half'],
+      ['ai.sentiment_by_engine', 'half'],
       ['ai.share_of_voice', 'half'],
       ['ai.lost_to_competitor', 'half'],
       ['ai.topic_heatmap', 'full'],
       ['sources.top_domains', 'third'],
-      ['ai.position_distribution', 'third'],
-      ['ai.sentiment_by_engine', 'third'],
       ['traffic.ai_referrals', 'two_thirds'],
-      ['ai.fanout_top', 'third'],
     ]),
   },
   executive: {
