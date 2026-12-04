@@ -687,8 +687,10 @@ function draw() {
   host = null;
   const page = state.open ? pageById(state.open) : null;
   if (!page) return;
-  host = el('aside', 'fixed inset-y-0 right-0 z-(--z-drawer) w-full max-w-[40rem] bg-surface border-l border-border shadow-popover flex flex-col');
+  host = el('aside', 'fixed inset-y-0 right-0 z-(--z-drawer) w-full max-w-full bg-surface border-l border-border shadow-popover flex flex-col');
   host.dataset.page = page.id;
+  // Resizable like every drawer: a handle on the left edge, one saved width, 640 px until the person picks one
+  globalThis.PreviewUI.attachResizableWidth(host).apply(640);
   host.setAttribute('aria-label', `Page ${page.path}`);
   const ids = (stepOrder ?? shownPageIds)();
   const index = ids.indexOf(page.id);

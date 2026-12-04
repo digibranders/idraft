@@ -126,13 +126,14 @@ describe('the trend frame, through the rate trend card', () => {
     // part then shows them all again, which looks like "one stayed" only by accident
     expect(screen.queryByRole('img', { name: 'ChatGPT' })).not.toBeInTheDocument();
     expect(within(legend).getByRole('button', { name: 'ChatGPT' })).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getAllByRole('img', { name: /^(ChatGPT|Gemini)$/ })).toHaveLength(1);
-    expect(screen.getByRole('img', { name: 'Gemini' })).toBeInTheDocument();
-    expect(within(legend).getByRole('button', { name: 'Gemini' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(legend).getByRole('button', { name: 'Gemini' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getAllByRole('img', { name: /^(ChatGPT|Gemini|Google AI Overview)$/ })).toHaveLength(1);
+    expect(screen.getByRole('img', { name: 'Google AI Overview' })).toBeInTheDocument();
+    expect(within(legend).getByRole('button', { name: 'Google AI Overview' })).toHaveAttribute('aria-pressed', 'true');
     // The refusal is announced after the legend's own message
     await waitFor(() => {
       expect(document.getElementById('live-region-polite')).toHaveTextContent(
-        'Gemini stays shown: at least one chart must be visible',
+        'Google AI Overview stays shown: at least one chart must be visible',
       );
     });
   });

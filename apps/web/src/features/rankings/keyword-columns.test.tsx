@@ -128,7 +128,29 @@ describe('the keyword columns', () => {
     expect(queryByRole('img')).toBeNull();
   });
 
-  it('follow the order of the page template: CPC after AI Overview, the competitors after CPC', () => {
+  it('list the brands that rank for the keyword, best rank first, four or more as "+N"', () => {
+    const { result } = renderHook(() => useKeywordColumns('UTC'), { wrapper });
+    const brands = result.current.find((column) => column.id === 'brands');
+    const entry = (name: string, rank: number | null, state = 'ranked'): unknown => ({
+      entity: { ...COMPETITOR, entity_id: name, canonical_name: name },
+      current: { state, rank },
+    });
+    const row = (ranks: unknown[] | undefined): PairedRow =>
+      ({ device: 'desktop', keyword: { text: 'soc' }, competitor_ranks: ranks }) as unknown as PairedRow;
+    const text = (ranks: unknown[] | undefined): string => {
+      const { container } = render(<>{brands?.cell(row(ranks))}</>);
+      return container.textContent ?? '';
+    };
+
+    expect(text([entry('Cirrus', 9), entry('Brightwave', 2), entry('Nimbus', null, 'beyond_depth')])).toBe(
+      'Brightwave, Cirrus',
+    );
+    expect(text([entry('A', 4), entry('B', 3), entry('C', 2), entry('D', 1), entry('E', 5)])).toBe('D, C, B +2');
+    expect(text([])).toBe('None');
+    expect(text(undefined)).toBe('None');
+  });
+
+  it('follow the order of the page template: CPC after AI Overview, Brands and the competitors after CPC', () => {
     const { result } = renderHook(() => useKeywordColumns('UTC', [COMPETITOR]), { wrapper });
     expect(result.current.map((column) => column.id)).toEqual([
       'keyword',
@@ -143,6 +165,7 @@ describe('the keyword columns', () => {
       'serp_features',
       'aio',
       'cpc_usd',
+      'brands',
       'competitor_e1',
       'trend',
       'priority',

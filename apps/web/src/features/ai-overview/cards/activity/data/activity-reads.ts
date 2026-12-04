@@ -112,8 +112,9 @@ export function useBudgetStatus({ subscribed = true }: ReadOptions = {}): Read<r
  * until the new ones arrive. Pass `subscribed: live`: a paused read asks nothing.
  */
 export function useCollectionDaily({ subscribed = true }: ReadOptions = {}): Read<CollectionDaily> {
-  const { workspaceId, project, scope, engines, enabledEngines } = useOverview();
-  const input: ReadScope = { scope, enabledEngines };
+  // The runs are of the platforms asked per prompt: Google AI Overview has none of its own
+  const { workspaceId, project, scope, engines, promptEngines } = useOverview();
+  const input: ReadScope = { scope, enabledEngines: promptEngines };
   const known = engines.data !== undefined;
   const gate: Gate = !known ? 'waiting' : askedEngines(input).length === 0 ? 'idle' : subscribed ? 'run' : 'paused';
   const query = useQuery({

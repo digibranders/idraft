@@ -60,11 +60,11 @@ export interface Insights {
  * Overview's scope does not change it. `idle` is a line that cannot be asked (no platform on, no tracked competitor).
  */
 export function useInsights(): Insights {
-  const { workspaceId, project, enabledEngines, engines: enginesRead } = useOverview();
+  const { workspaceId, project, promptEngines, engines: enginesRead } = useOverview();
   const today = useZoneDay(project.timeZone);
   const source = useMemo(() => ({ workspaceId, projectId: project.id }), [workspaceId, project.id]);
   const windows = useMemo(() => insightWindows(today), [today]);
-  const engines = enabledEngines.slice(0, 3);
+  const engines = promptEngines.slice(0, 3);
   const hasEngines = engines.length > 0;
 
   const entities = useQuery(projectEntitiesQuery(source));

@@ -1,5 +1,5 @@
 import { NO_FLAGS, registrableOf, unitsOf, type CitedAnswer } from './handlers/citations-model';
-import { ENGINE_CODES, ENGINE_FACTS } from './prompt-fixtures';
+import { ANSWER_ENGINE_CODES, ENGINE_FACTS } from './prompt-fixtures';
 import { cellEntityIds } from './prompt-summary';
 import { shiftIsoDate } from './serp-views';
 import type { EngineCode, EntityCells, PromptsSummary, Schemas, SummaryEntity, WeekCells } from '@/lib/api/types';
@@ -23,9 +23,9 @@ export const MIN_ANSWERS = 4;
 
 const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-/** The engine of a summary's code: a code outside the three cannot reach here (the routes refuse it). */
+/** The engine of a summary's code: a code outside the four answer platforms cannot reach here (the routes refuse it). */
 export function engineOf(code: string): EngineCode {
-  const found = ENGINE_CODES.find((candidate) => candidate === code);
+  const found = ANSWER_ENGINE_CODES.find((candidate) => candidate === code);
   if (found === undefined) throw new Error(`Unknown engine code ${code} in a competitors read`);
   return found;
 }

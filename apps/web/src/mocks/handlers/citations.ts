@@ -28,7 +28,7 @@ import {
   unknownQuery,
   uuidError,
 } from './rules';
-import { ENGINE_CODES } from '../prompt-fixtures';
+import { ANSWER_ENGINE_CODES, MAX_ANSWER_ENGINES } from '../prompt-fixtures';
 import { promptsOf } from '../prompts-state';
 import { invalid, mock, problem } from '../respond';
 import { shiftIsoDate, validateDateWindow } from '../serp-views';
@@ -46,7 +46,6 @@ import { formatIsoDate } from '@/lib/format';
 const P = '/api/v1/workspaces/{workspace_id}/projects/{project_id}';
 const DEFAULT_DAYS = 28;
 const MAX_DAYS = 92;
-const MAX_ENGINES = 3;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** A market: two capital letters. */
 const COUNTRY = /^[A-Z]{2}$/;
@@ -178,7 +177,7 @@ export function readOf<T>(
     MAX_DAYS,
   );
   if ('error' in window) errors.push(window.error);
-  const engines = listOf(url, 'filter[engine_code_in]', ENGINE_CODES, MAX_ENGINES, errors);
+  const engines = listOf(url, 'filter[engine_code_in]', ANSWER_ENGINE_CODES, MAX_ANSWER_ENGINES, errors);
   const promptId = url.searchParams.get('filter[prompt_id]');
   const termId = url.searchParams.get('filter[term]');
   const country = url.searchParams.get('filter[country_iso]');

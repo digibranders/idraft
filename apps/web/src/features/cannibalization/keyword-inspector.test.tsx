@@ -6,15 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CannScreen, type CannScreenProps } from './cann-screen';
 import { CannKeywordInspector } from './keyword-inspector';
 import { PermissionProvider } from '@/lib/permissions';
-import {
-  cannCheck,
-  cannConflicts,
-  cannDetail,
-  cannKeyword,
-  cannPage,
-  cannPairs,
-  cannSwitches,
-} from '@/mocks/cannibalization-fixture';
+import { cannCheck, cannConflicts, cannDetail, cannKeyword, cannPage } from '@/mocks/cannibalization-fixture';
 import { membershipFactory } from '@/mocks/factories/identity';
 import { MOCK_PROJECTS, MOCK_WORKSPACE, mockUser } from '@/mocks/fixtures';
 import { problem } from '@/mocks/respond';
@@ -34,14 +26,12 @@ const PROPS: CannScreenProps = {
   workspaceId: MOCK_WORKSPACE.workspace_id,
   workspaceSlug: 'digibranders',
   project: { id: fynix.project_id, slug: 'fynix', name: 'Fynix' },
-  tab: 'cannibalization',
   keywordInspector: (
     <CannKeywordInspector
       workspaceId={MOCK_WORKSPACE.workspace_id}
       workspaceSlug="digibranders"
       projectId={fynix.project_id}
       projectSlug="fynix"
-      tab="cannibalization"
     />
   ),
 };
@@ -78,8 +68,6 @@ function serve(status: 'ok' | 'missing' | 'error' = 'ok'): { asked: URL[] } {
   const asked: URL[] = [];
   server.use(
     http.get(BASE, () => HttpResponse.json({ data: cannConflicts([KEYWORD]) })),
-    http.get(`${BASE}/pairs`, () => HttpResponse.json({ data: cannPairs() })),
-    http.get(`${BASE}/switches`, () => HttpResponse.json({ data: cannSwitches([]) })),
     http.get(`${BASE}/keywords/alpha`, ({ request }) => {
       asked.push(new URL(request.url));
       if (status === 'missing') return problem(request, 'not_found');
@@ -118,7 +106,9 @@ describe('the keyword inspector', () => {
     expect(within(drawer).getByText('+6')).toBeVisible();
     expect(within(drawer).getByRole('heading', { name: 'Rank by page' })).toBeVisible();
     // causes are hypotheses, and the target mismatch is named
-    expect(within(drawer).getByText('Hypotheses, not findings')).toBeVisible();
+    expect(within(drawer).getByRole('button', { name: 'About the possible causes' })).toHaveAccessibleDescription(
+      'Hypotheses, not findings',
+    );
     expect(within(drawer).getByText('The target page is /blog/compared, but /blog/guide ranks.')).toBeVisible();
     expect(within(drawer).getByRole('link', { name: 'Open the SERP snapshot' })).toHaveAttribute(
       'href',
@@ -146,15 +136,37 @@ describe('the keyword inspector', () => {
     expect(within(table).getByText('5 days')).toBeVisible();
   });
 
-  it('lists each page with its badges, its address as an external link and its numbers on the Pages tab', async () => {
+  it('lists each page with its badges, its address as an external link and its numbers in the pages table', async () => {
     serve();
-    render({ searchParams: 'inspect=cann-keyword:alpha&itab=pages' });
+    render({ searchParams: 'inspect=cann-keyword:alpha' });
     const link = await screen.findByRole('link', { name: '/blog/compared, opens the page in a new tab' });
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(screen.getByText('Best page')).toBeVisible();
-    expect(screen.getByText('Target page')).toBeVisible();
-    expect(screen.getByText('80% of checks')).toBeVisible();
+    const table = screen.getByRole('table', { name: /Your pages for this keyword/ });
+    for (const name of ['URL', 'Ranked on', 'Median rank', 'Best rank', 'Target']) {
+      expect(within(table).getByRole('columnheader', { name })).toBeVisible();
+    }
+    const guide = within(table).getByRole('row', { name: /\/blog\/guide/ });
+    expect(within(guide).getByText('Best page')).toBeVisible();
+    expect(within(guide).getByText('80% of checks')).toBeVisible();
+    expect(within(guide).getByText('4')).toBeVisible();
+    expect(
+      within(within(table).getByRole('row', { name: /\/blog\/compared/ })).getByRole('button', {
+        name: 'Clear target page, now /blog/compared',
+      }),
+    ).toBeVisible();
+  });
+
+  it('has two tabs, Evidence and Timeline, and no Options card', async () => {
+    serve();
+    render({ searchParams: 'inspect=cann-keyword:alpha&itab=pages' });
+    const drawer = await screen.findByRole('complementary', { name: 'alpha' });
+    expect(within(drawer).getAllByRole('tab')).toHaveLength(2);
+    expect(within(drawer).getByRole('tab', { name: 'Evidence' })).toBeVisible();
+    expect(within(drawer).getByRole('tab', { name: 'Timeline' })).toBeVisible();
+    expect(within(drawer).queryByRole('tab', { name: 'Pages' })).not.toBeInTheDocument();
+    expect(await within(drawer).findByRole('heading', { name: 'What the checks show' })).toBeVisible();
+    expect(within(drawer).queryByRole('heading', { name: 'Options' })).not.toBeInTheDocument();
   });
 
   it('says so when the keyword is gone, and offers Try again when the read fails', async () => {
@@ -192,13 +204,10 @@ describe('the keyword inspector, part 2', () => {
         HttpResponse.json({ data: cannDetail({ ...KEYWORD, one_check_changes: 2 }, CHECKS) }),
       ),
     );
-    const user = userEvent.setup();
     render({ searchParams: 'inspect=cann-keyword:alpha' });
     const drawer = await screen.findByRole('complementary', { name: 'alpha' });
-    const switches = await within(drawer).findByText('1');
-    await user.tab();
-    switches.focus();
-    expect(switches).toHaveAccessibleDescription(
+    const about = await within(drawer).findByRole('button', { name: 'About Switches' });
+    expect(about).toHaveAccessibleDescription(
       /Confirmed switches in the last 30 days\. 2 one-check changes were not counted\./,
     );
   });

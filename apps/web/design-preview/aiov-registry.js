@@ -52,7 +52,6 @@ export const MIN_HEIGHT = {
   'ai.top_recommended_brands': '@2xl:min-h-[544px]',
   'ai.sov_over_time': '@2xl:min-h-[362px]',
   'ai.lost_to_competitor': '@2xl:min-h-[306px]',
-  'ai.topic_heatmap': '@2xl:min-h-[585px]',
   'ai.topic_extremes': '@2xl:min-h-[518px]',
   'sources.top_domains': '@2xl:min-h-[544px]',
   'ai.citation_share_by_domain_type': '@2xl:min-h-[298px]',

@@ -36,7 +36,7 @@ from tests.collectors.support import Project
 from tests.conftest import PostgresServer
 
 ELSEWHERE = "https://other.example.net/x"
-ENGINES = ["chatgpt_web", "gemini_web", "google_ai_mode"]
+ENGINES = ["chatgpt_web", "gemini_web", "google_ai_mode", "google_ai_overview"]
 ROLES = ("own", "competitor", "third_party")
 EVERY = "series,cited_with,by_role_by_engine"
 

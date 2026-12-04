@@ -1,11 +1,12 @@
 'use client';
 
-import { Target, TriangleAlert } from 'lucide-react';
+import { Info, Target, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactElement } from 'react';
 
 import { daySlots, messageKey, pageToken, stripFacts, type Verdict } from './cann-model';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Tooltip } from '@/components/ui/tooltip';
 import { Truncate } from '@/components/ui/truncate';
@@ -53,24 +54,16 @@ export function PageMark({ letter }: { letter: string }): ReactElement {
   );
 }
 
-export interface PageChipProps {
-  page: Pick<CannPage, 'letter' | 'path' | 'title'>;
-  strong?: boolean;
-}
-
-/** One page: its letter mark and its short path. The title and the address are the tooltip. */
-export function PageChip({ page, strong = false }: PageChipProps): ReactElement {
-  const t = useTranslations('cannibalization.cells');
-  const tip = page.title === null ? page.path : t('pageTip', { title: page.title, path: page.path });
+/**
+ * The "i" button of the drawer: hover or keyboard focus shows what the figure or card means, and a screen reader reads
+ * it as the button's description. Words that explain a figure live here, not in the body.
+ */
+export function InfoTip({ label, tip }: { label: string; tip: string }): ReactElement {
   return (
-    <Tooltip content={tip} purpose="label">
-      <span className="inline-flex min-w-0 shrink items-center gap-1.5">
-        <PageMark letter={page.letter} />
-        <span className="sr-only">{t('pageName', { letter: page.letter })}</span>
-        <span className={cn('truncate', strong ? 'type-body-strong text-foreground' : 'text-foreground-secondary')}>
-          {page.path}
-        </span>
-      </span>
+    <Tooltip content={tip} side="bottom">
+      <Button variant="ghost" size="icon-xs" aria-label={label}>
+        <Icon icon={Info} size="sm" />
+      </Button>
     </Tooltip>
   );
 }

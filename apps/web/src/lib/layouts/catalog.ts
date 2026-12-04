@@ -951,8 +951,9 @@ export const SCREENS: Readonly<Record<ScreenKey, ScreenDefinition>> = {
       schema: 1,
       cards: [
         { id: 'visibility-split', type: 'ai.visibility_split', width: 'full' },
-        { id: 'rate-trend', type: 'ai.rate_trend_by_engine', width: 'two_thirds', options: { metric: 'visibility' } },
-        { id: 'outcome-mix', type: 'ai.outcome_mix', width: 'third' },
+        { id: 'rate-trend', type: 'ai.rate_trend_by_engine', width: 'full', options: { metric: 'visibility' } },
+        { id: 'outcome-mix', type: 'ai.outcome_mix', width: 'half' },
+        { id: 'sentiment-by-engine', type: 'ai.sentiment_by_engine', width: 'half' },
         // The row of three tops, ten each. Lost to competitor left the Default layout (2026-12-03): the Competitors
         // page carries the prompts lost.
         { id: 'top-mentioned-brands', type: 'ai.top_mentioned_brands', width: 'third' },
@@ -964,9 +965,6 @@ export const SCREENS: Readonly<Record<ScreenKey, ScreenDefinition>> = {
           width: 'full',
           options: { metric: 'visibility', rows: '10', level: 'top', sort: 'prompts' },
         },
-        { id: 'position-distribution', type: 'ai.position_distribution', width: 'third' },
-        { id: 'sentiment-by-engine', type: 'ai.sentiment_by_engine', width: 'third' },
-        { id: 'fanout-top', type: 'ai.fanout_top', width: 'third', options: { rows: '5' } },
         { id: 'ai-referrals', type: 'traffic.ai_referrals', width: 'full' },
       ],
     },
@@ -1012,8 +1010,12 @@ export function isEngineCode(value: unknown): value is EngineCode {
   return typeof value === 'string' && ENGINE_CODES.has(value);
 }
 
-/** The ENGINES label of a code, else the code itself. */
+/** Google AI Overview is not a platform a layout may name (it is read from keywords), but the pages that count it name it. */
+const KEYWORD_LEVEL_LABEL = { code: 'google_ai_overview', label: 'Google AI Overview' } as const;
+
+/** The label of a code (the ENGINES and Google AI Overview), else the code itself. */
 export function engineLabel(code: string): string {
+  if (code === KEYWORD_LEVEL_LABEL.code) return KEYWORD_LEVEL_LABEL.label;
   return ENGINES.find((engine) => engine.code === code)?.label ?? code;
 }
 

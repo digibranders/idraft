@@ -240,7 +240,7 @@ describe('a link from before the Platform select', () => {
     threePlatformsOn();
     const urls: string[] = [];
     renderWithProviders(overviewAs('admin'), {
-      searchParams: '?engine=gemini_web,chatgpt_web,google_ai_mode',
+      searchParams: '?engine=gemini_web,chatgpt_web,google_ai_mode,google_ai_overview',
       onUrlUpdate: (event) => urls.push(event.queryString),
     });
     expect(await screen.findByRole('combobox', { name: 'Platform: All platforms' })).toBeInTheDocument();

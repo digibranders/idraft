@@ -154,6 +154,7 @@ describe('cardName and engineLabel', () => {
   it('labels an engine by its catalog label, else by its code', () => {
     expect(engineLabel('google_ai_mode')).toBe('Google AI Mode');
     expect(engineLabel('chatgpt_web')).toBe('ChatGPT');
+    expect(engineLabel('google_ai_overview')).toBe('Google AI Overview');
     expect(engineLabel('mystery')).toBe('mystery');
   });
 });

@@ -1,13 +1,4 @@
-import type {
-  CannConflictList,
-  CannCount,
-  CannKeyword,
-  CannMeta,
-  CannPage,
-  CannPair,
-  CannStripCell,
-  CannSwitchRow,
-} from '@/lib/api/types';
+import type { CannConflictList, CannCount, CannKeyword, CannMeta, CannPage, CannStripCell } from '@/lib/api/types';
 import { formatPercent, formatSignedInteger } from '@/lib/format';
 
 /**
@@ -29,13 +20,12 @@ export type Verdict = CannKeyword['verdict'];
 export const DEVICES: readonly Device[] = ['desktop', 'mobile'];
 export const PERIODS: readonly Period[] = [14, 30, 90];
 export const DEFAULT_PERIOD: Period = 30;
-/** The tab's first view: By keyword; on Switching, Changes. */
-export const KEYWORD_SHOWS = ['conflicts', 'likely', 'co_ranking', 'unstable', 'early', 'all'] as const;
+/**
+ * The chips of the By keyword table, All keywords first (the default). Co-ranking and unstable keywords are among the
+ * conflicts and the Status column names them, so they have no chip of their own.
+ */
+export const KEYWORD_SHOWS = ['all', 'conflicts', 'likely', 'early'] as const;
 export type KeywordShow = (typeof KEYWORD_SHOWS)[number];
-export const SWITCH_SHOWS = ['all', 'flip_flop', 'improved', 'dropped', 'left_target'] as const;
-export type SwitchShow = (typeof SWITCH_SHOWS)[number];
-export type CannView = 'keywords' | 'pairs' | 'changes';
-export type CannTab = 'cannibalization' | 'switching';
 export const MAX_SEARCH = 200;
 /** A page counts as one of a keyword's pages from this many ranked checks (the mock's "ranked >= 3"). */
 export const MIN_PAGE_CHECKS = 3;
@@ -47,34 +37,19 @@ export interface CannState {
   /** A keyword group id, or `all`. */
   group: string;
   days: Period;
-  view: CannView;
   show: KeywordShow;
-  sw: SwitchShow;
-  /** Switching, By keyword: only the keywords that switched. */
-  switchedOnly: boolean;
   search: string;
-  /** A page pair as `<url id>|<url id>`, or `''`. */
-  pair: string;
 }
 
-export type CannSearch = Readonly<
-  Partial<Record<'device' | 'group' | 'days' | 'view' | 'show' | 'sw' | 'switched' | 'q' | 'pair', string | null>>
->;
+export type CannSearch = Readonly<Partial<Record<'device' | 'group' | 'days' | 'show' | 'q', string | null>>>;
 
 const pick = <T extends string>(allowed: readonly T[], raw: string | null | undefined, fallback: T): T =>
   allowed.find((value) => value === raw) ?? fallback;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const defaultView = (tab: CannTab): CannView => (tab === 'switching' ? 'changes' : 'keywords');
-
-/** The views of a tab: Cannibalization has By keyword and By page pair; Switching has Changes and By keyword. */
-export const viewsOf = (tab: CannTab): readonly CannView[] =>
-  tab === 'switching' ? ['changes', 'keywords'] : ['keywords', 'pairs'];
-
 /** The state the address names. A value that does not read falls back to its default; nothing throws. */
-export function parseCann(search: CannSearch, tab: CannTab): CannState {
-  const pair = (search.pair ?? '').split('|');
+export function parseCann(search: CannSearch): CannState {
   return {
     device: pick(DEVICES, search.device, 'desktop'),
     group:
@@ -82,27 +57,19 @@ export function parseCann(search: CannSearch, tab: CannTab): CannState {
         ? search.group.toLowerCase()
         : 'all',
     days: PERIODS.find((period) => String(period) === search.days) ?? DEFAULT_PERIOD,
-    view: pick(viewsOf(tab), search.view, defaultView(tab)),
-    show: pick(KEYWORD_SHOWS, search.show, 'conflicts'),
-    sw: pick(SWITCH_SHOWS, search.sw, 'all'),
-    switchedOnly: search.switched !== 'all',
+    show: pick(KEYWORD_SHOWS, search.show, 'all'),
     search: (search.q ?? '').trim().slice(0, MAX_SEARCH),
-    pair: pair.length === 2 && pair.every((id) => id !== '' && id.length <= 200) ? pair.join('|') : '',
   };
 }
 
 /** The address of a state: each default as `null`, which removes its key. */
-export function writeCann(state: CannState, tab: CannTab): Record<string, string | null> {
+export function writeCann(state: CannState): Record<string, string | null> {
   return {
     device: state.device === 'desktop' ? null : state.device,
     group: state.group === 'all' ? null : state.group,
     days: state.days === DEFAULT_PERIOD ? null : String(state.days),
-    view: state.view === defaultView(tab) ? null : state.view,
-    show: state.show === 'conflicts' ? null : state.show,
-    sw: state.sw === 'all' ? null : state.sw,
-    switched: state.switchedOnly ? null : 'all',
+    show: state.show === 'all' ? null : state.show,
     q: state.search === '' ? null : state.search,
-    pair: state.pair === '' ? null : state.pair,
   };
 }
 
@@ -123,28 +90,14 @@ const letterOrder = (page: Pick<CannPage, 'letter'>): string => (page.letter ===
 const byLetter = (a: Pick<CannPage, 'letter'>, b: Pick<CannPage, 'letter'>): number =>
   letterOrder(a).localeCompare(letterOrder(b));
 
-/** The pages a keyword's Pages cell names: those ranked on enough checks, in letter order (A always first). */
+/** The pages that count for a keyword: those ranked on enough checks, in letter order (A always first). */
 export const shownPages = (row: CannKeyword): CannPage[] =>
   row.pages.filter((page) => page.ranked >= MIN_PAGE_CHECKS).sort(byLetter);
 
-/** The pages the Pages cell names: those that count, or (when none does) every page the keyword lists, in letter order. */
+/** The pages the URLs cell counts: those that count, or (when none does) every page the keyword lists, in letter order. */
 export function namedPages(row: CannKeyword): CannPage[] {
   const counted = shownPages(row);
   return counted.length > 0 ? counted : [...row.pages].sort(byLetter);
-}
-
-/**
- * The pages the Pages cell does not show by name (beyond its first two) that a reader could still meet: the shown ones
- * past the second, and any page the history strip draws. Their letters go in the cell's tooltip.
- */
-export function hiddenPages(row: CannKeyword): CannPage[] {
-  const counted = shownPages(row);
-  const named = namedPages(row).slice(0, 2);
-  const inStrip = new Set(row.strip.flatMap((cell) => (cell.url_id === null ? [] : [cell.url_id])));
-  const shown = new Set(counted.map((page) => page.url_id));
-  return [...row.pages]
-    .sort(byLetter)
-    .filter((page) => !named.includes(page) && (shown.has(page.url_id) || inStrip.has(page.url_id)));
 }
 
 /** A keyword has a verdict (a conflict or none) only from enough ranked checks within the judging depth. */
@@ -157,36 +110,19 @@ export const isConflict = (verdict: Verdict): boolean =>
 // -------------------------------------------------------------------------------------------------
 // Filters
 
-/** The keywords a By keyword table shows for a chip, a search and a page pair. */
+/** The keywords a By keyword table shows for a chip and a search. */
 export function filterKeywords(
   rows: readonly CannKeyword[],
-  { show, search, pair }: Pick<CannState, 'show' | 'search' | 'pair'>,
+  { show, search }: Pick<CannState, 'show' | 'search'>,
 ): CannKeyword[] {
   const needle = search.toLowerCase();
-  const ids = pair === '' ? null : pair.split('|');
   return rows.filter((row) => {
     if (needle !== '' && !row.keyword.toLowerCase().includes(needle)) return false;
-    if (
-      ids !== null &&
-      !ids.every((id) => row.pages.some((page) => page.url_id === id && page.ranked >= MIN_PAGE_CHECKS))
-    )
-      return false;
     if (show === 'all') return row.verdict !== 'unranked';
     if (show === 'early') return row.early_sign;
     if (show === 'conflicts') return isConflict(row.verdict);
-    return row.verdict === show;
+    return row.verdict === 'likely';
   });
-}
-
-/**
- * The chip a By keyword table shows as active. On the default chip with no conflict, the early signs are what the table
- * lists, so their chip is the active one (the address is not written).
- */
-export function effectiveShow(
-  show: KeywordShow,
-  counts: Pick<CannConflictList['counts'], 'conflicts' | 'early'> | undefined,
-): KeywordShow {
-  return show === 'conflicts' && counts !== undefined && counts.conflicts === 0 && counts.early > 0 ? 'early' : show;
 }
 
 /** The count a chip shows. */
@@ -210,62 +146,6 @@ export function tooEarly(
   if (judged > 0 || counts.insufficient === 0) return null;
   const left = meta.min_checks - meta.checks_collected;
   return { collected: meta.checks_collected, min: meta.min_checks, days: left > 0 ? left : null };
-}
-
-/** Switching, By keyword: the keywords that switched (or all ranked ones), searched. */
-export function filterSwitchKeywords(
-  rows: readonly CannKeyword[],
-  { search, switchedOnly }: Pick<CannState, 'search' | 'switchedOnly'>,
-): CannKeyword[] {
-  const needle = search.toLowerCase();
-  return rows.filter(
-    (row) =>
-      row.verdict !== 'unranked' &&
-      (!switchedOnly || row.switches.length > 0) &&
-      (needle === '' || row.keyword.toLowerCase().includes(needle)),
-  );
-}
-
-/** Whether a page pair has a page whose address or title contains the search. */
-export const pairMatches = (pair: CannPair, search: string): boolean => {
-  const needle = search.toLowerCase();
-  return (
-    needle === '' ||
-    [pair.a, pair.b].some(
-      (page) => page.path.toLowerCase().includes(needle) || (page.title ?? '').toLowerCase().includes(needle),
-    )
-  );
-};
-
-/** The changes a Changes table shows for a chip and a search. */
-export function filterSwitches(
-  rows: readonly CannSwitchRow[],
-  { sw, search }: Pick<CannState, 'sw' | 'search'>,
-): CannSwitchRow[] {
-  const needle = search.toLowerCase();
-  return rows.filter((row) => {
-    if (needle !== '' && !row.keyword.toLowerCase().includes(needle)) return false;
-    switch (sw) {
-      case 'flip_flop':
-        return row.event.is_flip_flop;
-      case 'improved':
-        return row.rank_change > 0;
-      case 'dropped':
-        return row.rank_change < 0;
-      case 'left_target':
-        return row.left_target;
-      case 'all':
-        return true;
-    }
-  });
-}
-
-/** The chip counts of the Changes table, over the rows the search leaves. */
-export function switchCounts(rows: readonly CannSwitchRow[], search: string): Record<SwitchShow, number> {
-  return Object.fromEntries(SWITCH_SHOWS.map((sw) => [sw, filterSwitches(rows, { sw, search }).length])) as Record<
-    SwitchShow,
-    number
-  >;
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -337,7 +217,7 @@ export interface Line {
 export function evidenceLine(
   row: CannKeyword,
   meta: Pick<CannMeta, 'min_checks' | 'judge_rank'>,
-  // In the table the Pages cell beside the sentence names the pages, so the sentence says the letters only
+  // In the table the URLs popover and the history strip name the pages, so the sentence says the letters only
   names: 'full' | 'letter' = 'full',
 ): Line {
   const pageName = (page: Pick<CannPage, 'letter' | 'path'>): string =>
@@ -414,24 +294,8 @@ export const SEVERITY: Readonly<Record<Verdict, number>> = {
   unranked: 0,
 };
 
-/** The room, in pixels, a Pages cell needs for its marks, two short paths and the "+N", over the keywords in scope. */
-export function pagesColumnWidth(rows: readonly CannKeyword[]): number {
-  const CHAR = 7;
-  const need = rows.map((row) => {
-    const shown = shownPages(row);
-    // a 20 px mark and a 6 px gap in front of each path, 12 for the gap between the two, 34 for "+N"
-    return (
-      shown.slice(0, 2).reduce((total, page) => total + 26 + page.path.length * CHAR, 0) +
-      (shown.length > 1 ? 12 : 0) +
-      (shown.length > 2 ? 34 : 0)
-    );
-  });
-  // 24 px of cell padding, 4 for the button, 26 for the chevron
-  return Math.min(200, Math.max(176, Math.ceil(Math.max(0, ...need) + 54)));
-}
-
 // -------------------------------------------------------------------------------------------------
-// Period range, target status, truncation
+// Period range, truncation
 
 /** The first and last day of a period that ends on `dateTo` (both ends count, so 30 days start 29 days back). */
 export function periodRange(dateTo: string, days: number): { from: string; to: string } {
@@ -441,22 +305,6 @@ export function periodRange(dateTo: string, days: number): { from: string; to: s
   }
   const from = new Date(Date.UTC(year, month - 1, day - (days - 1)));
   return { from: from.toISOString().slice(0, 10), to: dateTo };
-}
-
-/**
- * What a confirmed switch did to the keyword's target page: it left it, came back to it, the keyword has no target,
- * or the move was between other pages.
- */
-export type TargetStatus = 'left' | 'back' | 'none' | 'other';
-
-export function targetStatus(
-  row: Pick<CannSwitchRow, 'left_target' | 'event'>,
-  keyword: Pick<CannKeyword, 'target_url_id'> | undefined,
-): TargetStatus {
-  if (row.left_target) return 'left';
-  if (keyword === undefined) return 'other';
-  if (keyword.target_url_id === null) return 'none';
-  return row.event.to_url_id === keyword.target_url_id ? 'back' : 'other';
 }
 
 /** The rows read and the rows that exist, when the read stopped short of the total; `null` when it has them all. */

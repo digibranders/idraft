@@ -1176,7 +1176,7 @@ function fillPrompt(id) {
 ui.registerInspectorType('fp-page', {
   noun: 'page',
   back: 'Site footprint',
-  width: 440,
+  width: 640,
   defaultTab: 'fp-page-prompts',
   has: (id) => [...ownPages(scope()), ...otherPages(scope())].some((page) => page.id === id),
   fill: fillPage,
@@ -1185,7 +1185,7 @@ ui.registerInspectorType('fp-page', {
 ui.registerInspectorType('fp-prompt', {
   noun: 'prompt',
   back: 'Site footprint',
-  width: 440,
+  width: 640,
   defaultTab: 'fp-prompt-answer',
   has: (id) => promptsOf(scope()).some((prompt) => prompt.id === id),
   fill: fillPrompt,

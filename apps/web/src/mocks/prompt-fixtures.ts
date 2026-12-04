@@ -38,6 +38,14 @@ export const ENGINE_CODES = [
 /** Google AI Overview: a keyword level platform, listed by `GET /engines` and never asked per prompt. */
 export const KEYWORD_LEVEL_CODE = 'google_ai_overview' as const satisfies EngineCode;
 
+/**
+ * The platforms the answer reads accept in `filter[engine_code_in]` (at most 4): the three asked ones and Google AI
+ * Overview. The mock world has no answers for the last, so it is listed with zeros. Fan-out and `ai/collection/daily`
+ * keep to `ENGINE_CODES`.
+ */
+export const ANSWER_ENGINE_CODES = [...ENGINE_CODES, KEYWORD_LEVEL_CODE] as const satisfies readonly EngineCode[];
+export const MAX_ANSWER_ENGINES = ANSWER_ENGINE_CODES.length;
+
 /** The engine facts of plan A's `idraft.domain.ai_engines.ENGINES`. */
 export const ENGINE_FACTS: Readonly<Record<EngineCode, ProjectEngine['engine']>> = {
   chatgpt_web: {

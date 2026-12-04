@@ -10,6 +10,7 @@ routes' (metrics_routes.py).
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -87,7 +88,7 @@ async def competitors(
     return await service.competitors(
         access,
         project_id,
-        query,
+        replace(query, aio_default=True),
         entity_ids,
         lost_limit=lost_limit if "lost_prompts" in asked else None,
         sources_limit=sources_limit if "top_sources" in asked else None,

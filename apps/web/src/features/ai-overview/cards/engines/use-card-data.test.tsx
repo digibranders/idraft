@@ -95,13 +95,20 @@ describe('useCardData', () => {
     await waitFor(() => {
       expect(all.result.current.engines.status).toBe('ready');
     });
-    expect(all.result.current.asked).toEqual(['chatgpt_web', 'gemini_web']);
+    expect(all.result.current.asked).toEqual(['chatgpt_web', 'gemini_web', 'google_ai_overview']);
 
     const chosen = hookOf({ previous: 'none' }, `${WINDOW}&engine=gemini_web,chatgpt_web`);
     await waitFor(() => {
       expect(chosen.result.current.engines.status).toBe('ready');
     });
-    expect(chosen.result.current.asked).toEqual(['chatgpt_web', 'gemini_web']);
+    // A link naming several platforms is the whole set: the page shows one platform at a time
+    expect(chosen.result.current.asked).toEqual(['chatgpt_web', 'gemini_web', 'google_ai_overview']);
+
+    const single = hookOf({ previous: 'none' }, `${WINDOW}&engine=google_ai_overview`);
+    await waitFor(() => {
+      expect(single.result.current.engines.status).toBe('ready');
+    });
+    expect(single.result.current.asked).toEqual(['google_ai_overview']);
 
     // AI Mode is off in Fynix, so a choice of it asks nothing
     const off = hookOf({ previous: 'none' }, `${WINDOW}&engine=google_ai_mode`);
@@ -271,7 +278,7 @@ describe('useCardData', () => {
       expect(result.current.current.status).toBe('idle');
       expect(result.current.subscribed).toBe(false);
       // An engine is asked, so this is a card waiting for its turn and not "no engine is on"
-      expect(result.current.asked).toHaveLength(2);
+      expect(result.current.asked).toHaveLength(3);
       expect(result.current.phase).toBe('loading');
     });
 
@@ -433,11 +440,11 @@ describe('useCardData', () => {
 });
 
 describe('world facts the later tasks rely on (read from the mock itself)', () => {
-  it('Fynix asks 2 platforms, has the third off, and reads Google AI Overview from rank checks', async () => {
+  it('Fynix asks 2 platforms, has the third off, and counts Google AI Overview, read from rank checks, as a third', async () => {
     const { result } = hookOf({ previous: 'none' });
     await ready(result);
     expect(result.current.engines.data).toHaveLength(4);
-    expect(result.current.engines.enabled).toEqual(['chatgpt_web', 'gemini_web']);
+    expect(result.current.engines.enabled).toEqual(['chatgpt_web', 'gemini_web', 'google_ai_overview']);
   });
 
   it('Fynix asks 22 prompts in Germany with branded prompts left out (23 with them) and 1 in India', async () => {

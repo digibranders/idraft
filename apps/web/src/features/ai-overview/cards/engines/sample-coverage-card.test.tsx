@@ -315,7 +315,7 @@ describe('SampleCoverageCard', () => {
     await within(frame).findByRole('list', { name: 'Prompts by valid answers on ChatGPT' });
     await user.click(within(frame).getByRole('button', { name: 'Table' }));
     const table = within(frame).getByRole('table', { name: 'Prompts by valid answers' });
-    expect(within(table).getAllByRole('row')).toHaveLength(1 + 3 + 3 + 2);
+    expect(within(table).getAllByRole('row')).toHaveLength(1 + 3 + 3 + 2 + 3);
     expect(table).toHaveTextContent('ChatGPT');
     expect(table).toHaveTextContent('4 or more valid answers');
     expect(table).toHaveTextContent('2 prompts');
@@ -406,15 +406,17 @@ describe('SampleCoverageCard', () => {
     renderWithProviders(cardInOverview({ type: TYPE, Card: Wrapped }), { searchParams: WINDOW });
     await waitFor(() => {
       expect(read().blocks).toHaveLength(1);
-      expect(read().blocks[0]?.rows).toHaveLength(8);
+      expect(read().blocks[0]?.rows).toHaveLength(11);
     });
     const [block] = read().blocks;
     expect(block?.id).toBe(CARD_ID);
     expect(block?.header).toEqual(['group', 'measure', 'prompts', 'of', 'status']);
     expect(block?.rows[0]).toEqual(['ChatGPT', '4 or more valid answers', 2, 3, 'ok']);
-    expect(block?.rows[6]).toEqual(['All platforms', 'Without a group', 1, 3, 'ok']);
+    // Google AI Overview is on and the mock world has no answers for it: no prompt reaches 4 valid answers
+    expect(block?.rows[6]).toEqual(['Google AI Overview', '4 or more valid answers', 0, 3, 'ok']);
+    expect(block?.rows[9]).toEqual(['All platforms', 'Without a group', 1, 3, 'ok']);
     // The second read failed: no count, never 0
-    expect(block?.rows[7]).toEqual(['All platforms', 'Branded prompts left out', null, null, 'unknown']);
+    expect(block?.rows[10]).toEqual(['All platforms', 'Branded prompts left out', null, null, 'unknown']);
   });
 
   it('asks for neither of its two summary reads while it is not live (customize mode)', async () => {

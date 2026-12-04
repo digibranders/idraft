@@ -302,7 +302,7 @@ export function initTopicInspector(page) {
   ui.registerInspectorType('topic', {
     noun: 'group',
     back: 'Groups',
-    width: 440,
+    width: 640,
     defaultTab: 'topic-overview',
     has: (id) => topicOf(id) !== undefined,
     fill: fillTopic,

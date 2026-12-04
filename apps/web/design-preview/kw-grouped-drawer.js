@@ -185,8 +185,10 @@ function draw() {
   if (!open) return;
   const keyword = open.type === 'keyword' ? store.keywords.find((candidate) => candidate.id === open.id) : null;
   if (open.type === 'keyword' && !keyword) return closeDrawer();
-  host = el('aside', 'fixed inset-y-0 right-0 z-(--z-drawer) w-full max-w-(--container-dialog-md) bg-surface border-l border-border shadow-popover flex flex-col');
+  host = el('aside', 'fixed inset-y-0 right-0 z-(--z-drawer) w-full max-w-full bg-surface border-l border-border shadow-popover flex flex-col');
   host.setAttribute('aria-label', open.type === 'keyword' ? `Keyword ${keyword.keyword}` : `Group ${open.name}`);
+  // Resizable like every drawer: a handle on the left edge, one saved width, 640 px until the person picks one
+  globalThis.PreviewUI.attachResizableWidth(host).apply(640);
   const head = el('header', 'px-4 py-3 border-b border-border flex items-start gap-2');
   const text = el('div', 'min-w-0 flex-1 flex flex-col');
   text.append(el('h2', 'type-section-title truncate', open.type === 'keyword' ? keyword.keyword : open.name), el('span', 'type-meta', open.type === 'keyword' ? groupOf(keyword) : store.groups.find((group) => group.name === open.name)?.note ?? 'Keywords that belong to no group.'));

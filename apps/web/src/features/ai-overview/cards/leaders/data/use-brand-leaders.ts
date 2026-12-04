@@ -17,8 +17,8 @@ export interface BrandLeadersRead {
 }
 
 /**
- * The brands the answers of the page scope name or recommend most. The platforms are those that have answers
- * (`answeredEngines`: Google AI Overview too, which no prompt asks), inside the page's platform choice. `subscribed`
+ * The brands the answers of the page scope name or recommend most. The platforms are the ones in view
+ * (`enabledEngines`: Google AI Overview too, which no prompt asks), inside the page's platform choice. `subscribed`
  * is the card's `live`: in customize mode nothing is asked.
  */
 export function useBrandLeaders({
@@ -26,8 +26,8 @@ export function useBrandLeaders({
   limit,
   subscribed,
 }: BrandLeadersOptions & { subscribed: boolean }): BrandLeadersRead {
-  const { workspaceId, project, scope, answeredEngines } = useOverview();
-  const read = useMemo(() => ({ scope, enabledEngines: answeredEngines }), [scope, answeredEngines]);
+  const { workspaceId, project, scope, enabledEngines } = useOverview();
+  const read = useMemo(() => ({ scope, enabledEngines }), [scope, enabledEngines]);
   const platforms = useMemo(() => inCatalogOrder(askedEngines(read)), [read]);
   const ref = useMemo(() => ({ workspaceId, projectId: project.id }), [workspaceId, project.id]);
   const gate: Gate = platforms.length === 0 ? 'idle' : subscribed ? 'run' : 'paused';

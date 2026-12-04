@@ -42,6 +42,22 @@ let editing = null;
 
 export const noteCount = (page) => store.get(page.path)?.length ?? 0;
 
+/**
+ * The notes of a keyword on the Cannibalization page use the same box and list as a page's, kept under `keyword:<id>`
+ * (the real app keeps them per tracked keyword, so the same notes show wherever the keyword opens). The subject is
+ * shaped like a page: `path` is the key and `id` is null, which leaves out the issue and keyword helpers.
+ */
+export const keywordSubject = (id, keyword) => ({
+  id: null,
+  path: `keyword:${id}`,
+  words: {
+    label: `Add a note to ${keyword}`,
+    placeholder: 'What you decided, what you changed on which page, what to check later. Type @ to mention a page or a teammate.',
+    empty: 'No notes on this keyword yet. Write down which page should win and what you changed, so the next switch of the ranking page has a reason beside it.',
+    footer: 'Everyone in the workspace sees these notes. They stay with the keyword, so they also show wherever it opens.',
+  },
+});
+
 const initials = (name) => name.split(' ').map((part) => part[0]).join('').slice(0, 2);
 const sizeText = (bytes) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
@@ -62,8 +78,9 @@ function choicesFor(kind, query, page) {
   const pages = () => activePages().filter((entry) => entry.status === 200 && has(entry.path, entry.title)).slice(0, RESULTS)
     .map((entry) => ({ type: 'page', label: `@${entry.path}`, hint: entry.title, path: entry.path }));
   const people = () => PEOPLE.filter((name) => has(name)).map((name) => ({ type: 'user', label: `@${name}`, hint: 'Teammate' }));
-  const issues = () => issuesOf(page.id).items.filter((item) => has(item.name)).slice(0, RESULTS).map((item) => ({ type: 'issue', label: `@${item.name}`, hint: 'Issue on this page', checkId: item.id, tab: item.tab }));
-  const words = () => keywordsOf(page.id).filter((row) => has(row.keyword)).slice(0, RESULTS).map((row) => ({ type: 'keyword', label: `@"${row.keyword}"`, hint: 'Tracked keyword' }));
+  // A keyword's notes (`page.id` is null) mention pages and teammates; its issues and keywords belong to a page
+  const issues = () => (page.id === null ? [] : issuesOf(page.id).items).filter((item) => has(item.name)).slice(0, RESULTS).map((item) => ({ type: 'issue', label: `@${item.name}`, hint: 'Issue on this page', checkId: item.id, tab: item.tab }));
+  const words = () => (page.id === null ? [] : keywordsOf(page.id)).filter((row) => has(row.keyword)).slice(0, RESULTS).map((row) => ({ type: 'keyword', label: `@"${row.keyword}"`, hint: 'Tracked keyword' }));
   if (kind === 'at') return [...people(), ...pages(), ...issues(), ...words()].slice(0, RESULTS + 2);
   if (kind === 'page') return pages();
   if (kind === 'issue') return issues();
@@ -169,7 +186,7 @@ function composer({ state, page, label, saveLabel, onSave, onCancel, restore }) 
   const field = el('textarea', 'min-h-20 w-full resize-y rounded-md border border-border bg-surface px-3 py-2 type-body text-foreground placeholder:text-foreground-tertiary focus-visible:focus-ring');
   field.value = state.text;
   field.maxLength = MAX;
-  field.placeholder = 'What changed on this page, what is planned, what to check later. Type @ to mention, / for commands.';
+  field.placeholder = page.words?.placeholder ?? 'What changed on this page, what is planned, what to check later. Type @ to mention, / for commands.';
   field.setAttribute('aria-label', label);
   field.setAttribute('role', 'combobox');
   field.setAttribute('aria-autocomplete', 'list');
@@ -384,7 +401,7 @@ export function notesTab(page, { redraw, openPage, goToCheck }) {
   const add = composer({
     state: drafts.get(page.path),
     page,
-    label: `Add a note to ${page.path}`,
+    label: page.words?.label ?? `Add a note to ${page.path}`,
     saveLabel: 'Add note',
     restore: 'note-new',
     onSave: (made) => {
@@ -394,7 +411,7 @@ export function notesTab(page, { redraw, openPage, goToCheck }) {
     },
   });
   if (notes.length === 0) {
-    const empty = el('p', 'type-body text-foreground-secondary', 'No notes on this page yet. Write down what you changed and when, so the next drop or rise in its numbers has a reason beside it.');
+    const empty = el('p', 'type-body text-foreground-secondary', page.words?.empty ?? 'No notes on this page yet. Write down what you changed and when, so the next drop or rise in its numbers has a reason beside it.');
     return [add, empty];
   }
   const list = el('ol', 'flex shrink-0 flex-col');
@@ -459,6 +476,6 @@ export function notesTab(page, { redraw, openPage, goToCheck }) {
     list.append(item);
   });
   const foot = el('p', 'flex items-center gap-1.5 type-meta');
-  foot.append(icon('info', 'size-icon-xs shrink-0'), 'Everyone in the workspace sees these notes. They stay with the address when the site is crawled again.');
+  foot.append(icon('info', 'size-icon-xs shrink-0'), page.words?.footer ?? 'Everyone in the workspace sees these notes. They stay with the address when the site is crawled again.');
   return [add, list, foot];
 }

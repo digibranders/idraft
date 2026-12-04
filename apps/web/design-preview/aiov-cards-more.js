@@ -26,7 +26,7 @@ import {
   unlinkedPrompts,
 } from './aiov-data.js';
 import { chartHost, mountChart } from './aiov-charts.js';
-import { chartWithTable, plain, richLineOption, richTreemapOption, ringsOption, ringTable, stackedColumnsOption } from './aiov-rich.js';
+import { chartWithTable, plain, richLineOption, richTreemapOption, stackedColumnsOption } from './aiov-rich.js';
 import { HEAT_METRICS, setScope } from './aiov-controls.js';
 import { segmented } from './aiov-cards-core.js';
 import { NEUTRAL_BADGE, barList, cardFrame, countsText, el, emptyBody, engineName, gapIcon, gapSentence, heatBin, icon, insufficientText, orderText, pct0, plural, platformLabel, sampleBadge, shareCountsText, stackedRows } from './aiov-parts.js';
@@ -378,17 +378,13 @@ export function sentimentCard(ctx) {
     if (cell.state === 'unavailable') return { label: platformLabel(code), shares: null, note: 'not classified' };
     if (cell.state !== 'ok') return { label: platformLabel(code), shares: null, note: 'too few mentions' };
     const { positive, neutral, negative, mixed } = cell.shares;
-    return { label: platformLabel(code), shares: [positive, neutral, negative, mixed], note: `${Math.round(cell.coverage * 100)}% of mentions classified` };
+    return { label: platformLabel(code), shares: [positive, neutral, negative, mixed], note: `${formatInteger(cell.counts?.n ?? cell.observations ?? 0)} mentions`, tip: `${Math.round(cell.coverage * 100)}% of mentions classified` };
   });
   if (rows.every((row) => row.shares === null)) {
     return cardFrame({ key: 'ai.sentiment_by_engine', title: 'Sentiment by platform', body: emptyBody('Not classified on this platform', 'Sentiment is classified on ChatGPT and Gemini answers. Pick another platform to see it.') });
   }
-  // One ring per platform with the positive share in the middle; the table under the rings holds every share
-  const rings = rows.map((row) => ({ label: plain(row.label), shares: row.shares, center: row.shares === null ? 'n/a' : pct0(row.shares[0]) }));
-  const host = chartHost(176, `Sentiment by platform: ${rings.map((ring) => (ring.shares === null ? `${ring.label} not available` : `${ring.label} ${ring.center} positive`)).join(', ')}`);
-  mountChart(host, () => ringsOption({ rows: rings, segments: SENTIMENT_SEGMENTS, width: host.clientWidth, height: 176, unit: 'mentions' }), { redrawOnResize: true });
-  const body = el('div', 'flex flex-col gap-3');
-  body.append(host, ringTable({ rows: rings, segments: SENTIMENT_SEGMENTS }));
+  // One 100% bar per platform with the positive share on the right and the shares inside the segments
+  const body = stackedRows({ rows: rows.map((row) => ({ ...row, headline: row.shares === null ? null : pct0(row.shares[0]) })), segments: SENTIMENT_SEGMENTS, empty: 'Not classified', inline: true });
   return cardFrame({
     key: 'ai.sentiment_by_engine',
     title: 'Sentiment by platform',
