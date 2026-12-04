@@ -58,7 +58,7 @@ const WORDS: PromptHeatWords = {
   rowHeader: 'Prompt',
   averageHead: (count) => `avg of ${String(count)}`,
   avgLabel: (count) => (count === 1 ? '1 platform' : `avg of ${String(count)}`),
-  percent: (value) => (value === null ? 'n/a' : `${String(Math.round(value * 100))}%`),
+  percent: (value) => (value === null ? 'Not known' : `${String(Math.round(value * 100))}%`),
   cellTip: (value) => `${value.state}:${String(value.successes)}/${String(value.answers)}`,
   lastValid: (iso) => (iso === null ? 'no valid answer yet' : `last valid ${iso.slice(0, 10)}`),
   rowName: (text, path) => (path === null ? text : `${text} (${path})`),
@@ -239,13 +239,13 @@ describe('a cell', () => {
 });
 
 describe('the table and the export', () => {
-  it('the CSV has the row name with its group, the words of each cell and n/a where there is no answer', () => {
+  it('the CSV has the row name with its group, the words of each cell and Not known where there is no answer', () => {
     const model = run({ sort: 'most_named' });
     expect(model.csv.header).toEqual(['Prompt', 'ChatGPT', 'Gemini', 'avg of 2']);
     expect(model.csv.rows[0]?.[0]).toBe('Best CRM (CRM)');
     expect(model.csv.rows[0]?.[1]).toBe(model.rows[0]?.cells[0]?.tip);
     const never = model.csv.rows.find((row) => row[0] === 'Never answered');
-    expect(never?.slice(1)).toEqual(['n/a', 'n/a', 'n/a']);
+    expect(never?.slice(1)).toEqual(['Not known', 'Not known', 'Not known']);
   });
 
   it('the export has numbers, with an empty cell and a status where a rate is unknown, never 0', () => {

@@ -41,7 +41,7 @@ function trendIcon(change, { value, sample, trend, say } = {}) {
   const decimals = value !== undefined && percent0(value - change.value) === percent0(value) ? 1 : 0;
   const range = value === undefined ? '' : `, from ${formatPercent(value - change.value, { decimals })} to ${formatPercent(value, { decimals })}`;
   const verdict = change.detectable ? 'Detectable: its 95% interval excludes zero.' : 'Within normal variation.';
-  const weekly = trend?.some((point) => point !== null) ? ` Weekly rates: ${trend.map((point) => (point === null ? 'n/a' : percent0(point))).join(', ')}.` : '';
+  const weekly = trend?.some((point) => point !== null) ? ` Weekly rates: ${trend.map((point) => (point === null ? 'Not known' : percent0(point))).join(', ')}.` : '';
   const node = el('span', `inline-flex shrink-0 self-center ${TREND_TONE[tone]}`);
   node.append(window.PreviewUI.icon(flat ? 'minus' : change.value > 0 ? 'trending-up' : 'trending-down', 'size-icon-sm'));
   node.dataset.tip = say ?? `${words}${points} against ${comparedWith}${range}. ${verdict}${sample ? ` ${sample}.` : ''}${weekly}`;

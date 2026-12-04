@@ -85,7 +85,7 @@ describe('the columns that read the extras of a row', () => {
       searchParams: `${cols('change')}&q=pricing`,
     });
     const row = await rowOf('/pricing');
-    await waitFor(() => expect(row).toHaveTextContent('n/a'));
+    await waitFor(() => expect(row).toHaveTextContent('Not known'));
     expect(row).not.toHaveTextContent(/unchanged/i);
     first.unmount();
     setLinksScenario({ firstCrawl: false, enrich: 'running' });
@@ -163,9 +163,9 @@ describe('the flag and the worklists of slice 2', () => {
     setLinksScenario({ firstCrawl: true });
     renderWithProviders(pagesAs('editor', 'all', EVENTUS_LINKS), { searchParams: `${cols('change')}&q=pricing` });
     const row = await rowOf('/pricing');
-    await waitFor(async () => expect(await rowOf('/pricing')).toHaveTextContent('n/a'));
+    await waitFor(async () => expect(await rowOf('/pricing')).toHaveTextContent('Not known'));
     const cell = within(await rowOf('/pricing'))
-      .getByText('n/a')
+      .getByText('Not known')
       .closest('[role="gridcell"]');
     expect(cell).toHaveAccessibleDescription(/No earlier crawl/);
     expect(row).not.toHaveTextContent('Updating');

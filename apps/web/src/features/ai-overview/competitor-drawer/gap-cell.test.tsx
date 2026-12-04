@@ -41,8 +41,8 @@ describe('GapCell', () => {
     expect(icon()).toHaveAttribute('data-direction', 'flat');
   });
 
-  it('is n/a when either side has no rate', () => {
+  it('is Not known when either side has no rate', () => {
     renderWithProviders(<GapCell own={null} rival={0.1} ownCounts={null} rivalCounts={null} name="Rival" />);
-    expect(screen.getByText('n/a')).toBeInTheDocument();
+    expect(screen.getByText('Not known')).toBeInTheDocument();
   });
 });

@@ -37,7 +37,7 @@ const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 // Engines, entities and vocabulary
 
 /**
- * `recommendations` is false where answers are not classified for recommendation: that rate is then "n/a".
+ * `recommendations` is false where answers are not classified for recommendation: that rate is then "Not known".
  * `asked` is false for AI Overview: no prompt is sent to it. It is read from the rank check of the prompt's
  * linked keyword on the day of each run, and a check counts only when Google showed an AI Overview
  * (16 section 1, rule 5: no surface is not a miss).
@@ -61,8 +61,8 @@ const NOT_CLASSIFIED = 'not classified for this platform';
  * not answer in the window; AI Overview has two different reasons, and they call for different actions.
  */
 function absenceOf(prompt, code) {
-  if (engineOf(code).asked) return { text: 'n/a', note: 'no answers', reason: 'no answers in this period' };
-  if (!prompt.linked) return { text: 'n/a', note: 'no linked keyword', reason: 'no linked keyword. Google AI Overview is taken from the rank checks of a linked keyword' };
+  if (engineOf(code).asked) return { text: 'Not known', note: 'no answers', reason: 'no answers in this period' };
+  if (!prompt.linked) return { text: 'Not known', note: 'no linked keyword', reason: 'no linked keyword. Google AI Overview is taken from the rank checks of a linked keyword' };
   return { text: 'None', note: 'no Google AI Overview', reason: `no Google AI Overview was shown for "${linkedKeywordOf(prompt).keyword}" in this period` };
 }
 /** The same reason as a sentence of its own. */

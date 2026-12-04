@@ -385,10 +385,10 @@ describe('the line strip (WP-77)', () => {
               {
                 id: 'growth',
                 label: 'Citation growth',
-                value: 'n/a',
+                value: 'Not known',
                 unknown: { kind: 'not-applicable' },
                 tip: 'How total ...',
-                spoken: 'Citation growth: n/a. How total ...',
+                spoken: 'Citation growth: Not known. How total ...',
               },
             ],
           },
@@ -398,7 +398,7 @@ describe('the line strip (WP-77)', () => {
     const group = screen.getByRole('group', { name: 'Citation measures' });
     expect(group).toHaveClass('@container');
     expect(screen.getByLabelText('Total citations: 405. How many times ...')).toHaveAttribute('tabindex', '0');
-    expect(screen.getByText('n/a')).toHaveClass('text-foreground-tertiary');
+    expect(screen.getByText('Not known')).toHaveClass('text-foreground-tertiary');
   });
 
   it('stretches the figure over the whole slot, so the tooltip shows wherever the mouse is on it', () => {

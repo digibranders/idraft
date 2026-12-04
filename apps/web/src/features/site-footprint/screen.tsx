@@ -8,7 +8,6 @@ import { useMemo, type ReactElement, type ReactNode } from 'react';
 
 import { useDrawers } from './drawers/use-drawers';
 import { BrandActions } from './brand-actions';
-import { LastRead } from './last-read';
 import { MeasuresStrip } from './measures-strip';
 import { pageStateOf } from './page-state';
 import { RefreshControl } from './refresh-control';
@@ -37,8 +36,7 @@ import { messageKey } from '@/lib/site-footprint/message-key';
 export interface SiteFootprintScreenProps {
   workspaceId: string;
   workspaceSlug: string;
-  /** `timeZone` is the project's: the last read's time is written in it. */
-  project: { id: string; slug: string; name: string; timeZone: string };
+  project: { id: string; slug: string; name: string };
   tab: FootprintTab;
 }
 
@@ -231,7 +229,6 @@ function ScreenContent({ workspaceId, workspaceSlug, project, tab }: SiteFootpri
         {firstParty || data?.strip === null ? null : (
           <MeasuresStrip overview={data} status={overview.refetching ? 'refetching' : 'ready'} ownSite={ownSite} />
         )}
-        {firstParty || data?.last_read == null ? null : <LastRead read={data.last_read} timeZone={project.timeZone} />}
         <div className="relative">
           <div className="border-b border-border-subtle">{tabs}</div>
           <RefetchBar active={overview.refetching} position="under-section-heading" />

@@ -74,7 +74,7 @@ describe('the Tier flow tab (spec 7.6)', () => {
       expect(item).toHaveTextContent(`${formatInteger(stat.pages)} ${stat.pages === 1 ? 'page' : 'pages'}`);
       expect(item).toHaveTextContent(formatPercent(stat.pages / total));
       expect(item).toHaveTextContent(
-        stat.average_depth === null ? 'depth n/a' : `average depth ${formatDecimal(stat.average_depth, 1)}`,
+        stat.average_depth === null ? 'depth not known' : `average depth ${formatDecimal(stat.average_depth, 1)}`,
       );
     });
     const table = await matrix();
@@ -82,11 +82,11 @@ describe('the Tier flow tab (spec 7.6)', () => {
     expect(within(table).getAllByRole('columnheader', { name: /^To / })).toHaveLength(flow.tiers.length);
   });
 
-  it('says depth n/a for a tier no page of which can be reached', async () => {
+  it('says depth not known for a tier no page of which can be reached', async () => {
     answerWith((flow) => ({ ...flow, tiers: flow.tiers.map((stat) => ({ ...stat, average_depth: null })) }));
     open();
     const strip = await screen.findByRole('list', { name: 'Pages by tier' });
-    for (const item of within(strip).getAllByRole('listitem')) expect(item).toHaveTextContent('depth n/a');
+    for (const item of within(strip).getAllByRole('listitem')) expect(item).toHaveTextContent('depth not known');
   });
 
   it('adds up each row in its Total cell', async () => {

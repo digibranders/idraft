@@ -43,12 +43,12 @@ describe('the six measures of the strip', () => {
     expect(definitions[5]).toHaveAccessibleDescription('Checks that ran on this crawl and found no page.');
   });
 
-  it('says n/a, not a percentage, when the crawl found no page', () => {
+  it('says Not known, not a percentage, when the crawl found no page', () => {
     renderWithProviders(<IssuesStrip summary={{ ...summary, pages_crawled: 0, pages_with_issue: 0 }} status="ready" />);
     expect(
       within(screen.getByRole('group', { name: 'Measures' })).getAllByRole('definition')[1],
     ).toHaveAccessibleDescription(
-      'n/a of the pages crawled have at least one issue of any severity. A page with several issues counts once.',
+      'Not known of the pages crawled have at least one issue of any severity. A page with several issues counts once.',
     );
   });
 

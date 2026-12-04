@@ -391,7 +391,7 @@ describe('the answer collection calendar card (CH-20)', () => {
     expect(screen.getByRole('cell', { name: FRIDAY })).toBeInTheDocument();
   });
 
-  it('lists the run days of the engine in the Table view, with n/a where the schedule is unknown', async () => {
+  it('lists the run days of the engine in the Table view, with Not known where the schedule is unknown', async () => {
     serve(
       dailyResponse(
         [

@@ -146,11 +146,11 @@ describe('the list of checks', () => {
   it('says in a tooltip why a row has no example: no page to show for a passed check, not run for the rest', () => {
     renderWithProviders(<ChecksTable {...props()} />);
     const passed = within(within(row('Pages that return a 5xx error')).getAllByRole('cell')[EXAMPLE] as HTMLElement);
-    expect(passed.getByText('n/a')).toHaveAccessibleDescription('No page to show');
+    expect(passed.getByText('Not known')).toHaveAccessibleDescription('No page to show');
     const notRun = within(
       within(row('Sitemap lists an address that does not return 200')).getAllByRole('cell')[EXAMPLE] as HTMLElement,
     );
-    expect(notRun.getByText('n/a')).toHaveAccessibleDescription('The check did not run');
+    expect(notRun.getByText('Not known')).toHaveAccessibleDescription('The check did not run');
   });
 
   it('writes the example path in the mono face of URLs', () => {
@@ -180,31 +180,31 @@ describe('the list of checks', () => {
     expect(within(notCollected).queryByRole('link')).toBeNull();
   });
 
-  it('shows n/a with the reason for a check the crawl could not run', () => {
+  it('shows Not known with the reason for a check the crawl could not run', () => {
     renderWithProviders(<ChecksTable {...props()} />);
     const noSitemap = within(
       within(row('Sitemap lists an address that does not return 200')).getAllByRole('cell')[PAGES] as HTMLElement,
     );
-    expect(noSitemap.getByText('n/a')).toHaveAccessibleDescription('The crawl found no sitemap');
+    expect(noSitemap.getByText('Not known')).toHaveAccessibleDescription('The crawl found no sitemap');
     const dropped = within(
       within(row('Pages with nofollow internal links')).getAllByRole('cell')[PAGES] as HTMLElement,
     );
-    expect(dropped.getByText('n/a')).toHaveAccessibleDescription('This crawl no longer holds its links');
+    expect(dropped.getByText('Not known')).toHaveAccessibleDescription('This crawl no longer holds its links');
     expect(within(row('Pages with nofollow internal links')).queryByRole('button')).toBeNull();
   });
 
-  it('shows n/a with a reason for clicks when Search Console is not connected or has no numbers yet', () => {
+  it('shows Not known with a reason for clicks when Search Console is not connected or has no numbers yet', () => {
     const noClicks = (checks: readonly IssueCheck[]): IssueCheck[] =>
       checks.map((check) => ({ ...check, clicks: null }));
     const { unmount } = renderWithProviders(
       <ChecksTable {...props({ checks: noClicks(props().checks), gsc: 'not_connected' })} />,
     );
     const clicks = within(within(row('Pages that return a 4xx error')).getAllByRole('cell')[CLICKS] as HTMLElement);
-    expect(clicks.getByText('n/a')).toHaveAccessibleDescription('Search Console is not connected');
+    expect(clicks.getByText('Not known')).toHaveAccessibleDescription('Search Console is not connected');
     unmount();
     renderWithProviders(<ChecksTable {...props({ checks: noClicks(props().checks), gsc: 'pending' })} />);
     const pending = within(within(row('Pages that return a 4xx error')).getAllByRole('cell')[CLICKS] as HTMLElement);
-    expect(pending.getByText('n/a')).toHaveAccessibleDescription('Search Console has no page numbers yet');
+    expect(pending.getByText('Not known')).toHaveAccessibleDescription('Search Console has no page numbers yet');
   });
 
   it('says the check did not run, not that Search Console is not connected, for the clicks of a check that did not run', () => {
@@ -214,7 +214,7 @@ describe('the list of checks', () => {
       'Sitemap lists an address that does not return 200',
     ]) {
       const clicks = within(within(row(name)).getAllByRole('cell')[CLICKS] as HTMLElement);
-      expect(clicks.getByText('n/a')).toHaveAccessibleDescription('The check did not run');
+      expect(clicks.getByText('Not known')).toHaveAccessibleDescription('The check did not run');
     }
   });
 

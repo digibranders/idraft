@@ -20,9 +20,9 @@ describe('volumeColumn', () => {
     expect(cellText({ state: 'unknown', reason: 'pending' })).toContain('prompts.metrics.volume.fetching');
   });
 
-  it('says n/a, not Fetching, once the provider has no volume for the phrase', () => {
+  it('says Not known, not Fetching, once the provider has no volume for the phrase', () => {
     const text = cellText({ state: 'unknown', reason: 'no_volume' });
-    expect(text).toContain('n/a');
+    expect(text).toContain('Not known');
     expect(text).not.toContain('fetching');
   });
 

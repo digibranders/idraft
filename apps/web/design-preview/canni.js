@@ -182,7 +182,7 @@ function stripItem({ label, value, delta, what, how }) {
   const item = el('div', 'flex h-control min-w-0 items-center gap-2 bg-surface px-3');
   const dt = el('dt', 'min-w-0 flex-1 truncate type-meta text-foreground-secondary', label);
   const dd = el('dd', 'flex shrink-0 items-center gap-1.5 rounded-sm outline-none focus-visible:focus-ring-inset');
-  dd.append(el('span', `num type-body-strong ${value === 'n/a' ? 'text-foreground-tertiary' : 'text-foreground'}`, value));
+  dd.append(el('span', `num type-body-strong ${value === 'Not known' ? 'text-foreground-tertiary' : 'text-foreground'}`, value));
   if (delta) {
     delta.classList.add('shrink-0', 'type-body-strong');
     dd.append(delta);
@@ -207,7 +207,7 @@ function renderCannibalizationStrip(headline) {
     stripItem({ label: 'Co-ranking', value: formatInteger(headline.co.value), delta: countDelta(headline.co.value, headline.co.before), what: VERDICTS.co_ranking.what, how: 'Two pages in the top 20 on the same check. A page nested under another result does not count.' }),
     stripItem({ label: 'Unstable page', value: formatInteger(headline.unstable.value), delta: countDelta(headline.unstable.value, headline.unstable.before), what: VERDICTS.unstable.what, how: 'The ranking page changed on at least 2 of every 10 checks, and the rank did not get worse.' }),
     stripItem({ label: 'Search volume at risk', value: formatInteger(headline.volume.value), what: `Monthly searches of the ${plural(headline.volume.keywords, 'keyword')} with likely cannibalization.`, how: 'The sum of the keyword volumes (provider values). It sizes the problem and does not estimate lost clicks.' }),
-    stripItem({ label: 'Typical rank gap', value: headline.penalty.value === null ? 'n/a' : `${formatInteger(headline.penalty.value)} places`, what: 'How many places lower a keyword ranks, in the middle of the likely cases, when another page is the ranking page.', how: `Median over ${plural(headline.penalty.keywords, 'keyword')} with likely cannibalization, in the last ${days} days.` }),
+    stripItem({ label: 'Typical rank gap', value: headline.penalty.value === null ? 'Not known' : `${formatInteger(headline.penalty.value)} places`, what: 'How many places lower a keyword ranks, in the middle of the likely cases, when another page is the ranking page.', how: `Median over ${plural(headline.penalty.keywords, 'keyword')} with likely cannibalization, in the last ${days} days.` }),
   );
 }
 
@@ -514,7 +514,7 @@ function openPagesPopover(row, trigger) {
     link.rel = 'noopener noreferrer';
     link.setAttribute('aria-label', `${page.path}, opens the page in a new tab`);
     link.append(el('span', '', page.path), icon('external-link', 'size-icon-xs mt-0.5 shrink-0'));
-    const numbers = `Ranked on ${pct0(entry.share)} of checks · ranking page on ${formatInteger(entry.best)} · median rank ${entry.median === null ? 'n/a' : formatInteger(entry.median)}`;
+    const numbers = `Ranked on ${pct0(entry.share)} of checks · ranking page on ${formatInteger(entry.best)} · median rank ${entry.median === null ? 'Not known' : formatInteger(entry.median)}`;
     body.append(name, link, el('span', 'type-meta num', numbers));
     item.append(pageMark(keys.get(id).letter, keys.get(id).token), body);
     list.append(item);
@@ -540,7 +540,7 @@ function urlsCell(row) {
   const keys = pageKeys(row.now);
   const shown = urlsOf(row);
   if (shown.length === 0) {
-    td.append(el('span', 'text-foreground-tertiary', 'n/a'));
+    td.append(el('span', 'text-foreground-tertiary', 'Not known'));
     return td;
   }
   const button = el('button', 'inline-flex min-w-0 items-center gap-1.5 rounded-sm px-1 -mx-1 py-1 text-left hover:bg-surface-hover focus-visible:focus-ring');
@@ -625,7 +625,7 @@ function renderKeywords(rows) {
         urlsCell(row),
         number(formatInteger(totals.impressions)),
         number(formatInteger(totals.clicks)),
-        number(totals.position === null ? 'n/a' : totals.position.toFixed(1)),
+        number(totals.position === null ? 'Not known' : totals.position.toFixed(1)),
         history,
       );
       return tr;

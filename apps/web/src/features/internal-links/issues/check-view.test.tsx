@@ -256,7 +256,7 @@ describe('the pages of the check (spec 7.3)', () => {
     expect(cellsOf(bodyRow(noindex.table, '/blog/what-is-a-soc'))[FOUND]).toHaveTextContent('Has a noindex tag');
   });
 
-  it('shows n/a with its tooltip for the clicks of a page when Search Console has no number for it', async () => {
+  it('shows Not known with its tooltip for the clicks of a page when Search Console has no number for it', async () => {
     server.use(
       answerPages(() => [
         rowOf('102', { status_code: 404 }, { count: 2 }, { ...GSC_OK, state: 'not_connected', clicks: null }),
@@ -264,16 +264,16 @@ describe('the pages of the check (spec 7.3)', () => {
       ]),
     );
     const { table } = await openCheck();
-    const notConnected = within(cellsOf(bodyRow(table, '/services'))[CLICKS] as HTMLElement).getByText('n/a');
+    const notConnected = within(cellsOf(bodyRow(table, '/services'))[CLICKS] as HTMLElement).getByText('Not known');
     expect(notConnected).toHaveAccessibleDescription('Search Console is not connected');
-    const pending = within(cellsOf(bodyRow(table, '/pricing'))[CLICKS] as HTMLElement).getByText('n/a');
+    const pending = within(cellsOf(bodyRow(table, '/pricing'))[CLICKS] as HTMLElement).getByText('Not known');
     expect(pending).toHaveAccessibleDescription('Search Console has no page numbers yet');
   });
 
   it('says in a tooltip why a page has no sentence', async () => {
     server.use(answerPages(() => [rowOf('102', { status_code: 404 }, {})]));
     const { table } = await openCheck();
-    const found = within(cellsOf(bodyRow(table, '/services'))[FOUND] as HTMLElement).getByText('n/a');
+    const found = within(cellsOf(bodyRow(table, '/services'))[FOUND] as HTMLElement).getByText('Not known');
     expect(found).toHaveAccessibleDescription('No detail for this page');
   });
 
@@ -830,15 +830,15 @@ describe('the cells of a page row', () => {
     );
     const { table } = await openCheck();
     for (const path of ['/services', '/pricing']) {
-      const cell = within(cellsOf(bodyRow(table, path))[CLICKS] as HTMLElement).getByText('n/a');
+      const cell = within(cellsOf(bodyRow(table, path))[CLICKS] as HTMLElement).getByText('Not known');
       expect(cell).toHaveAccessibleDescription('Not available for this page');
     }
   });
 
-  it('shows n/a with a tooltip for a page that has no status', async () => {
+  it('shows Not known with a tooltip for a page that has no status', async () => {
     server.use(answerPages(() => [rowOf('102', { status_code: null }, { count: 2 })]));
     const { table } = await openCheck();
-    const status = within(cellsOf(bodyRow(table, '/services'))[STATUS] as HTMLElement).getByText('n/a');
+    const status = within(cellsOf(bodyRow(table, '/services'))[STATUS] as HTMLElement).getByText('Not known');
     expect(status).toHaveAccessibleDescription('No status for this page');
   });
 });

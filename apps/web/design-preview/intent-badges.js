@@ -15,13 +15,13 @@ export const INTENTS = {
 /** The intents in a fixed order (I, C, T, N, L), so the badges line up from row to row. */
 const ORDER = Object.keys(INTENTS);
 
-/** A row of badges for `keys` (lower case intent names), or a muted "n/a" when there are none. */
+/** A row of badges for `keys` (lower case intent names), or a muted "Not known" when there are none. */
 export function intentBadges(keys) {
   const row = document.createElement('span');
   const known = ORDER.filter((key) => keys.includes(key));
   if (known.length === 0) {
     row.className = 'text-foreground-tertiary';
-    row.textContent = 'n/a';
+    row.textContent = 'Not known';
     return row;
   }
   row.className = 'inline-flex items-center gap-1';

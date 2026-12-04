@@ -110,7 +110,7 @@ export function richLineOption({ labels, lines, band, boundary, format = pctAxis
       ...(boundary && line === lines[0] ? { markLine: { silent: true, symbol: 'none', label: { show: false }, lineStyle: { type: [3, 3], color: charts.token('chart-reference'), width: 1 }, data: [{ xAxis: boundary }] } } : {}),
     });
   });
-  const tip = tooltipFormat ?? ((value) => (value === null ? 'n/a' : `${(value * 100).toFixed(1)}%`));
+  const tip = tooltipFormat ?? ((value) => (value === null ? 'Not known' : `${(value * 100).toFixed(1)}%`));
   return {
     ...motion(),
     grid: { left: 44, right: 60, top: 12, bottom: 24, outerBoundsMode: 'none' },
@@ -138,7 +138,7 @@ export function richShareAreaOption({ labels, layers }) {
       ...charts.tooltipTheme((list) =>
         list.map((param) => {
           const note = layers[param.seriesIndex]?.notes?.[param.dataIndex];
-          return { color: charts.token(layers[param.seriesIndex].token), name: param.seriesName, value: param.value === null ? 'n/a' : note?.text ?? `${(param.value * 100).toFixed(1)}%`, detail: note?.detail };
+          return { color: charts.token(layers[param.seriesIndex].token), name: param.seriesName, value: param.value === null ? 'Not known' : note?.text ?? `${(param.value * 100).toFixed(1)}%`, detail: note?.detail };
         }),
       ),
       confine: true,
@@ -247,7 +247,7 @@ export function ringTable({ rows, segments }) {
     dot.style.background = `var(--${segment.token})`;
     dot.setAttribute('aria-hidden', 'true');
     name.append(dot, segment.label);
-    tr.append(name, ...rows.map((row) => el('td', 'text-right num text-foreground pl-2', row.shares === null ? 'n/a' : pct0(row.shares[at]))));
+    tr.append(name, ...rows.map((row) => el('td', 'text-right num text-foreground pl-2', row.shares === null ? 'Not known' : pct0(row.shares[at]))));
     body.append(tr);
   });
   table.append(head, body);
@@ -265,7 +265,7 @@ export function stackedColumnsOption({ rows, segments }) {
     grid: { left: 44, right: 16, top: 12, bottom: 44, outerBoundsMode: 'none' },
     xAxis: { type: 'category', data: rows.map((row) => (row.note ? `${row.label}\n${row.note}` : row.label)), ...axes.x, axisLabel: { ...axes.x.axisLabel, hideOverlap: false, lineHeight: 16 } },
     yAxis: { type: 'value', min: 0, max: 1, interval: 0.25, ...axes.y, axisLabel: { ...axes.y.axisLabel, formatter: pctAxis } },
-    tooltip: charts.tooltipTheme((list) => list.map((param) => ({ color: charts.token(segments[param.seriesIndex].token), name: param.seriesName, value: param.value === null || param.value === undefined ? 'n/a' : pct0(param.value) }))),
+    tooltip: charts.tooltipTheme((list) => list.map((param) => ({ color: charts.token(segments[param.seriesIndex].token), name: param.seriesName, value: param.value === null || param.value === undefined ? 'Not known' : pct0(param.value) }))),
     series: segments.map((segment, at) => ({
       name: segment.label,
       type: 'bar',

@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from idraft import cli
+from idraft.collectors import ai_rederive
 from idraft.collectors.ai_prompt_ingest import ingest
 from idraft.collectors.ai_rederive import ProjectNotFoundError
 from idraft.config.settings import to_sqlalchemy_url
@@ -93,6 +94,41 @@ async def test_a_dry_run_reports_what_would_change_and_writes_nothing(
     assert (report.mention_changes, report.recommended) == (1, 1)
     assert dict(report.sentiment) == {"positive": 1}
     assert await _facts(migrated, observation_id) == before
+
+
+@pytest.mark.parametrize("dry_run", [True, False])
+async def test_no_transaction_is_open_while_the_answers_are_read_again(
+    worker_db: Ledger,
+    migrated: PostgresServer,
+    world: AiWorld,
+    monkeypatch: pytest.MonkeyPatch,
+    dry_run: bool,
+) -> None:
+    """The extractor is CPU work. Held inside a transaction it leaves the session idle in
+    transaction, and the database ends it (`idle_in_transaction_session_timeout`), as it did on a
+    project with many long answers."""
+    await _stale_answer(worker_db, migrated, world)
+    original = ai_rederive._extract
+    idle_while_extracting: list[int] = []
+
+    async def watched(rows: list[dict[str, Any]], context: Any) -> list[Any]:
+        found = await fetch(
+            migrated,
+            "SELECT count(*) AS idle FROM pg_stat_activity WHERE usename = 'migrator' "
+            "AND datname = current_database() AND state = 'idle in transaction'",
+        )
+        idle_while_extracting.append(found[0]["idle"])
+        return await original(rows, context)
+
+    monkeypatch.setattr(ai_rederive, "_extract", watched)
+
+    report = await cli.rederive_facts(
+        to_sqlalchemy_url(migrated.url("migrator")), world.project.id, dry_run=dry_run
+    )
+
+    assert report is not None
+    assert report.candidates == 1
+    assert idle_while_extracting == [0]
 
 
 async def test_a_run_replaces_the_current_facts_and_keeps_the_old_ones_as_history(

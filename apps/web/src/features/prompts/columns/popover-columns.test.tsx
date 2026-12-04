@@ -95,19 +95,19 @@ describe('the Brands column', () => {
 
   it('says not collected yet, never a value, while the facts are not read', () => {
     show(brands(false), row(undefined));
-    expect(cellText()).toBe('n/a');
+    expect(cellText()).toBe('Not known');
     expect(tipText()).toBe('Not collected yet');
   });
 
   it('says there are no answers when the facts are read and the row has none', () => {
     show(brands(true), row(undefined));
-    expect(cellText()).toBe('n/a');
+    expect(cellText()).toBe('Not known');
     expect(tipText()).toBe('No answers in this period');
   });
 
   it('says there are too few answers when no platform has four', () => {
     show(brands(true), row(rowOf(engine('chatgpt_web', { valid: 3, entities: [entityCells('own', cellOf(1, 3))] }))));
-    expect(cellText()).toBe('n/a');
+    expect(cellText()).toBe('Not known');
     expect(tipText()).toBe('Too few answers to list the brands they mention');
   });
 
@@ -192,7 +192,7 @@ describe('the Cited pages column', () => {
 
   it('says not collected yet, or no answers, instead of a value', () => {
     const first = show(links(false), row(undefined));
-    expect(cellText()).toBe('n/a');
+    expect(cellText()).toBe('Not known');
     expect(tipText()).toBe('Not collected yet');
     first.unmount();
     show(links(true), row(undefined));
@@ -263,9 +263,9 @@ describe('the Screenshot column', () => {
     expect(tipText()).toBe('');
   });
 
-  it('says n/a with its reason to a reader, who may see an image but not spend', () => {
+  it('says Not known with its reason to a reader, who may see an image but not spend', () => {
     show(shot(true, false), row(latest(null)));
-    expect(cellText()).toBe('n/a');
+    expect(cellText()).toBe('Not known');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(tipText()).toBe('No screenshot of the latest answer has been collected yet');
   });
@@ -275,14 +275,14 @@ describe('the Screenshot column', () => {
     expect(screen.getByRole('button', { name: /Open the latest ChatGPT answer screenshot/ })).toBeInTheDocument();
   });
 
-  it('says Expired with the reason for an answer past the window, and n/a for a platform with no page', () => {
+  it('says Expired with the reason for an answer past the window, and Not known for a platform with no page', () => {
     const first = show(shot(true), row(latest(null, 'expired')));
     expect(cellText()).toBe('Expired');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(tipText()).toBe('A screenshot can only be taken for an answer less than 7 days old');
     first.unmount();
     show(shot(true), row(latest(null, 'unsupported')));
-    expect(cellText()).toBe('n/a');
+    expect(cellText()).toBe('Not known');
     expect(tipText()).toBe('This platform has no page to take a screenshot of');
   });
 
@@ -297,7 +297,7 @@ describe('the Screenshot column', () => {
 
   it('says not collected yet while the backend sends no latest answer', () => {
     show(shot(false), row(undefined));
-    expect(cellText()).toBe('n/a');
+    expect(cellText()).toBe('Not known');
     expect(tipText()).toBe('Not collected yet');
   });
 });

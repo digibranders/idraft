@@ -112,7 +112,7 @@ const rowOf = async (state: State): Promise<HTMLElement> => {
 };
 
 describe('the Screenshot column of the Prompts page', () => {
-  it('draws each state in its row for a person who may spend: the image, Get screenshot, Expired and n/a', async () => {
+  it('draws each state in its row for a person who may spend: the image, Get screenshot, Expired and Not known', async () => {
     await renderChatgpt('editor');
     const stored = within(await rowOf('available')).getByRole('button', {
       name: /^Open the latest ChatGPT answer screenshot for /,

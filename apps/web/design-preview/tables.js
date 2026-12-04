@@ -3,7 +3,7 @@
 import { el } from './aiov-parts.js';
 
 export const na = (reason) => {
-  const span = el('span', 'text-foreground-secondary', 'n/a');
+  const span = el('span', 'text-foreground-secondary', 'Not known');
   span.title = reason;
   span.append(el('span', 'sr-only', ` ${reason}`));
   return span;

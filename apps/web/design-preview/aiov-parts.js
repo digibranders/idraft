@@ -19,9 +19,9 @@ export const orderText = (value) => (Math.round(value * 10) / 10).toFixed(1);
 
 /** The value of a cell as text: a rate, an order, or why there is none. */
 export function valueText(cell) {
-  if (!cell || cell.state === 'unavailable') return 'n/a';
-  if (cell.state === 'insufficient') return 'n/a';
-  if (cell.state === 'none') return 'n/a';
+  if (!cell || cell.state === 'unavailable') return 'Not known';
+  if (cell.state === 'insufficient') return 'Not known';
+  if (cell.state === 'none') return 'Not known';
   return MEASURES[cell.measure].unit === 'order' ? orderText(cell.value) : pct0(cell.value);
 }
 
@@ -323,7 +323,7 @@ export function barList(rows, { max, valueText: text = pct0, always = false } = 
     else bar.style.setProperty('--bar-color', color);
     barCell.append(bar);
     const value = el('td', 'w-24 text-right type-label num whitespace-nowrap');
-    value.append(row.value === null ? el('span', 'text-foreground-tertiary', 'n/a') : el('span', '', text(row.value)));
+    value.append(row.value === null ? el('span', 'text-foreground-tertiary', 'Not known') : el('span', '', text(row.value)));
     if (row.note) value.append(el('span', 'ml-1.5 type-meta', row.note));
     tr.append(label, barCell, value);
     if (row.tip) tr.dataset.tip = row.tip;

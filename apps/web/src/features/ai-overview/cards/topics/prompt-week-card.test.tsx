@@ -224,7 +224,7 @@ describe('the grid', () => {
     expect(parseInspectTarget(query.get('inspect'))).toEqual({ type: 'prompt', id: 'p1' });
   });
 
-  it('a thin cell is hatched and says its answers, and a week with no point says n/a', async () => {
+  it('a thin cell is hatched and says its answers, and a week with no point says No answers', async () => {
     render({
       summary: summaryOf({
         topics: TOPICS,
@@ -240,7 +240,7 @@ describe('the grid', () => {
     expect(thin.closest('td')).toHaveTextContent('3 ans');
     expect(thin.getAttribute('aria-label')).not.toContain('%');
     const missing = await link(/^CRM pricing compared, Week of Oct 19/);
-    expect(missing.closest('td')).toHaveTextContent('n/a');
+    expect(missing.closest('td')).toHaveTextContent('No answers');
     expect(missing.getAttribute('aria-label')).not.toContain('0%');
   });
 

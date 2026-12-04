@@ -75,13 +75,13 @@ describe('the Google AI Overview chip of the strip', () => {
     expect(chipOf()).not.toHaveTextContent('%');
   });
 
-  it('says n/a, never 0%, when no overview was shown or nothing is tracked', () => {
+  it('says Not known, never 0%, when no overview was shown or nothing is tracked', () => {
     render(totals({ shown: 0, cited_own: 0, keywords_shown: 0 }));
-    expect(chipOf()).toHaveTextContent('n/a');
+    expect(chipOf()).toHaveTextContent('Not known');
   });
 
   it('keeps the not collected state while the read carries no figure', () => {
     render(undefined);
-    expect(chipOf()).toHaveTextContent('n/a');
+    expect(chipOf()).toHaveTextContent('Not known');
   });
 });

@@ -271,7 +271,7 @@ function change(value, unit, lowerIsBetter = false, isNew = false) {
   if (isNew) return el('span', 'inline-flex h-badge items-center rounded-sm px-1.5 type-label whitespace-nowrap bg-surface-subtle text-foreground-secondary', 'New');
   if (value === 'lost') return el('span', 'type-meta text-negative-text', 'No longer reachable');
   if (value === 'found') return el('span', 'type-meta text-positive-text', 'Now reachable');
-  if (value === null) return el('span', 'type-meta text-foreground-tertiary', 'n/a');
+  if (value === null) return el('span', 'type-meta text-foreground-tertiary', 'Not known');
   if (value === 0) return el('span', 'type-meta text-foreground-tertiary', 'No change');
   const good = lowerIsBetter ? value < 0 : value > 0;
   return el('span', `type-meta num ${good ? 'text-positive-text' : 'text-negative-text'}`, `${value > 0 ? '+' : '-'}${Math.abs(value)} ${unit}`);
@@ -447,7 +447,7 @@ function tile({ label, value, note, tab }) {
   const node = el('button', 'flex min-w-0 flex-col gap-0.5 bg-surface px-3 py-2.5 text-left hover:bg-surface-hover focus-visible:focus-ring-inset');
   node.type = 'button';
   node.setAttribute('aria-label', `${label}: ${value}${note ? `, ${note}` : ''}. Opens the ${TABS.find(([key]) => key === tab)[1]} tab.`);
-  const empty = value === '0' || value === 'None' || value === 'n/a';
+  const empty = value === '0' || value === 'None' || value === 'Not known';
   node.append(el('span', 'truncate type-label text-foreground-tertiary', label), el('span', `type-subsection-title num ${empty ? 'text-foreground-tertiary' : 'text-foreground'}`, value), el('span', 'truncate type-micro text-foreground-tertiary', note ?? ' '));
   node.addEventListener('click', () => showTab(tab));
   return node;
@@ -457,9 +457,9 @@ function tile({ label, value, note, tab }) {
 function searchNumbers(page) {
   const state = readState('');
   const period = rangesOf(state).current.label;
-  if (page.status !== 200) return { period, clicks: 'n/a', impressions: 'n/a', trend: null };
+  if (page.status !== 200) return { period, clicks: 'Not known', impressions: 'Not known', trend: null };
   const model = pageModel(searchPageOf(page.path).id, state);
-  const format = (value) => (value === null || value === undefined ? 'n/a' : number(Math.round(value)));
+  const format = (value) => (value === null || value === undefined ? 'Not known' : number(Math.round(value)));
   return { period, clicks: format(model.tiles.clicks?.cur), impressions: format(model.tiles.impressions?.cur), trend: model.tiles.clicks?.change?.text ?? null };
 }
 

@@ -57,7 +57,7 @@ describe('FactsFooter', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('shows n/a, never 0, for every fact it does not know', () => {
+  it('shows Not known, never 0, for every fact it does not know', () => {
     renderWithProviders(<FactsFooter facts={null} answerSha256={null} rawSha256={null} />);
     for (const label of [
       'Mentions the brand',
@@ -68,11 +68,11 @@ describe('FactsFooter', () => {
       'Citations in all',
       'Derivation',
     ]) {
-      expect(valueOf(label)).toHaveTextContent(/^n\/a$/);
+      expect(valueOf(label)).toHaveTextContent(/^Not known$/);
     }
   });
 
-  it('shows n/a for an order and a prominence the answer has none of, and a real 0 as 0', () => {
+  it('shows Not known for an order and a prominence the answer has none of, and a real 0 as 0', () => {
     renderWithProviders(
       <FactsFooter
         facts={{ ...FACTS, ownMentioned: false, ownMentionOrder: null, ownProminence: null }}
@@ -80,8 +80,8 @@ describe('FactsFooter', () => {
         rawSha256={null}
       />,
     );
-    expect(valueOf('Order among the brands mentioned')).toHaveTextContent(/^n\/a$/);
-    expect(valueOf('Prominence')).toHaveTextContent(/^n\/a$/);
+    expect(valueOf('Order among the brands mentioned')).toHaveTextContent(/^Not known$/);
+    expect(valueOf('Prominence')).toHaveTextContent(/^Not known$/);
     expect(valueOf('Cited pages on the brand’s domain')).toHaveTextContent(/^0$/);
   });
 

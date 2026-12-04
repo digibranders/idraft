@@ -165,7 +165,7 @@ describe('Answers by platform', () => {
     expect(within(card).queryByText(/empty|refused|error/)).toBeNull();
   });
 
-  it('an engine with nothing planned says n/a with a reason, never 0', async () => {
+  it('an engine with nothing planned says None planned with a reason, never 0', async () => {
     serveCoverage({
       by_engine: [
         engineRow('google_ai_mode', {
@@ -181,7 +181,7 @@ describe('Answers by platform', () => {
     });
     renderWithProviders(coverageUi());
     const card = await engineCard('Google AI Mode');
-    expect(within(card).getByText('n/a')).toBeInTheDocument();
+    expect(within(card).getByText('None planned')).toBeInTheDocument();
     expect(within(card).getByText('No answers were planned on this platform in this run.')).toBeInTheDocument();
     expect(card.textContent).not.toMatch(/0 of 0|0%/);
   });

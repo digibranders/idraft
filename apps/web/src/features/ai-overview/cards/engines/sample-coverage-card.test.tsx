@@ -190,7 +190,7 @@ describe('SampleCoverageCard', () => {
     ['the second read', 'branded'],
     ['the page read', 'page'],
   ] as const)(
-    'says n/a, never a number of another scope, while %s of a new scope is still loading',
+    'says Not known, never a number of another scope, while %s of a new scope is still loading',
     async (_name, held) => {
       let release: () => void = () => undefined;
       const gate = new Promise<void>((resolve) => {
@@ -244,7 +244,7 @@ describe('SampleCoverageCard', () => {
         expect(seen.filter((url) => url.searchParams.get('filter[country_iso]') === 'DE')).toHaveLength(2);
       });
       await new Promise((resolve) => setTimeout(resolve, 50));
-      expect(spoken(list)[1]).toBe('Branded prompts left out: n/a');
+      expect(spoken(list)[1]).toBe('Branded prompts left out: Not known');
       act(() => {
         release();
       });
@@ -267,12 +267,12 @@ describe('SampleCoverageCard', () => {
     expect(seen[0]?.searchParams.get('branded_only')).toBe('true');
   });
 
-  it('says n/a, never 0, when the second read fails, and the rest of the card stays', async () => {
+  it('says Not known, never 0, when the second read fails, and the rest of the card stays', async () => {
     serve(PROMPTS, { withBranded: 'fail' });
     renderCard();
     const list = await screen.findByRole('list', { name: 'Prompts in scope, all platforms' });
     await waitFor(() => {
-      expect(spoken(list)[1]).toBe('Branded prompts left out: n/a');
+      expect(spoken(list)[1]).toBe('Branded prompts left out: Not known');
     });
     expect(screen.getByRole('list', { name: 'Prompts by valid answers on ChatGPT' })).toBeInTheDocument();
     expect(screen.queryByText(/Could not load/)).not.toBeInTheDocument();

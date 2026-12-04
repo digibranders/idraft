@@ -168,7 +168,7 @@ describe('the keyword inspector', () => {
       '25%',
       '0',
       '0%',
-      'n/a',
+      'Not known',
     ]);
     expect(screen.getByText(/^Search Console, Oct 28 to Nov 24, 2026\. Shares are among these pages\./)).toBeVisible();
     expect(

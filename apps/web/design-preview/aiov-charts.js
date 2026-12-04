@@ -122,7 +122,7 @@ export function lineOption({ labels, lines, band, boundary, format = pctAxis, to
       ...(boundary && line === lines[0] ? { markLine: { silent: true, symbol: 'none', label: { show: false }, lineStyle: { type: [3, 3], color: charts.token('chart-reference'), width: 1 }, data: [{ xAxis: boundary }] } } : {}),
     }),
   );
-  const tip = tooltipFormat ?? ((value) => (value === null ? 'n/a' : `${(value * 100).toFixed(1)}%`));
+  const tip = tooltipFormat ?? ((value) => (value === null ? 'Not known' : `${(value * 100).toFixed(1)}%`));
   return {
     animation: false,
     grid: { left: 44, right: 28, top: 8, bottom: 24, outerBoundsMode: 'none' },
@@ -152,7 +152,7 @@ export function shareAreaOption({ labels, layers }) {
       ...charts.tooltipTheme((list) =>
         list.map((param) => {
           const note = layers[param.seriesIndex]?.notes?.[param.dataIndex];
-          return { color: param.color, name: param.seriesName, value: param.value === null ? 'n/a' : note?.text ?? `${(param.value * 100).toFixed(1)}%`, detail: note?.detail };
+          return { color: param.color, name: param.seriesName, value: param.value === null ? 'Not known' : note?.text ?? `${(param.value * 100).toFixed(1)}%`, detail: note?.detail };
         }),
       ),
       // On the page and kept inside the window (the tooltip theme confines it to the chart otherwise)

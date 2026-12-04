@@ -33,9 +33,9 @@ describe('TimesUsed', () => {
     await waitFor(() => expect(document.querySelector('[data-slot="tooltip"]')).toHaveTextContent(tip));
   });
 
-  it('reads n/a for a total of 0, never In 0 of 0, and says why in its tip', async () => {
+  it('reads Not known for a total of 0, never In 0 of 0, and says why in its tip', async () => {
     const { container, user } = renderWithProviders(<TimesUsed count={0} total={0} engineLabel="ChatGPT" />);
-    expect(container).toHaveTextContent('n/a');
+    expect(container).toHaveTextContent('Not known');
     expect(container).not.toHaveTextContent(/In 0 of 0/);
     await user.tab();
     await waitFor(() =>

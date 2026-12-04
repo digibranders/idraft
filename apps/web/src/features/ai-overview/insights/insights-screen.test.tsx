@@ -122,7 +122,7 @@ describe('InsightsScreen', () => {
       expect.stringContaining('/ai/prompts'),
     );
     const demo = within(untracked).getByRole('rowheader', { name: 'crm demo' }).closest('tr');
-    expect(demo).toHaveTextContent('n/a');
+    expect(demo).toHaveTextContent('No volume');
     expect(demo).toHaveTextContent('Not cited');
     expect(within(untracked).queryByRole('rowheader', { name: 'crm tracked' })).toBeNull();
     expect(untracked).toHaveTextContent('2');
@@ -171,7 +171,7 @@ describe('InsightsScreen', () => {
     const added = await card('newDomains');
     expect(await within(added).findByText('fresh.io')).toBeInTheDocument();
     expect(within(added).getByText('Nov 10, 08:00'.slice(0, 6))).toBeInTheDocument();
-    expect(within(added).getByText('unknown.io').closest('tr')).toHaveTextContent('n/a');
+    expect(within(added).getByText('unknown.io').closest('tr')).toHaveTextContent('Not known');
   });
 
   it('says why a section is empty instead of showing zero rows', async () => {

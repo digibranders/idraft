@@ -167,12 +167,12 @@ describe('the Change column', () => {
   it('says why there is no figure: no earlier crawl, still updating, or not available', () => {
     const none = withExtras({ change: null });
     const first = cellOf('change', none, build('first_crawl'));
-    expect(first.text).toBe('n/a');
+    expect(first.text).toBe('Not known');
     expect(first.tip).toContain('No earlier crawl');
     const updating = cellOf('change', none, build('updating'));
     expect(updating.text).toBe('Updating');
     expect(updating.tip).toContain('still being worked out');
-    expect(cellOf('change', none, build('unavailable')).text).toBe('n/a');
+    expect(cellOf('change', none, build('unavailable')).text).toBe('Not known');
     // Never a zero, and never "unchanged"
     expect(updating.text).not.toMatch(/0|unchanged/i);
   });
@@ -192,11 +192,11 @@ describe('the Change column', () => {
 });
 
 describe('the rank, citation, anchor and Google columns', () => {
-  it('shows tracked keywords and the average rank with one decimal, n/a without a rank', () => {
+  it('shows tracked keywords and the average rank with one decimal, Not known without a rank', () => {
     const keywords = { tracked: 4, ranking: 2, average_rank: 6, best_volume: 900, rank_as_of: '2026-11-18' };
     expect(cellOf('keywords', withExtras({ keywords })).text).toBe('4');
     expect(cellOf('rank', withExtras({ keywords })).text).toBe('6.0');
-    expect(cellOf('rank', withExtras({ keywords: { ...keywords, average_rank: null } })).text).toBe('n/a');
+    expect(cellOf('rank', withExtras({ keywords: { ...keywords, average_rank: null } })).text).toBe('Not known');
   });
 
   it('labels rank and citations as today’s numbers, and beside an older crawl names that crawl’s date', () => {

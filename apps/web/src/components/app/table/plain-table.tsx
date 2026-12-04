@@ -40,6 +40,8 @@ export interface PlainTableProps<TRow> {
   skeletonRows?: number | undefined;
   /** Said under the table while it scrolls sideways in its region ("Scroll for more engines"); never when it fits. */
   scrollHint?: string | undefined;
+  /** Draws no border, radius or ground of its own, for a table inside a card that has them (a flush `InspectorSection`). */
+  bare?: boolean | undefined;
 }
 
 const alignClass = (actions: boolean | undefined): string => (actions === true ? 'text-right' : 'text-left');
@@ -60,6 +62,7 @@ export function PlainTable<TRow>({
   emptyText,
   skeletonRows = 4,
   scrollHint,
+  bare = false,
 }: PlainTableProps<TRow>): ReactElement {
   // A table wider than the screen scrolls inside its own region, which then takes the keyboard (arrow keys
   // scroll it) and a name: a region that scrolls and holds nothing focusable would be out of reach
@@ -81,7 +84,10 @@ export function PlainTable<TRow>({
       {...(scrollable ? { role: 'region', 'aria-label': caption, tabIndex: 0 } : {})}
       // `relative` keeps the visually hidden header of an actions column (absolutely placed) inside the region, or it
       // would sit past the table's edge and widen the page
-      className="relative overflow-x-auto rounded-lg border border-border bg-surface focus-visible:focus-ring"
+      className={cn(
+        'relative overflow-x-auto focus-visible:focus-ring',
+        !bare && 'rounded-lg border border-border bg-surface',
+      )}
     >
       <table className="w-full">
         <caption className="sr-only">{caption}</caption>

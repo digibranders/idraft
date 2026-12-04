@@ -102,7 +102,7 @@ describe('the two rate tables of the Stats tab', () => {
     expect(line).toHaveTextContent('No valid answers');
     expect(line).not.toHaveTextContent('0 of 0');
     expect(line).not.toHaveTextContent('%');
-    expect(line.querySelector('[data-slot="sample-count"]')).toHaveTextContent(/^n\/a$/);
+    expect(line.querySelector('[data-slot="sample-count"]')).toHaveTextContent(/^Not known$/);
   });
 
   it('shows the count and no rate or interval below the minimum of valid answers', () => {

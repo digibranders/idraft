@@ -118,7 +118,7 @@ describe('the Brands cell', () => {
     expect(within(dialog).queryByRole('button', { name: /^Add Pipedrive/ })).not.toBeInTheDocument();
   });
 
-  it('shows n/a for a tracked competitor the summary holds no cell for yet', async () => {
+  it('shows Not known for a tracked competitor the summary holds no cell for yet', async () => {
     const tracked: TrackedEntity[] = [...TRACKED, { entity_id: 'added', name: 'Pipedrive', role: 'competitor' }];
     const { user } = renderWithProviders(<Cell rows={[chatgptRow()]} entities={tracked} />);
     await user.click(opener());
@@ -126,7 +126,7 @@ describe('the Brands cell', () => {
     const added = within(dialog)
       .getAllByRole('listitem')
       .find((item) => item.textContent.includes('Pipedrive'));
-    expect(added).toHaveTextContent(/Pipedrive.*n\/a/);
+    expect(added).toHaveTextContent(/Pipedrive.*Not known/);
     expect(added).not.toHaveTextContent('0%');
   });
 

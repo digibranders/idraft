@@ -265,13 +265,13 @@ describe('the Cannibalization screen: export, widths, period notes and the live 
     ).toBeVisible();
   });
 
-  it('says n/a and why in the header when the project has no Search Console numbers', async () => {
+  it('says Not known and why in the header when the project has no Search Console numbers', async () => {
     const list = cannConflicts([cannKeyword('beta', 'likely', { impressions: null, clicks: null, position: null })]);
     const search_console = { state: 'not_connected' as const, date_from: null, date_to: null };
     server.use(http.get(BASE, () => HttpResponse.json({ data: { ...list, meta: { ...list.meta, search_console } } })));
     render();
     const table = await screen.findByRole('table', { name: TABLE });
-    expect(within(table).getAllByText('n/a')).toHaveLength(3);
+    expect(within(table).getAllByText('Not known')).toHaveLength(3);
     expect(within(table).getByRole('columnheader', { name: /^Impressions/ })).toHaveTextContent(
       'Connect Search Console in Integrations to see this number.',
     );
