@@ -5,6 +5,7 @@ import { isAiSeeded } from '../ai-seed';
 import {
   answerOf,
   DAY_MS,
+  ANSWER_ENGINE_CODES,
   ENGINE_CODES,
   fixtureEngines,
   fixturePrompts,
@@ -240,6 +241,8 @@ export interface ScopeInput {
   from: string | null;
   to: string | null;
   engines: readonly EngineCode[];
+  /** What no engine filter means; the answer platforms unless a read refuses Google AI Overview (fan-out). */
+  defaultEngines?: readonly EngineCode[];
   prompts: readonly PromptScope[];
   promptId: string | null;
   /** The term asked for and every term below it; `null` for no term filter. */
@@ -287,7 +290,7 @@ export function scopeOf(input: ScopeInput): SourceScope {
   const asked = new Set(input.engines);
   return {
     window: windowOf(first, last, input.timezone),
-    engines: ENGINE_CODES.filter((code) => asked.size === 0 || asked.has(code)),
+    engines: (input.defaultEngines ?? ANSWER_ENGINE_CODES).filter((code) => asked.size === 0 || asked.has(code)),
     promptIds: new Set(prompts.map((prompt) => prompt.prompt_id)),
     roles: input.roles,
     includeBranded: input.includeBranded,

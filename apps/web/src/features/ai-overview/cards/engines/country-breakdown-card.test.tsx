@@ -129,7 +129,9 @@ describe('CountryBreakdownCard', () => {
     expect(gemini).toMatch(/^Gemini: \d+%, \d+ of 8 answers, 1 prompt$/);
     expect(within(frame).getByText('1 prompt in this scope')).toBeInTheDocument();
     const germany = within(frame).getByRole('list', { name: 'Mention rate by platform in Germany' });
-    expect(spoken(germany)).toHaveLength(2);
+    // Google AI Overview is on in Fynix and the mock world has no answers for it: a row of words, never 0%
+    expect(spoken(india)[2]).toBe('Google AI Overview: No answers');
+    expect(spoken(germany)).toHaveLength(3);
   });
 
   it('reads a location with too few answers as its answers and a location without any as unknown, never as 0%', async () => {
@@ -137,7 +139,11 @@ describe('CountryBreakdownCard', () => {
     renderCard();
     const frame = await section();
     const germany = await within(frame).findByRole('list', { name: 'Mention rate by platform in Germany' });
-    expect(spoken(germany)).toEqual(['ChatGPT: 3 answers, too few for a rate', 'Gemini: No answers']);
+    expect(spoken(germany)).toEqual([
+      'ChatGPT: 3 answers, too few for a rate',
+      'Gemini: No answers',
+      'Google AI Overview: No answers',
+    ]);
     expect(germany).not.toHaveTextContent('0%');
     expect(germany.querySelectorAll('[data-slot="bar-list-bar"]')).toHaveLength(0);
   });
@@ -292,7 +298,7 @@ describe('CountryBreakdownCard', () => {
     await within(frame).findByRole('list', { name: 'Mention rate by platform in India' });
     await user.click(within(frame).getByRole('button', { name: 'Table' }));
     const table = within(frame).getByRole('table', { name: 'Mention rate by location and platform' });
-    expect(within(table).getAllByRole('row')).toHaveLength(1 + 4);
+    expect(within(table).getAllByRole('row')).toHaveLength(1 + 6);
     expect(table).toHaveTextContent('Germany');
     expect(table).toHaveTextContent('4 of 8 answers');
     await user.click(within(frame).getByRole('button', { name: /More actions/ }));
@@ -370,7 +376,7 @@ describe('CountryBreakdownCard', () => {
     renderCard(WINDOW, Wrapped);
     await waitFor(() => {
       expect(read().blocks).toHaveLength(1);
-      expect(read().blocks[0]?.rows).toHaveLength(4);
+      expect(read().blocks[0]?.rows).toHaveLength(6);
     });
     const [block] = read().blocks;
     expect(block?.id).toBe(CARD_ID);
@@ -385,8 +391,10 @@ describe('CountryBreakdownCard', () => {
       'status',
     ]);
     expect(block?.rows[0]).toEqual(['DE', 'ChatGPT', 'mention', 50, 4, 8, 1, 'ok']);
-    expect(block?.rows[2]).toEqual(['IN', 'ChatGPT', 'mention', null, 1, 3, 1, 'insufficient']);
-    expect(block?.rows[3]).toEqual(['IN', 'Gemini', 'mention', null, null, null, null, 'no_answers']);
+    expect(block?.rows[2]).toEqual(['DE', 'Google AI Overview', 'mention', null, null, null, null, 'no_answers']);
+    expect(block?.rows[3]).toEqual(['IN', 'ChatGPT', 'mention', null, 1, 3, 1, 'insufficient']);
+    expect(block?.rows[4]).toEqual(['IN', 'Gemini', 'mention', null, null, null, null, 'no_answers']);
+    expect(block?.rows[5]).toEqual(['IN', 'Google AI Overview', 'mention', null, null, null, null, 'no_answers']);
   });
 
   it('axe finds no violation', async () => {

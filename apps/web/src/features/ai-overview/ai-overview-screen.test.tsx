@@ -425,7 +425,7 @@ describe('a card inside the overview harness', () => {
       return <p>{`${project.slug} with ${String(enabledEngines.length)} platforms`}</p>;
     }
     renderWithProviders(cardInOverview({ type: 'ai.outcome_mix', Card }));
-    expect(await screen.findByText('fynix with 2 platforms')).toBeInTheDocument();
+    expect(await screen.findByText('fynix with 3 platforms')).toBeInTheDocument();
     expect(document.querySelector(`[data-layout-card="${CARD_ID}"]`)).not.toBeNull();
   });
 });

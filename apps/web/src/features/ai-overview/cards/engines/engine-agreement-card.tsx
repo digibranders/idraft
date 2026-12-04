@@ -12,6 +12,7 @@ import { useCardData } from './use-card-data';
 import { useCardDensity } from './use-card-density';
 import { useCardExport } from './use-card-seams';
 import { useFrameState } from './use-frame-state';
+import { useOverview } from '../../overview-context';
 import type { ExportBlock } from '../../export/export-model';
 import { BarList, type DistributionRow } from '@/components/app/chart/bar-list';
 import { ChartFrame, type ChartEmpty } from '@/components/app/chart/chart-frame';
@@ -46,7 +47,10 @@ export default function EngineAgreementCard({ item, live }: CardProps): ReactEle
   const density = useCardDensity();
   const data = useCardData({ previous: 'none', subscribed: live });
   const metaOf = useCardMeta();
-  const { scope, asked, workspaceSlug, project } = data;
+  const { scope, workspaceSlug, project } = data;
+  const { promptEngines } = useOverview();
+  // Agreement is a count over the answers of each prompt: Google AI Overview has one answer for a prompt, so it is not compared
+  const asked = useMemo(() => data.asked.filter((code) => promptEngines.includes(code)), [data.asked, promptEngines]);
   const title = t('title');
 
   const prompts = data.current.data?.prompts;
@@ -62,7 +66,7 @@ export default function EngineAgreementCard({ item, live }: CardProps): ReactEle
         : 'empty';
 
   // The settings help only when the project itself has fewer than 2 engines on; a narrow filter is fixed on the page
-  const needsEngines = data.engines.enabled.length < 2;
+  const needsEngines = promptEngines.length < 2;
   const empty = ((): ChartEmpty | null => {
     switch (model.kind) {
       case 'tooFewEngines':

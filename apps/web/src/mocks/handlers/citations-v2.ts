@@ -18,7 +18,7 @@ import {
 import { booleanQuery, offsetPaging, queryError, unknownQuery, uuidError } from './rules';
 import { CITATIONS_FIXTURE } from '../citations-v2-fixture';
 import { MOCK_WORKSPACE } from '../fixtures';
-import { ENGINE_CODES } from '../prompt-fixtures';
+import { ANSWER_ENGINE_CODES, MAX_ANSWER_ENGINES } from '../prompt-fixtures';
 import { invalid, mock, problem } from '../respond';
 import {
   citedPageRowDomain_roleValues,
@@ -128,13 +128,18 @@ function readOf<T>(
   if (runs === undefined) errors.push(queryError('runs', 'value_error', 'runs is 1, 2 or 4.'));
   const asked = listParam(url, 'filter[engine_code_in]');
   asked.forEach((value, place) => {
-    if (!ENGINE_CODES.some((code) => code === value)) {
+    if (!ANSWER_ENGINE_CODES.some((code) => code === value)) {
       errors.push(
-        queryError(`filter[engine_code_in].${String(place)}`, 'enum', `Allowed: ${ENGINE_CODES.join(', ')}.`),
+        queryError(`filter[engine_code_in].${String(place)}`, 'enum', `Allowed: ${ANSWER_ENGINE_CODES.join(', ')}.`),
       );
     }
   });
-  const engines: EngineCode[] = ENGINE_CODES.filter((code) => asked.length === 0 || asked.includes(code));
+  if (asked.length > MAX_ANSWER_ENGINES) {
+    errors.push(
+      queryError('filter[engine_code_in]', 'too_long', `List should have at most ${String(MAX_ANSWER_ENGINES)} items.`),
+    );
+  }
+  const engines: EngineCode[] = ANSWER_ENGINE_CODES.filter((code) => asked.length === 0 || asked.includes(code));
   const term = url.searchParams.get('filter[term]');
   if (term !== null) {
     errors.push(...uuidError(term, 'filter[term]').map((item) => queryError(item.path, item.code, item.message)));

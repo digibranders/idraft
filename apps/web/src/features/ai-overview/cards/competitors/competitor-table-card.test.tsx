@@ -198,7 +198,8 @@ describe('the competitor table card', () => {
     expect(frame?.querySelector(`[style*="height: ${loadingBodyHeight('ai.competitor_table')}px"]`)).not.toBeNull();
 
     const element = await table();
-    expect(headers(element)).toEqual(['Brand', 'ChatGPT', 'Gemini', AVERAGE]);
+    // Google AI Overview is on in Fynix and this summary holds no answer of it: a column of No answers
+    expect(headers(element)).toEqual(['Brand', 'ChatGPT', 'Gemini', 'Google AI Overview', AVERAGE]);
     expect(bodyRows(element).map((row) => brandOf(row))).toEqual(['Fynix (you)', 'HubSpot', 'Zoho']);
     expect(cellAt(element, 'Fynix', 'ChatGPT')).toHaveTextContent('25%');
     expect(cellAt(element, 'HubSpot', 'ChatGPT')).toHaveTextContent('54%');
@@ -309,10 +310,10 @@ describe('the competitor table card', () => {
     expect(screen.queryByText(/equal weight/)).not.toBeInTheDocument();
   });
 
-  it('draws the two platforms of a platform filter with two columns and the average', async () => {
+  it('reads a link naming several platforms as all of them, with a column for each and the average', async () => {
     serve(summary());
     renderCard('cmp=off&engine=chatgpt_web,gemini_web');
-    expect(headers(await table())).toEqual(['Brand', 'ChatGPT', 'Gemini', AVERAGE]);
+    expect(headers(await table())).toEqual(['Brand', 'ChatGPT', 'Gemini', 'Google AI Overview', AVERAGE]);
   });
 
   it('colours a mention change only when it is larger than normal variation', async () => {
@@ -375,8 +376,11 @@ describe('the competitor table card', () => {
     serve(summary([CHATGPT]));
     renderCard();
     const element = await table();
-    expect(headers(element)).toEqual(['Brand', 'ChatGPT', 'Gemini']);
-    for (const row of bodyRows(element)) expect(within(row).getAllByRole('cell')[1]).toHaveTextContent('No answers');
+    expect(headers(element)).toEqual(['Brand', 'ChatGPT', 'Gemini', 'Google AI Overview']);
+    for (const row of bodyRows(element)) {
+      expect(within(row).getAllByRole('cell')[1]).toHaveTextContent('No answers');
+      expect(within(row).getAllByRole('cell')[2]).toHaveTextContent('No answers');
+    }
     expect(within(element).queryByText(/0%/)).not.toBeInTheDocument();
     expect(screen.queryByText(/equal weight/)).not.toBeInTheDocument();
   });
@@ -425,7 +429,7 @@ describe('the competitor table card', () => {
     renderCard();
     const element = await table();
     expect(element.querySelector('caption')).toHaveTextContent(TABLE);
-    expect(within(element).getAllByRole('columnheader')).toHaveLength(4);
+    expect(within(element).getAllByRole('columnheader')).toHaveLength(5);
     expect(element.parentElement?.className).toContain('overflow-x-auto');
   });
 
@@ -530,8 +534,8 @@ describe('the competitor table card', () => {
     await user.click(screen.getByRole('button', { name: 'Table' }));
     const long = await screen.findByRole('table', { name: 'Mention rate by brand and platform, one row for each' });
     expect(headers(long)).toEqual(['Brand', 'Platform', 'Mention rate', 'Answers', 'Change since the previous period']);
-    // 3 brands, 2 engines and the average
-    expect(bodyRows(long)).toHaveLength(9);
+    // 3 brands, 3 engines (Google AI Overview with no answer) and the average
+    expect(bodyRows(long)).toHaveLength(12);
     expect(long).toHaveTextContent('HubSpotChatGPT54%mentioned in 65 of 120 answers');
 
     const [block] = sink.read().blocks;
@@ -603,7 +607,7 @@ describe('the competitor table card', () => {
     renderCard();
     await table();
     expect(chartSummaryText(screen.getByRole('heading', { level: 2, name: HEADING }))).toMatch(
-      /^Mention rate of \d+ tracked brands on ChatGPT and Gemini, averaged over the platforms with equal weight: /,
+      /^Mention rate of \d+ tracked brands on ChatGPT, Gemini, and Google AI Overview, averaged over the platforms with equal weight: /,
     );
   });
 
@@ -682,8 +686,9 @@ describe('the competitor table card', () => {
   it('draws the card on the default mock world with a value and a count on every platform cell', async () => {
     renderCard('cmp=off', { rows: '10' });
     const element = await table();
-    expect(headers(element)).toEqual(['Brand', 'ChatGPT', 'Gemini', AVERAGE]);
+    expect(headers(element)).toEqual(['Brand', 'ChatGPT', 'Gemini', 'Google AI Overview', AVERAGE]);
     for (const row of bodyRows(element)) {
+      expect(within(row).getAllByRole('cell')[2]).toHaveTextContent('No answers');
       for (const value of within(row).getAllByRole('cell').slice(0, 2)) {
         expect(value).toHaveTextContent(/\d+%mentioned in [\d,]+ of [\d,]+ answers/);
       }

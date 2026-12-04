@@ -54,12 +54,12 @@ const NO_BREAK_SPACE = String.fromCharCode(0xa0);
 
 export function useDailyCard(live: boolean, subject: string, { patterns }: { patterns: boolean }): DailyCard {
   const t = useTranslations('aiOverview.activity.daily');
-  const { scope, enabledEngines, engines } = useOverview();
+  const { scope, promptEngines, engines } = useOverview();
   const read = useCollectionDaily({ subscribed: live });
   const [chosen, setChosen] = useState<EngineCode | null>(null);
   const response = read.data;
 
-  const asked = useMemo(() => askedEngines({ scope, enabledEngines }), [scope, enabledEngines]);
+  const asked = useMemo(() => askedEngines({ scope, enabledEngines: promptEngines }), [scope, promptEngines]);
   const tabs = useMemo(
     () => (response === undefined ? [] : engineTabs(response.meta.engine_codes, asked)),
     [response, asked],

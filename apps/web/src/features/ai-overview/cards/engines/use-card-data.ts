@@ -31,12 +31,6 @@ export interface CardDataOptions {
   /** The card shows share of voice: also read the brand mention counts it is made from (`SummaryReadOptions.counts`). */
   counts?: SummaryReadOptions['counts'];
   /**
-   * The card draws the platforms of the prompts summary, Google AI Overview among them when it is on: its reads and its
-   * `asked` list take `answeredEngines`. Left out, the card keeps to the platforms asked per prompt, as every card that
-   * reads the sources, fan-out or competitors does, since those reads hold no answers of Google AI Overview.
-   */
-  withKeywordLevel?: boolean;
-  /**
    * The card compares the platforms, so the Platform of the page does not narrow it: its reads and its `asked` list
    * take every platform that is on. `scope` stays the page's, so the card can mark the platform chosen.
    */
@@ -96,7 +90,6 @@ export function useCardData({
   rows,
   sources = false,
   counts = false,
-  withKeywordLevel = false,
   everyPlatform = false,
   subscribed = true,
 }: CardDataOptions): CardData {
@@ -115,7 +108,7 @@ export function useCardData({
     () => (everyPlatform ? { ...pageScope, engines: null } : pageScope),
     [everyPlatform, pageScope],
   );
-  const enabledEngines = withKeywordLevel ? overview.answeredEngines : overview.enabledEngines;
+  const { enabledEngines } = overview;
   const ref = useMemo(() => ({ workspaceId, projectId: project.id }), [workspaceId, project.id]);
   // The comparison is not part of a summary's key, so a card that needs no previous window shares the page's read
   const periodScope = useMemo(() => (need === 'none' ? { ...scope, compare: false } : scope), [need, scope]);
@@ -132,7 +125,7 @@ export function useCardData({
   const sourcesInput: OverviewReadInput = {
     project: ref,
     scope,
-    enabledEngines: sources ? overview.enabledEngines : [],
+    enabledEngines: sources ? enabledEngines : [],
   };
   const sourcesRead = readSources(sourcesInput, { subscribed });
 
