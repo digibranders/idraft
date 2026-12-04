@@ -44,7 +44,7 @@ The emailed links take the tokens in `MOCK_TOKENS`: `/reset-password#token=mock-
 
 As in the API, five wrong passwords or codes lock an address for 15 minutes. Who is signed in, and a name changed in the account settings, are kept in cookies, so the browser's mocks and the server's agree; failed attempts and registrations live in the memory of one process and a reload forgets them. Mocked cookies are written by script, so unlike the API's they are not HttpOnly.
 
-Two things to know while working in this mode: the server's mocks pick up an edited handler only after the dev server restarts, and the mock worker stays registered in the browser after you switch mocking off (unregister it in the browser's developer tools, under Application and Service workers).
+Three things to know while working in this mode: the server's mocks pick up an edited handler only after the dev server restarts; the mock worker stays registered in the browser after you switch mocking off (unregister it in the browser's developer tools, under Application and Service workers); and a session of the real API (mode 2) on `localhost` ends when you open a page here. Cookies ignore the port, and the API's HttpOnly cookie would otherwise block the mock sign-in, so `src/proxy.ts` expires it.
 
 ### 2. The real API, with mocks only for what it lacks
 

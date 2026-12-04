@@ -5,7 +5,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { config, proxy } from './proxy';
 import type { AppEnvironment } from '@/lib/env/public';
 
-const env = vi.hoisted(() => ({ NEXT_PUBLIC_APP_ENV: 'development' as AppEnvironment }));
+const env = vi.hoisted(() => ({
+  NEXT_PUBLIC_APP_ENV: 'development' as AppEnvironment,
+  NEXT_PUBLIC_API_MOCKING: 'off' as 'off' | 'pending' | 'all',
+}));
 vi.mock('@/lib/env/public', () => ({ publicEnv: env }));
 
 const ORIGIN = 'http://localhost:3000';
@@ -20,6 +23,7 @@ const nonceOf = (policy: string | null): string | undefined => /'nonce-([^']+)'/
 describe('proxy', () => {
   afterEach(() => {
     env.NEXT_PUBLIC_APP_ENV = 'development';
+    env.NEXT_PUBLIC_API_MOCKING = 'off';
   });
 
   it('sends an anonymous request to sign in, keeping where it was going', () => {
@@ -37,6 +41,39 @@ describe('proxy', () => {
     expect(response.headers.get('x-middleware-request-x-nonce')).toBe(nonce);
     expect(response.headers.get('x-middleware-request-content-security-policy')).toBe(policy);
     expect(response.headers.get('cache-control')).toBe('private, no-store');
+  });
+
+  describe('with everything mocked', () => {
+    const API_SESSION = { cookie: '__Host-session=opaque-token-of-the-api' };
+    const expired = /^__Host-session=;.*Max-Age=0/;
+
+    it('expires a session cookie the API left on localhost, which the mock sign-in cannot overwrite', () => {
+      env.NEXT_PUBLIC_API_MOCKING = 'all';
+      // The sign-in page is where the person lands, so the cookie has to go there too
+      const signIn = proxy(request('/login', API_SESSION));
+      expect(signIn.headers.get('location')).toBeNull();
+      expect(signIn.headers.get('set-cookie')).toMatch(expired);
+      expect(signIn.headers.get('set-cookie')).toContain('Secure');
+      expect(signIn.headers.get('set-cookie')).toContain('Path=/');
+
+      const page = proxy(request('/acme', API_SESSION));
+      expect(page.headers.get('location')).toBe(`${ORIGIN}/login?next=%2Facme`);
+      expect(page.headers.get('set-cookie')).toMatch(expired);
+    });
+
+    it('keeps the session cookie the mocks wrote', () => {
+      env.NEXT_PUBLIC_API_MOCKING = 'all';
+      const response = proxy(request('/acme', { cookie: '__Host-session=mock.active.user-1.1' }));
+      expect(response.headers.get('location')).toBeNull();
+      expect(response.headers.get('set-cookie')).toBeNull();
+    });
+
+    it.each(['off', 'pending'] as const)('leaves the API cookie alone when mocking is %s', (mode) => {
+      env.NEXT_PUBLIC_API_MOCKING = mode;
+      const response = proxy(request('/acme', API_SESSION));
+      expect(response.headers.get('location')).toBeNull();
+      expect(response.headers.get('set-cookie')).toBeNull();
+    });
   });
 
   it('makes a new nonce for every response', () => {
