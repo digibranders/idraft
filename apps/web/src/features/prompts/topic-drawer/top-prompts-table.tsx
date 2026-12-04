@@ -27,7 +27,7 @@ export interface TopPromptsTableProps {
 /**
  * The prompts of a group as the preview's "Top prompts in this group" lists them (PR-DRAWER-12): the prompt as a button
  * that opens it, its Mention and Citation (the average over the platforms shown, with each platform's count in the
- * tooltip of the Mention) and its Mention change while the comparison is on. A change that cannot be told says n/a, as
+ * tooltip of the Mention) and its Mention change while the comparison is on. A change that cannot be told says Not known, as
  * the preview does, and nothing is drawn as a zero.
  */
 export function TopPromptsTable({ prompts, engines, onOpen }: TopPromptsTableProps): ReactElement {

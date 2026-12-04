@@ -18,7 +18,7 @@ export interface DeltaCellProps extends Omit<DeltaProps, 'size'> {
 /**
  * The change column of a table (25 section 9.4): right aligned in the table type, with a version boundary marker
  * (07-icons.md section 6) when the periods straddle one. A table cell needs a value, so no comparison reads
- * `n/a`, never 0. The cell carries its own tooltip as a tab stop unless `tip` is `false`, as the table's own
+ * `Not known`, never 0. The cell carries its own tooltip as a tab stop unless `tip` is `false`, as the table's own
  * cell tooltip does; the boundary text then stays in hidden text.
  */
 export function DeltaCell({ input, test = 'paired', tip, boundaryText = null }: DeltaCellProps): ReactElement {

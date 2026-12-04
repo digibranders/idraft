@@ -24,7 +24,7 @@ interface Fact {
 /**
  * `ops.ai_spend`: how much of this month's AI budget has been used, as the API counted it. One budget (the project's
  * `ai_prompt` budget, else the workspace's, else an `all` budget) and its scope is named; several are never added up.
- * Every percent stands beside the amounts it is a share of. An amount that is not a number is n/a, never $0.
+ * Every percent stands beside the amounts it is a share of. An amount that is not a number is Not known, never $0.
  *
  * Money is read only with `costs:read`: the read does not run without it (`useBudgetStatus`), so a viewer makes no
  * request and sees none of it. The catalog hides the card from such a member too; this is the second guard.

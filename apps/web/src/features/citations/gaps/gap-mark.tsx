@@ -22,7 +22,7 @@ export interface GapMarkProps {
 
 /**
  * Whether a brand is cited for a prompt (C 589 to 606): a check when an answer in scope cites it, a minus when none
- * does (a mention without a link is a minus), n/a with no answers. Screen readers hear "Cited" or "Not cited".
+ * does (a mention without a link is a minus), Not known with no answers. Screen readers hear "Cited" or "Not cited".
  */
 export function GapMark({ state, own, lost, tip }: GapMarkProps): ReactElement {
   const t = useTranslations('citations.marks');

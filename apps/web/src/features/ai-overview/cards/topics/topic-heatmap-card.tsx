@@ -35,7 +35,7 @@ export default function TopicHeatmapCard(props: CardProps): ReactElement {
 /**
  * The groups heat map (CH-04, CH-40, OV-GRP-01 to OV-GRP-08): a row per group, one flat level, a column per platform
  * and, from two platforms, their equal weight average. A cell is the group's value on that platform over the window
- * with its counts in its words, hatched under 4 answers and n/a with none; a click opens the group (and the platform of
+ * with its counts in its words, hatched under 4 answers and Not known with none; a click opens the group (and the platform of
  * the cell) in this page. Platforms are never pooled but in the average, which says how many took part.
  */
 function GroupsHeatmap({ item, live }: CardProps): ReactElement {

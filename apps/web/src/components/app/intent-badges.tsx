@@ -27,7 +27,7 @@ export interface IntentBadgesProps {
 /**
  * Search intent as small letter badges, one per intent, so a row with several intents shows several. Each badge is
  * named by the intent ("Informational intent"); the words and what the searcher wants are the cell's tooltip
- * (`intentTip`, from the `intentBadges` messages), because a table cell is what holds the focus. With no intent it shows a muted `n/a`.
+ * (`intentTip`, from the `intentBadges` messages), because a table cell is what holds the focus. With no intent it shows a muted `Not known`.
  */
 export function IntentBadges({ intents }: Readonly<IntentBadgesProps>): ReactElement {
   const t = useTranslations('intentBadges');

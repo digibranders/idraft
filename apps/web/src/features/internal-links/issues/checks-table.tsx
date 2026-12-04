@@ -208,7 +208,7 @@ function CheckRow({ check, name, pagesCrawled, gsc, integrationsHref, onOpen }: 
   );
 }
 
-/** n/a in the tertiary colour; with a reason it is a tab stop, so the keyboard reads the reason too. */
+/** Not known in the tertiary colour; with a reason it is a tab stop, so the keyboard reads the reason too. */
 export function NotApplicable({ reason }: { reason?: string | undefined }): ReactElement {
   const t = useTranslations('issues.states');
   const text = <span className="num type-table text-foreground-tertiary">{t('na')}</span>;

@@ -115,7 +115,7 @@ export interface AnswerReads {
   citations: CitationRead<CitationPage>;
 }
 
-/** The most citation rows one read holds; the answers past them read n/a (the list is cut by rows, not by answers). */
+/** The most citation rows one read holds; the answers past them read Not known (the list is cut by rows, not by answers). */
 const CITATION_ROWS = 200;
 
 /**

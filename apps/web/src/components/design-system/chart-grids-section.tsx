@@ -227,7 +227,7 @@ function TopicSpecimen({ density, words }: { density: Density; words: RateTipWor
       heatmapCsv({
         rowHeader: 'Topic',
         promptsHeader: 'Prompts',
-        noneText: 'n/a',
+        noneText: 'No answers',
         columns: TOPIC_COLUMNS.map((column) => String(column.label)),
         rows: csvRows(rows),
       }),
@@ -386,7 +386,7 @@ function WeekSpecimen({ density, words }: { density: Density; words: RateTipWord
           fileName: 'mention-rate-by-prompt-and-week',
           csv: heatmapCsv({
             rowHeader: 'Prompt',
-            noneText: 'n/a',
+            noneText: 'No answers',
             columns: WEEK_LABELS,
             rows: csvRows(rows),
           }),

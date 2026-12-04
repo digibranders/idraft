@@ -15,7 +15,7 @@ import { messageKey } from '@/lib/site-footprint/message-key';
 
 /**
  * The prompts with the most modeled volume that cite the brand. Under All platforms a prompt has no volume (two
- * algorithms), so its cell says "n/a" with the reason in a tooltip.
+ * algorithms), so its cell says "Not known" with the reason in a tooltip.
  */
 export function TopPromptsCard({ context, refetching }: { context: TabContext; refetching: boolean }): ReactElement {
   const t = useTranslations('siteFootprint.overview.topPrompts');

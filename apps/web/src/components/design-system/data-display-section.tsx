@@ -91,10 +91,10 @@ const LINE_STRIP: MetricStripGroup[] = [
       {
         id: 'growth',
         label: 'Citation growth',
-        value: 'n/a',
+        value: 'Not known',
         unknown: { kind: 'not-applicable' },
         tip: 'How total citations changed against the same number of runs before.',
-        spoken: 'Citation growth: n/a. How total citations changed against the same number of runs before.',
+        spoken: 'Citation growth: not known. How total citations changed against the same number of runs before.',
       },
     ],
   },

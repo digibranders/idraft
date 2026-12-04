@@ -18,7 +18,7 @@ export interface ContributionBar {
   node: TopicNode;
   /** The prompts the bar counts; `null` when the tree does not tell which prompts the topic holds. */
   prompts: number | null;
-  /** Points; `null` (n/a, never 0) when the topic's prompts are not known or none of them has an answer. */
+  /** Points; `null` (Not known, never 0) when the topic's prompts are not known or none of them has an answer. */
   points: number | null;
 }
 
@@ -75,7 +75,7 @@ function barNodes(nodes: readonly TopicNode[]): TopicNode[] {
   return [...topLevelOf(nodes), ...none];
 }
 
-/** By points, high to low; an n/a bar after every bar with a value; a tie to the name; no topic always last. */
+/** By points, high to low; an Not known bar after every bar with a value; a tie to the name; no topic always last. */
 function orderBars(bars: readonly ContributionBar[]): ContributionBar[] {
   const rank = (bar: ContributionBar): number => (bar.key === NO_TOPIC ? 2 : bar.points === null ? 1 : 0);
   return [...bars].sort(

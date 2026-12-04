@@ -19,7 +19,7 @@ export interface RangeDot {
   code: string;
   name: string;
   position: number | null;
-  /** The engine's words with its counts, "3 answers" for too few, n/a for none: the table and the row's note use it. */
+  /** The engine's words with its counts, "3 answers" for too few, Not known for none: the table and the row's note use it. */
   text: string;
 }
 

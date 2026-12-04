@@ -33,7 +33,7 @@ export interface ScreenshotColumnOptions<TRow> {
 type Shown = { kind: 'cell'; latest: LatestAnswer } | { kind: 'text'; text: string; tip: string };
 
 /**
- * What a row's cell shows. `latest` absent is a backend that does not send it (`n/a`, not collected yet); `null` or no
+ * What a row's cell shows. `latest` absent is a backend that does not send it (`Not known`, not collected yet); `null` or no
  * row is no answer in the period; an answer with a latest is the cell's own to draw: the stored image, the Get
  * screenshot button, or a word that `tipOf` explains. Never an invented picture.
  */

@@ -428,7 +428,7 @@ function PageLine({
 }
 
 /**
- * The clicks of a page; n/a with the reason when Search Console has no number for it. The real reasons are the two
+ * The clicks of a page; Not known with the reason when Search Console has no number for it. The real reasons are the two
  * states Search Console reports; no block, or a number that is not there in a state that has them, is neutral.
  */
 function ClicksCell({ gsc }: { gsc: NonNullable<PageRow['extras']>['gsc'] | null }): ReactNode {

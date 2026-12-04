@@ -17,7 +17,7 @@ export interface SharesColumn {
   sub?: string | undefined;
   /** What `sub` counts, on hover, when the count needs saying ("one answer for each prompt"). */
   subTip?: string | undefined;
-  /** One cell per segment, in the order of the segments; `null` is a subject with nothing to show ("n/a"). */
+  /** One cell per segment, in the order of the segments; `null` is a subject with nothing to show ("Not known"). */
   cells: readonly { text: string; tip?: string | undefined }[] | null;
   /** What a subject with nothing to show says, once, in its first row: "Too few mentions". */
   noneText: string;

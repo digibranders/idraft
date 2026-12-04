@@ -23,7 +23,7 @@ export interface TrafficTableProps {
 
 const number = (text: string): ReactElement => <span className="num">{text}</span>;
 
-/** The change of the visits against the previous period; "n/a" when it cannot be told, never 0. */
+/** The change of the visits against the previous period; "Not known" when it cannot be told, never 0. */
 function changeText(row: TrafficGroup): string {
   const input = changeOf(row.sessions, row.previous?.sessions ?? null);
   return input === null ? formatInteger(null) : formatMetricDelta(input).text;

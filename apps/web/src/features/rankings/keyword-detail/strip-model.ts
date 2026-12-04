@@ -6,7 +6,7 @@ import { aioDisplay, rowChangeDisplay, rankDisplay, type AioDisplay, type Change
 /**
  * What the six cells of the metric strip show (24-page-templates.md section 9.4). The model decides and
  * returns codes and numbers, never words; the component words them. A figure whose source did not load, or
- * that has nothing to count, is `unavailable` (n/a), never a zero.
+ * that has nothing to count, is `unavailable` (Not known), never a zero.
  */
 
 export interface StripInput {

@@ -17,7 +17,7 @@ export interface SampleCountProps {
 
 /**
  * The size of the sample behind a value (23-application-patterns.md section 8.3): `type-meta num`, with the noun
- * always present. "obs" is drawn short and read in full. An unknown count is `n/a`, never 0.
+ * always present. "obs" is drawn short and read in full. An unknown count is `Not known`, never 0.
  */
 export function SampleCount({ k, n, noun, form = 'k-of-n' }: SampleCountProps): ReactElement {
   const t = useTranslations('common.sampleCount');
