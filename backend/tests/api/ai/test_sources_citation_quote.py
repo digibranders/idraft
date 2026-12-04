@@ -35,8 +35,9 @@ LONGEST = "x" * 1000
 # What a row written straight into the table can hold: the API returns it as stored, as the
 # answer detail does for `CitationOut`.
 TOO_LONG = "y" * 1001
-# The statements the citations list sends, warm: the same with or without the quote column.
-CITATION_LIST_STATEMENTS = 7
+# The statements the citations list sends, warm: the same with or without the quote column. One of
+# them reads the keyword each prompt speaks for, which Google AI Overview answers through.
+CITATION_LIST_STATEMENTS = 8
 
 
 @dataclass(frozen=True)

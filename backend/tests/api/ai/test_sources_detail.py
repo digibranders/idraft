@@ -40,7 +40,7 @@ from tests.conftest import PostgresServer
 
 EXAMPLE = "example.org"
 NOT_FOUND = (404, "not_found")
-ENGINES = ["chatgpt_web", "gemini_web", "google_ai_mode"]
+ENGINES = ["chatgpt_web", "gemini_web", "google_ai_mode", "google_ai_overview"]
 
 
 @dataclass(frozen=True)
@@ -174,7 +174,12 @@ async def test_a_domain_detail_has_its_rows_pages_prompts_and_engines(
         e["engine_code"]: sum(point["citation_units"] for point in e["series"])
         for e in data["engines"]
     }
-    assert units == {"chatgpt_web": 4, "gemini_web": 1, "google_ai_mode": 0}
+    assert units == {
+        "chatgpt_web": 4,
+        "gemini_web": 1,
+        "google_ai_mode": 0,
+        "google_ai_overview": 0,
+    }
     assert data["cited_with"] == []
     assert body["meta"] == domains["meta"]
 
@@ -225,6 +230,7 @@ async def test_the_engine_series_holds_the_share_denominator(
         "chatgpt_web": [(m0, 2, 1, 3, 1), (m1, 1, 1, 2, 2), (m2, 0, 0, 0, 1)],
         "gemini_web": [(m0, 0, 0, 1, 1), (m1, 0, 0, 0, 0), (m2, 0, 0, 0, 0)],
         "google_ai_mode": [(m0, 0, 0, 0, 0), (m1, 0, 0, 0, 0), (m2, 0, 0, 0, 0)],
+        "google_ai_overview": [(m0, 0, 0, 0, 0), (m1, 0, 0, 0, 0), (m2, 0, 0, 0, 0)],
     }
 
 

@@ -31,7 +31,7 @@ from tests.conftest import PostgresServer
 
 EXAMPLE, WIKIPEDIA, EXAMPLE_COM = "example.org", "wikipedia.org", "example.com"
 NO_MARKET = "https://news.example.com/no-market"
-ENGINES = ["chatgpt_web", "gemini_web", "google_ai_mode"]
+ENGINES = ["chatgpt_web", "gemini_web", "google_ai_mode", "google_ai_overview"]
 COUNTRY = "filter[country_iso]"
 INVALID = (422, "validation_failed")
 INVALID_CURSOR = (400, "invalid_cursor")
