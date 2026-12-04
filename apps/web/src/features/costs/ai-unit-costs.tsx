@@ -28,7 +28,7 @@ export interface AiUnitCostsProps {
 /**
  * What one AI answer cost on each engine in the month, from the figures the provider reported (WB-OPS-07): one
  * row per project and engine, with the answers the average is taken over. An engine with no costed answer says
- * so in words ("n/a" and why); it is never $0.00. The price book gives the provider's own price of a task for
+ * so in words ("Not known" and why); it is never $0.00. The price book gives the provider's own price of a task for
  * comparison.
  */
 export function AiUnitCosts({ scope, projectName, engineProjectId, prices }: AiUnitCostsProps): ReactElement {
@@ -46,7 +46,7 @@ export function AiUnitCosts({ scope, projectName, engineProjectId, prices }: AiU
   const lines = useMemo(() => unitCostRows(query.data?.data ?? []), [query.data]);
   const priceList = prices.data?.data ?? [];
   const showProject = scope.projectId === undefined;
-  // With no figure on any row the table says so once, in place of a wall of n/a
+  // With no figure on any row the table says so once, in place of a wall of Not known
   const rows = lines.some((line) => line.perAnswer !== null) ? lines : [];
   const hasRows = query.data !== undefined;
   const refetching = query.isFetching && hasRows;

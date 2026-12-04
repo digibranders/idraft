@@ -11,7 +11,7 @@ import { CARD_TYPES, cardName, type CardItem, type ScreenKey } from '@/lib/layou
 /*
  * The cards of the layouts gallery (/design-system/layouts-live, task T11 of WP-15). They are fixtures with fixed
  * values (no clock, no random numbers): a chart, a five row list and a metric block. A percent always has its
- * count beside it, and an unknown value is `n/a` and never a zero. The gallery is for the team and is never
+ * count beside it, and an unknown value is `Not known` and never a zero. The gallery is for the team and is never
  * translated, so its words are kept in one table here, away from the markup.
  */
 const COPY = {

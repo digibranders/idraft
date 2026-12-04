@@ -26,7 +26,7 @@ export interface PromptWeekHeatmapProps {
 /**
  * The prompt by week heat map (CH-12): rows are the prompts of one topic, columns are weeks, a cell is the pooled
  * rate of that prompt up to that week on the shared bins. It reads a view and nothing of the Overview, so any screen
- * can render it once it is wired; a week without a valid answer is n/a and a cell under 4 answers is hatched.
+ * can render it once it is wired; a week without a valid answer is Not known and a cell under 4 answers is hatched.
  */
 export function PromptWeekHeatmap({ grid, caption, rowHeader, density, form }: PromptWeekHeatmapProps): ReactElement {
   return (

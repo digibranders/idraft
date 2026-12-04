@@ -149,7 +149,7 @@ export interface CategoryFrameProps extends ChartFrameCommon {
   /** Bars of a category stack into one column; lines ignore it. */
   stacked?: boolean | undefined;
   /**
-   * The latest value of each series by id ("34%"; "n/a" for none). Given: the legend sits below the chart, names each
+   * The latest value of each series by id ("34%"; "Not known" for none). Given: the legend sits below the chart, names each
    * value after its series, and goes away in the Table view (15-data-visualization.md section 2, "legend below, with
    * values"). Left out: the plain legend of the header.
    */

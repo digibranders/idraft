@@ -22,7 +22,7 @@ function byMentionRate(a: EntityFigures, b: EntityFigures): number {
  * The share of answers that name two brands together, on one engine (CH-38), as a full symmetric matrix of the
  * top 8 tracked brands, you first. An off diagonal cell is the pair's answers over the engine's valid answers; a
  * pair absent from `pairs` is a real 0 of that total. The diagonal is the brand's own mention count (pooled
- * successes over trials), and is n/a when its trials are not the engine's valid answers. With fewer than 4 valid
+ * successes over trials), and is Not known when its trials are not the engine's valid answers. With fewer than 4 valid
  * answers every cell is insufficient and keeps its counts. `unread` without the engine in `co_mentions` or
  * without the entity cells.
  */

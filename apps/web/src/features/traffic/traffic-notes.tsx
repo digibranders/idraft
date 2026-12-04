@@ -9,7 +9,7 @@ import { formatBusinessDate } from '@/lib/format';
 /**
  * What the answer says about its own numbers, in the words of the glossary and only when it applies: the period starts
  * before the first stored day (the numbers count the days from then), the previous period is not collected in full
- * (no change is drawn), or the period has no finished day (the tiles read n/a). The route's `notes` are English
+ * (no change is drawn), or the period has no finished day (the tiles read Not known). The route's `notes` are English
  * sentences for other clients; the page says the same from the flags, so that every word is translated and checked.
  * One line of text, so the table stays within reach of the first screen.
  */

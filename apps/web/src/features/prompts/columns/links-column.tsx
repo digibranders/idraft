@@ -28,7 +28,7 @@ interface Words {
   tip: string;
 }
 
-/** The cell of a row that has no list: `n/a` with its reason, or `None` when the answers cited no page. */
+/** The cell of a row that has no list: `Not known` with its reason, or `None` when the answers cited no page. */
 function wordsOf(reading: LinksReading, t: Translate): Words | undefined {
   if (reading.state === 'ok') {
     return reading.shown.length > 0

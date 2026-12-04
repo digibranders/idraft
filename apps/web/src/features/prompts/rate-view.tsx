@@ -7,7 +7,7 @@ import { EMPTY_VALUE, formatPercent } from '@/lib/format';
 import type { RateReading } from '@/lib/rates/strip-model';
 
 export interface RateWords {
-  /** The percent; the answers there are when they are too few; "n/a" when there is no rate. */
+  /** The percent; the answers there are when they are too few; "Not known" when there is no rate. */
   text: (rate: RateReading, share?: boolean) => string;
   /** The same for a line of text that names the rate before it: "too few answers (3)" is not a count of what it names. */
   inline: (rate: RateReading, share?: boolean) => string;

@@ -169,7 +169,7 @@ function cellLook(
  * A rate heat-map as a real table (CH-04, CH-11, CH-12, CH-40): rows are topics or prompts, columns are
  * engines or weeks, each cell is one rate on the shared bins of `heat-bins.ts`. The printed value and the
  * cell's accessible name carry the numbers; the fill only helps scanning. A cell with fewer than 4 answers is
- * hatched and says how many it has, and a cell with none says n/a: neither shows a percent or a bin. One tab
+ * hatched and says how many it has, and a cell with none says Not known: neither shows a percent or a bin. One tab
  * stop, arrows move between cells, and Right and Left open and close a row that has children
  * (20-accessibility.md section 6.7). The grid is a `treegrid` while any row has children.
  */

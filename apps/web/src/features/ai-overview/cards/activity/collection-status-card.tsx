@@ -40,7 +40,7 @@ const FINISHED_STATUS = {
 /**
  * WB-OV-11: when the AI prompts were last collected, how many answers that run collected and how many failed (always
  * as counts of the run), a run under way, the budget blocking runs, and when the next run is. A paused schedule is
- * not "no schedule", and a next run that could not be read is n/a. Without access to runs the card says so and reads
+ * not "no schedule", and a next run that could not be read is Not known. Without access to runs the card says so and reads
  * nothing.
  */
 export default function CollectionStatusCard({ item, live }: CardProps): ReactElement {

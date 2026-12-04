@@ -16,8 +16,8 @@ const isGroup = (reading: Reading): reading is GroupVolumeReading => 'prompts' i
 
 /**
  * Search volume: the monthly searches of the keyword a prompt is linked to, and for a group the sum of its linked
- * keywords, each counted once (`groupVolumeOf`). A row with no linked keyword says so in the tooltip of an `n/a`; one whose
- * keywords are not measured yet says `Fetching`, and one the provider has no volume for says `n/a` with that reason;
+ * keywords, each counted once (`groupVolumeOf`). A row with no linked keyword says so in the tooltip of an `Not known`; one whose
+ * keywords are not measured yet says `Fetching`, and one the provider has no volume for says `Not known` with that reason;
  * never a 0, and all sort last. `readingOf` gives a prompt's or a group's reading.
  */
 export function volumeColumn<TRow>(

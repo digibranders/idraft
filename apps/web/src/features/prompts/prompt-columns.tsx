@@ -37,8 +37,8 @@ type EngineMetric = (typeof METRICS)[number];
 /**
  * Two columns per engine, Mentioned and Cited, each a count of valid answers ("4 of 8", spec section 4.5).
  * A prompt without an answer on the engine in the window says so; one whose answers were all invalid shows
- * "n/a" with how many there were; counts that are not there (`cellsOf` gives `undefined`: the summary has not
- * loaded) show "n/a" and say so. Where some answers were not valid the cell says how many were. Each column
+ * "Not known" with how many there were; counts that are not there (`cellsOf` gives `undefined`: the summary has not
+ * loaded) show "Not known" and say so. Where some answers were not valid the cell says how many were. Each column
  * sorts by its rate, high to low first, an empty cell last: it is a `volumeTrend` column (a count with its own
  * cell), which sorts numbers and starts high to low. `cellsOf` must keep its identity between renders (a
  * module-level function). With `defaultVisible: false` they wait in the column chooser. With `marks`, the header and

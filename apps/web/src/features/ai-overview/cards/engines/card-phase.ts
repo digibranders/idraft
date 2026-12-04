@@ -29,7 +29,7 @@ export interface PhaseResult {
   phase: CardPhase;
   /** A later read of what is shown failed: the figures are the last that were read. */
   stale: boolean;
-  /** The previous window could not be read on a card that shows without it: its changes are `n/a`. */
+  /** The previous window could not be read on a card that shows without it: its changes are `Not known`. */
   partialPrevious: boolean;
 }
 

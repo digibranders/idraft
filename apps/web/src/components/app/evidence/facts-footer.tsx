@@ -62,7 +62,7 @@ interface Row {
 /**
  * The facts behind an answer's counts (23-application-patterns.md section 5.5, inventory 15.17): a quiet well with a
  * description list of what the extractor read, the derivation it came from, and the two hashes that identify the
- * answer text and the provider's raw reply. Only facts the API gives are listed; an unknown one is `n/a`, never 0,
+ * answer text and the provider's raw reply. Only facts the API gives are listed; an unknown one is `Not known`, never 0,
  * and a hash the API has not is left out.
  */
 export function FactsFooter({ facts, answerSha256, rawSha256 }: FactsFooterProps): ReactElement {

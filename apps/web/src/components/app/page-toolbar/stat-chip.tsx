@@ -11,7 +11,7 @@ export interface StatChipProps {
   id?: string;
   /** Short label for the metric: "Keywords", "Top 3", "Mentions". */
   label: string;
-  /** Formatted metric value: "55", "82%", "n/a". */
+  /** Formatted metric value: "55", "82%", "Not known". */
   value: string | number;
   /** Optional secondary context: "avg", "of 134". */
   secondaryText?: string;

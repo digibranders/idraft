@@ -49,7 +49,7 @@ function PromptLabel({ text, path }: { text: string; path: string | null }): Rea
 /**
  * The prompts by engine heat map (CH-11): a row per prompt, a column per asked engine for the mention rate and, from
  * two engines, their equal weight average. A cell is the prompt's own rate on that engine with its counts in its
- * words, hatched under 4 answers and n/a with none; it opens the prompt. The rows are ordered, then cut, so the cut
+ * words, hatched under 4 answers and Not known with none; it opens the prompt. The rows are ordered, then cut, so the cut
  * never hides the worst. Each prompt is one row whatever its number of topics.
  */
 export default function PromptHeatmapCard({ item, options, live }: CardProps): ReactElement {

@@ -47,7 +47,7 @@ import { cn } from '@/lib/utils';
 /*
  * The mobile list rows (SC-04) and the saved view menu (SC-06) of WP-10. Every value is fixed (no clock, no
  * random numbers), so the page and its visual test look the same each time. A percent always has its count
- * beside it, an unknown value is `n/a` and never a zero, and a change is coloured only when it is detectable.
+ * beside it, an unknown value is `Not known` and never a zero, and a change is coloured only when it is detectable.
  * Nothing on this page leaves it.
  *
  * Each group is its own component, so the groups of the date range picker are added to `ControlsSection`
@@ -334,7 +334,7 @@ export function MobileListFramesGroup(): ReactNode {
   return (
     <SpecimenGroup
       title="Mobile list rows at 320, 390 and 768 px"
-      note="19 section 6.7. Two lines a row, 56 px tall, the whole row one button that opens the record. The long prompt ends in an ellipsis, the unknown rate reads n/a and the count of answers stays beside the rate."
+      note="19 section 6.7. Two lines a row, 56 px tall, the whole row one button that opens the record. The long prompt ends in an ellipsis, the unknown rate reads Not known and the count of answers stays beside the rate."
     >
       <div className="flex flex-col gap-4">
         {LIST_FRAMES.map(({ px, className }) => (

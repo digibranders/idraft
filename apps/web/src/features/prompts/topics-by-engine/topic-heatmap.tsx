@@ -114,7 +114,7 @@ const csvRows = (rows: readonly HeatRow[]): HeatCsvRow[] =>
 /**
  * The Heat map view of the Groups tab (CH-04, WB-TPE-07): a row per group, a column per platform shown for the chosen
  * metric and, from 2 platforms, the equal weight average. A cell is the group's value on the platform over the window
- * with its counts in its words, hatched under 4 answers and "n/a" with none; it is a link to the group's prompts on that
+ * with its counts in its words, hatched under 4 answers and "Not known" with none; it is a link to the group's prompts on that
  * platform, and the row's name a link to its Overview. The platforms are never pooled but in the average, which says
  * how many took part. The group rows overlap (a prompt in two groups counts in both), which the footnote says. The
  * search narrows the groups as it does the table.

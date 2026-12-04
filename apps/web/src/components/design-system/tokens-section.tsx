@@ -47,7 +47,7 @@ function Swatch({ name, value }: { name: string; value: string }): ReactNode {
 }
 
 function Ratio({ ratio, required }: { ratio: number | null; required: number }): ReactNode {
-  if (ratio === null) return <span className="text-foreground-tertiary">n/a</span>;
+  if (ratio === null) return <span className="text-foreground-tertiary">Not known</span>;
   const passes = meetsContrast(ratio, required);
   return (
     <span className={passes ? 'text-foreground' : 'text-negative-text'}>

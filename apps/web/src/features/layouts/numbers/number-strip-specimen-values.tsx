@@ -42,7 +42,7 @@ const count = (value: number, change: number, context: string): Row => ({
 const responses = (found: number, total: number, what = 'responses'): string =>
   `${formatInteger(found)} of ${formatInteger(total)} ${what}`;
 const NOT_CLASSIFIED: Row = {
-  value: 'n/a',
+  value: 'Not known',
   context: 'not classified for this engine',
   href: PROMPTS,
   notApplicable: true,

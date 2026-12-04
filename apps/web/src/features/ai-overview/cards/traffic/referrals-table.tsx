@@ -9,7 +9,7 @@ import type { CsvTable } from '@/lib/csv/csv-write';
 import { safeText } from '@/lib/csv/csv-write';
 import { formatInteger, formatMetricDelta } from '@/lib/format';
 
-/** The change against the compared period as the bars write it; "n/a" when either count is unknown, never 0. */
+/** The change against the compared period as the bars write it; "Not known" when either count is unknown, never 0. */
 function changeText(bar: ReferralBar): string {
   const input = referralChange(bar);
   return input === null ? formatInteger(null) : formatMetricDelta(input).text;
@@ -32,7 +32,7 @@ const number = (text: string): ReactElement => <span className="num">{text}</spa
 
 /**
  * The Table view of the card: every platform the GA4 channel counts, with the visits, the change against the compared
- * period and the engaged visits. A count the API does not give is "n/a", never 0.
+ * period and the engaged visits. A count the API does not give is "Not known", never 0.
  */
 export function ReferralsTable({ bars, caption }: { bars: readonly ReferralBar[]; caption: string }): ReactElement {
   const headers = useReferralHeaders();

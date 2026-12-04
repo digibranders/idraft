@@ -8,7 +8,7 @@ import { formatDecimal, formatPercent } from '@/lib/format';
 import { isDetectableDifference, type Counts } from '@/lib/stats';
 
 /**
- * The Gap column of a table of the drawer: your value against theirs as the icon, or "n/a" when either has no rate.
+ * The Gap column of a table of the drawer: your value against theirs as the icon, or "Not known" when either has no rate.
  * The icon takes a colour only when the two rates differ detectably (the counts behind both are `ownCounts` and
  * `rivalCounts`); without counts, or within normal variation, it is a grey dash that says so.
  */

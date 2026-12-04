@@ -125,7 +125,7 @@ export interface HeatCsvInput {
   rowHeader: string;
   /** The header of the Prompts column; without it the column is left out. */
   promptsHeader?: string | undefined;
-  /** The word for a cell without answers ("n/a"): unknown is never written as 0 (R6). */
+  /** The word for a cell without answers ("Not known"): unknown is never written as 0 (R6). */
   noneText: string;
   columns: readonly string[];
   rows: readonly HeatCsvRow[];

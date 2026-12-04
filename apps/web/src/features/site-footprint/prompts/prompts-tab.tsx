@@ -19,7 +19,7 @@ import { useDebouncedValue } from '@/lib/dom/use-debounced-value';
 const DEFAULT_SORT = '-volume';
 
 /**
- * The Prompts tab (WP-79 task 8): the prompts whose answers cite the brand, with the modeled volume ("n/a" under All
+ * The Prompts tab (WP-79 task 8): the prompts whose answers cite the brand, with the modeled volume ("Not known" under All
  * platforms), the pages and sites each answer cites and, for ChatGPT only, the searches it ran. A row opens the prompt drawer.
  */
 export function PromptsTab({ context }: { context: TabContext }): ReactElement {

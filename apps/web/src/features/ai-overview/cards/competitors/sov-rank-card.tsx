@@ -157,7 +157,7 @@ export default function SovRankCard({ item, options, live }: CardProps): ReactEl
   );
   const mentionsOf = useCallback((week: RankedWeek, entityId: string): { k: number; n: number } | null => {
     const entity = week.entities.find((entry) => entry.entityId === entityId);
-    // A week with no tracked-brand mention has no counts (n/a, not 0); a thin one keeps them, they are what it says
+    // A week with no tracked-brand mention has no counts (Not known, not 0); a thin one keeps them, they are what it says
     return entity === undefined || week.answers === 0 ? null : { k: entity.numerator, n: week.answers };
   }, []);
   const categories = useMemo(() => weeks.map((week) => formatChartDate(week.weekStart)), [weeks]);
@@ -204,7 +204,7 @@ export default function SovRankCard({ item, options, live }: CardProps): ReactEl
               ];
         });
         if (week.entities.every((entity) => entity.rank === null)) {
-          // No brand mention at all is n/a, not 0; 1 to 3 says how few
+          // No brand mention at all is Not known, not 0; 1 to 3 says how few
           return {
             title,
             rows,
@@ -324,7 +324,7 @@ export default function SovRankCard({ item, options, live }: CardProps): ReactEl
             figures.entity.name,
             rankOf(week, entityId),
             share === null ? null : Math.round(share * 1000) / 10,
-            // A week with no tracked-brand mention is n/a, not 0
+            // A week with no tracked-brand mention is Not known, not 0
             mentions?.k ?? null,
             week.answers === 0 ? null : week.answers,
             pooled,

@@ -47,7 +47,7 @@ function Dot({ slot }: { slot: number | null }): ReactElement {
   );
 }
 
-/** A rate with the count behind it as a tooltip that the keyboard reaches; "n/a" when the brand has no rate. */
+/** A rate with the count behind it as a tooltip that the keyboard reaches; "Not known" when the brand has no rate. */
 function ValueCell({
   value,
   tip,
