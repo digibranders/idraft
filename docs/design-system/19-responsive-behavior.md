@@ -34,7 +34,7 @@ A desktop browser zoomed to 200% on a 1280 px screen is 640 CSS px wide. It gets
 | Wide desktop | 1680 and up (1680, 1920, 2560 tested) | `3xl:` and `4xl:` | Expanded 208 px | Overlay at the saved width, 640 px by default (section 7) | 1 to 4 | 20 px |
 | Desktop (reference) | 1440 to 1679 | `2xl:` | Expanded 208 px | Overlay at the saved width, 640 px by default; a wider stored width is clamped to 60% of the viewport (section 7) | 1 to 3 | 20 px |
 | Small desktop | 1280 to 1439 | `xl:` | Expanded 208 px | Overlay at the saved width, 640 px by default; at 1280 the maximum is 768 px (section 7) | 1 to 2 | 20 px |
-| Tablet | 768 to 1279 | `md:` and `lg:` | Collapsed rail 56 px at 1024 to 1279; drawer at 768 to 1023 | Overlay drawer from 900 px, full-width sheet below 900 px | 1 | 20 px at 1024 and up, 16 px below |
+| Tablet | 768 to 1279 | `md:` and `lg:` | Collapsed rail 56 px at 1024 to 1279; drawer at 768 to 1023 | Overlay drawer from 768 px, full-width sheet below 768 px | 1 | 20 px at 1024 and up, 16 px below |
 | Mobile | 360 to 767 (320 must not break) | base and `sm:` | Drawer | Full-screen sheet | List rows (section 6.7) | 12 px |
 
 Rules:
@@ -314,8 +314,8 @@ The inspector pattern is defined in [16-drawers-dialogs-popovers.md](16-drawers-
 
 | Class | Mode | Width | Modality |
 |---|---|---|---|
-| 900 px and wider (every desktop class and tablet landscape) | Overlay: a fixed card that lays over the page and never resizes it, 12 px under the top bar and from the right and bottom edges, `shadow-inspector`, no scrim, content stays interactive | One saved width per user: 640 px by default, 480 px to 60% of the viewport (960 px at most) ([16-drawers-dialogs-popovers.md](16-drawers-dialogs-popovers.md) sections 2.2 and 2.6) | Non-modal |
-| Below 900 px (tablet portrait, mobile) | A full-width sheet with a back button in its 48 px header, no resize handle | 100vw | Modal |
+| 768 px and wider (every desktop class and tablet landscape) | Overlay: a fixed card that lays over the page and never resizes it, 12 px under the top bar and from the right and bottom edges, `shadow-inspector`, no scrim, content stays interactive | One saved width per user: 640 px by default, 480 px to 60% of the viewport (960 px at most) ([16-drawers-dialogs-popovers.md](16-drawers-dialogs-popovers.md) sections 2.2 and 2.6) | Non-modal |
+| Below 768 px (tablet portrait, mobile) | A full-width sheet with a back button in its 48 px header, no resize handle | 100vw | Modal |
 
 The rule is the same at every desktop width, so there is no per-class table: the width is `fit(saved or 640, maximum)` with `maximum = max(480, floor8(min(960, 0.6 x viewport)))`. The full table of left edges and visible table strips is in [16-drawers-dialogs-popovers.md](16-drawers-dialogs-popovers.md) section 2.6. A stored width wider than the maximum of a smaller window is clamped when the card is drawn and never rewritten, so it returns on a larger window.
 
@@ -468,7 +468,7 @@ Example:
 | 1440 x 900 | Desktop (reference) | fine | Visual baseline for every template, inspector overlay at 640 px, a widened inspector clamped to 60% of the viewport |
 | 1280 x 800 | Small desktop | fine | Tier 2 boundary, inspector overlay at 640 px (768 px maximum), 400 px of table left of it |
 | 1024 x 768 | Tablet landscape | coarse | Collapsed rail, overlay inspector, Compact density (Comfortable adds the secondary identity line), visible row actions |
-| 768 x 1024 | Tablet portrait | coarse | Drawer navigation, date window in the top bar, filter badge, inspector sheet (below 900 px) |
+| 768 x 1024 | Tablet portrait | coarse | Drawer navigation, date window in the top bar, filter badge, inspector overlay at 480 px (the maximum at 768) |
 | 390 x 844 | Mobile | coarse | List rows, filter sheet, inspector sheet, 44 px targets, desktop-only notices |
 | 360 x 740 | Mobile (minimum) | coarse | Same as 390, no truncated primary values |
 | 320 x 568 | Reflow floor | fine | No horizontal page scroll, all features present, List / Table switch |
@@ -479,7 +479,7 @@ Example:
 
 1. `document.scrollingElement.scrollWidth <= clientWidth` at every viewport in 13.1 (no horizontal page scroll).
 2. Visible column ids equal the expected tier set for Rank Tracker and Prompt Explorer at 1280, 1440 and 1680.
-3. Inspector mode (overlay from 900 px, sheet below) and width match section 7 and the geometry table in [16-drawers-dialogs-popovers.md](16-drawers-dialogs-popovers.md) section 2.6.
+3. Inspector mode (overlay from 768 px, sheet below) and width match section 7 and the geometry table in [16-drawers-dialogs-popovers.md](16-drawers-dialogs-popovers.md) section 2.6.
 4. The focused row after keyboard navigation is fully visible below the sticky stack (bounding box check).
 5. Touch-primary 390 px: every interactive element in the filter sheet, inspector sheet and list is at least 44 x 44 px, except inline text links.
 6. Desktop-only entry points open `DesktopOnlyNotice` on touch-primary 390 px and open the feature on fine-pointer 390 px.

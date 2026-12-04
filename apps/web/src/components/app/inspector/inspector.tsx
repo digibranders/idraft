@@ -39,7 +39,7 @@ export interface InspectorProps {
   header: Omit<InspectorHeaderProps, 'titleId' | 'titleRef' | 'onClose' | 'backLabel' | 'moreActions'> & {
     moreActions?: readonly MenuItemDef[] | undefined;
   };
-  /** The sheet's back button below 900 px: "Back to Rankings". */
+  /** The sheet's back button below 768 px: "Back to Rankings". */
   backLabel: string;
   onClose: () => void;
   /** J, K, and ArrowDown and ArrowUp from inside the card, the same as Previous and Next; left out with them. */
@@ -72,7 +72,7 @@ const FRAME = cn('relative flex flex-col rounded-xl border border-border bg-back
 
 /**
  * The detail panel of one record (16-drawers-dialogs-popovers.md section 2, 25 section 18.1): a card under the
- * top bar that lays over the page from 900 px and never resizes it, and is a full-width sheet below that. The
+ * top bar that lays over the page from 768 px and never resizes it, and is a full-width sheet below that. The
  * card is a non-modal `aside`: the page stays usable, Escape closes it from inside, and J, K, ArrowUp and ArrowDown
  * step through the list. Its width is one saved choice per person, 640 px by default. It must sit in an
  * `InspectorLayout`.

@@ -10,7 +10,7 @@ Last updated: 2026-09-29
 | Wide desktop | 1680, 1920, 2560 | Primary. Extra width goes to table columns and the inspector, never to empty margins |
 | Desktop | 1440 | Primary design reference. Every screen is designed here first |
 | Small desktop | 1280 | Fully supported. Sidebar stays expanded; the inspector lays over the page and never resizes it (section 6) |
-| Tablet | 768 to 1279 | Supported for review and triage: sidebar becomes the 56 px rail at 1024 to 1279 and a drawer below 1024 (section 5), inspector lays over the page from 900 px and is a full-width sheet below, low-priority columns hide ([19-responsive-behavior.md](19-responsive-behavior.md)) |
+| Tablet | 768 to 1279 | Supported for review and triage: sidebar becomes the 56 px rail at 1024 to 1279 and a drawer below 1024 (section 5), inspector lays over the page from 768 px and is a full-width sheet below, low-priority columns hide ([19-responsive-behavior.md](19-responsive-behavior.md)) |
 | Mobile | 360 to 767 | Monitoring and simple inspection only ([19-responsive-behavior.md](19-responsive-behavior.md)) |
 
 Breakpoint utilities: `md` 768, `lg` 1024, `xl` 1280, `2xl` 1440, `3xl` 1680, `4xl` 1920 (defined in `globals.css`).
@@ -122,8 +122,8 @@ The inspector lays over the page and never resizes it, so the main column keeps 
 
 | Viewport | Behavior |
 |---|---|
-| 900 px and wider | Overlay: a fixed card, 640 px by default, 480 px to 60% of the viewport (960 px at most), 12 px under the top bar and from the right and bottom edges, no scrim, main content stays interactive. It covers the right side of the page, including the right end of a page header; the first column of a table stays visible |
-| Below 900 px | Inspector becomes a full-width sheet with a back button and no resize handle |
+| 768 px and wider | Overlay: a fixed card, 640 px by default, 480 px to 60% of the viewport (960 px at most), 12 px under the top bar and from the right and bottom edges, no scrim, main content stays interactive. It covers the right side of the page, including the right end of a page header; the first column of a table stays visible |
+| Below 768 px | Inspector becomes a full-width sheet with a back button and no resize handle |
 
 Details of the inspector pattern are in [16-drawers-dialogs-popovers.md](16-drawers-dialogs-popovers.md) section 2.
 

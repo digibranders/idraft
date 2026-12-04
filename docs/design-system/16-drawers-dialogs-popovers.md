@@ -171,14 +171,15 @@ The rules in [05-layout-grid.md](05-layout-grid.md) section 6 apply. The inspect
 
 ```
 maximum(viewport) = max(480, floor8(min(960, 0.6 x viewport)))     floor8: rounded down to a multiple of 8
-mode              = viewport < 900 ? sheet : overlay
+mode              = viewport < 768 ? sheet : overlay
 width             = fit(saved ?? 640, maximum)                      fit: snap to 8 px, clamp to 480 to the maximum
 ```
 
-The card is `fixed`, 12 px under the top bar and 12 px from the right and bottom window edges. The sheet starts below 900 px.
+The card is `fixed`, 12 px under the top bar and 12 px from the right and bottom window edges. The sheet starts below 768 px.
 
 | Viewport | Sidebar plus page padding | Maximum | Card left edge at 640 | Table visible left of the card at 640 | Card left edge at the maximum | Table visible at the maximum |
 |---|---|---|---|---|---|---|
+| 768 | 0 + 16 | 480 | 276 (drawn at 480) | 260 | 276 | 260 |
 | 900 | 0 + 16 | 536 | 352 (drawn at 536) | 336 | 352 | 336 |
 | 1024 | 56 + 20 | 608 | 404 (drawn at 608) | 328 | 404 | 328 |
 | 1280 | 208 + 20 | 768 | 628 | 400 | 500 | 272 |
@@ -187,12 +188,12 @@ The card is `fixed`, 12 px under the top bar and 12 px from the right and bottom
 | 1920 | 208 + 20 | 960 | 1268 | 1040 | 948 | 720 |
 | 390 (mobile) | n/a | n/a | full-width sheet | n/a | n/a | n/a |
 
-Below 1280 the sidebar is a 56 px rail or gone, and the smallest strip of table left of the card is 323 px or more. The narrowest strip anywhere is 272 px, at exactly 1280 with the drawer dragged to its maximum. The first column of the table is pinned to the left edge, so a sideways scroll never moves it under the card: at least 232 px of the first data column show at every allowed width.
+Below 1280 the sidebar is a 56 px rail or gone, and the smallest strip of table left of the card is 260 px, at exactly 768. From 1280 the narrowest strip is 272 px, with the drawer dragged to its maximum. The first column of the table is pinned to the left edge, so a sideways scroll never moves it under the card: at least 220 px of the first data column show at every allowed width.
 
 | Mode | Stacking | Semantics | Behaviour |
 |---|---|---|---|
-| Overlay (900 px and wider) | `--z-drawer` (70), `shadow-inspector`, no scrim | Non-modal `aside`; main content stays interactive | The page behind keeps its layout and scroll position. Clicking the main content does not close it (users compare rows while it is open); it is `fixed`, 12 px under the top bar and 12 px from the right and bottom edges; it covers the right side of the page, including the right end of a page header; popups opened from inside it portal to the page body and stack above it because `--z-dropdown` (75) is above `--z-drawer` ([01-foundations.md](01-foundations.md) section 6) |
-| Sheet (below 900 px) | `--z-drawer` (70) with `--scrim` | Base UI Drawer, modal: focus trap, `aria-modal="true"`, background inert | A full-width sheet with no resize handle. Header shows a back button (`ChevronLeft`, "Back to Rankings") instead of Close; the sheet enters from the bottom edge and swipe down closes ([21-motion.md](21-motion.md) section 4.4, [19-responsive-behavior.md](19-responsive-behavior.md)) |
+| Overlay (768 px and wider) | `--z-drawer` (70), `shadow-inspector`, no scrim | Non-modal `aside`; main content stays interactive | The page behind keeps its layout and scroll position. Clicking the main content does not close it (users compare rows while it is open); it is `fixed`, 12 px under the top bar and 12 px from the right and bottom edges; it covers the right side of the page, including the right end of a page header; popups opened from inside it portal to the page body and stack above it because `--z-dropdown` (75) is above `--z-drawer` ([01-foundations.md](01-foundations.md) section 6) |
+| Sheet (below 768 px) | `--z-drawer` (70) with `--scrim` | Base UI Drawer, modal: focus trap, `aria-modal="true"`, background inert | A full-width sheet with no resize handle. Header shows a back button (`ChevronLeft`, "Back to Rankings") instead of Close; the sheet enters from the bottom edge and swipe down closes ([21-motion.md](21-motion.md) section 4.4, [19-responsive-behavior.md](19-responsive-behavior.md)) |
 
 The overlay inspector is one layout component, not a Base UI popup. Only the sheet uses Base UI Drawer.
 
@@ -249,7 +250,7 @@ Overlay inspector (non-modal):
 4. The row open in the inspector carries the active-row style ([08-interaction-states.md](08-interaction-states.md) section 4) and `aria-current="true"`.
 5. Esc closes one layer per keypress, innermost first: tooltip, then menu or popover, then dialog, then inspector.
 
-Sheet (below 900 px, modal): Base UI Drawer semantics: focus moves to the title, is trapped inside the sheet, Esc and Back close it, focus returns to the originating row.
+Sheet (below 768 px, modal): Base UI Drawer semantics: focus moves to the title, is trapped inside the sheet, Esc and Back close it, focus returns to the originating row.
 
 ### 2.9 Loading, errors and freshness inside the inspector
 
@@ -640,8 +641,8 @@ Implementation: CSS transitions on `[data-starting-style]` and `[data-ending-sty
 
 | Overlay | Enter | Exit | Property |
 |---|---|---|---|
-| Inspector, overlay (900 px and wider) | none | none | The card appears and disappears at once. The overlay inspector has no enter or exit motion today (a possible later item), so a swap to another record cannot flicker. The page behind never moves |
-| Inspector sheet (below 900 px) | 200 ms | 150 ms | Translates its full height from the bottom edge plus opacity; scrim opacity |
+| Inspector, overlay (768 px and wider) | none | none | The card appears and disappears at once. The overlay inspector has no enter or exit motion today (a possible later item), so a swap to another record cannot flicker. The page behind never moves |
+| Inspector sheet (below 768 px) | 200 ms | 150 ms | Translates its full height from the bottom edge plus opacity; scrim opacity |
 | Dialog, AlertDialog | 200 ms | 150 ms | Opacity 0 to 1 and an 8 px translate; no scale; scrim opacity |
 | Command palette | 150 ms (`--duration-base`) | 100 ms | Opacity and a 4 px translate; no scale; scrim opacity |
 | Popover, menu, preview card | 150 ms | 100 ms (`--duration-fast`) | Opacity and a 4 px translate from the side it opens on (`data-side`); no scale. Transform origin `--transform-origin` |

@@ -248,7 +248,7 @@ KPI values (they go in the strip below), help paragraphs (use `MetricInfo` or an
 
 ## 4. Inspector content patterns
 
-The inspector frame (overlay rules, 640 px by default, 480 px to 60% of the viewport with 960 px at most, one saved width per user, a full-width sheet below 900 px) is defined in [05-layout-grid.md](05-layout-grid.md) section 6 and [16-drawers-dialogs-popovers.md](16-drawers-dialogs-popovers.md) section 2. This section defines what goes inside it.
+The inspector frame (overlay rules, 640 px by default, 480 px to 60% of the viewport with 960 px at most, one saved width per user, a full-width sheet below 768 px) is defined in [05-layout-grid.md](05-layout-grid.md) section 6 and [16-drawers-dialogs-popovers.md](16-drawers-dialogs-popovers.md) section 2. This section defines what goes inside it.
 
 ### 4.1 Shared anatomy
 
