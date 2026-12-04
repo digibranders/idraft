@@ -14,7 +14,7 @@ from typing import Final
 
 # A word: letters and digits, with an apostrophe kept inside it ("don't"). A hyphen splits, so
 # "managed-security" and "managed security" are the same two words.
-_WORD: Final = re.compile(r"[^\W_]+(?:['’][^\W_]+)*")
+_WORD: Final = re.compile(r"[^\W_]+(?:['\u2019][^\W_]+)*")
 # Words shorter than this say too little to list.
 MIN_WORD_CHARS: Final = 3
 STOP_WORDS: Final = frozenset(
