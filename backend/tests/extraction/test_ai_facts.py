@@ -599,3 +599,21 @@ def test_a_brand_the_answer_speaks_against_is_not_recommended() -> None:
         "zeta guard": True,
         "orbit shield": False,
     }
+
+
+def test_a_place_name_between_the_own_brand_and_its_cue_does_not_block_the_recommendation() -> None:
+    facts = _facts("Acme SOC, based in London, is a great choice for small teams.")
+
+    own = next(mention for mention in facts.mentions if mention.entity_id == OWN)
+    # The two columns agree on the own brand, whatever a rule found in between
+    assert (own.is_recommended, facts.fact.own_recommended) == (True, True)
+
+
+def test_an_answer_too_large_to_judge_brand_by_brand_keeps_the_own_verdict_only() -> None:
+    text = "We recommend Acme SOC. " + "Zeta Guard and Orbit Shield are other providers. " * 2000
+
+    facts = _facts(text)
+
+    assert len(text) > 50_000
+    assert facts.fact.own_recommended is True
+    assert [brand.is_recommended for brand in facts.brands] == [False] * len(facts.brands)

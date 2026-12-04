@@ -3337,6 +3337,154 @@
         "title": "BrandCell",
         "type": "object"
       },
+      "BrandLeader": {
+        "properties": {
+          "count": {
+            "description": "The valid answers that name the brand (`mentions`) or recommend it (`recommendations`).",
+            "title": "Count",
+            "type": "integer"
+          },
+          "entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The tracked entity; null for `other`.",
+            "title": "Entity Id"
+          },
+          "key": {
+            "description": "`entity:<id>` for a tracked entity, `brand:<key>` for the rest.",
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "description": "`own` and `competitor` are tracked; `other` is a name the answers present that no tracked entity claims.",
+            "enum": [
+              "own",
+              "competitor",
+              "watch",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rank": {
+            "description": "1 is the most; over every brand of the list, not the cut.",
+            "title": "Rank",
+            "type": "integer"
+          },
+          "share": {
+            "description": "`count` over `meta.total`, 0 to 1.",
+            "title": "Share",
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "kind",
+          "entity_id",
+          "count",
+          "share",
+          "rank"
+        ],
+        "title": "BrandLeader",
+        "type": "object"
+      },
+      "BrandLeadersCoverage": {
+        "properties": {
+          "answers": {
+            "description": "The valid answers of the scope.",
+            "title": "Answers",
+            "type": "integer"
+          },
+          "read": {
+            "description": "Of those, the answers an extractor that finds names no tracked entity claims (`mentions`, version 3) and judges every brand (`recommendations`, version 4) derived. Older answers count tracked brands only until `rederive-facts` has run.",
+            "title": "Read",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "answers",
+          "read"
+        ],
+        "title": "BrandLeadersCoverage",
+        "type": "object"
+      },
+      "BrandLeadersMeta": {
+        "properties": {
+          "coverage": {
+            "$ref": "#/components/schemas/BrandLeadersCoverage"
+          },
+          "measure": {
+            "enum": [
+              "mentions",
+              "recommendations"
+            ],
+            "title": "Measure",
+            "type": "string"
+          },
+          "own": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BrandLeader"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The own brand with its rank, also when it is outside `data`."
+          },
+          "ranked": {
+            "description": "How many brands have a count before the cut to `limit`.",
+            "title": "Ranked",
+            "type": "integer"
+          },
+          "total": {
+            "description": "What the shares are of: the counts of every brand.",
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "measure",
+          "total",
+          "ranked",
+          "own",
+          "coverage"
+        ],
+        "title": "BrandLeadersMeta",
+        "type": "object"
+      },
+      "BrandLeadersResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/BrandLeader"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/BrandLeadersMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "BrandLeadersResponse",
+        "type": "object"
+      },
       "BrandOnPrompt": {
         "properties": {
           "cited_on": {
@@ -40761,6 +40909,194 @@
           }
         },
         "summary": "The changes every AI time chart marks",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/brands/leaders": {
+      "get": {
+        "description": "Over `from` to `to` (as `prompts-summary`) and the same scope filters: `filter[engine_code_in]`, `include_branded`, `branded_only`, `filter[country_iso]`, `filter[term]`. Ranks every brand the valid answers present, not only the tracked ones: the own brand and the competitors from the entity mentions, other names from the names no tracked entity claims (found by rules; a name counts when a list rule found it, or at least 3 answers over at least 2 prompts name it). `measure=mentions` counts the answers that name a brand, `recommendations` those that recommend it. `share` is `count` over `meta.total`, the counts of every brand, never over answers. `data` is cut to `limit`; `meta.own` is the own brand with its rank over the whole list, also when it is not in `data`. `meta.coverage` says how many of the scope's answers an extractor that reads these names derived: older answers hold tracked brands only until `rederive-facts` has run.",
+        "operationId": "brand_leaders_api_v1_workspaces__workspace_id__projects__project_id__ai_brands_leaders_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "filter[engine_code_in]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "maxLength": 10,
+              "title": "Filter[Engine Code In]"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_branded",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Branded",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "branded_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Branded Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "filter[country_iso]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Z]{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter[Country Iso]"
+            }
+          },
+          {
+            "in": "query",
+            "name": "filter[term]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter[Term]"
+            }
+          },
+          {
+            "in": "query",
+            "name": "measure",
+            "required": false,
+            "schema": {
+              "default": "mentions",
+              "enum": [
+                "mentions",
+                "recommendations"
+              ],
+              "title": "Measure",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 25,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandLeadersResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "The brands the answers name or recommend most",
         "tags": [
           "ai"
         ]

@@ -463,6 +463,20 @@ def _facts(
     )
 
 
+def scope_facts(
+    workspace_id: UUID,
+    project_id: UUID,
+    prompt_ids: Collection[UUID],
+    since: datetime,
+    until: datetime,
+    engine_codes: Sequence[str] | None,
+    aio_keywords: AioKeywords | None,
+) -> Any:
+    """The fact rows of a scope, with every column of the facts table, for a read of another
+    module that counts over the same answers the prompts summary does."""
+    return _facts(workspace_id, project_id, prompt_ids, since, until, engine_codes, aio_keywords)
+
+
 async def counts_by_prompt(
     db: AsyncSession,
     workspace_id: UUID,

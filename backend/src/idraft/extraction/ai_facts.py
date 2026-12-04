@@ -190,13 +190,28 @@ def extract_answer_facts(
     return AnswerFacts(citations=citations, mentions=mentions, fact=fact, brands=brands)
 
 
+# Answers of this size are not judged brand by brand: the rules scan every unit for every brand, and
+# a real answer is a few thousand characters. The own verdict (`own_recommended`) is still made.
+_JUDGE_TEXT_MAX: Final = 50_000
+
+
 def _judged(
     shown: str, mentions: tuple[MentionFact, ...], brands: tuple[BrandFact, ...]
 ) -> tuple[tuple[MentionFact, ...], tuple[BrandFact, ...]]:
-    """Stage 9 for every brand the answer names: each is judged with the spans of all the others
-    as the competitors. An uncertain mention is not judged."""
-    every = [span for mention in mentions for span in mention.evidence_spans]
-    every += [span for brand in brands for span in brand.spans]
+    """Stage 9 for every brand the answer names: each is judged with the spans of the other
+    brands as the competitors. Only names that are surely brands compete: the accepted mentions
+    of the share of voice set and the names a list rule found. A watched or doubted name, or a
+    place a proper noun rule found, does not stop an endorsement. An uncertain mention is not
+    judged, and neither is anything in an answer over `_JUDGE_TEXT_MAX` characters."""
+    if len(shown) > _JUDGE_TEXT_MAX:
+        return mentions, brands
+    every = [
+        span
+        for mention in mentions
+        if mention.status == "accepted" and mention.mention_order is not None
+        for span in mention.evidence_spans
+    ]
+    every += [span for brand in brands if brand.rule == "list_lead" for span in brand.spans]
 
     def others(own: Sequence[tuple[int, int]]) -> list[tuple[int, int]]:
         return [span for span in every if span not in own]

@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from idraft.api.ai import aio_summary
+from idraft.api.ai import aio_summary, brand_leaders, brand_leaders_repository
 from idraft.api.ai import summary_repository as repository
 from idraft.api.ai.screenshots import screenshot_path
 from idraft.api.ai.summary_repository import Counts, EntityCounts, SummaryPrompt, TrackedEntity
@@ -59,6 +59,12 @@ from idraft.api.schemas.ai import (
     TopLink,
     WeekCells,
     _NotAsked,
+)
+from idraft.api.schemas.ai_brand_leaders import (
+    BrandLeader,
+    BrandLeadersCoverage,
+    BrandLeadersMeta,
+    BrandLeadersResponse,
 )
 from idraft.api.schemas.metrics import MetricWindow
 from idraft.api.workspaces.access import WorkspaceAccess
@@ -1325,4 +1331,97 @@ class SummaryService:
             ai_overview=None
             if aio is None
             else AiOverviewTotals(**asdict(aio_summary.totals(aio))),
+        )
+
+    async def brand_leaders(
+        self,
+        access: WorkspaceAccess,
+        project_id: UUID,
+        query: SummaryQuery,
+        *,
+        measure: brand_leaders.Measure,
+        limit: int,
+    ) -> BrandLeadersResponse:
+        """The brands the valid answers of the scope name or recommend most (contract c9): the
+        scope is the one `summary` reads, the tracked entities come from the mentions and the
+        other names from `ai.observation_brands`, ranked by `brand_leaders.leaders`."""
+        ws = access.workspace_id
+        async with self._transaction(access) as db:
+            zone_row = await project_zone(db, ws, project_id)
+            if zone_row is None:
+                raise NotFoundError
+            zone = ZoneInfo(zone_row.timezone)
+            first, last = summary_dates(query.start, query.end, datetime.now(zone).date())
+            since, until = _instants(first, last, zone, "to")
+            prompts = await repository.summary_prompts(
+                db,
+                ws,
+                project_id,
+                include_branded=query.include_branded,
+                branded_only=query.branded_only,
+                country_iso=query.country_iso,
+                term_id=query.term_id,
+            )
+            ids = [prompt.id for prompt in prompts]
+            checks = await aio_summary.check_rows(db, ws, project_id, ids)
+            asked_by_name = (
+                query.engine_codes is not None and "google_ai_overview" in query.engine_codes
+            )
+            window: dict[str, Any] = {
+                "since": since,
+                "until": until,
+                "engine_codes": query.engine_codes,
+                "aio_keywords": aio_summary.answer_keywords(checks) if asked_by_name else None,
+            }
+            tracked = {
+                entity.id: entity
+                for entity in await repository.tracked_entities(db, ws, project_id)
+            }
+            counted = await brand_leaders_repository.tracked_rows(db, ws, project_id, ids, **window)
+            found = await brand_leaders_repository.found_rows(db, ws, project_id, ids, **window)
+            answers, read = await brand_leaders_repository.read_answers(
+                db,
+                ws,
+                project_id,
+                ids,
+                **window,
+                min_version=3 if measure == "mentions" else 4,
+            )
+        # Tracked entities with no answer in the scope are still listed (with 0): the own brand
+        # must have its row whatever the scope holds.
+        by_entity = {row.entity_id: row for row in counted}
+        ranked = brand_leaders.leaders(
+            [
+                brand_leaders.TrackedCount(
+                    entity_id=entity.id,
+                    name=entity.name,
+                    role="own" if entity.role == "own" else "competitor",
+                    answers=by_entity[entity.id].answers if entity.id in by_entity else 0,
+                    recommended=by_entity[entity.id].recommended if entity.id in by_entity else 0,
+                )
+                for entity in tracked.values()
+            ],
+            [
+                brand_leaders.FoundCount(
+                    brand_key=row.brand_key,
+                    name=row.name,
+                    answers=row.answers,
+                    recommended=row.recommended,
+                    prompts=row.prompts,
+                    listed=row.listed,
+                )
+                for row in found
+            ],
+            measure=measure,
+            limit=limit,
+        )
+        return BrandLeadersResponse(
+            data=[BrandLeader(**asdict(row)) for row in ranked.rows],
+            meta=BrandLeadersMeta(
+                measure=measure,
+                total=ranked.total,
+                ranked=ranked.ranked,
+                own=None if ranked.own is None else BrandLeader(**asdict(ranked.own)),
+                coverage=BrandLeadersCoverage(answers=answers, read=read),
+            ),
         )
