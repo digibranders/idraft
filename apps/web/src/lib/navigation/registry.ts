@@ -16,6 +16,7 @@ import {
   Plug,
   Quote,
   Sparkles,
+  Split,
   Receipt,
   Settings,
   Users,
@@ -49,6 +50,7 @@ export type NavKey =
   | 'prompts'
   | 'citations'
   | 'siteFootprint'
+  | 'fanout'
   | 'insights'
   | 'competitors'
   | 'discover'
@@ -168,6 +170,16 @@ export const NAVIGATION: readonly NavDestination[] = [
     key: 'siteFootprint',
     path: '/ai/site-footprint',
     icon: Footprints,
+    section: 1,
+    group: 'ai',
+    permission: 'data:read',
+    status: 'live',
+  },
+  {
+    // The searches ChatGPT ran while answering the project's prompts, after Site footprint
+    key: 'fanout',
+    path: '/ai/fanout',
+    icon: Split,
     section: 1,
     group: 'ai',
     permission: 'data:read',

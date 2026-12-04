@@ -19,7 +19,7 @@ const keysOf = (sections: ReturnType<typeof visibleNavigation>): string[] =>
 
 describe('the navigation registry', () => {
   it('has the 15 destinations of 11 section 1.1 (without Sources, WP-77 D-8), Internal links and Site footprint, in 3 sections', () => {
-    expect(NAVIGATION).toHaveLength(21);
+    expect(NAVIGATION).toHaveLength(22);
     expect(new Set(NAVIGATION.map((item) => item.section))).toEqual(new Set([1, 2, 3]));
     expect(NAVIGATION.filter((item) => item.group === 'seo').map((item) => item.key)).toEqual([
       'rankings',
@@ -27,7 +27,7 @@ describe('the navigation registry', () => {
       'cannibalization',
       'traffic',
     ]);
-    expect(NAVIGATION.filter((item) => item.group === 'ai')).toHaveLength(5);
+    expect(NAVIGATION.filter((item) => item.group === 'ai')).toHaveLength(6);
     expect(NAVIGATION.filter((item) => item.group === 'audit').map((item) => item.key)).toEqual([
       'pages',
       'issues',
@@ -51,13 +51,29 @@ describe('the navigation registry', () => {
     );
   });
 
+  it('lists Fan-out queries once, in the AI group right after Site footprint, for data:read', () => {
+    const keys = NAVIGATION.map((item) => item.key);
+    expect(keys.filter((key) => key === 'fanout')).toHaveLength(1);
+    expect(keys.indexOf('fanout')).toBe(keys.indexOf('siteFootprint') + 1);
+    expect(NAVIGATION.find((item) => item.key === 'fanout')).toMatchObject({
+      path: '/ai/fanout',
+      section: 1,
+      group: 'ai',
+      permission: 'data:read',
+      status: 'live',
+    });
+    expect(destinationOf(NAVIGATION, '/digibranders/fynix/ai/fanout/queries', 'digibranders', 'fynix')?.key).toBe(
+      'fanout',
+    );
+  });
+
   it('asks only for permissions the API has', () => {
     for (const item of NAVIGATION) {
       if (item.permission !== null) expect(Object.keys(PERMISSION_HOLDERS)).toContain(item.permission);
     }
   });
 
-  it('lists only what is live: Keywords, Cannibalization, AI Overview, Prompts, Citations, Site footprint, Insights, Pages, Issues, Internal links, Competitors, Reports, Integrations, Runs, Costs and Settings, for now', () => {
+  it('lists only what is live: Keywords, Cannibalization, AI Overview, Prompts, Citations, Site footprint, Fan-out queries, Insights, Pages, Issues, Internal links, Competitors, Reports, Integrations, Runs, Costs and Settings, for now', () => {
     expect(keysOf(visibleNavigation(NAVIGATION, permissionsFor('owner')))).toEqual([
       'keywords',
       'cannibalization',
@@ -66,6 +82,7 @@ describe('the navigation registry', () => {
       'prompts',
       'citations',
       'siteFootprint',
+      'fanout',
       'insights',
       'pages',
       'issues',
@@ -99,6 +116,7 @@ describe('the navigation registry', () => {
       'prompts',
       'citations',
       'siteFootprint',
+      'fanout',
       'insights',
       'pages',
       'issues',
@@ -117,6 +135,7 @@ describe('the navigation registry', () => {
       'prompts',
       'citations',
       'siteFootprint',
+      'fanout',
       'insights',
       'pages',
       'issues',

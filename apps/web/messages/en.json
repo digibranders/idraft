@@ -489,6 +489,7 @@
       "prompts": "Prompts",
       "citations": "Citations",
       "siteFootprint": "Site footprint",
+      "fanout": "Fan-out queries",
       "competitors": "Competitors",
       "discover": "Discover",
       "reports": "Reports",
@@ -9151,6 +9152,71 @@
     }
   },
   "fanout": {
+    "page": {
+      "title": "Fan-out queries",
+      "tabs": {
+        "label": "Fan-out views",
+        "overview": "Overview",
+        "queries": "Fan-out queries",
+        "prompts": "Prompts",
+        "pages": "Pages"
+      },
+      "noAccessTitle": "You cannot open this page",
+      "noAccessReason": "Your role does not include reading project data.",
+      "loadFailedTitle": "Could not load the fan-out queries",
+      "loadFailedReason": "The server returned an error. Your period is unchanged.",
+      "measures": {
+        "label": "Fan-out measures",
+        "searched": {
+          "label": "Answers that searched",
+          "context": "{k, number} of {n, plural, one {# answer} other {# answers}}",
+          "tip": "{k, number} of {n, plural, one {# {platform} answer} other {# {platform} answers}} ran at least one search before answering.",
+          "tipNone": "No {platform} answer was read in this period."
+        },
+        "perAnswer": {
+          "label": "Fan-out queries per answer",
+          "context": "up to {max}",
+          "tip": "The mean number of fan-out queries an answer issued, over the {platform} answers that searched. Answers that did not search are left out.",
+          "tipNone": "No {platform} answer searched in this period."
+        },
+        "distinct": {
+          "label": "Fan-out queries",
+          "context": "different wordings",
+          "tip": "Different fan-out queries {platform} issued in this period. Wordings that differ only in case or spacing count once."
+        },
+        "retrieved": {
+          "label": "Your site retrieved",
+          "context": "{k, number} of {n, plural, one {# answer} other {# answers}}",
+          "tip": "{k, number} of {n, plural, one {# {platform} answer} other {# {platform} answers}} that searched retrieved a page of your site, whether or not it was cited.{partial, select, 1 { Pages retrieved are known for some answers only, so this share can be low.} other {}}",
+          "tipNone": "No {platform} answer searched in this period."
+        },
+        "cited": {
+          "label": "Your site cited",
+          "context": "{k, number} of {n, plural, one {# answer} other {# answers}}",
+          "tip": "{k, number} of {n, plural, one {# {platform} answer} other {# {platform} answers}} that searched cited a page of your site.",
+          "tipNone": "No {platform} answer searched in this period."
+        }
+      },
+      "notes": {
+        "pagesStored": "The pages retrieved are known for {stored, number} of {total, number} answers that searched."
+      },
+      "overview": {},
+      "queries": {
+        "drawer": {
+          "type": "Fan-out query",
+          "noun": "fan-out query",
+          "back": "Back to Fan-out queries"
+        }
+      },
+      "prompts": {
+        "drawer": {
+          "type": "Prompt",
+          "noun": "prompt",
+          "back": "Back to Prompts"
+        }
+      },
+      "pages": {}
+    },
     "engineNote": "{engines} {count, plural, one {does} other {do}} not expose fan-out.",
     "engineNoteTip": "Their queries are not exposed. That is not the same as no query being issued.",
     "truncatedAnswers": "{cut, plural, one {# of {answers, number} {engine} answers kept fewer queries than it issued.} other {# of {answers, number} {engine} answers kept fewer queries than they issued.}} Some queries are missing, so the counts may be low.",
