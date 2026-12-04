@@ -19109,7 +19109,8 @@
             "enum": [
               "chatgpt_web",
               "gemini_web",
-              "google_ai_mode"
+              "google_ai_mode",
+              "google_ai_overview"
             ],
             "title": "Engine Code",
             "type": "string"
@@ -19197,7 +19198,8 @@
             "enum": [
               "chatgpt_web",
               "gemini_web",
-              "google_ai_mode"
+              "google_ai_mode",
+              "google_ai_overview"
             ],
             "title": "Engine Code",
             "type": "string"

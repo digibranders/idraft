@@ -27,7 +27,7 @@ from idraft.api.schemas.internal_links_ai import PageAi
 from idraft.db.tables import crawl_pages
 from idraft.domain.ai_engines import ENGINES, PROMPT_ENGINES, EngineCode
 
-_ENGINE_ORDER: Final = tuple(str(code) for code in PROMPT_ENGINES)
+_ENGINE_ORDER: Final = (*(str(code) for code in PROMPT_ENGINES), str(EngineCode.GOOGLE_AI_OVERVIEW))
 
 
 async def _crawled_urls(
