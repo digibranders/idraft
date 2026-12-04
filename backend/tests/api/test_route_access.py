@@ -464,6 +464,37 @@ EXPECTED: dict[tuple[str, str], str] = {
         "/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/keywords"
         "/{tracked_keyword_id}",
     ): "data:read",
+    (
+        "GET",
+        "/api/v1/workspaces/{workspace_id}/projects/{project_id}/cannibalization/keywords"
+        "/{tracked_keyword_id}/search-console",
+    ): "data:read",
+    # Notes of a tracked keyword
+    (
+        "GET",
+        "/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/"
+        "{tracked_keyword_id}/notes",
+    ): "data:read",
+    (
+        "POST",
+        "/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/"
+        "{tracked_keyword_id}/notes",
+    ): "notes:write",
+    (
+        "PATCH",
+        "/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/"
+        "{tracked_keyword_id}/notes/{note_id}",
+    ): "notes:write",
+    (
+        "DELETE",
+        "/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/"
+        "{tracked_keyword_id}/notes/{note_id}",
+    ): "notes:write",
+    (
+        "POST",
+        "/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/"
+        "{tracked_keyword_id}/notes/{note_id}/restore",
+    ): "notes:write",
     ("GET", "/api/v1/workspaces/{workspace_id}/layouts/{screen}"): "member",
     ("PUT", "/api/v1/workspaces/{workspace_id}/me/layouts/{screen}"): "member",
     ("DELETE", "/api/v1/workspaces/{workspace_id}/me/layouts/{screen}"): "member",
