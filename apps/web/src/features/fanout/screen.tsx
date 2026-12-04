@@ -71,6 +71,8 @@ function ScreenContent({ workspaceId, workspaceSlug, project, tab }: FanoutScree
   const drawers = useDrawers({
     source,
     filters,
+    platform: platformLabel,
+    timeZone: project.timeZone,
     scopeParts: [platformLabel, formatDateRange(picked.range.from, picked.range.to)].filter((part) => part !== ''),
   });
   // The tabs are routes; the period goes with them, the search, sort, filters and drawer do not

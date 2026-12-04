@@ -9200,22 +9200,372 @@
       "notes": {
         "pagesStored": "The pages retrieved are known for {stored, number} of {total, number} answers that searched."
       },
-      "overview": {},
+      "overview": {
+        "label": "Overview cards",
+        "trend": {
+          "title": "Answers that ran a search",
+          "what": "The share of answers each week that ran at least one search before answering.",
+          "how": "Each point is the {platform} answers that ran a search divided by all {platform} answers read that week. A week with no answer is left blank.",
+          "summary": "Share of {platform} answers that ran a search, by week, from {first} to {last}.",
+          "series": "Ran a search",
+          "week": "Week of",
+          "cell": "{share}, {k} of {n, plural, one {# answer} other {# answers}}",
+          "emptyTitle": "No answer in this period",
+          "emptyReason": "Choose a longer period or wait for the next run."
+        },
+        "perAnswer": {
+          "title": "Fan-out queries per answer",
+          "meta": "share of {count, plural, one {# answer} other {# answers}}",
+          "what": "How many fan-out queries each answer issued before it replied.",
+          "how": "Every {platform} answer read in this period is counted once, in the group of the number of fan-out queries it issued. None means the answer did not search.",
+          "label": "Fan-out queries issued",
+          "value": "Answers, of {total}",
+          "buckets": {
+            "0": "None",
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "five": "5 or more"
+          },
+          "row": "{label}: {count, plural, one {# answer} other {# answers}} of {total, number}, {share}",
+          "emptyTitle": "No answer in this period",
+          "emptyReason": "Choose a longer period or wait for the next run."
+        },
+        "funnel": {
+          "title": "Your site in these searches",
+          "meta": "answers",
+          "what": "Of the answers that ran a search, how many retrieved a page of your site and how many cited one.",
+          "how": "The share beside your site is of the {platform} answers that ran a search. Pages retrieved are known for some answers only, so the retrieved share can be low.",
+          "label": "Step",
+          "value": "Answers",
+          "searched": {
+            "label": "Answers that ran a search",
+            "row": "Answers that ran a search: {count, number} of {total, number}"
+          },
+          "retrieved": {
+            "label": "Your site retrieved",
+            "row": "Your site retrieved: {count, number} of {total, number} answers that ran a search, {share}"
+          },
+          "cited": {
+            "label": "Your site cited",
+            "row": "Your site cited: {count, number} of {total, number} answers that ran a search, {share}"
+          },
+          "emptyTitle": "No answer ran a search",
+          "emptyReason": "No {platform} answer in this period searched, so there is nothing to compare."
+        },
+        "brands": {
+          "title": "Brands the fan-out queries mention",
+          "meta": "share of {count, plural, one {# fan-out query} other {# fan-out queries}}",
+          "what": "Which tracked brands the fan-out queries mention.",
+          "how": "Each bar is the number of different {platform} fan-out queries that mention the brand. Your site is in the first colour.",
+          "label": "Brand",
+          "value": "Fan-out queries",
+          "row": "{name}: mentioned by {count, plural, one {# fan-out query} other {# fan-out queries}} of {total, number}, {share}",
+          "emptyTitle": "No brand mentioned",
+          "emptyReason": "No fan-out query in this period mentions your site or a competitor."
+        },
+        "addedWords": {
+          "title": "What {platform} adds to your prompts",
+          "meta": "from the {count, plural, one {# fan-out query} other {# fan-out queries}}",
+          "metaCapped": "from the {count, number} most issued fan-out queries",
+          "what": "Words that fan-out queries hold although none of the prompts they answer do.",
+          "how": "Each bar is the number of different fan-out queries that add the word.",
+          "label": "Word added",
+          "value": "Fan-out queries",
+          "row": "“{word}”: added by {count, plural, one {# fan-out query} other {# fan-out queries}}",
+          "emptyTitle": "Nothing added",
+          "emptyReason": "No fan-out query in this period holds a word that its prompts do not."
+        },
+        "domains": {
+          "title": "Where the searches land",
+          "meta": "answers, of {count, number} that ran a search",
+          "what": "The domains whose pages the answers retrieved while they searched.",
+          "how": "Retrieved is the number of answers that retrieved a page of the domain. Cited is the number of those that cited it. ChatGPT does not say which fan-out query found which page.",
+          "domain": "Domain",
+          "type": "Domain type",
+          "retrieved": "Retrieved",
+          "cited": "Cited",
+          "types": {
+            "own": "Your site",
+            "competitor": "Competitor",
+            "third_party": "Other"
+          },
+          "all": "All retrieved pages",
+          "emptyTitle": "No page retrieved",
+          "emptyReason": "No answer that ran a search has pages stored in this period.",
+          "failedTitle": "Could not load the retrieved domains",
+          "failedReason": "The server returned an error. Your period is unchanged."
+        },
+        "platforms": {
+          "title": "By platform",
+          "meta": "this period, every platform the project asks",
+          "what": "Each platform the project asks, with how often its answers ran a search.",
+          "how": "A platform that does not show its searches is not counted as having none: it may search, and no provider says what it searched.",
+          "platform": "Platform",
+          "answers": "Answers",
+          "searched": "Ran a search",
+          "perAnswer": "Fan-out queries per answer",
+          "notShown": "Does not show its searches",
+          "emptyTitle": "No answer in this period",
+          "emptyReason": "Choose a longer period or wait for the next run."
+        }
+      },
       "queries": {
+        "caption": "Fan-out queries",
+        "open": "Open {text}",
+        "searchLabel": "Search fan-out queries",
+        "filterLabel": "Filter by your site",
+        "filters": {
+          "all": "All fan-out queries",
+          "none": "Your site not retrieved",
+          "retrieved": "Retrieved, not cited",
+          "cited": "Your site cited"
+        },
+        "columns": {
+          "query": "Fan-out query",
+          "answers": "Answers",
+          "trend": "Trend",
+          "prompts": "Prompts",
+          "own": "Your site",
+          "pages": "Pages retrieved",
+          "lastSeen": "Last seen"
+        },
+        "tips": {
+          "answers": "Answers that issued it, of the {total, number} {platform} answers read in this period.",
+          "trend": "Answers that issued it in each week of this period.",
+          "prompts": "Prompts whose answers issued it.",
+          "own": "Whether the answers that issued it retrieved or cited a page of your site.",
+          "pages": "Different pages retrieved in the answers that issued it. The data does not say which fan-out query found which page."
+        },
+        "answersTip": "In {count, number} of {total, plural, one {# {platform} answer} other {# {platform} answers}} ({share})",
+        "trendLabel": "Answers per week: {values}",
+        "trendNone": "No weekly counts",
+        "new": "New",
+        "own": {
+          "cited": "Cited",
+          "retrieved": "Retrieved, not cited",
+          "none": "Not retrieved",
+          "count": "{count, number} of {total, plural, one {# answer} other {# answers}}",
+          "notKnown": "Not known"
+        },
+        "footer": "{total, plural, one {# fan-out query} other {# fan-out queries}}",
+        "footerCut": "{shown, number} of {total, plural, one {# fan-out query} other {# fan-out queries}}",
+        "showMore": "Show more",
+        "noAnswersTitle": "No {platform} answer in this period",
+        "noAnswersReason": "Choose a longer period or wait for the next run.",
+        "noneTitle": "No answer ran a search",
+        "noneReason": "{answers, plural, one {# {platform} answer was} other {# {platform} answers were}} read in this period, and none issued a fan-out query.",
+        "noMatchTitle": "No fan-out query matches",
+        "noMatchReason": "No fan-out query contains \"{query}\".",
+        "clearSearch": "Clear search",
+        "noFitTitle": "No fan-out query fits this filter",
+        "noFitReason": "Choose another filter to see the fan-out queries of this period.",
+        "showAll": "Show all fan-out queries",
         "drawer": {
           "type": "Fan-out query",
           "noun": "fan-out query",
-          "back": "Back to Fan-out queries"
+          "back": "Back to Fan-out queries",
+          "loadFailedTitle": "Could not load this fan-out query",
+          "loadFailedReason": "The server returned an error. Try again in a moment.",
+          "notFoundTitle": "This fan-out query is not in this period",
+          "notFoundReason": "No answer of this period issued it. Choose another period or go back to the list.",
+          "summaryTitle": "This fan-out query",
+          "answers": "Answers",
+          "answersOf": "of {total, plural, one {# answer} other {# answers}} read",
+          "prompts": "Prompts",
+          "firstSeen": "First seen",
+          "lastSeen": "Last seen",
+          "added": "Added to the prompt",
+          "addedNone": "Nothing added",
+          "brands": "Brands it names",
+          "brandsNone": "None",
+          "weeksTitle": "Answers by week",
+          "weekCount": "{count, number} of {total, number}",
+          "weekNone": "No answers",
+          "weekLabel": "Week of {date}: {count, number} of {total, plural, one {# answer} other {# answers}} issued it",
+          "weekNoneLabel": "Week of {date}: no answers",
+          "ownTitle": "Your site in these answers",
+          "ownAnswers": "Answers",
+          "ownRetrieved": "Retrieved",
+          "ownCited": "Cited",
+          "ownCount": "{count, number} of {total, number}",
+          "ownNotKnown": "Not known",
+          "ownPartial": "Pages retrieved are known for {known, number} of {total, number} of these answers.",
+          "promptsTitle": "Prompts whose answers issued it",
+          "promptsMeta": "{count, plural, one {# prompt} other {# prompts}}",
+          "prompt": "Prompt",
+          "promptAnswers": "Answers",
+          "openPrompt": "Open the prompt {text}",
+          "promptsEmpty": "No prompt is listed for this fan-out query.",
+          "coTitle": "Issued in the same answers",
+          "coMeta": "answers",
+          "coQuery": "Fan-out query",
+          "coAnswers": "Answers",
+          "openQuery": "Open the fan-out query {text}",
+          "coEmptyTitle": "Issued alone",
+          "coEmptyReason": "No other fan-out query was issued in these answers.",
+          "pagesTitle": "Retrieved in the same answers",
+          "pagesMeta": "{count, plural, one {# page} other {# pages}}",
+          "page": "Page",
+          "pageType": "Type",
+          "pageRetrieved": "Retrieved",
+          "pageCited": "Cited",
+          "pagesEmptyTitle": "Nothing retrieved",
+          "pagesEmptyReason": "The answers that issued it list no retrieved page.",
+          "pagesNote": "ChatGPT does not say which search found which page.",
+          "roles": {
+            "own": "Your site",
+            "competitor": "Competitor",
+            "third_party": "Other site"
+          }
         }
       },
       "prompts": {
         "drawer": {
           "type": "Prompt",
           "noun": "prompt",
-          "back": "Back to Prompts"
-        }
+          "back": "Back to Prompts",
+          "factsTitle": "How this prompt fans out",
+          "factRan": "Ran a search",
+          "factRanValue": "{k, number} of {n, number}",
+          "factPerAnswer": "Per answer",
+          "factStable": "Same every time",
+          "factYourSite": "Your site",
+          "queriesTitle": "Fan-out queries its answers issued",
+          "queriesMeta": "{count, plural, one {# fan-out query} other {# fan-out queries}}",
+          "queriesEmptyTitle": "No search",
+          "queriesEmptyReason": "Every answer of this prompt in this period was written without a search.",
+          "openQuery": "Open fan-out query",
+          "openQueryLabel": "Open the fan-out query {query}",
+          "answersTitle": "Answers",
+          "answersMeta": "{count, plural, one {# answer} other {# answers}}",
+          "answersEmptyTitle": "No answer in this period",
+          "answersEmptyReason": "Choose a longer period or wait for the next run.",
+          "answersShowing": "Showing {shown, number} of {total, number} answers",
+          "showMore": "Show more answers",
+          "noSearch": "Answered without a search",
+          "moreNotStored": "{count, number} more not stored",
+          "retrieved": "Your site retrieved",
+          "cited": "Your site cited",
+          "pages": "{count, plural, one {# page retrieved} other {# pages retrieved}}",
+          "pagesNone": "No pages stored",
+          "notFoundTitle": "No such prompt",
+          "notFoundReason": "No answer of this prompt was read in this period.",
+          "loadFailedTitle": "The prompt could not be loaded",
+          "loadFailedReason": "The server did not answer. Try again in a moment.",
+          "openPrompt": "Open the prompt"
+        },
+        "caption": "Prompts and the fan-out queries their answers issued",
+        "searchLabel": "Search prompts",
+        "footer": "{count, plural, one {# prompt} other {# prompts}}",
+        "open": "Open {prompt}",
+        "columns": {
+          "prompt": "Prompt",
+          "ran": "Ran a search",
+          "perAnswer": "Per answer",
+          "distinct": "Fan-out queries",
+          "stable": "Same every time",
+          "top": "Issued most",
+          "yourSite": "Your site"
+        },
+        "tips": {
+          "ran": "Answers of this prompt that ran at least one search, of all its answers in this period.",
+          "perAnswer": "The mean number of fan-out queries per answer that searched. Answers that did not search are left out.",
+          "perAnswerNone": "No answer of this prompt searched, so there is no mean.",
+          "distinct": "Different fan-out queries its answers issued. Wordings that differ only in case or spacing count once.",
+          "stable": "Fan-out queries that every answer that searched issued, of the different ones. A low count means the prompt fans out differently each time.",
+          "stableNone": "At least 2 answers must have searched to compare them.",
+          "top": "The fan-out query issued by the most of its answers.",
+          "topNone": "No answer of this prompt searched.",
+          "yourSite": "Answers that searched and retrieved a page of your site, and answers that cited one."
+        },
+        "cells": {
+          "ran": "{k, number} of {n, number} ({share})",
+          "stable": "{k, number} of {n, number}",
+          "yourSite": "{retrieved, number} retrieved, {cited, number} cited",
+          "noSearch": "No search"
+        },
+        "emptyTitle": "No prompt has an answer in this period",
+        "emptyReason": "Choose a longer period or wait for the next run.",
+        "noMatchTitle": "No prompt matches",
+        "noMatchReason": "No prompt contains \"{query}\".",
+        "clearSearch": "Clear the search",
+        "loadFailedTitle": "The prompts could not be loaded",
+        "loadFailedReason": "The server did not answer. Try again in a moment."
       },
-      "pages": {}
+      "pages": {
+        "level": {
+          "label": "List by",
+          "domain": "Domains",
+          "page": "Pages"
+        },
+        "role": {
+          "label": "Domain type",
+          "all": "All domain types",
+          "own": "Your site",
+          "competitor": "Competitors",
+          "third_party": "Other",
+          "never-cited": "Retrieved, never cited"
+        },
+        "types": {
+          "own": "Your site",
+          "competitor": "Competitor",
+          "third_party": "Other"
+        },
+        "searchLabel": {
+          "domain": "Search domains",
+          "page": "Search pages"
+        },
+        "caption": {
+          "domain": "Retrieved domains",
+          "page": "Retrieved pages"
+        },
+        "columns": {
+          "domain": "Domain",
+          "page": "Page",
+          "type": "Domain type",
+          "retrieved": "Retrieved",
+          "cited": "Cited",
+          "thenCited": "Then cited",
+          "pages": "Pages",
+          "queries": "Fan-out queries"
+        },
+        "tips": {
+          "retrieved": "Answers whose searches brought it back, of the {total, number} that have retrieved pages stored.",
+          "cited": "Of those answers, the ones that went on to cite it. For a domain, any of its pages counts.",
+          "thenCited": "Cited, divided by retrieved.",
+          "pages": "Different pages of this domain that the answers retrieved.",
+          "queries": "Different fan-out queries issued in the answers that retrieved it. {platform} does not say which one found it."
+        },
+        "thenCitedOf": "{cited, number} of {retrieved, number}",
+        "retrievedOf": "{retrieved, number} of {total, number} answers",
+        "pageLabel": "retrieved page",
+        "footer": {
+          "domain": "{count, plural, one {# domain} other {# domains}}",
+          "page": "{count, plural, one {# page} other {# pages}}",
+          "capped": {
+            "domain": "First {shown, number} of {total, plural, one {# domain} other {# domains}}. Search or filter to narrow the list.",
+            "page": "First {shown, number} of {total, plural, one {# page} other {# pages}}. Search or filter to narrow the list."
+          }
+        },
+        "empty": {
+          "title": "Nothing retrieved",
+          "reason": "No answer retrieved a page in this period.",
+          "noMatchTitle": {
+            "domain": "No domain fits",
+            "page": "No page fits"
+          },
+          "noMatchSearch": "Nothing retrieved in this period contains \"{query}\".",
+          "noMatchRole": "Nothing retrieved in this period fits the choice.",
+          "clearSearch": "Clear search",
+          "showAll": "Show all domain types"
+        },
+        "failed": {
+          "title": "Could not load the retrieved pages",
+          "reason": "The server returned an error. Your period is unchanged."
+        }
+      }
     },
     "engineNote": "{engines} {count, plural, one {does} other {do}} not expose fan-out.",
     "engineNoteTip": "Their queries are not exposed. That is not the same as no query being issued.",

@@ -20,6 +20,8 @@ export interface UseDrawersInput {
   filters: FanoutFilters | undefined;
   /** The platform and the window in view, the badges of a drawer's header. */
   scopeParts: readonly string[];
+  platform: string;
+  timeZone: string;
 }
 
 /**
@@ -28,7 +30,10 @@ export interface UseDrawersInput {
  * tabs open drawers through and the drawer to draw, if one is open. The drawers themselves live in
  * `query-drawer.tsx` and `prompt-drawer.tsx`, one tab agent each.
  */
-export function useDrawers({ source, filters, scopeParts }: UseDrawersInput): { link: DrawerLink; node: ReactNode } {
+export function useDrawers({ source, filters, scopeParts, platform, timeZone }: UseDrawersInput): {
+  link: DrawerLink;
+  node: ReactNode;
+} {
   const tQuery = useTranslations('fanout.page.queries.drawer');
   const tPrompt = useTranslations('fanout.page.prompts.drawer');
   const inspector = useInspector();
@@ -101,6 +106,8 @@ export function useDrawers({ source, filters, scopeParts }: UseDrawersInput): { 
       source,
       filters,
       scopeParts,
+      platform,
+      timeZone,
       tab: inspector.tab,
       onTabChange: inspector.setTab,
       onClose: inspector.close,

@@ -7,6 +7,9 @@ export interface DrawerBaseProps {
   source: SourceScope;
   /** The window and the platform every read of the page shares. */
   filters: FanoutFilters;
+  /** The platform's label ("ChatGPT") and the project's time zone, for the words and dates of a drawer. */
+  platform: string;
+  timeZone: string;
   /** The badges of the drawer's header: the platform and the window, already worded. */
   scopeParts: readonly string[];
   stepping: {
