@@ -39,6 +39,7 @@ describe('the request shapes of the Competitors page', () => {
       from: '2026-10-17',
       to: '2026-11-13',
       include_branded: false,
+      'filter[engine_code_in]': ['chatgpt_web', 'gemini_web', 'google_ai_mode'],
       compare: 'previous_period',
     });
     expect(options.queryKey.slice(0, 6)).toEqual([...AI_PREFIX, 'competitors']);
@@ -59,11 +60,12 @@ describe('the request shapes of the Competitors page', () => {
     expect(sent(competitorsQuery(PROJECT, scopeOf({ branded: 'included' })))).not.toHaveProperty('branded_only');
   });
 
-  it('the engine list is omitted when every engine that is on is in scope, in any order', () => {
-    expect(sent(competitorsQuery(PROJECT, scopeOf()))).not.toHaveProperty('filter[engine_code_in]');
+  it('the engine list is always named, sorted: left out, the route would count Google AI Overview when it is off', () => {
+    expect(sent(competitorsQuery(PROJECT, scopeOf()))).toHaveProperty('filter[engine_code_in]', [...ALL]);
     const two = ['gemini_web', 'chatgpt_web'] as const;
-    expect(sent(competitorsQuery(PROJECT, scopeOf({ engineScope: two, enabledEngines: two })))).not.toHaveProperty(
+    expect(sent(competitorsQuery(PROJECT, scopeOf({ engineScope: two, enabledEngines: two })))).toHaveProperty(
       'filter[engine_code_in]',
+      ['chatgpt_web', 'gemini_web'],
     );
     expect(sent(competitorsQuery(PROJECT, scopeOf({ engineScope: ['chatgpt_web'] })))).toHaveProperty(
       'filter[engine_code_in]',

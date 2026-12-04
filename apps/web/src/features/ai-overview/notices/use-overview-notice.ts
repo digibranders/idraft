@@ -20,7 +20,7 @@ export interface OverviewNotice {
  * asked only while an engine is on. A read that failed leaves out the notices that need it and keeps the others.
  */
 export function useOverviewNotice(): OverviewNotice {
-  const { scope, engines, enabledEngines } = useOverview();
+  const { scope, engines, promptEngines: enabledEngines } = useOverview();
   const { aggregates, summary } = useCurrentAggregates();
   const freshness = useOverviewFreshness();
   const schedule = useOverviewSchedule({ subscribed: enabledEngines.length > 0 });

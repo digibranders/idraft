@@ -234,7 +234,7 @@ function InsightsContent(): ReactElement {
     [tSection, project.timeZone],
   );
 
-  if (engines.status === 'idle' || (engines.status === 'ready' && engines.enabled.length === 0)) {
+  if (engines.status === 'idle' || (engines.status === 'ready' && engines.perPrompt.length === 0)) {
     return (
       <div className={PAGE}>
         <h1 className="sr-only">{t('title')}</h1>

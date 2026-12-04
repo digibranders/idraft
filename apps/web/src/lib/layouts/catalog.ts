@@ -999,8 +999,12 @@ export function isEngineCode(value: unknown): value is EngineCode {
   return typeof value === 'string' && ENGINE_CODES.has(value);
 }
 
-/** The ENGINES label of a code, else the code itself. */
+/** Google AI Overview is not a platform a layout may name (it is read from keywords), but the pages that count it name it. */
+const KEYWORD_LEVEL_LABEL = { code: 'google_ai_overview', label: 'Google AI Overview' } as const;
+
+/** The label of a code (the ENGINES and Google AI Overview), else the code itself. */
 export function engineLabel(code: string): string {
+  if (code === KEYWORD_LEVEL_LABEL.code) return KEYWORD_LEVEL_LABEL.label;
   return ENGINES.find((engine) => engine.code === code)?.label ?? code;
 }
 
