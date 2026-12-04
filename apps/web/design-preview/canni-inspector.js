@@ -63,22 +63,12 @@ function kv(label, value, tip) {
   return item;
 }
 
-/** The finding as one plain sentence, from the numbers in the table: it says what was seen and never why. */
-function sentenceOf(row) {
+/** Why a keyword has no verdict, in one line. A keyword with a verdict shows its three figures and no sentence. */
+function noVerdictLine(row) {
   const { now } = row;
-  const path = (id) => pageOf(id).short;
-  const other = now.pages.find((entry) => entry.page !== now.primary && entry.ranked >= 3);
   if (now.verdict === 'unranked') return `None of your pages was in the top 100 in the last ${row.days} days.`;
   if (now.verdict === 'insufficient') return `Only ${plural(now.rankedChecks, 'check')} in this period ranked the keyword, and ${MIN_CHECKS} are needed before the detector says anything.`;
-  if (now.verdict === 'likely') {
-    return `${path(now.primary)} and ${path(other.page)} took turns as the ranking page ${plural(now.events.length, 'time')}. When ${path(other.page)} ranked, the keyword sat ${plural(now.penalty, 'place')} lower.`;
-  }
-  if (now.verdict === 'co_ranking') {
-    const [first, second] = [...now.pages].sort((a, b) => b.ranked - a.ranked);
-    return `${path(first.page)} (median ${first.median}) and ${path(second.page)} (median ${second.median}) were both in the top 20 on ${pct0(now.coRate)} of checks.`;
-  }
-  if (now.verdict === 'unstable') return `The ranking page changed ${plural(now.events.length, 'time')} and the rank held, so the keyword did not get worse for it.`;
-  return now.events.length > 0 ? `${path(now.current)} ranks. The ranking page changed ${plural(now.events.length, 'time')} in this period, which is not enough to call it a conflict.` : `${path(now.current)} is the only page that ranks, and it has not changed.`;
+  return null;
 }
 
 function header(row) {
@@ -170,9 +160,9 @@ function fillEvidence(row) {
     kv('Switches', formatInteger(now.events.length), `Confirmed switches in the last ${row.days} days. ${plural(now.flickers, 'one-check change')} not counted`),
     kv('Together', now.coRate > 0 ? pct0(now.coRate) : 'n/a', 'Share of checks with two of your pages in the top 20'),
   );
-  const sentence = el('p', 'type-body text-foreground border-t border-border-subtle pt-3', sentenceOf({ ...row, days: row.days }));
+  const line = noVerdictLine(row);
   const body = el('div', 'flex flex-col gap-3');
-  body.append(summary, sentence);
+  body.append(line === null ? summary : el('p', 'type-body text-foreground', line));
   const about = `${VERDICTS[now.verdict].what} This is evidence of competition between your pages, not proof of cause.`;
   const blocks = [
     cardFrame({ key: 'canni.evidence', title: 'What the checks show', meta: `${plural(now.rankedChecks, 'ranked check')}`, body }),
