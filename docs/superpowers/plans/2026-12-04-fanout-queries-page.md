@@ -936,7 +936,7 @@ data line from Task 10.
 - [ ] One `pnpm build` through `infra/dev/heavy`.
 - [ ] Browser pass on the built-in browser with the mocks on (`NEXT_PUBLIC_API_MOCKING=all`), at 1280 and
   390 px: the four tabs, both drawers, the empty and not-exposed states. Stop the server afterwards.
-- [ ] `rg "—|–"` over the diff prints nothing.
+- [ ] A search for em dashes and en dashes over the diff prints nothing.
 - [ ] Hand over to the owner. Not done here: merging into `develop`, pushing, `infra/ship.sh`, running
   migration 0058 and `backfill-retrieval-results` on the server.
 
