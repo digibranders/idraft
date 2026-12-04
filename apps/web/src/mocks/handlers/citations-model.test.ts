@@ -225,6 +225,7 @@ describe('shares and rows', () => {
       { engine_code: 'chatgpt_web', citation_units: 2 },
       { engine_code: 'gemini_web', citation_units: 1 },
       { engine_code: 'google_ai_mode', citation_units: 0 },
+      { engine_code: 'google_ai_overview', citation_units: 0 },
     ]);
   });
 
@@ -326,6 +327,7 @@ describe('weekly points', () => {
       'chatgpt_web',
       'gemini_web',
       'google_ai_mode',
+      'google_ai_overview',
     ]);
     for (const role of ['own', 'competitor', 'third_party'] as const) {
       const summed = (meta.by_role_by_engine ?? []).reduce((sum, engine) => sum + engine[role].citation_units, 0);
@@ -461,11 +463,11 @@ describe('scope', () => {
     expect([...scopeFor({ prompts, termIds: termSubtree(terms, 'unknown') }).promptIds]).toEqual([]);
   });
 
-  it('defaults to the 28 days ending today, and lists the three engines in code order', () => {
+  it('defaults to the 28 days ending today, and lists the four platforms in code order', () => {
     const scope = scopeFor({ from: null, to: null, engines: ['google_ai_mode', 'chatgpt_web'] });
     expect([scope.window.first, scope.window.last]).toEqual(['2026-10-16', '2026-11-12']);
     expect(scope.engines).toEqual(['chatgpt_web', 'google_ai_mode']);
-    expect(scopeFor().engines).toEqual(['chatgpt_web', 'gemini_web', 'google_ai_mode']);
+    expect(scopeFor().engines).toEqual(['chatgpt_web', 'gemini_web', 'google_ai_mode', 'google_ai_overview']);
   });
 });
 
