@@ -137,13 +137,13 @@ describe('the AI visibility page of a project with platforms on', () => {
     expect(await screen.findByText('Link copied')).toBeInTheDocument();
   });
 
-  it('shows the ten cards of the built-in layout, each card a pending card with its catalog title until its family builds it', async () => {
+  it('shows the eight cards of the built-in layout, each card a pending card with its catalog title until its family builds it', async () => {
     renderWithProviders(overviewAs('admin'));
     const layout = SCREENS.ai_overview.builtin.cards ?? [];
-    expect(layout).toHaveLength(10);
+    expect(layout).toHaveLength(8);
     // The referral card says GA4 is not connected itself, so the page keeps it in its place with the others
     const cards = layout.filter((card) => cardType(card.type)?.integration === null);
-    expect(cards).toHaveLength(10);
+    expect(cards).toHaveLength(8);
     // A card that a family registers replaces its placeholder: only the others are pending
     const built = new Set(FAMILIES.flatMap((family) => Object.keys(family)));
     const pending = cards.filter((card) => !built.has(card.type));
@@ -309,7 +309,7 @@ describe('the headline of the AI visibility page', () => {
     renderWithProviders(overviewAs('admin'));
     expect(await screen.findByText('Could not load AI visibility rate (headline)')).toBeInTheDocument();
     await waitFor(() => {
-      expect(cardIds()).toHaveLength(10);
+      expect(cardIds()).toHaveLength(8);
     });
   });
 
@@ -401,7 +401,7 @@ describe('the presets of the AI visibility page', () => {
     const { user } = renderWithProviders(overviewAs('admin'));
     await startCustomizing(user);
     await waitFor(() => {
-      expect(cardIds()).toHaveLength(10);
+      expect(cardIds()).toHaveLength(8);
     });
     const before = cardIds();
     await user.click(within(await openMenu(user)).getByRole('menuitem', { name: 'Executive' }));

@@ -5,8 +5,12 @@ import type { ReactElement, ReactNode } from 'react';
 import { SEQUENTIAL_BINS, type HeatBinKey } from '@/components/app/chart/heat-bins';
 import { cn } from '@/lib/utils';
 
-/** The tokens of the outcomes: the sequential tokens `seq-6`, `seq-4`, `seq-3` and the neutral one. */
-export type OutcomeToken = 'seq-6' | 'seq-4' | 'seq-3' | 'chart-bar-neutral';
+/**
+ * The tokens of the segments: the sequential tokens `seq-6`, `seq-4`, `seq-3` and the neutral one for the outcomes, and
+ * the tone tokens (positive, negative, other) that the sentiment card adds.
+ */
+export type OutcomeToken =
+  'seq-6' | 'seq-4' | 'seq-3' | 'chart-bar-neutral' | 'chart-positive' | 'chart-negative' | 'chart-other';
 
 export interface OutcomeSegment {
   id: string;
@@ -74,6 +78,9 @@ const PAINT: Readonly<Record<OutcomeToken, { fill: string; text: string }>> = {
   'seq-4': paintOf('seq4'),
   'seq-3': paintOf('seq3'),
   'chart-bar-neutral': { fill: 'bg-chart-bar-neutral', text: 'text-foreground' },
+  'chart-positive': { fill: 'bg-positive-solid', text: 'text-foreground-inverse' },
+  'chart-negative': { fill: 'bg-negative-solid', text: 'text-foreground-inverse' },
+  'chart-other': { fill: 'bg-chart-other', text: 'text-foreground-inverse' },
 };
 
 function Row({

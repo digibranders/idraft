@@ -940,8 +940,9 @@ export const SCREENS: Readonly<Record<ScreenKey, ScreenDefinition>> = {
       schema: 1,
       cards: [
         { id: 'visibility-split', type: 'ai.visibility_split', width: 'full' },
-        { id: 'rate-trend', type: 'ai.rate_trend_by_engine', width: 'two_thirds', options: { metric: 'visibility' } },
-        { id: 'outcome-mix', type: 'ai.outcome_mix', width: 'third' },
+        { id: 'rate-trend', type: 'ai.rate_trend_by_engine', width: 'full', options: { metric: 'visibility' } },
+        { id: 'outcome-mix', type: 'ai.outcome_mix', width: 'half' },
+        { id: 'sentiment-by-engine', type: 'ai.sentiment_by_engine', width: 'half' },
         { id: 'share-of-voice', type: 'ai.share_of_voice', width: 'half', options: { rows: '10' } },
         // Lost to competitor left the Default layout (2026-12-03): the Competitors page carries the prompts lost
         { id: 'top-domains', type: 'sources.top_domains', width: 'half', options: { role: 'all', rows: '8' } },
@@ -951,9 +952,6 @@ export const SCREENS: Readonly<Record<ScreenKey, ScreenDefinition>> = {
           width: 'full',
           options: { metric: 'visibility', rows: '10', level: 'top', sort: 'prompts' },
         },
-        { id: 'position-distribution', type: 'ai.position_distribution', width: 'third' },
-        { id: 'sentiment-by-engine', type: 'ai.sentiment_by_engine', width: 'third' },
-        { id: 'fanout-top', type: 'ai.fanout_top', width: 'third', options: { rows: '5' } },
         { id: 'ai-referrals', type: 'traffic.ai_referrals', width: 'full' },
       ],
     },

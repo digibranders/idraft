@@ -3160,6 +3160,8 @@
       "added": "Added",
       "pending": "Pending",
       "pendingTooltip": "Metrics arrive within minutes of adding a keyword",
+      "brands": "Brands",
+      "brandsTooltip": "The competitors that rank for this keyword, best rank first",
       "noData": "No data",
       "noDataTooltip": "DataForSEO Labs has no data for this keyword at this location"
     },
@@ -7773,6 +7775,7 @@
         "negative": "Negative",
         "mixed": "Mixed",
         "coverage": "{share} of mentions classified",
+        "mentions": "{count, plural, one {# mention} other {# mentions}}",
         "notClassifiedChip": "Not classified",
         "notClassifiedNote": "not classified",
         "tooFewNote": "too few mentions",

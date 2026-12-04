@@ -3,7 +3,6 @@
 import type { ReactElement } from 'react';
 
 import type { ShareRow, ShareSegment } from './share-types';
-import { RingsChart, type RingsChartRow } from '@/components/app/chart/rings-chart';
 import { SharesTable, type SharesColumn } from '@/components/app/chart/shares-table';
 import { StackedColumnsChart } from '@/components/app/chart/stacked-columns-chart';
 
@@ -15,8 +14,7 @@ export interface ShareChartProps {
   label: string;
 }
 
-/** The chart is 176 px (rings) or 280 px (columns) tall. */
-const RING_HEIGHT = 176;
+/** The chart is 280 px tall. */
 const COLUMNS_HEIGHT = 280;
 
 /** The shares of a row, or `null` for a row that has none and says why in a chip. */
@@ -42,36 +40,6 @@ function TableOf({ segments, rows, caption }: Omit<ShareChartProps, 'label'>): R
       segments={segments.map(({ id, name, token }) => ({ id, name, token }))}
       columns={columns}
     />
-  );
-}
-
-/**
- * One plain ring per platform with the share of the first segment in the middle (the tone card: how many mentions are
- * positive), the platform name below, and the exact shares in a table under the rings (15-data-visualization.md section
- * 1a). A platform with nothing to show is an empty ring that says why under its name.
- */
-export function ShareRings({ segments, rows, caption, label }: ShareChartProps): ReactElement {
-  const ringRows: RingsChartRow[] = rows.map((row) => {
-    const cells = sharesOf(row);
-    return {
-      id: row.id,
-      label: row.label,
-      center: cells?.[0]?.shareText ?? '',
-      sub: row.body.kind === 'chip' ? row.body.text : undefined,
-      shares: cells === null ? null : cells.map((cell) => cell.share),
-      tips: cells === null ? [] : cells.map((cell) => cell.tip),
-    };
-  });
-  return (
-    <div className="flex flex-col gap-3">
-      <RingsChart
-        height={RING_HEIGHT}
-        label={label}
-        segments={segments.map(({ id, name, token }) => ({ id, name, token }))}
-        rows={ringRows}
-      />
-      <TableOf segments={segments} rows={rows} caption={caption} />
-    </div>
   );
 }
 
