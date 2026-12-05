@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from idraft.ranks.events import EventDraft, overtake_events, own_events
+from idraft.ranks.events import EventDraft, aio_events, overtake_events, own_events
 from idraft.ranks.state import Check, KeywordState, apply_check
 from tests.ranks.support import OTHER_RIVAL, RIVAL, check
 
@@ -230,28 +230,37 @@ def test_owned_features_are_gained_and_lost_by_type() -> None:
     assert [(e.event_type, e.feature_type) for e in steps[2]] == [("feature_lost", "video")]
 
 
-def test_an_ai_overview_appears_and_disappears() -> None:
+def test_a_rank_check_makes_no_ai_overview_events() -> None:
+    """The overview is read by its own check (spec 2026-12-05), which writes no rank events;
+    a rank check does not load it, so it has nothing to say about it."""
     steps = history(
         check(day=0, rank=3, aio="absent"),
         check(day=1, rank=3, aio="present_not_cited", cited=False),
-        check(day=2, rank=3, aio="absent"),
+        check(day=2, rank=3, aio="present_cited", cited=True),
     )[1]
 
-    assert types(steps[1]) == ["aio_appeared"]
-    assert types(steps[2]) == ["aio_disappeared"]
-
-
-def test_a_citation_is_compared_only_when_the_block_is_loaded_in_both_checks() -> None:
-    steps = history(
-        check(day=0, rank=3, aio="present_not_cited", cited=False),
-        check(day=1, rank=3, aio="present_cited", cited=True),
-        check(day=2, rank=3, aio="not_loaded", cited=None),
-        check(day=3, rank=3, aio="present_not_cited", cited=False),
-    )[1]
-
-    assert types(steps[1]) == ["aio_citation_gained"]
+    assert types(steps[1]) == []
     assert types(steps[2]) == []
-    assert types(steps[3]) == []
+
+
+def test_the_ai_overview_check_names_an_appearing_and_a_disappearing_overview() -> None:
+    appeared = aio_events(was=False, now=True, cited_was=None, cited_now=False)
+    gone = aio_events(was=True, now=False, cited_was=False, cited_now=None)
+
+    assert [e.event_type for e in appeared] == ["aio_appeared"]
+    assert [e.event_type for e in gone] == ["aio_disappeared"]
+
+
+def test_a_citation_is_compared_only_where_the_block_was_loaded_in_both_checks() -> None:
+    assert [
+        e.event_type for e in aio_events(was=True, now=True, cited_was=False, cited_now=True)
+    ] == ["aio_citation_gained"]
+    assert [
+        e.event_type for e in aio_events(was=True, now=True, cited_was=True, cited_now=False)
+    ] == ["aio_citation_lost"]
+    # Not loaded in one of them, or a first check: nothing to compare.
+    assert aio_events(was=True, now=True, cited_was=True, cited_now=None) == []
+    assert aio_events(was=None, now=True, cited_was=None, cited_now=True) == []
 
 
 # Overtakes.

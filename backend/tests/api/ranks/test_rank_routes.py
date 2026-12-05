@@ -13,7 +13,7 @@ import pytest
 
 from idraft.api.resources import Resources
 from idraft.providers.dataforseo.serp_parse import PARSER_VERSION
-from tests.api.auth.support import Workspace, execute, fetchrow
+from tests.api.auth.support import Workspace, execute, fetch, fetchrow
 from tests.api.entities.support import Caller, member
 from tests.api.keywords.support import (
     bing_twin,
@@ -922,3 +922,33 @@ async def test_rank_events_are_google_unless_bing_or_a_keyword_is_named(
     assert await ids(**{"filter[search_engine]": "google"}) == default
     assert await ids(**{"filter[search_engine]": "bing"}) == [bing_event]
     assert await ids(**{"filter[tracked_keyword_id]": str(twin)}) == [bing_event]
+
+
+async def test_the_ai_overview_checks_leave_the_snapshot_history_and_stay_openable_by_id(
+    api: httpx.AsyncClient,
+    migrated: PostgresServer,
+    history: tuple[Workspace, uuid.UUID, Caller, World, str],
+) -> None:
+    workspace, project, owner, _, tracked = history
+    marked = await fetch(
+        migrated,
+        "SELECT id FROM seo.serp_snapshots WHERE tracked_keyword_id = $1 "
+        "AND extras -> 'inconclusive' ->> 'reason' = 'ai_overview_check'",
+        uuid.UUID(tracked),
+    )
+    assert len(marked) == 4  # one an AI Overview check, beside each of the four rank checks
+
+    listed = await _get(
+        api, workspace, project, owner, "tracked-keywords", tracked, "serp-snapshots", limit=50
+    )
+    history_ids = {row["serp_snapshot_id"] for row in listed.json()["data"]}
+    assert len(history_ids) == 4
+    assert history_ids.isdisjoint({str(row["id"]) for row in marked})
+    # An event names the snapshot of its check, which opens.
+    opened = await _get(api, workspace, project, owner, "serp-snapshots", marked[0]["id"])
+    assert opened.status_code == 200, opened.text
+    # The sparkline and the checks of the rank history count rank readings only.
+    data = (
+        await _get(api, workspace, project, owner, "tracked-keywords", tracked, "rank-history")
+    ).json()["data"]
+    assert len(data["series"][0]["points"]) == 4

@@ -26,6 +26,12 @@ _PROFILES: Final[dict[str, tuple[int | None, int | None]]] = {
 UNAVAILABLE: Final = frozenset({"until_own_match_100"})
 
 
+# Check only on the deep-check weekday. A scheduled run that is not daily checks every profile at
+# depth 100 whatever the day (spec 2026-12-05), so these two would never be the choice for a new
+# keyword: the API and imports refuse them; rows that have them keep working.
+RETIRED: Final = frozenset({"weekly", "weekly_light"})
+
+
 def depth_for(profile: str, *, deep_day: bool) -> int | None:
     """The depth to check at, or None when the profile has no check today. Raises `ValueError`
     for a profile this planner does not know, so a new one is not silently skipped."""

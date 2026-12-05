@@ -99,7 +99,6 @@ def test_a_live_body_is_a_task_body_without_what_only_task_post_takes() -> None:
         "language_code": "en",
         "device": "desktop",
         "depth": 20,
-        "load_async_ai_overview": True,
         "group_organic_results": True,
         "calculate_rectangles": False,
     }

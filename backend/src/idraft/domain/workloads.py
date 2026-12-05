@@ -14,6 +14,8 @@ from types import MappingProxyType
 
 class TaskWorkload(StrEnum):
     SEO_RANK = "seo_rank"
+    # The Google AI Overview check (spec 2026-12-05): its own tasks, so no rank reader sees them.
+    AI_OVERVIEW = "ai_overview"
     AI_PROMPT = "ai_prompt"
     AI_MODE_KEYWORD = "ai_mode_keyword"
     KEYWORD_METRICS = "keyword_metrics"

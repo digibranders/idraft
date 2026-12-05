@@ -83,15 +83,19 @@ async def ensure_engines(
                 SEED_INFO,
             )
             changed.append(part.engine_code)
-        active, _ = await schedules_repository.list_schedules(
-            db,
-            access.workspace_id,
-            project_id,
-            workload=TaskWorkload.AI_PROMPT.value,
-            is_active=True,
-            offset=0,
-            limit=_SCHEDULES_MAX,
-        )
+        # The AI answers and the Google AI Overview check both spend at their next window.
+        active = []
+        for workload in (TaskWorkload.AI_PROMPT, TaskWorkload.AI_OVERVIEW):
+            found, _ = await schedules_repository.list_schedules(
+                db,
+                access.workspace_id,
+                project_id,
+                workload=workload.value,
+                is_active=True,
+                offset=0,
+                limit=_SCHEDULES_MAX,
+            )
+            active.extend(found)
         for schedule in active:
             await pause_schedule(
                 db, access, project_id, schedule.id, SchedulePause(reason=PAUSE_REASON), SEED_INFO

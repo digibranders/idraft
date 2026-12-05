@@ -321,8 +321,20 @@ async def test_a_depth_profile_that_is_not_offered_yet_is_refused_by_name(
     assert response.status_code == 422
     assert errors(response) == [("depth_profile", "depth_profile_not_available")]
     # The others are accepted.
-    ok = await track(api, workspace, project, owner, "crm", depth_profile="weekly_light")
+    ok = await track(api, workspace, project, owner, "crm", depth_profile="light")
     assert ok.status_code == 201
+
+
+@pytest.mark.parametrize("profile", ["weekly", "weekly_light"])
+async def test_a_new_keyword_cannot_take_a_weekly_depth_profile(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer, profile: str
+) -> None:
+    workspace, project, owner = await _owner(resources, migrated)
+
+    response = await track(api, workspace, project, owner, "crm", depth_profile=profile)
+
+    assert response.status_code == 422
+    assert errors(response) == [("depth_profile", "depth_profile_not_available")]
 
 
 async def test_references_are_checked(

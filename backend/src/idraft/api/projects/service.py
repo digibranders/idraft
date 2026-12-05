@@ -26,6 +26,7 @@ from idraft.api.schemas.entities import DomainInput, OwnEntityInput
 from idraft.api.timezones import check_timezone
 from idraft.api.workspaces import repository as workspaces
 from idraft.api.workspaces.access import WorkspaceAccess
+from idraft.collectors.anchor import ensure_anchor_day
 from idraft.collectors.crawl_runs import queue_run
 from idraft.db.engine import workspace_transaction
 from idraft.extraction.urls import normalize_host
@@ -236,6 +237,14 @@ class ProjectService:
                         "default_location_id": default_location_id,
                     },
                 )
+                if domain_id is not None:
+                    # A website gives the monthly crawl its day before any keyword exists.
+                    await ensure_anchor_day(
+                        db,
+                        workspace_id=access.workspace_id,
+                        project_id=project_id,
+                        now=datetime.now(UTC),
+                    )
                 if map_internal_links and domain_id is not None and self._crawls_enabled:
                     await queue_run(
                         db,
@@ -325,6 +334,13 @@ class ProjectService:
                     changes=differing,
                     now=datetime.now(UTC),
                 )
+                if differing.get("primary_domain_id") is not None:
+                    await ensure_anchor_day(
+                        db,
+                        workspace_id=access.workspace_id,
+                        project_id=project_id,
+                        now=datetime.now(UTC),
+                    )
                 before = {field: getattr(current, field) for field in differing}
                 after = dict(differing)
                 if "primary_domain_id" in differing:

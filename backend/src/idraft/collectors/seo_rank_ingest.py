@@ -11,6 +11,7 @@ row-level security.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Awaitable, Callable
 from dataclasses import fields
 from datetime import datetime, timedelta
 from typing import Any, Final
@@ -99,16 +100,25 @@ _log = structlog.get_logger(__name__)
 _STATE_FIELDS: Final = tuple(field.name for field in fields(KeywordState))
 
 
+type Keeper = Callable[[AsyncSession, FetchedTask, NormalizedSerp, AiContextCache], Awaitable[None]]
+
+
 async def ingest(
-    sessions: async_sessionmaker[AsyncSession], store: ObjectStore, *, limit: int = INGEST_LIMIT
+    sessions: async_sessionmaker[AsyncSession],
+    store: ObjectStore,
+    *,
+    limit: int = INGEST_LIMIT,
+    workload: TaskWorkload = WORKLOAD,
+    keep: Keeper | None = None,
 ) -> IngestReport:
     """Read fetched rank tasks into snapshots, one task at a time, each in its own transaction.
-    Safe to run twice. An answer that is not a readable SERP fails its task with the payload
+    The AI Overview check (`workload`, `keep`) reads its tasks the same way and keeps its own
+    facts. Safe to run twice. An answer that is not a readable SERP fails its task with the payload
     kept; one that cannot be read from storage or written now waits, so it holds up neither the
     other answers nor its run."""
     async with sessions() as db:
         now = await ledger.transaction_time(db)
-        fetched = await ledger.fetched_tasks(db, workload=WORKLOAD, limit=limit, now=now)
+        fetched = await ledger.fetched_tasks(db, workload=workload, limit=limit, now=now)
     ingested = failed = waiting = 0
     contexts = AiContextCache()
     # The tasks come ordered by payload, so tasks sharing one are next to each other and only the
@@ -143,7 +153,7 @@ async def ingest(
         try:
             async with sessions() as db, db.begin():
                 now = await ledger.transaction_time(db)
-                await _keep(db, task, serp, contexts)
+                await (keep or _keep)(db, task, serp, contexts)
                 ingested += await ledger.mark_ingested(db, task.ref, now=now)
         except UnusableCheckError as error:
             failed += await _fail(sessions, task, UNREADABLE, str(error))
@@ -188,7 +198,7 @@ async def _keep(
     if parsed is None:
         return
     tracked_keyword_id = parsed[0]
-    keyword = await _keyword(db, task, tracked_keyword_id)
+    keyword = await keyword_ref(db, task, tracked_keyword_id)
     if keyword is None:
         return
     echo = echo_of(serp)
@@ -225,7 +235,7 @@ async def _keep(
         # missing), so what it says must never become the keyword's rank. Kept as a snapshot for
         # comparison; no observation, state or event follows from it.
         _log.info("live rank answer kept as a diagnostic", task=task.ref.id)
-        await _insert_snapshot(db, mark_inconclusive(rows, reason="live_diagnostic"))
+        await insert_snapshot(db, mark_inconclusive(rows, reason="live_diagnostic"))
         return
     if not any(entity.role == "own" for entity in context.entities):
         # Nothing is being looked for: the project has no own entity that tracks SEO, so every
@@ -294,10 +304,10 @@ async def _keep(
     drafts.extend(
         await _overtakes(db, task, tracked_keyword_id, before, check.rank, resolved, echo.depth)
     )
-    await _insert_events(db, task, tracked_keyword_id, context, snapshot_id, observed_at, drafts)
+    await insert_events(db, task, tracked_keyword_id, context, snapshot_id, observed_at, drafts)
 
 
-async def _keyword(
+async def keyword_ref(
     db: AsyncSession, task: FetchedTask, tracked_keyword_id: uuid.UUID
 ) -> KeywordRef | None:
     row = (
@@ -355,7 +365,7 @@ async def _ensure_feature_types(db: AsyncSession, codes: tuple[str, ...]) -> Non
     )
 
 
-async def _insert_snapshot(db: AsyncSession, rows: SerpRows) -> int | None:
+async def insert_snapshot(db: AsyncSession, rows: SerpRows) -> int | None:
     inserted = await db.execute(
         upsert(serp_snapshots)
         .values(rows.snapshot)
@@ -371,7 +381,7 @@ async def _store_snapshot(
 ) -> int | None:
     """The snapshot, and, when it is new, the AI Overview it shows as an observation (in the same
     transaction, so a failed write leaves neither)."""
-    snapshot_id = await _insert_snapshot(db, rows)
+    snapshot_id = await insert_snapshot(db, rows)
     if snapshot_id is not None:
         await write_observation(
             db, contexts, snapshot=rows.snapshot, snapshot_id=snapshot_id, overview=serp.ai_overview
@@ -469,7 +479,7 @@ async def _overtakes(
     )
 
 
-async def _insert_events(
+async def insert_events(
     db: AsyncSession,
     task: FetchedTask,
     tracked_keyword_id: uuid.UUID,

@@ -186,6 +186,38 @@ async def test_every_profile_is_planned_at_the_top_100_and_a_weekly_one_only_on_
     assert refused not in monday
 
 
+@pytest.mark.parametrize(
+    ("cadence", "expected"),
+    [("monthly", 100), ("weekly", 100), ("every_two_days", 100), ("daily", None)],
+)
+async def test_a_scheduled_run_that_is_not_daily_checks_every_profile_at_depth_100(
+    worker_db: Ledger,
+    migrated: PostgresServer,
+    world: World,
+    cadence: str,
+    expected: int | None,
+) -> None:
+    project = world.project
+    weekly = await _tracked(migrated, project, "crm weekly", profile="weekly")
+    light = await _tracked(migrated, project, "crm weekly light", profile="weekly_light")
+    standard = await _tracked(migrated, project, "crm standard")
+    schedule = await make_schedule(
+        migrated,
+        project,
+        cadence=cadence,
+        month_day=8 if cadence == "monthly" else None,
+        weekday=2 if cadence == "weekly" else None,
+        anchor_date=date(2026, 1, 1) if cadence == "every_two_days" else None,
+    )
+
+    # TUESDAY is not the project's deep-check weekday.
+    found = _depths(await _plan(worker_db, _window(project, start=TUESDAY, schedule_id=schedule)))
+
+    assert found[standard] == 100
+    assert found.get(weekly) == expected
+    assert found.get(light) == expected
+
+
 async def test_the_deep_weekday_is_the_projects_own_and_read_in_its_zone(
     worker_db: Ledger, migrated: PostgresServer, world: World
 ) -> None:
@@ -484,7 +516,7 @@ async def test_a_check_now_selector_the_api_would_not_write_is_refused(
 # The estimate.
 
 
-async def test_the_estimate_is_pages_plus_the_ai_overview_and_the_resolving_pass(
+async def test_the_estimate_is_pages_plus_the_resolving_pass_and_no_ai_overview(
     worker_db: Ledger, migrated: PostgresServer, world: World
 ) -> None:
     project = world.project
@@ -494,13 +526,11 @@ async def test_the_estimate_is_pages_plus_the_ai_overview_and_the_resolving_pass
     standard = await _plan(worker_db, _window(project, mode="standard_queue"))
     priority = await _plan(worker_db, _window(project, mode="priority_queue"))
 
-    # Standard: (10 + 10) pages at $0.0006, two tasks at $0.0006 for the AI Overview and two
-    # at $0.0006 for the resolving pass of poisoned results.
-    assert standard.estimated_cost_usd == Decimal("0.0144")
-    # Priority: 20 pages at $0.0012 and, with no price row of its own, each surcharge at the
-    # queue's page price (the additive reading of doc 06 section 6.2): two for the AI Overview
-    # and two for the resolving pass.
-    assert priority.estimated_cost_usd == Decimal("0.0288")
+    # Standard: (10 + 10) pages at $0.0006 and two tasks at $0.0006 for the resolving pass of
+    # poisoned results; the AI Overview has a check of its own.
+    assert standard.estimated_cost_usd == Decimal("0.0132")
+    # Priority: 20 pages at $0.0012 and two resolving passes at the queue's page price.
+    assert priority.estimated_cost_usd == Decimal("0.0264")
     assert standard.config_snapshot["queue"] == "standard"
     assert priority.config_snapshot["queue"] == "priority"
     assert standard.config_snapshot["selector"] == {"all": True}

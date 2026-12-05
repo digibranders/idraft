@@ -213,3 +213,25 @@ async def test_a_failing_pause_commits_no_active_schedule(
     )
     assert await fetch(migrated, _ENGINES, project_id) == []
     assert await audit_count(migrated, workspace) == before
+
+
+async def test_the_google_ai_overview_check_is_paused_too(
+    migrated: PostgresServer, sessions: Sessions
+) -> None:
+    access, _, project_id = await seeded_project(migrated, sessions)
+    overview = [part for part in FIXTURE.engines if part.engine_code is EngineCode.CHATGPT_WEB]
+    assert overview, "the fixture has an engine to copy"
+    # The fixture never lists a keyword level engine; a project may still have it on.
+    part = overview[0].model_copy(update={"engine_code": EngineCode.GOOGLE_AI_OVERVIEW})
+
+    changes = await ensure_engines(sessions, access, project_id, (part,), COUNTRY_IDS)
+
+    assert changes.turned_on == (EngineCode.GOOGLE_AI_OVERVIEW,)
+    assert changes.paused == 1
+    states = await fetch(
+        migrated,
+        "SELECT is_active FROM ops.schedules WHERE project_id = $1 AND workload = 'ai_overview' "
+        "AND deleted_at IS NULL",
+        project_id,
+    )
+    assert [row["is_active"] for row in states] == [False]

@@ -18,6 +18,7 @@ from sqlalchemy import and_, case, func, insert, literal, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert as upsert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from idraft.collectors.anchor import ensure_anchor_day
 from idraft.db.tables import (
     keywords,
     projects,
@@ -37,13 +38,13 @@ ExistingState = Literal["live", "archived"]
 
 @dataclass(frozen=True, slots=True)
 class MetricsSchedule:
-    """The project's monthly metrics refresh (plan decision D8; docs/06 section 7.2): on the
-    20th, after Google's mid-month update, for keywords whose metrics are 25 days old."""
+    """The project's monthly metrics refresh (plan decision D8; docs/06 section 7.2; spec
+    2026-12-05): on the project's anchor day, from 00:00 for nine hours, for keywords whose
+    metrics are 25 days old."""
 
     name: str = "Keyword metrics"
-    month_day: int = 20
-    window_start_local: time = time(3, 0)
-    window_hours: int = 2
+    window_start_local: time = time(0, 0)
+    window_hours: int = 9
     stale_days: int = 25
 
 
@@ -413,6 +414,11 @@ async def write_tracked_keywords(
                 now=now,
             )
         )
+        if await _first_collection(db, workspace_id, project_id):
+            # The first keyword sets the day the project's monthly collection runs on.
+            await ensure_anchor_day(
+                db, workspace_id=workspace_id, project_id=project_id, now=now, reset=True
+            )
         await ensure_metrics_schedule(db, workspace_id=workspace_id, project_id=project_id, now=now)
         await ensure_rank_schedule(db, workspace_id=workspace_id, project_id=project_id, now=now)
 
@@ -527,6 +533,20 @@ def _row(
     }
 
 
+async def _first_collection(db: AsyncSession, workspace_id: UUID, project_id: UUID) -> bool:
+    """Whether the project has never had a rank schedule (a deleted one counts as had)."""
+    found = await db.execute(
+        select(schedules.c.id)
+        .where(
+            schedules.c.workspace_id == workspace_id,
+            schedules.c.project_id == project_id,
+            schedules.c.workload == "seo_rank",
+        )
+        .limit(1)
+    )
+    return found.first() is None
+
+
 async def ensure_metrics_schedule(
     db: AsyncSession, *, workspace_id: UUID, project_id: UUID, now: datetime
 ) -> None:
@@ -548,11 +568,14 @@ async def ensure_metrics_schedule(
             )
         )
     ).scalar_one()
+    month_day = await ensure_anchor_day(
+        db, workspace_id=workspace_id, project_id=project_id, now=now
+    )
     rule = ScheduleRule(
         cadence=Cadence.MONTHLY,
         timezone=timezone,
         window_start_local=METRICS_SCHEDULE.window_start_local,
-        month_day=METRICS_SCHEDULE.month_day,
+        month_day=month_day,
     )
     await db.execute(
         insert(schedules).values(
@@ -561,7 +584,7 @@ async def ensure_metrics_schedule(
             workload="keyword_metrics",
             name=METRICS_SCHEDULE.name,
             cadence=rule.cadence.value,
-            month_day=METRICS_SCHEDULE.month_day,
+            month_day=month_day,
             timezone=timezone,
             window_start_local=METRICS_SCHEDULE.window_start_local,
             window_hours=METRICS_SCHEDULE.window_hours,
@@ -574,12 +597,13 @@ async def ensure_metrics_schedule(
 
 @dataclass(frozen=True, slots=True)
 class RankSchedule:
-    """The project's daily rank checks (plan decision R1; docs/21 section 3): at 02:00 project
-    time, spread over six hours, on the standard queue, for every tracked keyword."""
+    """The project's monthly rank checks (plan decision R1; docs/21 section 3; spec 2026-12-05):
+    on the project's anchor day from 00:00 project time, spread over nine hours, on the standard
+    queue, for every tracked keyword."""
 
-    name: str = "Daily rank checks"
-    window_start_local: time = time(2, 0)
-    window_hours: int = 6
+    name: str = "Monthly rank checks"
+    window_start_local: time = time(0, 0)
+    window_hours: int = 9
 
 
 RANK_SCHEDULE: Final = RankSchedule()
@@ -588,7 +612,7 @@ RANK_SCHEDULE: Final = RankSchedule()
 async def ensure_rank_schedule(
     db: AsyncSession, *, workspace_id: UUID, project_id: UUID, now: datetime
 ) -> None:
-    """The project's daily rank schedule, made with its first tracked keyword so collection
+    """The project's monthly rank schedule, made with its first tracked keyword so collection
     starts by itself. One a person paused, changed or deleted is left as it is."""
     found = await db.execute(
         select(schedules.c.id).where(
@@ -606,10 +630,14 @@ async def ensure_rank_schedule(
             )
         )
     ).scalar_one()
+    month_day = await ensure_anchor_day(
+        db, workspace_id=workspace_id, project_id=project_id, now=now
+    )
     rule = ScheduleRule(
-        cadence=Cadence.DAILY,
+        cadence=Cadence.MONTHLY,
         timezone=timezone,
         window_start_local=RANK_SCHEDULE.window_start_local,
+        month_day=month_day,
     )
     await db.execute(
         insert(schedules).values(
@@ -618,6 +646,7 @@ async def ensure_rank_schedule(
             workload="seo_rank",
             name=RANK_SCHEDULE.name,
             cadence=rule.cadence.value,
+            month_day=month_day,
             timezone=timezone,
             window_start_local=RANK_SCHEDULE.window_start_local,
             window_hours=RANK_SCHEDULE.window_hours,

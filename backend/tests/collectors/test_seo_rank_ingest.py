@@ -166,7 +166,8 @@ async def test_a_stored_serp_becomes_its_facts(
     assert (state["previous_rank"], state["consecutive_beyond"]) == (None, 0)
     assert state["last_snapshot_id"] == snapshot["id"]
     assert state["owned_feature_types"] == ["video"]
-    assert state["aio_state"] == "absent"
+    # A rank check leaves the AI Overview columns to the AI Overview check.
+    assert state["aio_state"] is None
 
     current = await _rows(migrated, "seo.serp_current_results", keyword, "organic_rank")
     assert [row["organic_rank"] for row in current] == list(range(1, 13))

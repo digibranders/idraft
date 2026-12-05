@@ -14534,7 +14534,7 @@
             "type": "boolean"
           },
           "schedule": {
-            "default": "weekly",
+            "default": "monthly",
             "enum": [
               "weekly",
               "every_two_weeks",
@@ -23979,7 +23979,7 @@
                 "type": "null"
               }
             ],
-            "description": "Active prompts x 365 / 24 runs a month x the task price, as if the engine were on. Null when the price book has no price.",
+            "description": "Active prompts x 365 / 24 runs a month x the task price, as if the engine were on. For Google AI Overview: the project's active tracked keywords x a check every second day x the price of a page and the overview. Null when the price book has no price.",
             "title": "Estimated Monthly Cost Usd"
           },
           "is_configured": {
@@ -24742,7 +24742,7 @@
         "type": "object"
       },
       "PromptAiOverview": {
-        "description": "What Google showed for the keyword a prompt is linked to at its latest rank check\n(`include=ai_overview`). Read from the rank checks; nothing is asked of Google for it.",
+        "description": "What Google showed for the keyword a prompt is linked to at its latest rank check\n(`include=ai_overview`). Read from the keyword's AI Overview check (every second day); nothing\nis asked of Google for the prompt itself.",
         "properties": {
           "checks": {
             "description": "The tracked variants of the keyword (devices) read together: shown and cited are true when any of them says so.",
@@ -28054,6 +28054,7 @@
           "workload": {
             "enum": [
               "seo_rank",
+              "ai_overview",
               "ai_prompt",
               "ai_mode_keyword",
               "keyword_metrics",
@@ -28386,6 +28387,7 @@
           "workload": {
             "enum": [
               "seo_rank",
+              "ai_overview",
               "ai_prompt",
               "ai_mode_keyword",
               "keyword_metrics",
@@ -28816,6 +28818,7 @@
           "workload": {
             "enum": [
               "seo_rank",
+              "ai_overview",
               "ai_prompt",
               "ai_mode_keyword",
               "keyword_metrics",
@@ -28980,6 +28983,7 @@
           "workload": {
             "enum": [
               "seo_rank",
+              "ai_overview",
               "ai_prompt",
               "ai_mode_keyword",
               "keyword_metrics",
@@ -60601,6 +60605,7 @@
                   "items": {
                     "enum": [
                       "seo_rank",
+                      "ai_overview",
                       "ai_prompt",
                       "ai_mode_keyword",
                       "keyword_metrics",
@@ -61018,6 +61023,7 @@
                 {
                   "enum": [
                     "seo_rank",
+                    "ai_overview",
                     "ai_prompt",
                     "ai_mode_keyword",
                     "keyword_metrics",

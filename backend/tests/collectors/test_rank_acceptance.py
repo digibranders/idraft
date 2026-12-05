@@ -117,8 +117,8 @@ class SerpProvider(FakeProvider):
             self.sent[request.task_id] += 1
             self.requests[provider_task_id] = request
             self.waiting.append(provider_task_id)
-            # The pages, the AI Overview and the resolving pass: the last two a page each
-            cost = (pages(request.params.depth) + 2) * PAGE_PRICE
+            # The pages and the resolving pass (a page); the AI Overview has its own check
+            cost = (pages(request.params.depth) + 1) * PAGE_PRICE
             accepted.append(
                 AcceptedTask(
                     task_id=request.task_id, provider_task_id=provider_task_id, cost_usd=cost

@@ -1,19 +1,20 @@
 """When a scheduled crawl is due (plan decision D4)."""
 
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 import pytest
 
 from idraft.crawl.schedule import (
     NIGHT_HOURS,
+    NIGHT_START,
     SLOT_LENGTH,
     CrawlSchedule,
     crawl_due,
     slot_offset,
 )
 
-PROJECT = uuid.UUID("00000000-0000-0000-0000-000000000000")  # slot at 01:00 sharp
+PROJECT = uuid.UUID("00000000-0000-0000-0000-000000000000")  # slot at 00:00 sharp
 LONDON = "Europe/London"
 
 
@@ -40,9 +41,9 @@ def _first_crawl_due(now: datetime) -> bool:
 
 
 def test_a_project_with_no_crawl_is_due_in_its_next_slot_only() -> None:
-    assert _first_crawl_due(_at(17, 1, 10))
-    assert not _first_crawl_due(_at(17, 0, 59))
-    assert not _first_crawl_due(_at(17, 2, 0))
+    assert _first_crawl_due(_at(17, 0, 10))
+    assert not _first_crawl_due(_at(16, 23, 59))
+    assert not _first_crawl_due(_at(17, 1, 0))
 
 
 @pytest.mark.parametrize(
@@ -53,15 +54,13 @@ def test_a_project_with_no_crawl_is_due_in_its_next_slot_only() -> None:
         (CrawlSchedule.WEEKLY, 5, False),
         (CrawlSchedule.EVERY_TWO_WEEKS, 13, True),
         (CrawlSchedule.EVERY_TWO_WEEKS, 12, False),
-        (CrawlSchedule.MONTHLY, 27, True),
-        (CrawlSchedule.MONTHLY, 26, False),
         (CrawlSchedule.OFF, 400, False),
     ],
 )
 def test_the_interval_since_the_last_crawl(
     schedule: CrawlSchedule, days_since: int, due: bool
 ) -> None:
-    now = _at(30, 1, 5)
+    now = _at(30, 0, 5)
     assert (
         crawl_due(
             schedule=schedule,
@@ -75,8 +74,8 @@ def test_the_interval_since_the_last_crawl(
 
 
 def test_the_slot_is_read_in_the_project_time_zone() -> None:
-    # 01:05 in New York is 06:05 UTC in November.
-    now = datetime(2026, 11, 17, 6, 5, tzinfo=UTC)
+    # 00:05 in New York is 05:05 UTC in November.
+    now = datetime(2026, 11, 17, 5, 5, tzinfo=UTC)
     assert crawl_due(
         schedule=CrawlSchedule.WEEKLY,
         last_started=None,
@@ -95,3 +94,38 @@ def test_a_naive_time_is_refused() -> None:
             project_id=PROJECT,
             now=datetime(2026, 11, 17, 1, 5),
         )
+
+
+def _monthly(now: datetime, *, anchor: int | None, last: datetime | None = None) -> bool:
+    return crawl_due(
+        schedule=CrawlSchedule.MONTHLY,
+        last_started=last,
+        timezone=LONDON,
+        project_id=PROJECT,
+        now=now,
+        anchor_day=anchor,
+    )
+
+
+def test_monthly_is_due_on_the_anchor_day_inside_its_slot_only() -> None:
+    assert _monthly(_at(24, 0, 10), anchor=24)
+    assert not _monthly(_at(23, 0, 10), anchor=24)
+    assert not _monthly(_at(25, 0, 10), anchor=24)
+    assert not _monthly(_at(24, 1, 0), anchor=24)
+
+
+def test_monthly_without_an_anchor_is_never_due() -> None:
+    assert not _monthly(_at(24, 0, 10), anchor=None)
+
+
+def test_monthly_does_not_start_twice_on_the_anchor_day() -> None:
+    assert not _monthly(_at(24, 0, 10), anchor=24, last=_at(24, 0, 5))
+    assert _monthly(_at(24, 0, 10), anchor=24, last=_at(23, 23, 0))
+
+
+def test_the_slot_lies_in_the_nine_hour_window_from_midnight() -> None:
+    assert time(0, 0) == NIGHT_START
+    assert NIGHT_HOURS == 9
+    for _ in range(50):
+        offset = slot_offset(uuid.uuid4())
+        assert timedelta(0) <= offset <= timedelta(hours=NIGHT_HOURS) - SLOT_LENGTH

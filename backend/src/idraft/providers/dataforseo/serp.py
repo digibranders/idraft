@@ -47,6 +47,12 @@ class SerpOrganicParams(Contract):
     queue: Literal["standard", "priority", "live"] = "standard"
     # 0: no clicks, and the field is not sent (DataForSEO documents 1 to 4).
     people_also_ask_click_depth: int = Field(default=0, ge=0, le=4)
+    # Ask for the AI Overview to be loaded (one more unit a task). Only the AI Overview check
+    # does: a rank check does not, so a rank is never read from it.
+    ai_overview: bool = False
+    # Cross-check against Google Web mode and swap poisoned results (one more unit a task). A
+    # rank check does; the AI Overview check reads no ranks and does not.
+    resolve_poisoned: bool = True
 
     @field_validator("keyword")
     @classmethod
@@ -79,16 +85,18 @@ def task_body(request: CanonicalRequest, tag: str) -> dict[str, object]:
         "device": params.device,
         "depth": params.depth,
         "priority": 2 if params.queue == "priority" else 1,
-        "load_async_ai_overview": True,
         "group_organic_results": True,
         "calculate_rectangles": False,
+        "tag": tag,
+    }
+    if params.ai_overview:
+        body["load_async_ai_overview"] = True
+    if params.resolve_poisoned:
         # Google serves automated requests other organic results than people see; this
         # cross-checks them against Google Web mode and swaps the poisoned ones. One extra
         # SERP unit a task at any depth. Measured 2026-11-23: the site found on page one in 28
         # of 30 runs against 10 of 30 without it.
-        "resolve_poisoned_results": True,
-        "tag": tag,
-    }
+        body["resolve_poisoned_results"] = True
     if params.people_also_ask_click_depth:
         body["people_also_ask_click_depth"] = params.people_also_ask_click_depth
     if params.os is not None:
@@ -103,7 +111,8 @@ def live_body(request: CanonicalRequest) -> dict[str, object]:
     The first two only `task_post` takes; the last would cost a live page more for an answer
     that is kept as a diagnostic and never becomes a rank."""
     body = task_body(request, tag="")
-    del body["tag"], body["priority"], body["resolve_poisoned_results"]
+    del body["tag"], body["priority"]
+    body.pop("resolve_poisoned_results", None)
     return body
 
 
