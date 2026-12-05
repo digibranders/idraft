@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { DETAIL, TERM_ASSIGNMENTS } from './inspector-queries';
+import { DETAIL, GROUP_MEMBERS_REMOVE } from './inspector-queries';
 import { useKeywordCountries } from '../keyword-countries';
 import { MOCK_WORKSPACE } from '@/mocks/fixtures';
 import { mockId } from '@/mocks/mock-ids';
@@ -117,7 +117,7 @@ async function openFromRow(
 }
 
 describe('The keyword inspector', () => {
-  it('opens from a row with the keyword’s scope, metrics, months, settings and history', async () => {
+  it('opens from a row with the keyword’s scope, metrics, months and settings', async () => {
     const url = urlWrites();
     const { user, container } = renderWithProviders(as('viewer'), { onUrlUpdate: url.onUrlUpdate });
     const inspector = await openFromRow(user, 'seo agency');
@@ -132,7 +132,10 @@ describe('The keyword inspector', () => {
     expect(await within(inspector).findByText(/^12 months · DataForSEO Labs/)).toBeInTheDocument();
     const tracking = section(inspector, 'Tracking');
     expect(within(tracking).getByText('1, highest')).toBeInTheDocument();
-    expect(await within(section(inspector, 'Configuration history')).findByText('Version 1')).toBeInTheDocument();
+    // Groups show as a chip in the header and the history is not a card: a keyword in no group has no chip
+    expect(within(inspector).queryByText('Groups and tags')).toBeNull();
+    expect(within(inspector).queryByText('Configuration history')).toBeNull();
+    expect(within(inspector).queryByRole('button', { name: /^Groups: / })).toBeNull();
     // A viewer reads: no Edit, and no action of the keyword in the More menu
     expect(within(inspector).queryByRole('button', { name: /^Edit / })).toBeNull();
     expect(await axe(container)).toHaveNoViolations();
@@ -173,8 +176,6 @@ describe('The keyword inspector', () => {
     await waitFor(() => expect(within(inspector).queryByRole('button', { name: 'Save' })).toBeNull());
     expect(within(section(inspector, 'Tracking')).getByText('https://fynix.io/agency')).toBeInTheDocument();
     expect(within(section(inspector, 'Tracking')).getByText('3')).toBeInTheDocument();
-    // A new target URL starts a configuration version
-    expect(await within(section(inspector, 'Configuration history')).findByText('Version 2')).toBeInTheDocument();
   });
 
   it('shows a saved value in the keyword’s row without reading the whole list again', async () => {
@@ -228,19 +229,27 @@ describe('The keyword inspector', () => {
     expect(within(next).queryByRole('textbox', { name: /Target URL/ })).toBeNull();
   });
 
-  it('files the keyword in groups and terms', async () => {
+  it('shows a read-only group chip to a viewer, and none for a keyword in no group', async () => {
+    const { user } = renderWithProviders(as('viewer'));
+    const inspector = await openFromRow(user, 'seo audit');
+    const chip = await within(inspector).findByLabelText('Groups: Services/SEO audits');
+    expect(chip.tagName).not.toBe('BUTTON');
+  });
+
+  it('files the keyword in another group from the chip, and the chip follows', async () => {
     const { user } = renderWithProviders(as('editor'));
-    const inspector = await openFromRow(user, 'seo agency');
-    const links = section(inspector, 'Groups and tags');
-    expect(within(links).getByText('In no group')).toBeInTheDocument();
-    await user.click(await within(links).findByRole('button', { name: 'Edit Groups and tags' }));
-    await user.type(within(links).getByRole('combobox', { name: 'Groups' }), 'Brand');
+    const inspector = await openFromRow(user, 'seo audit');
+    await user.click(
+      await within(inspector).findByRole('button', { name: 'Groups: Services/SEO audits. Change groups' }),
+    );
+    await user.type(await screen.findByRole('combobox', { name: 'Groups' }), 'Brand');
     await user.click(await screen.findByRole('option', { name: 'Brand' }));
-    // The list stays open for more choices; Escape closes it and leaves the inspector open
+    // The list stays open for more choices; Escape closes it and leaves the picker open
     await user.keyboard('{Escape}');
-    await user.click(within(inspector).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(within(inspector).queryByRole('button', { name: 'Save' })).toBeNull());
-    expect(within(section(inspector, 'Groups and tags')).getByText('Brand')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    const chip = await within(inspector).findByRole('button', { name: /^Groups: .*Brand.*Change groups$/ });
+    expect(chip).toHaveAccessibleName(/Services\/SEO audits/);
+    expect(chip).toHaveTextContent(/\+1$/);
   });
 
   it('leaves a competitor out for this keyword', async () => {
@@ -256,7 +265,7 @@ describe('The keyword inspector', () => {
     ).toBeInTheDocument();
   });
 
-  it('changes the depth profile through its dialog, with the reason in the history', async () => {
+  it('changes the depth profile through its dialog', async () => {
     const { user } = renderWithProviders(as('editor'));
     const inspector = await openFromRow(user, 'seo agency');
     await user.click(within(inspector).getByRole('button', { name: 'More actions for seo agency' }));
@@ -267,8 +276,6 @@ describe('The keyword inspector', () => {
     await user.type(within(dialog).getByRole('textbox', { name: /Reason/ }), 'Competitive term');
     await user.click(within(dialog).getByRole('button', { name: 'Change depth' }));
     expect(await screen.findByText('Depth profile changed')).toBeInTheDocument();
-    const history = section(inspector, 'Configuration history');
-    expect(await within(history).findByText('Reason: Competitive term')).toBeInTheDocument();
     expect(within(inspector).getByText('Depth: Weekly')).toBeInTheDocument();
   });
 
@@ -400,21 +407,22 @@ describe('The keyword inspector', () => {
     expect(await within(inspector).findByText('Hidden by the current filters')).toBeInTheDocument();
   });
 
-  it('says when only some of the groups and tags were saved', async () => {
+  it('says when only some of the groups were saved', async () => {
     server.use(
-      http.post(mswPath(TERM_ASSIGNMENTS), ({ request }) => problem(request, 'rate_limited', { retry_after: 30 })),
+      http.post(mswPath(GROUP_MEMBERS_REMOVE), ({ request }) => problem(request, 'rate_limited', { retry_after: 30 })),
     );
     const { user } = renderWithProviders(as('editor'));
-    const inspector = await openFromRow(user, 'seo agency');
-    const links = section(inspector, 'Groups and tags');
-    await user.click(await within(links).findByRole('button', { name: 'Edit Groups and tags' }));
-    await user.type(within(links).getByRole('combobox', { name: 'Groups' }), 'Brand');
+    const inspector = await openFromRow(user, 'seo audit');
+    await user.click(
+      await within(inspector).findByRole('button', { name: 'Groups: Services/SEO audits. Change groups' }),
+    );
+    await user.type(await screen.findByRole('combobox', { name: 'Groups' }), 'Brand');
     await user.click(await screen.findByRole('option', { name: 'Brand' }));
     await user.keyboard('{Escape}');
-    await user.click(within(links).getByRole('button', { name: 'Remove SEO' }));
-    await user.click(within(inspector).getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Remove Services/SEO audits' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(
-      await within(links).findByText('Some of the changes were saved and some were not. Save again to finish.'),
+      await screen.findByText('Some of the changes were saved and some were not. Save again to finish.'),
     ).toBeInTheDocument();
   });
 

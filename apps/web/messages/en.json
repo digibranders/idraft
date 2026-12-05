@@ -3504,19 +3504,6 @@
         "infoWhat": "How many times a month people search Google for this keyword.",
         "infoHow": "The data provider’s estimate for each month, for the keyword’s location and language. A month the provider has no value for is not drawn as zero."
       },
-      "links": {
-        "title": "Groups and tags",
-        "groups": "Groups",
-        "noGroups": "In no group",
-        "tags": "Tags",
-        "noTags": "No tags",
-        "termsPlaceholder": "Choose tags",
-        "termsEmpty": "No tags match “{query}”",
-        "noTerm": "None",
-        "chips": "Chosen {field}",
-        "remove": "Remove {value}",
-        "single": "One tag at most"
-      },
       "tracking": {
         "title": "Tracking",
         "targetUrl": "Target URL",
@@ -3551,20 +3538,6 @@
         "fieldset": "Competitors for this keyword",
         "failed": "The competitors did not load"
       },
-      "history": {
-        "title": "Configuration history",
-        "version": "Version {version}",
-        "current": "Current",
-        "changedBy": "{date} by {name}",
-        "changedBySystem": "{date}",
-        "settings": "{depth} · {target}",
-        "depth": "Depth: {depth}",
-        "target": "Target: {url}",
-        "noTarget": "No target URL",
-        "reason": "Reason: {reason}",
-        "more": "{count, plural, one {# earlier version} other {# earlier versions}}",
-        "failed": "The history did not load"
-      },
       "depthDialog": {
         "title": "Change depth profile",
         "description": "Rank checks of “{keyword}” use the new depth from the next check. This starts version {version} of its configuration.",
@@ -3577,6 +3550,12 @@
         "notAvailable": "This depth profile is not available yet. Choose another.",
         "submit": "Change depth",
         "done": "Depth profile changed"
+      },
+      "groupChip": {
+        "title": "Groups",
+        "label": "Groups: {groups}",
+        "edit": "Groups: {groups}. Change groups",
+        "more": "+{count}"
       }
     }
   },
@@ -13294,9 +13273,6 @@
     "syncing": "Syncing",
     "syncNow": "Sync now",
     "syncNowFor": "Sync {product} now",
-    "syncIcon": "Sync {product}",
-    "syncIconTooltip": "Sync {product}. Last synced {relative}.",
-    "syncIconNever": "Sync {product}. Not synced yet.",
     "syncIcon": "Sync {product}",
     "syncIconTooltip": "Sync {product}. Last synced {relative}.",
     "syncIconNever": "Sync {product}. Not synced yet.",

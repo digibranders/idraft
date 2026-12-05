@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 /** The controls of a form that can take focus, in order. */
 const FIELDS = 'input:not([type="hidden"]), textarea, select, [role="combobox"], [role="checkbox"]';
 
-export type EditableSection = 'links' | 'tracking' | 'competitors';
+export type EditableSection = 'tracking' | 'competitors';
 
 /**
  * A section's part in the inspector's edit mode (16-drawers-dialogs-popovers.md section 2.5): one section

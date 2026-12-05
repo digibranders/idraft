@@ -8,10 +8,9 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactEle
 import { CompetitorsSection } from './competitors-section';
 import { DepthDialog } from './depth-dialog';
 import { KeywordMetricStrip, VolumeByMonth } from './demand-section';
-import { HistorySection } from './history-section';
+import { GroupChip } from './group-chip';
 import { RankHistorySection } from './rank-history-section';
 import { detailQuery, type KeywordScope } from './inspector-queries';
-import { LinksSection } from './links-section';
 import type { EditableSection, SectionEdit } from './section-edit';
 import { SectionError } from './section-error';
 import { TrackingSection } from './tracking-section';
@@ -78,8 +77,7 @@ interface EditState {
 /**
  * The keyword inspector of Rankings for step 5 part 1 (23-application-patterns.md section 4.2, 16 section
  * 2): the keyword with its scope, depth and state in the header, then one tab, Overview, of cards: Labs
- * metrics and searches by month, groups and tags, tracking settings, competitors and the configuration
- * history. SERP, AI and Timeline join with their steps. A section edits in place behind Edit, one at a
+ * metrics and searches by month, tracking settings and competitors. The keyword's group is a chip in the header. SERP, AI and Timeline join with their steps. A section edits in place behind Edit, one at a
  * time, with Cancel and Save in the footer.
  */
 export function KeywordInspector({
@@ -196,6 +194,7 @@ export function KeywordInspector({
         </Badge>
         <Badge>{t('depth', { depth: depthLabel(scopeOf.depth_profile) })}</Badge>
         {scopeOf.is_active ? null : <Badge tone="warning">{t('archived')}</Badge>}
+        {data === null ? null : <GroupChip scope={keywordScope} detail={data} canWrite={canWrite} />}
       </>
     );
   const fetchedAt = (data ?? row)?.metrics?.fetched_at ?? null;
@@ -274,10 +273,8 @@ export function KeywordInspector({
                 <>
                   <RankHistorySection scope={keywordScope} />
                   <VolumeByMonth workspaceId={scope.workspaceId} detail={data} />
-                  <LinksSection scope={keywordScope} detail={data} edit={editOf('links')} />
                   <TrackingSection scope={keywordScope} detail={data} timeZone={timeZone} edit={editOf('tracking')} />
                   <CompetitorsSection scope={keywordScope} detail={data} edit={editOf('competitors')} />
-                  <HistorySection scope={keywordScope} timeZone={timeZone} />
                   <DepthDialog
                     key={`${data.tracked_keyword_id}:${String(data.config_version)}`}
                     scope={keywordScope}

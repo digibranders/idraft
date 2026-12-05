@@ -7,14 +7,12 @@ import type { ProjectEntity } from '@/lib/api/types';
 
 /**
  * What the keyword inspector reads: the tracked keyword with its groups, terms and competitor overrides,
- * its configuration versions, the keyword's Labs history at the keyword's location and language, and the
+ * the keyword's Labs history at the keyword's location and language, and the
  * project's entities for the competitor set. Every key of the tracked keyword sits under Rankings' key,
  * so `refreshKeywords` refreshes the inspector with the list.
  */
 
 export const DETAIL = '/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/{tracked_keyword_id}';
-const CONFIG_HISTORY =
-  '/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/{tracked_keyword_id}/config-history';
 const RANK_HISTORY =
   '/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/{tracked_keyword_id}/rank-history';
 export const COMPETITORS =
@@ -24,10 +22,8 @@ export const GROUP_MEMBERS =
   '/api/v1/workspaces/{workspace_id}/projects/{project_id}/keyword-groups/{group_id}/members';
 export const GROUP_MEMBERS_REMOVE =
   '/api/v1/workspaces/{workspace_id}/projects/{project_id}/keyword-groups/{group_id}/members/remove';
-export const TERM_ASSIGNMENTS = '/api/v1/workspaces/{workspace_id}/projects/{project_id}/term-assignments';
 
 export type KeywordDetail = ApiResponse<'get', typeof DETAIL>['data'];
-export type ConfigVersion = ApiResponse<'get', typeof CONFIG_HISTORY>['data'][number];
 export type MetricsHistory = ApiResponse<'get', typeof METRICS_HISTORY>['data'];
 export type { ProjectEntity };
 export type EntityRef = ProjectEntity['entity'];
@@ -46,7 +42,7 @@ export const keywordPath = (scope: KeywordScope) =>
   }) as const;
 
 /**
- * After a write to the open keyword: the keyword and its history read again, and this resolves once they
+ * After a write to the open keyword: the keyword reads again, and this resolves once they
  * have, so a section leaves edit mode showing what was saved. The lists are not read again whole (in client
  * mode that is a request per 200 rows): the keyword as just read is laid over its row, and a list reads
  * again only where the write can change what it holds (`applyKeywordWrite`). When the keyword could not be
@@ -66,9 +62,6 @@ export async function refreshAfterWrite(queryClient: QueryClient, scope: Keyword
 
 export const detailQuery = (scope: KeywordScope): ApiQueryOptions<typeof DETAIL> =>
   apiQuery(DETAIL, { params: { path: keywordPath(scope) } });
-
-export const configHistoryQuery = (scope: KeywordScope): ApiQueryOptions<typeof CONFIG_HISTORY> =>
-  apiQuery(CONFIG_HISTORY, { params: { path: keywordPath(scope) } });
 
 export interface RankHistoryOptions {
   window?: `last_${7 | 30 | 90 | 180 | 365}d`;
