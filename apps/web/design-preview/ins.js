@@ -56,7 +56,9 @@ const stateOf = () => {
   return value === 'loading' || value === 'empty' || value === 'error' ? value : 'ready';
 };
 
-const LINK = 'h-control-sm px-2.5 rounded-md border border-border bg-surface inline-flex items-center gap-1 whitespace-nowrap type-body-strong text-foreground hover:bg-surface-hover focus-visible:focus-ring';
+// The section titles the app's cards name themselves by, for screen readers
+const TITLES = { untracked: 'Keywords not tracked as prompts', gaps: 'Citation gaps', citing: 'Domains that cite your competitors', new: 'New cited domains' };
+const LINK = 'h-control-sm px-2 rounded-md border border-border bg-surface inline-flex items-center gap-1 whitespace-nowrap type-body-strong text-foreground hover:bg-surface-hover focus-visible:focus-ring';
 const link = (label, href, aria) => {
   const a = el('a', LINK, label);
   a.href = href;
@@ -83,7 +85,7 @@ function card({ id, headline, explain, count, viewAll, columns, rows }) {
     body.append(el('div', 'h-row-compact px-4 flex items-center', ''));
     body.firstChild.append(el('span', 'h-4 w-1/2 rounded-sm bg-surface-subtle animate-pulse'));
   } else if (state === 'empty' || count === 0) {
-    text.append(el('h2', 'sr-only', headline(0)), el('p', 'type-meta text-foreground-secondary', explain));
+    text.append(el('h2', 'sr-only', TITLES[id]), el('p', 'type-meta text-foreground-secondary', explain));
     head.append(text);
     const empty = el('div', 'px-4 py-6 flex flex-col items-center gap-1 text-center');
     empty.append(el('p', 'type-body-strong text-foreground', 'Nothing here'), el('p', 'type-meta max-w-md', 'This list is empty for the whole project.'));
@@ -91,7 +93,7 @@ function card({ id, headline, explain, count, viewAll, columns, rows }) {
   } else {
     const line = el('div', 'flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1');
     line.append(el('span', 'num type-metric text-foreground', formatInteger(count)), el('span', 'type-body-strong text-foreground', headline(count)));
-    text.append(el('h2', 'sr-only', headline(count)), line, el('p', 'type-meta text-foreground-secondary', explain));
+    text.append(el('h2', 'sr-only', TITLES[id]), line, el('p', 'type-meta text-foreground-secondary', explain));
     head.append(text, el('div', 'shrink-0'));
     head.lastChild.append(link(viewAll[0], viewAll[1]));
     const holder = el('div', 'flex flex-col gap-2 p-3');
@@ -99,7 +101,7 @@ function card({ id, headline, explain, count, viewAll, columns, rows }) {
     const draw = () => {
       holder.replaceChildren(table(columns, open ? rows : rows.slice(0, FIRST)));
       if (rows.length > FIRST) {
-        const more = el('button', 'h-control-sm px-2.5 rounded-md self-start type-body-strong text-foreground-secondary hover:bg-surface-hover focus-visible:focus-ring', open ? 'Show fewer' : `Show ${rows.length - FIRST} more`);
+        const more = el('button', 'h-control-sm px-2 rounded-md self-start type-body-strong text-foreground-secondary hover:bg-surface-hover focus-visible:focus-ring', open ? 'Show fewer' : `Show ${rows.length - FIRST} more`);
         more.type = 'button';
         more.setAttribute('aria-expanded', String(open));
         more.addEventListener('click', () => { open = !open; draw(); });

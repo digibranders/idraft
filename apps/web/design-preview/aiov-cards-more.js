@@ -124,6 +124,10 @@ export function groupHeatmapCard(ctx) {
     tools: [segmented(METRIC_TABS, measure, (key) => setScope({ metric: key }), 'Metric')],
     body: wrap,
     flush: true,
+    table: {
+      columns: ['Group', 'Prompts', ...HEAT_COLUMNS.map((code) => platformLabel(code)), 'Average'],
+      rows: topics.map((topic) => [topic.name, formatInteger(topic.prompts), ...[...HEAT_COLUMNS.map((code) => topic.cells[code]), topic.average].map((cell) => (cell && cell.state === 'ok' ? pct0(cell.value) : 'Not known'))]),
+    },
   });
 }
 
@@ -275,6 +279,10 @@ export function domainsCard(ctx) {
     title: 'Top cited domains',
     meta: `of ${formatInteger(domains.total)} citation units`,
     body: barList(rows, { always: true, valueText: (value) => `${(value * 100).toFixed(1)}%` }),
+    table: {
+      columns: ['Domain', 'Share of citation units', 'Citation units'],
+      rows: domains.rows.slice(0, 10).map((row) => [row.domain, `${(row.share * 100).toFixed(1)}%`, `${formatInteger(row.units)} of ${formatInteger(domains.total)} units`]),
+    },
   });
 }
 
@@ -391,6 +399,10 @@ export function sentimentCard(ctx) {
     meta: 'tone of the mentions',
     tools: [sampleBadge()],
     body,
+    table: {
+      columns: ['Platform', 'Classified mentions', ...SENTIMENT_SEGMENTS.map((segment) => segment.label)],
+      rows: rows.map((row) => [row.label, row.shares === null ? '' : row.note.split(' ')[0], ...SENTIMENT_SEGMENTS.map((segment, index) => (row.shares === null ? '' : pct0(row.shares[index])))]),
+    },
   });
 }
 

@@ -3,8 +3,6 @@
 import type { ReactElement, ReactNode } from 'react';
 
 export interface PromptsControlsProps {
-  /** The Platform select. */
-  platform: ReactNode;
   /** The Compare select. */
   compare: ReactNode;
   /** The filter bar, in the room the selects and the trailing controls leave. */
@@ -14,15 +12,14 @@ export interface PromptsControlsProps {
 }
 
 /**
- * The first row of the Prompts page, every control at one height (the preview's row 1): the Platform select and
- * Compare at fixed widths, the filters taking the room that is left, the status and the actions at the right edge.
+ * The first row of the Prompts page, every control at one height (the preview's row 1): Compare at a fixed width (Platform is a filter of the bar), the filters taking the room that is left, the status and the actions at the right edge.
  * Nothing here changes size with the data. The layout follows the width of the row itself, not the window's: under
  * 672 px the two selects share a line of their own and the filters and the actions follow; from 672 px the selects and
  * the filters share the first line and the actions have the next; from 792 px the selects and the actions share the
  * first line and the filters have the next; from 900 px it is one line. A drawer lays over the right end of the row
  * and the row does not change for it, as no page header does.
  */
-export function PromptsControls({ platform, compare, filters, trailing }: PromptsControlsProps): ReactElement {
+export function PromptsControls({ compare, filters, trailing }: PromptsControlsProps): ReactElement {
   return (
     <div className="@container min-w-0">
       <div
@@ -30,7 +27,6 @@ export function PromptsControls({ platform, compare, filters, trailing }: Prompt
         className="flex w-full min-w-0 flex-wrap items-center gap-2 @[56.25rem]:flex-nowrap"
       >
         <div className="grid w-full min-w-0 grid-cols-2 gap-2 @2xl:flex @2xl:w-auto @2xl:shrink-0 @2xl:items-center">
-          <div className="min-w-0 @2xl:w-44 @2xl:shrink-0">{platform}</div>
           {compare}
         </div>
         {/* From 900 px the filters (a `nowrap` FilterBar) take the room that is left on one line and scroll inside

@@ -7,48 +7,12 @@ import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { LinkButton } from '@/components/ui/link-button';
 import type { MenuItemDef } from '@/components/ui/menu';
-import { SplitButton } from '@/components/ui/split-button';
 import { Tooltip } from '@/components/ui/tooltip';
 
 /** What `LinkButton` asks of the link it renders. */
 interface LinkProps {
   className?: string | undefined;
   children?: ReactNode;
-}
-
-export interface AddEntryProps {
-  onAdd: () => void;
-  /** The registry's alternatives (`addMenuItems`). With none the entry is a plain button. */
-  alternatives: readonly MenuItemDef[];
-}
-
-/**
- * Add prompts in the page header. A plain button, and a split button only when the registry has an alternative: its
- * menu never repeats the default action. In the plain button the label gives way to the icon below 640 px and stays
- * the accessible name. `SplitButton` takes a text label, so its label stays at every width.
- */
-export function AddEntry({ onAdd, alternatives }: AddEntryProps): ReactElement {
-  const t = useTranslations('prompts');
-  if (alternatives.length > 0) {
-    return (
-      <SplitButton
-        variant="primary"
-        size="sm"
-        icon={Plus}
-        onClick={onAdd}
-        groupLabel={t('add.entry.groupLabel')}
-        menuLabel={t('add.entry.menuLabel')}
-        items={alternatives}
-      >
-        {t('addPrompts')}
-      </SplitButton>
-    );
-  }
-  return (
-    <Button variant="primary" size="sm" icon={Plus} onClick={onAdd}>
-      <span className="sr-only sm:not-sr-only">{t('addPrompts')}</span>
-    </Button>
-  );
 }
 
 /** Add prompts as the one primary action of an empty state, with its label at every width. */

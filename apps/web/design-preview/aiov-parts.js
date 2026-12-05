@@ -7,6 +7,7 @@ import { formatInteger, formatPercent } from './vendor/format/number.js';
 import { MEASURES, platformOf } from './aiov-data.js';
 import { CARD_INFO, infoText } from './aiov-info.js';
 import { NEUTRAL_BADGE, el, insufficient, plural, trendIcon } from './prompts-parts.js';
+import { popover, toast } from './perf-ui.js';
 
 export { NEUTRAL_BADGE, el, insufficient, plural };
 
@@ -101,7 +102,7 @@ let infoPanel = null;
  */
 export function infoButton(title, info) {
   const text = infoText(info);
-  const button = el('button', 'size-control-sm shrink-0 rounded-md flex items-center justify-center self-center text-foreground-tertiary hover:bg-surface-hover hover:text-foreground aria-expanded:bg-surface-hover aria-expanded:text-foreground');
+  const button = el('button', 'size-6 shrink-0 rounded-md flex items-center justify-center self-center text-foreground-secondary hover:bg-surface-hover hover:text-foreground aria-expanded:bg-surface-hover aria-expanded:text-foreground');
   button.type = 'button';
   button.dataset.tip = text;
   button.setAttribute('aria-haspopup', 'dialog');
@@ -150,7 +151,48 @@ export function tableToggle(onToggle) {
  * its info button, read from `CARD_INFO` by key. Cards read the same scope, so a card says what it covers in its
  * meta line.
  */
-export function cardFrame({ key, title, meta, tools = [], body, flush = false }) {
+/** The table a card shows in its Table view: a header row, then a row per entity, each cell as text. */
+function dataTable({ columns: rawColumns, rows: rawRows }) {
+  // Platform labels are nodes; the table holds their words
+  const words = (cell) => (typeof cell === 'string' ? cell : cell.textContent);
+  const columns = rawColumns.map(words);
+  const rows = rawRows.map((row) => row.map(words));
+  const table = el('table', 'w-full type-table');
+  const head = el('tr', 'text-left');
+  columns.forEach((column, index) => {
+    const th = el('th', `pb-2 pr-3 type-label text-foreground-secondary ${index === 0 ? '' : 'whitespace-nowrap'}`, column);
+    th.scope = 'col';
+    head.append(th);
+  });
+  const thead = el('thead');
+  thead.append(head);
+  table.append(thead);
+  const tbody = el('tbody');
+  rows.forEach((row) => {
+    const tr = el('tr', 'border-t border-border-subtle');
+    row.forEach((cell, index) => tr.append(el(index === 0 ? 'th' : 'td', `py-1.5 pr-3 ${index === 0 ? 'text-left font-normal text-foreground' : 'num text-foreground-secondary'}`, cell)));
+    tbody.append(tr);
+  });
+  table.append(tbody);
+  const wrap = el('div', 'overflow-x-auto');
+  wrap.append(table);
+  return wrap;
+}
+
+export function cardFrame({ key, title, meta, tools: given = [], body, flush = false, table }) {
+  let tools = given;
+  const chartNodes = Array.isArray(body) ? body : [body];
+  let tableNode = null;
+  if (table) {
+    tableNode = dataTable(table);
+    if (flush) tableNode.classList.add('px-4', 'pb-4');
+    const toggle = tableToggle(() => {
+      const showTable = !tableNode.isConnected;
+      content.replaceChildren(...(showTable ? [tableNode] : chartNodes));
+      return showTable;
+    });
+    tools = [...tools, toggle];
+  }
   cardSeed += 1;
   const id = `aiov-card-${cardSeed}`;
   // `relative` keeps the screen-reader-only text of a wide table inside the card, so it cannot widen the page
@@ -175,13 +217,39 @@ export function cardFrame({ key, title, meta, tools = [], body, flush = false })
   if (tools.length > 0) {
     const holder = el('div', 'min-w-0 col-span-2 row-start-2 justify-self-start @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1 @2xl:justify-self-end flex flex-wrap items-center gap-2');
     holder.append(...tools);
+    // A chart card of the overview ends its tools with the chart menu, after the Table switch, as in the app
+    if (key.startsWith('ai.') && tools.some((tool) => tool.getAttribute('aria-label') === 'Table')) holder.append(moreActions(title));
     head.append(holder);
   }
   section.append(head);
   const content = el('div', flush ? 'flex-1 min-h-0 flex flex-col' : 'flex-1 min-h-0 px-4 pb-4 flex flex-col');
-  content.append(...(Array.isArray(body) ? body : [body]));
+  content.append(...chartNodes);
   section.append(content);
   return section;
+}
+
+/** The chart menu's trigger, "…" named after the card; the menu is Download PNG, Download CSV and Copy link. */
+export function moreActions(title) {
+  const button = el('button', 'size-control-sm shrink-0 rounded-md inline-flex items-center justify-center text-foreground-secondary hover:bg-surface-hover aria-expanded:bg-surface-selected');
+  button.type = 'button';
+  button.setAttribute('aria-label', `More actions for ${title}`);
+  button.dataset.tip = `More actions for ${title}`;
+  button.append(icon('ellipsis', 'size-icon-sm'));
+  popover(button, (panel, api) => {
+    panel.classList.add('p-1');
+    [['image-down', 'Download PNG', 'Image downloaded'], ['download', 'Download CSV', 'File downloaded'], ['link-2', 'Copy link', 'Link copied']].forEach(([iconName, label, done]) => {
+      const item = el('button', 'w-full min-h-9 px-2 rounded-md flex items-center gap-2 type-body text-foreground text-left hover:bg-surface-hover focus-visible:bg-surface-hover');
+      item.type = 'button';
+      item.setAttribute('role', 'menuitem');
+      item.append(icon(iconName, 'size-icon-sm text-foreground-tertiary'), el('span', 'flex-1 truncate', label));
+      item.addEventListener('click', () => {
+        api.close();
+        toast({ title: done, tone: 'success' });
+      });
+      panel.append(item);
+    });
+  }, { label: `More actions for ${title}` });
+  return button;
 }
 
 /** A card that cannot be drawn for this scope: says why, and what to do. */

@@ -5,13 +5,12 @@
  * prompts-extra.js; the scope comes from prompts-state.js.
  */
 import { formatDecimal, formatInteger, formatSampleCount } from './vendor/format/number.js';
-import { ENGINES, engineOf } from './prompts-data.js';
+import { engineOf } from './prompts-data.js';
 import { MIN_OBSERVATIONS } from './vendor/stats/index.js';
 import { LIST_SIZE, POSITION_MIN_LISTS, SENTIMENT_MIN, addCompetitor, intentsOf, isAddedCompetitor, removeCompetitor } from './prompts-extra.js';
 import { intentBadges } from './intent-badges.js';
 import { CELL } from './prompts-cells.js';
 import { NEUTRAL_BADGE, el, insufficient, percent0, plural } from './prompts-parts.js';
-import { state } from './prompts-state.js';
 
 const ui = window.PreviewUI;
 const { $, icon, openPopup, closePopup, engineLogo, toast } = ui;
@@ -436,62 +435,6 @@ export function screenshotCell(prompt, code, latest) {
 // -------------------------------------------------------------------------------------------------
 // The Engine select: one engine or all of them. The Engines filter still takes any set; the select shows "2 engines"
 // for a set that is neither.
-
-/**
- * Builds the select beside the filters and returns `refresh`, which brings its label up to date with the filter.
- * `choose(codes)` receives the engine codes of the choice.
- */
-export function initEngineSelect({ before, choose }) {
-  const wrap = el('div', 'min-w-0 md:w-44 md:shrink-0');
-  const trigger = el('button', 'flex h-control-sm w-full min-w-0 items-center gap-2 rounded-md border border-border bg-surface px-2 text-left type-body text-foreground hover:bg-surface-hover aria-expanded:bg-surface-hover focus-visible:focus-ring');
-  trigger.type = 'button';
-  trigger.setAttribute('aria-haspopup', 'listbox');
-  trigger.setAttribute('aria-expanded', 'false');
-  wrap.append(trigger);
-  const menu = el('div', 'hidden fixed z-(--z-dropdown) min-w-52 rounded-lg border border-border bg-surface-elevated p-1 shadow-popover');
-  const list = el('div');
-  list.setAttribute('role', 'listbox');
-  list.setAttribute('aria-label', 'Platform in view');
-  menu.append(list);
-  document.body.append(menu);
-  const options = [{ id: 'all', label: 'All platforms' }, ...ENGINES.map((engine) => ({ id: engine.code, label: engine.label, logo: engine.name }))];
-  const buttons = options.map((option) => {
-    const button = el('button', 'group flex h-control-sm w-full items-center gap-2 whitespace-nowrap rounded-md px-2 text-left type-body text-foreground outline-none hover:bg-surface-hover focus-visible:bg-surface-hover');
-    button.type = 'button';
-    button.setAttribute('role', 'option');
-    const check = el('span', 'size-icon-sm shrink-0 text-primary-text invisible group-aria-selected:visible');
-    check.setAttribute('aria-hidden', 'true');
-    check.append(icon('check', 'size-icon-sm'));
-    button.append(check);
-    if (option.logo) button.append(engineLogo(option.logo));
-    button.append(el('span', 'truncate', option.label));
-    button.addEventListener('click', () => {
-      closePopup();
-      choose(option.id === 'all' ? ENGINES.map((engine) => engine.code) : [option.id]);
-    });
-    list.append(button);
-    return { button, option };
-  });
-  trigger.addEventListener('click', () => {
-    if (trigger.getAttribute('aria-expanded') === 'true') return closePopup();
-    openPopup(menu, trigger, { align: 'start', focus: buttons.find(({ button }) => button.getAttribute('aria-selected') === 'true')?.button });
-    return undefined;
-  });
-  before.before(wrap);
-
-  return function refresh() {
-    const codes = state.engines;
-    const selected = codes.length === ENGINES.length ? 'all' : codes.length === 1 ? codes[0] : 'custom';
-    const current = options.find((option) => option.id === selected);
-    const label = current?.label ?? `${codes.length} platforms`;
-    // A fixed 16 px slot for the mark: the engine's own, or the layers glyph for all of them or a set, so the label never moves
-    const mark = el('span', 'flex size-icon shrink-0 items-center justify-center');
-    mark.append(selected !== 'all' && selected !== 'custom' ? engineLogo(engineOf(selected).name) : icon('layers', 'size-icon-sm text-foreground-secondary'));
-    trigger.replaceChildren(mark, el('span', 'min-w-0 flex-1 truncate', label), icon('chevron-down', 'size-icon-sm shrink-0 text-foreground-muted'));
-    trigger.setAttribute('aria-label', `Platform: ${label}`);
-    buttons.forEach(({ button, option }) => button.setAttribute('aria-selected', String(option.id === selected)));
-  };
-}
 
 // The Keywords table builds the same list in its Brands column
 export { LINK_BUTTON, listRow, markedList, opener, presenceMark };

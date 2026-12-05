@@ -1,6 +1,5 @@
 'use client';
 
-import { Download } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState, type ReactElement } from 'react';
 
@@ -11,8 +10,7 @@ import { useOverview, useOverviewFanout, useOverviewSources, useOverviewSummary 
 import { buildNumbersTable, exportFileName, numbersCsv } from './export-model';
 import { useExportBlocks } from './export-registry';
 import { usePageShortcuts } from '@/components/app/shell/page-shortcuts';
-import { Button } from '@/components/ui/button';
-import { Menu } from '@/components/ui/menu';
+import { TopBarActions } from '@/components/app/shell/top-bar-actions';
 import { toast } from '@/components/ui/toast';
 import { useShortcut } from '@/lib/a11y/use-shortcut';
 import { csvBlob, downloadBlob } from '@/lib/csv/csv-write';
@@ -78,7 +76,7 @@ function useExportAggregates(open: boolean): {
 }
 
 /**
- * Export in the page header (WP-33 plan T11): a secondary button with a menu whose one item, Numbers (CSV), writes
+ * Export in the top bar (WP-33 plan T11, then the page-headers rule): an icon button with a menu whose one item, Numbers (CSV), writes
  * the strip as the page reads it, followed by the table of every card that has told the page of one
  * (`useExportBlock`). The cards are read when the item runs, not while the page renders. The toast counts the rows
  * of data (the numbers and the rows of the cards), not the blank lines, the headers of the blocks or the notes. `e`
@@ -118,23 +116,20 @@ export function ExportMenu(): ReactElement {
   };
 
   return (
-    <Menu
-      align="end"
-      open={open}
-      onOpenChange={setOpen}
-      trigger={
-        <Button variant="secondary" icon={Download}>
-          {t('menu')}
-        </Button>
-      }
-      items={[
-        {
-          id: NUMBERS_ITEM,
-          label: t('numbers'),
-          ...(unavailable === null ? {} : { disabledReason: t(unavailable) }),
-          onSelect: exportNumbers,
-        },
-      ]}
+    <TopBarActions
+      export={{
+        label: t('menu'),
+        open,
+        onOpenChange: setOpen,
+        items: [
+          {
+            id: NUMBERS_ITEM,
+            label: t('numbers'),
+            ...(unavailable === null ? {} : { disabledReason: t(unavailable) }),
+            onSelect: exportNumbers,
+          },
+        ],
+      }}
     />
   );
 }

@@ -63,13 +63,12 @@ async function exportNumbers(user: ReturnType<typeof renderWithProviders>['user'
 const rowsOfBlock = (rows: string[][], id: string): string[][] => rows.filter((row) => row[0] === id);
 
 describe('the Export menu of the AI visibility page', () => {
-  it('is a labelled secondary button between Customize and More actions, and opens a menu with Numbers (CSV)', async () => {
+  it('is an icon button of the top bar, ahead of the page header, and opens a menu with Numbers (CSV)', async () => {
     const { user } = renderWithProviders(overviewAs('admin'));
     const button = await exportButton();
     const customize = await screen.findByRole('button', { name: 'Customize' });
-    const more = screen.getByRole('button', { name: 'More actions' });
-    expect(customize.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(button.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(button.closest('header')).not.toBeNull();
+    expect(button.compareDocumentPosition(customize) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await user.click(button);
     const menu = await screen.findByRole('menu');
     expect(within(menu).getByRole('menuitem', { name: 'Numbers (CSV)' })).toBeInTheDocument();

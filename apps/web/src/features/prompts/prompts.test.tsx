@@ -165,9 +165,10 @@ describe('Prompts', () => {
   });
 
   it('gives an editor Add prompts, which opens the dialog', async () => {
-    const { user } = renderOnPrompts(promptsAs('editor'), { searchParams: '?tab=prompts' });
+    const { user } = renderOnPrompts(withTopBar(promptsAs('editor')), { searchParams: '?tab=prompts' });
     await grid();
     await user.click(await screen.findByRole('button', { name: 'Add prompts' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Add prompts' }));
     expect(await screen.findByRole('dialog', { name: 'Add prompts' })).toBeInTheDocument();
   });
 
@@ -1219,9 +1220,8 @@ describe('Prompts: Mentioned and Cited per platform, filters and sort', () => {
         'descending',
       );
       expect(writes).toEqual([]);
-      // One platform has no chip: the Platform select is where it is left
-      await user.click(screen.getByRole('combobox', { name: /^Platform: / }));
-      await user.click(await screen.findByRole('option', { name: 'All platforms' }));
+      // The Platform filter is a chip of the bar: removing it is All platforms
+      await user.click(await screen.findByRole('button', { name: /^Remove filter Platform/ }));
       expect(await within(table).findByRole('columnheader', { name: /^ChatGPT mention/ })).toHaveAttribute(
         'aria-sort',
         'descending',
@@ -1673,7 +1673,7 @@ describe('Prompts: the Groups tab', () => {
   });
 
   it('gives an editor Add prompts on the Groups tab too, and a viewer none', async () => {
-    const editor = renderWithProviders(promptsAs('editor'));
+    const editor = renderWithProviders(withTopBar(promptsAs('editor')));
     await names();
     expect(await screen.findByRole('button', { name: 'Add prompts' })).toBeInTheDocument();
     editor.unmount();
@@ -2796,14 +2796,14 @@ describe('Prompts: the compact header and the location in the top bar', () => {
     Reflect.deleteProperty(navigator, 'clipboard');
   });
 
-  it('gives an editor Add prompts as the primary action after the menu, whose label a narrow window hides but keeps', async () => {
-    renderWithProviders(promptsAs('editor'));
+  it('gives an editor Add prompts as the primary icon button of the top bar, named by its label', async () => {
+    renderWithProviders(withTopBar(promptsAs('editor')));
     await treegrid();
     const add = await screen.findByRole('button', { name: 'Add prompts' });
-    expect(add).toHaveTextContent('Add prompts');
-    expect(within(add).getByText('Add prompts')).toHaveClass('sr-only', 'sm:not-sr-only');
+    expect(add).toHaveTextContent('');
     const more = screen.getByRole('button', { name: 'More actions' });
-    expect(more.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The top bar comes before the page, so the Add icon button is ahead of More actions
+    expect(add.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('shows the date range of the top bar as 28d below 640 px, with its dates in the name', async () => {
@@ -2884,74 +2884,35 @@ describe('Prompts: the compact header and the location in the top bar', () => {
   });
 });
 
-describe('Prompts: the Platform select and the controls row', () => {
-  const platform = (): Promise<HTMLElement> => screen.findByRole('combobox', { name: /^Platform: / });
+describe('Prompts: the Platform filter and the controls row', () => {
   const lastEngine = (writes: string[]): string | null => new URLSearchParams(writes.at(-1)).get('engine');
 
-  it('opens on All platforms and No comparison, the selects first in the row, then the filters', async () => {
+  it('opens on No comparison, the compare select first in the row, then the filters', async () => {
     renderOnPrompts(promptsAs('viewer'));
-    expect(await platform()).toHaveTextContent('All platforms');
-    expect(screen.getByRole('combobox', { name: 'Compare with' })).toHaveTextContent('No comparison');
-    const [selects] = [document.querySelector('[data-slot="prompts-controls"]')];
-    if (selects === null) throw new Error('The controls row is missing');
-    const order = [
-      screen.getByRole('combobox', { name: /^Platform: / }),
-      screen.getByRole('combobox', { name: 'Compare with' }),
-      screen.getByRole('button', { name: 'Add a filter' }),
-    ];
-    for (let index = 1; index < order.length; index += 1) {
-      const previous = order[index - 1] as HTMLElement;
-      expect(
-        previous.compareDocumentPosition(order[index] as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
-    }
+    const compare = await screen.findByRole('combobox', { name: 'Compare with' });
+    expect(compare).toHaveTextContent('No comparison');
+    expect(screen.queryByRole('combobox', { name: /^Platform: / })).toBeNull();
+    const filter = screen.getByRole('button', { name: 'Add a filter' });
+    expect(compare.compareDocumentPosition(filter) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('offers All platforms and each platform that is on, Google AI Overview among them, with its mark, and nothing named Engine', async () => {
+  it('offers Platform in "+ Filter", with Group', async () => {
     const { user } = renderOnPrompts(promptsAs('viewer'));
-    await user.click(await platform());
-    const options = await screen.findAllByRole('option');
-    expect(options.map((option) => option.textContent)).toEqual([
-      'All platforms',
-      'ChatGPT',
-      'Gemini',
-      'Google AI Overview',
-    ]);
-    expect(options[3]).not.toHaveAttribute('aria-disabled', 'true');
-    // Every platform has its mark; the choice of all has the layers glyph
-    expect(options[1]?.querySelector('img')).toHaveAttribute('width', '16');
-    expect(options[0]?.querySelector('img')).toBeNull();
-    expect(screen.queryByText(/^Engine/)).toBeNull();
-  });
-
-  it('writes one platform as the Platform filter and draws no chip for it', async () => {
-    const writes: string[] = [];
-    const { user } = renderOnPrompts(promptsAs('viewer'), {
-      onUrlUpdate: ({ queryString }) => writes.push(queryString),
-    });
-    await user.click(await platform());
-    await user.click(await screen.findByRole('option', { name: 'Gemini' }));
-    await vi.waitFor(() => expect(lastEngine(writes)).toBe('gemini_web'));
-    expect(await platform()).toHaveTextContent('Gemini');
-    // The select is the filter's control: no chip, and the filter is not offered again in "+ Filter"
-    expect(screen.queryByRole('button', { name: /^Platform:/ })).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Add a filter' }));
+    await user.click(await screen.findByRole('button', { name: 'Add a filter' }));
     expect((await screen.findAllByRole('button', { name: 'Group' })).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('button', { name: 'Platform' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Platform' }).length).toBeGreaterThan(0);
   });
 
-  it('leaves one platform for All platforms, which takes the filter out of the address', async () => {
+  it('draws a chip for one platform, and removing it takes the filter out of the address', async () => {
     const writes: string[] = [];
     const { user } = renderOnPrompts(promptsAs('viewer'), {
       searchParams: '?engine=gemini_web',
       onUrlUpdate: ({ queryString }) => writes.push(queryString),
     });
-    await vi.waitFor(async () => expect(await platform()).toHaveTextContent('Gemini'));
-    await user.click(await platform());
-    await user.click(await screen.findByRole('option', { name: 'All platforms' }));
+    await user.click(await screen.findByRole('button', { name: /^Remove filter Platform/ }));
     await vi.waitFor(() => expect(writes.length).toBeGreaterThan(0));
     expect(lastEngine(writes)).toBeNull();
-    expect(await platform()).toHaveTextContent('All platforms');
+    expect(screen.queryByRole('button', { name: /^Platform:/ })).toBeNull();
   });
 
   it('takes a Platform filter that names every platform that is on for All platforms: no chip, no Reset filters, and the address drops it', async () => {
@@ -2960,22 +2921,21 @@ describe('Prompts: the Platform select and the controls row', () => {
       searchParams: '?engine=chatgpt_web,gemini_web,google_ai_overview',
       onUrlUpdate: ({ queryString }) => writes.push(queryString),
     });
-    await vi.waitFor(async () => expect(await platform()).toHaveTextContent('All platforms'));
     await vi.waitFor(() => expect(writes.length).toBeGreaterThan(0));
     expect(lastEngine(writes)).toBeNull();
     expect(screen.queryByRole('button', { name: /^Platform:/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Reset filters' })).toBeNull();
   });
 
-  it('puts the status, the update time, More actions and Add prompts at the right edge of the row', async () => {
-    renderOnPrompts(promptsAs('editor'));
+  it('puts the status, the update time and More actions at the right edge of the row', async () => {
+    renderOnPrompts(withTopBar(promptsAs('editor')));
     const row = document.querySelector('[data-slot="prompts-controls"]');
     expect(row).not.toBeNull();
     const more = await screen.findByRole('button', { name: 'More actions' });
-    const add = await screen.findByRole('button', { name: /Add prompts/ });
     expect(row?.contains(more)).toBe(true);
-    expect(row?.contains(add)).toBe(true);
-    expect(more.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Add prompts is in the top bar, not in the row
+    const add = await screen.findByRole('button', { name: 'Add prompts' });
+    expect(row?.contains(add)).toBe(false);
   });
 });
 

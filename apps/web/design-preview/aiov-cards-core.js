@@ -65,7 +65,7 @@ function noteOf(cell) {
 }
 
 function tileNode({ label, info, cell, ctx, series, plain, measure }) {
-  const node = el('div', 'bg-surface px-3.5 py-3 flex flex-col justify-between gap-1 min-w-0');
+  const node = el('div', 'bg-surface px-4 py-3 flex flex-col justify-between gap-1 min-w-0');
   // The label and its info button share one row; the label gives way (it truncates), the button never leaves the tile
   const head = el('div', 'flex items-center justify-between gap-1 min-w-0');
   // A long label wraps to a second line instead of being cut, so the button always has its room
@@ -105,7 +105,7 @@ function tileNode({ label, info, cell, ctx, series, plain, measure }) {
  * The four outcomes of an answer as one ring with the visibility rate in its middle, and each share beside its name. The
  * counts are in the ring's tooltips; `detail` (what stands behind the number) goes to screen readers and the hover of the ring.
  */
-function visibilityRing({ shares, counts, visibility, detail, projectLine }) {
+function visibilityRing({ shares, counts, visibility, detail }) {
   if (shares === null) return insufficient('Too few answers');
   const wrap = el('div', 'flex items-center gap-4 min-w-0');
   const label = `AI visibility rate ${valueText(visibility)}: ${OUTCOME_SEGMENTS.map((segment, index) => `${segment.label} ${pct0(shares[index])}`).join(', ')}`;
@@ -122,8 +122,6 @@ function visibilityRing({ shares, counts, visibility, detail, projectLine }) {
     item.append(dot, el('span', 'truncate text-foreground-secondary', segment.label), el('span', 'ml-auto num text-foreground', pct0(shares[index])));
     legend.append(item);
   });
-  // The project value of a chosen group has a line of its own, kept (empty) for all groups, so the card never changes height
-  legend.append(el('span', 'block min-h-4 type-micro text-foreground-tertiary num', projectLine));
   wrap.append(host, legend);
   return wrap;
 }
@@ -137,7 +135,7 @@ export function headlineRow(ctx) {
 
   // The hero: a plain rate, with the four outcomes that make it up (decision D1)
   const visibility = model.shown('visibility');
-  const hero = el('section', '@4xl:col-span-4 min-w-0 bg-surface border border-border rounded-lg px-4 py-3.5 flex flex-col justify-between gap-3');
+  const hero = el('section', '@4xl:col-span-4 min-w-0 bg-surface border border-border rounded-lg p-4 flex flex-col justify-between gap-3');
   hero.setAttribute('aria-label', 'AI visibility rate');
   const title = el('h2', 'type-section-title', MEASURES.visibility.label);
   // The prompts that contribute: on one platform only those with a valid answer there (one denominator, R12)
@@ -151,7 +149,9 @@ export function headlineRow(ctx) {
   heading.append(title, infoButton(MEASURES.visibility.label, CARD_INFO['ai.visibility_split']));
   hero.append(
     heading,
-    visibilityRing({ shares, counts: ctx.scope.platform === 'all' ? null : outcomes[0]?.counts, visibility, detail, projectLine: projectValue?.state === 'ok' ? `All groups ${valueText(projectValue)}` : '' }),
+    visibilityRing({ shares, counts: ctx.scope.platform === 'all' ? null : outcomes[0]?.counts, visibility, detail }),
+    // The project value of a chosen group has a line of its own under the ring, kept (empty) for all groups, so the card never changes height
+    el('span', 'block min-h-4 truncate type-micro text-foreground-tertiary num', projectValue?.state === 'ok' ? `All groups ${valueText(projectValue)}` : ''),
     el('span', 'sr-only', detail),
   );
 
@@ -194,12 +194,13 @@ const METRIC_TABS = HEAT_METRICS.map((key) => ({ key, label: MEASURES[key].short
 
 export function segmented(items, current, onPick, label) {
   // On a phone the four options can be wider than the card: the control then scrolls inside itself, not the card
-  const group = el('div', 'inline-flex max-w-full overflow-x-auto rounded-md border border-border bg-surface p-0.5');
+  const group = el('div', 'flex w-fit max-w-full overflow-x-auto');
   group.setAttribute('role', 'group');
   group.setAttribute('aria-label', label);
   items.forEach((item) => {
     const pressed = item.key === current;
-    const button = el('button', `h-control-sm px-2 shrink-0 rounded-sm type-body whitespace-nowrap ${pressed ? 'bg-primary-subtle text-primary-text type-body-strong' : 'text-foreground-secondary hover:bg-surface-hover hover:text-foreground'}`, item.label);
+    // The app's segmented control: connected, each segment with its own border, the chosen one drawn in the primary tint
+    const button = el('button', `inline-flex h-control-sm shrink-0 items-center justify-center gap-1.5 border px-2 whitespace-nowrap not-first:-ml-px first:rounded-l-md last:rounded-r-md ${pressed ? 'relative border-primary-border bg-primary-subtle text-primary-text type-body-strong' : 'border-border bg-surface type-body text-foreground-secondary hover:bg-surface-hover hover:text-foreground'}`, item.label);
     button.type = 'button';
     button.setAttribute('aria-pressed', String(pressed));
     button.addEventListener('click', () => onPick(item.key));
@@ -344,6 +345,13 @@ export function outcomeCard(ctx) {
     title: 'Outcome split by platform',
     meta: ctx.scope.platform === 'all' ? null : engineName(ctx.scope.platform),
     body,
+    table: {
+      columns: ['Platform', ...OUTCOME_SEGMENTS.map((segment) => segment.label), 'Valid answers'],
+      rows: rows.map((row) => {
+        const total = row.counts.reduce((a, b) => a + b, 0);
+        return [platformLabel(row.code), ...row.counts.map((count, index) => `${pct0(row.shares[index])} (${formatInteger(count)} / ${formatInteger(total)})`), formatInteger(total)];
+      }),
+    },
   });
 }
 
@@ -406,7 +414,17 @@ function topBrandsCard(ctx, { key, title, measure, what, empty }) {
     note: brand.own && brand.rank > TOP_BRANDS ? `place ${brand.rank}` : undefined,
     tip: `${brand.name}: ${pct0(brand.share)}, ${what} in ${formatInteger(brand.count)} of ${formatInteger(leaders.total)}, place ${brand.rank} of ${leaders.ranked.length}`,
   }));
-  return cardFrame({ key, title, meta: `of ${formatInteger(leaders.total)} ${measure === 'mentions' ? 'brand mentions' : 'recommendations'}`, body: barList(rows, { always: true }) });
+  const mentions = measure === 'mentions';
+  return cardFrame({
+    key,
+    title,
+    meta: `of ${formatInteger(leaders.total)} ${mentions ? 'brand mentions' : 'recommendations'}`,
+    body: barList(rows, { always: true }),
+    table: {
+      columns: ['Brand', mentions ? 'Share of brand mentions' : 'Share of recommendations', mentions ? 'Answers mentioning' : 'Answers recommending'],
+      rows: leaders.ranked.slice(0, TOP_BRANDS + 1).map((brand) => [brand.own ? `${brand.name} (you)` : brand.name, pct0(brand.share), `${formatInteger(brand.count)} of ${formatInteger(leaders.total)}`]),
+    },
+  });
 }
 
 export const topMentionedCard = (ctx) => topBrandsCard(ctx, { key: 'ai.top_mentioned_brands', title: 'Top mentioned brands', measure: 'mentions', what: 'mentioned', empty: 'Too few answers on this platform.' });
