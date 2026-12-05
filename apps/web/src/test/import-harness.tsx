@@ -104,9 +104,9 @@ export function Controlled({
   );
 }
 
-/** Chooses "Import from a file" under the arrow of Add keywords, where the import is. */
+/** Chooses "Import from a file" in the menu of Add keywords, where the import is. */
 export async function chooseImport(user: ProvidedRender['user']): Promise<void> {
-  await user.click(screen.getByRole('button', { name: 'More ways to add keywords' }));
+  await user.click(screen.getByRole('button', { name: 'Add keywords' }));
   await user.click(await screen.findByRole('menuitem', { name: 'Import from a file' }));
 }
 

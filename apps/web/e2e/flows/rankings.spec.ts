@@ -733,6 +733,7 @@ test.describe('rankings', () => {
     await page.clock.install();
     await page.goto(KEYWORDS);
     await page.getByRole('button', { name: 'Add keywords', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Add keywords', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Add keywords' });
     await dialog.getByRole('textbox', { name: 'Keywords' }).fill('seo reporting tool\nSEO Reporting Tool');
     await expect(dialog.getByText('1 keyword · 1 repeat left out')).toBeVisible();
@@ -773,6 +774,7 @@ test.describe('rankings', () => {
     await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: 'Add keywords', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Add keywords', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Add keywords' });
     await dialog.getByRole('textbox', { name: 'Keywords' }).fill('seo dashboard\nrank tracker api');
     // The project's own country, Germany, is chosen; France joins it
@@ -834,7 +836,7 @@ test.describe('rankings', () => {
     const grid = page.getByRole('grid', { name: 'Tracked keywords' });
     await expect(page.getByText('57 keywords', { exact: true }).first()).toBeVisible();
 
-    await page.getByRole('button', { name: 'More ways to add keywords' }).click();
+    await page.getByRole('button', { name: 'Add keywords', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Import from a file' }).click();
     await expect(page).toHaveURL(/\/seo\/keywords\/import(\?.*)?$/);
     const dialog = page.getByRole('dialog', { name: 'Import keywords' });
@@ -872,7 +874,7 @@ test.describe('rankings', () => {
     // The dialog is gone, the table stays, and the header follows the write until the report is ready
     await expect(page).toHaveURL(/\/seo\/keywords(\?.*)?$/);
     await expect(dialog).toBeHidden();
-    await expect(page.getByRole('button', { name: 'More ways to add keywords' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Add keywords', exact: true })).toBeFocused();
     await expect(page.getByRole('progressbar', { name: 'Importing keywords' })).toBeVisible();
     await expect(page.getByText('Import finished: 3 added, 1 skipped')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('progressbar', { name: 'Importing keywords' })).toBeHidden();

@@ -90,7 +90,7 @@ describe('Import dialog', () => {
       expect(confirms.bodies).toEqual([{ duplicate_action: 'skip' }]);
       await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Import keywords' })).toBeNull());
       // Focus goes back to the button that opened the dialog
-      expect(screen.getByRole('button', { name: 'More ways to add keywords' })).toHaveFocus();
+      expect(screen.getByRole('button', { name: 'Add keywords' })).toHaveFocus();
     },
     SLOW_TEST,
   );
@@ -390,14 +390,14 @@ describe('Import dialog', () => {
     SLOW_TEST,
   );
 
-  it('shows the import to people who may import, under the arrow of Add keywords, and to nobody else', async () => {
+  it('shows the import to people who may import, in the menu of Add keywords, and to nobody else', async () => {
     const editor = renderWithProviders(<Controlled changes={[]} />);
     await loadedGrid();
-    expect(screen.getByRole('button', { name: 'More ways to add keywords' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add keywords' })).toBeInTheDocument();
     editor.unmount();
     renderWithProviders(<Controlled member="viewer" changes={[]} />);
     await loadedGrid();
-    expect(screen.queryByRole('button', { name: 'More ways to add keywords' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add keywords' })).toBeNull();
   });
 });
 

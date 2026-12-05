@@ -64,7 +64,6 @@ export function KeywordBrandsCell({ row }: { row: TrackedKeywordRow }): ReactEle
         label={t('brandsOpen', { keyword: row.keyword.text, count: brands.length })}
         title={t('brandsTitle')}
         subtitle={t('brandsSubtitle', { keyword: row.keyword.text })}
-        note={t('brandsNote')}
         trigger={
           <>
             <span className="truncate">

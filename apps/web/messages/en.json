@@ -2770,8 +2770,6 @@
     },
     "add": {
       "open": "Add keywords",
-      "options": "Add keywords options",
-      "moreWays": "More ways to add keywords",
       "importFile": "Import from a file",
       "title": "Add keywords",
       "description": "Keywords are tracked on Google. Their metrics arrive within minutes.",
@@ -3166,7 +3164,6 @@
       "brandsTooltip": "The competitors that rank for this keyword, best rank first",
       "brandsTitle": "Brands ranking for this keyword",
       "brandsSubtitle": "{keyword} · Best rank first",
-      "brandsNote": "The brands that rank in the results for this keyword on this device. A green check means your site ranks too.",
       "brandsOwn": "Your site",
       "brandsYou": "You",
       "brandsOwnRanks": "Your site ranks for this keyword",

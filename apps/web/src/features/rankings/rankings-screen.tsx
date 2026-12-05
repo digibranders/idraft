@@ -684,11 +684,10 @@ export function RankingsScreen({
     onSelect: () => onImportOpenChange?.(true),
   };
   // Adding has more than one way: a menu of the ways this member may use, none for a member who may use none
-  const addItems = addMenuItemIds({ canWrite, canImport }).map(
-    (id): MenuItemDef =>
-      id === 'add'
-        ? { id, label: t('add.open'), icon: Plus, onSelect: () => openAdd() }
-        : { id, label: t('add.importFile'), icon: Upload, onSelect: () => onImportOpenChange?.(true) },
+  const addItems = addMenuItemIds({ canWrite, canImport }).map((id): MenuItemDef =>
+    id === 'add'
+      ? { id, label: t('add.open'), icon: Plus, onSelect: () => openAdd() }
+      : { id, label: t('add.importFile'), icon: Upload, onSelect: () => onImportOpenChange?.(true) },
   );
   const addControl =
     addItems.length === 0 ? null : (

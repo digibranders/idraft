@@ -166,7 +166,7 @@ function openList(trigger, { title, subtitle, rows, ownRow, note }) {
     own.append(ownRow);
     body.push(own);
   }
-  body.push(el('p', 'border-t border-border-subtle px-3 py-2 type-meta', note));
+  if (note) body.push(el('p', 'border-t border-border-subtle px-3 py-2 type-meta', note));
   node.replaceChildren(...body);
   listTrigger = trigger;
   openPopup(node, trigger, {
