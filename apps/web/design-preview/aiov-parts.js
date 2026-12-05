@@ -183,11 +183,10 @@ export function cardFrame({ key, title, meta, tools: given = [], body, flush = f
   let tools = given;
   const chartNodes = Array.isArray(body) ? body : [body];
   let tableNode = null;
-  let toggle = null;
   if (table) {
     tableNode = dataTable(table);
     if (flush) tableNode.classList.add('px-4', 'pb-4');
-    toggle = tableToggle(() => {
+    const toggle = tableToggle(() => {
       const showTable = !tableNode.isConnected;
       content.replaceChildren(...(showTable ? [tableNode] : chartNodes));
       return showTable;
