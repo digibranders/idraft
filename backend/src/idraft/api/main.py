@@ -320,7 +320,11 @@ def create_app(
                 taxonomy=TaxonomyService(sessions=sessions),
                 keywords=KeywordService(sessions=sessions, bing_enabled=settings.bing_enabled),
                 keyword_groups=GroupService(sessions=sessions),
-                runs=RunService(sessions=sessions, pauses=RedisPauses(redis)),
+                runs=RunService(
+                    sessions=sessions,
+                    pauses=RedisPauses(redis),
+                    bing_enabled=settings.bing_enabled,
+                ),
                 schedules=ScheduleService(sessions=sessions),
                 project_settings=SettingsService(
                     sessions=sessions, bing_enabled=settings.bing_enabled
