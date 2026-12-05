@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from idraft.config.settings import Settings
 from idraft.db.engine import create_engine, create_session_factory
 from idraft.providers.dataforseo.client import DataForSeoClient
-from idraft.providers.dataforseo.locations import LOCATIONS_PATH
+from idraft.providers.dataforseo.locations import BING_LOCATIONS_PATH, LOCATIONS_PATH
 from idraft.worker import sync_locations as command
 from idraft.worker.assembly import sync_dataforseo_locations
 from tests.api.auth.support import clear_locations, fetch
@@ -72,6 +72,74 @@ async def test_with_credentials_the_job_syncs_dataforseos_list(
         report = await sync_dataforseo_locations(sessions, client)
     assert report is not None
     assert report.listed == 9
+    assert await _count(migrated) == 9
+
+
+def _bing_list() -> dict[str, object]:
+    """Bing's list: two of the Google sample's locations, and one that only Bing lists."""
+    body = fixture("locations")
+    result = body["tasks"][0]["result"]
+    kept = [entry for entry in result if entry["location_code"] in (2840, 2826)]
+    only_bing = {**kept[0], "location_code": 9999999, "location_name": "Bing Only"}
+    body["tasks"][0]["result"] = [*kept, only_bing]
+    return body
+
+
+async def _bing_marked(pg: PostgresServer) -> list[int]:
+    rows = await fetch(
+        pg,
+        "SELECT location_id FROM core.provider_location_map "
+        "WHERE provider_code = 'dataforseo' AND 'serp_bing' = ANY(supports) ORDER BY location_id",
+    )
+    return [row["location_id"] for row in rows]
+
+
+@pytest.mark.usefixtures("no_locations")
+async def test_the_job_marks_the_locations_bing_lists_and_writes_nothing_else(
+    sessions: async_sessionmaker[AsyncSession], migrated: PostgresServer
+) -> None:
+    events: list[str] = []
+    api = Api(events)
+    api.answer("GET", LOCATIONS_PATH, fixture("locations"))
+    api.answer("GET", BING_LOCATIONS_PATH, _bing_list())
+    async with httpx.AsyncClient(transport=httpx.MockTransport(api)) as http:
+        client = DataForSeoClient(
+            http, FakeGate(events), login=LOGIN, password=PASSWORD, origin=ORIGIN
+        )
+        report = await sync_dataforseo_locations(sessions, client)
+
+    assert report is not None
+    assert report.listed == 9
+    assert f"call GET {BING_LOCATIONS_PATH}" in events
+    # Only the locations Bing lists AND the Google list holds are marked.
+    assert await _bing_marked(migrated) == [2826, 2840]
+    # The Bing step wrote no location (its own 9999999 is absent) and deactivated none.
+    assert await _count(migrated) == 9
+    inactive = await fetch(migrated, "SELECT count(*) AS n FROM core.locations WHERE NOT is_active")
+    assert inactive[0]["n"] == 0
+    assert await fetch(migrated, "SELECT 1 FROM core.locations WHERE id = 9999999") == []
+
+
+@pytest.mark.usefixtures("no_locations")
+async def test_a_failed_bing_read_leaves_the_google_report_and_no_mark(
+    sessions: async_sessionmaker[AsyncSession], migrated: PostgresServer
+) -> None:
+    events: list[str] = []
+    api = Api(events)
+    api.answer("GET", LOCATIONS_PATH, fixture("locations"))
+    api.answer(
+        "GET", BING_LOCATIONS_PATH, {"status_code": 40100, "status_message": "Unauthorized."}, 401
+    )
+    async with httpx.AsyncClient(transport=httpx.MockTransport(api)) as http:
+        client = DataForSeoClient(
+            http, FakeGate(events), login=LOGIN, password=PASSWORD, origin=ORIGIN
+        )
+        report = await sync_dataforseo_locations(sessions, client)
+
+    assert report is not None
+    assert report.listed == 9
+    assert f"call GET {BING_LOCATIONS_PATH}" in events
+    assert await _bing_marked(migrated) == []
     assert await _count(migrated) == 9
 
 
