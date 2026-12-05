@@ -6,15 +6,15 @@
  * month, tracking and competitors) or the figures and the keywords of a group.
  * It opens from a row, closes with Escape and steps through the keywords of the table in its order.
  */
-import { UNGROUPED, archiveKeywords, deleteKeywords, recheck, series, store } from './kw-grouped-data.js';
+import { UNGROUPED, archiveKeywords, deleteKeywords, groupNames, moveKeywords, recheck, series, store } from './kw-grouped-data.js';
 import { icon, popover, toast } from './perf-ui.js';
 import { confirmDialog } from './kw-dialog.js';
 import { el } from './prompts-parts.js';
 import { chartHost, mountChart } from './aiov-charts.js';
 import { COMPETITOR_NAMES, addScope, derived, groupOf, intentsOf, isRank, measures, monthly, plural, rankedBrands, refresh, shown, state, volumeText } from './kw-grouped-model.js';
-import { GHOST, ICON_SM, LINK, SECONDARY, SIZE_SM, button, rankCell } from './kw-grouped-cells.js';
+import { GHOST, ICON_SM, LINK, PRIMARY, SECONDARY, SIZE_SM, button, rankCell } from './kw-grouped-cells.js';
 import { INTENTS } from './intent-badges.js';
-import { openAdd, openMove, openRename, confirmDeleteGroup } from './kw-grouped-dialogs.js';
+import { openAdd, openRename, confirmDeleteGroup } from './kw-grouped-dialogs.js';
 
 let host = null;
 let disposers = [];
@@ -355,6 +355,42 @@ function metricStrip(keyword) {
 
 const added = (keyword) => `${derived(keyword).added.replace(',', ', 2026 ·').replace(/(\d{2}:\d{2})/, '$1 GMT+5:30')} by Ana Brandt`;
 
+/** The group picker the chip opens (keyword-inspector/group-chip.tsx): the project's groups, Cancel and Save. */
+function groupPicker(chip, keyword) {
+  popover(chip, (panel, api) => {
+    panel.classList.add('w-96', 'gap-3', 'p-3');
+    let chosen = keyword.group ?? UNGROUPED;
+    panel.append(el('h2', 'type-subsection-title', 'Groups'));
+    const list = el('div', 'flex flex-col gap-1');
+    list.setAttribute('role', 'radiogroup');
+    list.setAttribute('aria-label', 'Groups');
+    [UNGROUPED, ...groupNames()].forEach((name) => {
+      const label = el('label', 'min-h-8 px-2 rounded-md flex items-center gap-2 type-body hover:bg-surface-hover cursor-pointer');
+      const radio = el('input', 'accent-primary');
+      radio.type = 'radio';
+      radio.name = 'keyword-group';
+      radio.checked = name === chosen;
+      radio.addEventListener('change', () => {
+        chosen = name;
+      });
+      label.append(radio, el('span', 'min-w-0 truncate', name === UNGROUPED ? 'No group' : name));
+      list.append(label);
+    });
+    const actions = el('div', 'flex justify-end gap-2');
+    const cancel = button(SECONDARY, SIZE_SM, [document.createTextNode('Cancel')]);
+    cancel.addEventListener('click', api.close);
+    const save = button(PRIMARY, SIZE_SM, [document.createTextNode('Save')]);
+    save.addEventListener('click', () => {
+      moveKeywords(new Set([keyword.id]), chosen);
+      api.close();
+      toast({ title: 'Groups saved', description: `${keyword.keyword} is in ${chosen === UNGROUPED ? 'no group' : chosen}.`, tone: 'success' });
+      refresh();
+    });
+    actions.append(cancel, save);
+    panel.append(list, actions);
+  }, { label: 'Groups' });
+}
+
 function keywordPanel(keyword) {
   const panel = el('div', 'min-w-0 rounded-xs outline-none focus-visible:focus-ring flex flex-col gap-3 p-4');
   panel.setAttribute('role', 'tabpanel');
@@ -520,7 +556,7 @@ function draw() {
       chip.setAttribute('aria-label', `Groups: ${groupNames.join(', ')}. Change groups`);
       chip.append(el('span', 'truncate', groupNames[0]));
       if (groupNames.length > 1) chip.append(el('span', 'text-foreground-tertiary', `+${groupNames.length - 1}`));
-      chip.addEventListener('click', () => openMove(new Set([keyword.id])));
+      groupPicker(chip, keyword);
       badges.append(chip);
     }
   }
