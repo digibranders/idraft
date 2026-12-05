@@ -137,6 +137,23 @@ Still open:
 | Bing keyword data location list (`GET /v3/keywords_data/bing/locations`) | Decides where Bing Volume and CPC can exist | Phase 0: fetch and compare |
 | Bing Labs pricing | Only if US difficulty is added later | Not needed now |
 
+### 4.5 Phase 0 findings (2026-12-05, cost $0.026)
+
+Full report: `docs/superpowers/plans/2026-12-05-bing-phase-0-findings.md`. Fixtures: `backend/tests/fixtures/dataforseo/bing/`.
+
+Settled, as the design assumed:
+- Bing SERP location codes equal Google's. 269427 of 270392 Google locations (99.64 percent) exist in the Bing list with the same code, name and type. None is renumbered. So `core.provider_location_map` needs no Bing value (5.1 item 5 is dropped). 965 Google locations have no Bing entry (mostly cities, districts and municipalities); which of them are in use is unknown until the stored queries run on the dev and production databases.
+- City level exists (64274 Bing cities). Calls at New York City and Mumbai worked.
+- Both Bing location lists read with the existing reader, 0 skipped, same five fields.
+- Bing SERP languages: 49. No plain `pt` or `zh`, only `pt-BR`, `pt-PT`, `zh-CN`, `zh-TW`, `en-GB`. The API's `LanguageCode` (two letters) refuses those five.
+
+Contradicts the design:
+1. **Bing search volume covers six countries only.** The Bing keyword data location list holds Australia, Canada, France, Germany, the United Kingdom and the United States (plus their regions and cities), in English, French and German. It has no India, no United Arab Emirates and no Saudi Arabia. For a project in those places the Bing tab has no Bing Volume or CPC at all. This weakens the owner decision "Volume and CPC come from Bing" and phase 4.
+2. **Bing SERP answers were sparse.** Ten captured answers held only `organic` and, on mobile, `related_searches`. No local pack ("dentist" and "pizza" at New York City), no People also ask, no featured snippet, no answer box, no Copilot answer (`ai_overview`), even for queries chosen to attract one. `se_results_count` was 0 on every mobile answer. The Bing SERP feature list in 4.1 is what the API can return, not what it returned here. The Copilot decision (a SERP feature only) cannot be built or tested against a real answer yet.
+3. **Two calls returned status 40102 "No Search Results" and were charged:** Germany (2276) in German and the United Arab Emirates (2784) in English. Both codes exist in the Bing list, so it is not a code mismatch. Cause unknown.
+
+Open after phase 0: the Copilot answer and richer SERP features (needs more captures, the standard queue, or an answer from DataForSEO support); the 40102 cause; production locations in use.
+
 No gap was found that needs a provider other than DataForSEO.
 
 ## 5. Design
