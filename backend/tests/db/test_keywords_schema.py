@@ -112,6 +112,19 @@ async def test_descriptive_columns_take_only_their_documented_values(
             await _tracked(db, alpha, keyword_id, columns={column: value})
 
 
+async def test_a_search_engine_other_than_google_or_bing_is_refused(
+    migrated: PostgresServer, tenants: tuple[Tenant, Tenant]
+) -> None:
+    """`alerts.evaluate._ENGINE_SUFFIX` has an entry for each value this CHECK allows; a third
+    search engine must change both."""
+    alpha, _ = tenants
+    async with connection(migrated) as db:
+        keyword_id = await _keyword(db, alpha)
+        with pytest.raises(asyncpg.CheckViolationError):
+            await _tracked(db, alpha, keyword_id, columns={"search_engine": "yahoo"})
+        await _tracked(db, alpha, keyword_id, columns={"search_engine": "bing"})
+
+
 @pytest.mark.parametrize("text", ["", " crm", "x" * 701])
 async def test_keyword_text_is_trimmed_and_at_most_700_characters(
     migrated: PostgresServer, tenants: tuple[Tenant, Tenant], text: str
