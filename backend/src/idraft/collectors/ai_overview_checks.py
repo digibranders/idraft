@@ -7,7 +7,7 @@ One Google organic task per active tracked keyword (and device) of a project tha
 nothing else (no resolving pass). The answer is read for the overview only: it becomes an
 `ai.observations` row and its facts (`ai_overview_ingest.write_observation`) and the
 `aio_*` columns of the keyword's state. It is never a rank: no rank observation, no current
-results, no rank event, no drop confirmation, and no rank column of the state moves. The
+results, no rank event (only the four AI Overview events), no drop confirmation, and no rank column of the state moves. The
 snapshot it leaves is marked `inconclusive` with the reason `ai_overview_check`, as the live
 diagnostic is, because a top 10 that lacks the site says nothing about where the site ranks.
 
@@ -47,7 +47,12 @@ from idraft.collectors.seo_rank import (
     tracks_own_site,
 )
 from idraft.collectors.seo_rank_context import load_context
-from idraft.collectors.seo_rank_ingest import INGEST_LIMIT, insert_snapshot, keyword_ref
+from idraft.collectors.seo_rank_ingest import (
+    INGEST_LIMIT,
+    insert_events,
+    insert_snapshot,
+    keyword_ref,
+)
 from idraft.collectors.seo_rank_ingest import ingest as ingest_serps
 from idraft.collectors.seo_rank_rows import (
     TaskFacts,
@@ -72,6 +77,7 @@ from idraft.providers.contract import CanonicalRequest
 from idraft.providers.dataforseo.provider import CODE as DATAFORSEO
 from idraft.providers.dataforseo.serp import SERP_ORGANIC
 from idraft.providers.dataforseo.serp_parse import NormalizedSerp
+from idraft.ranks.events import aio_events
 from idraft.ranks.resolve import own_side, resolve_serp
 from idraft.storage.raw import ObjectStore
 
@@ -280,23 +286,43 @@ async def keep(
         )
         .on_conflict_do_nothing(index_elements=[state.tracked_keyword_id])
     )
-    # Only the AI Overview columns, and only when this check is the newest: an answer read late
-    # does not rewind them.
+    before = (
+        await db.execute(
+            select(state.has_ai_overview, state.cited_in_ai_overview, state.aio_observed_at)
+            .where(
+                state.tracked_keyword_id == tracked_keyword_id,
+                state.workspace_id == task.workspace_id,
+            )
+            .with_for_update()
+        )
+    ).one()
+    if before.aio_observed_at is not None and before.aio_observed_at >= observed_at:
+        return  # an answer read late does not rewind the AI Overview columns
+    has_overview = None if side.aio_state == "unknown" else side.aio_state != "absent"
+    # Only the AI Overview columns: no rank column of the state moves.
     await db.execute(
         update(tracked_keyword_state)
         .where(
             state.tracked_keyword_id == tracked_keyword_id,
             state.workspace_id == task.workspace_id,
-            (state.aio_observed_at.is_(None)) | (state.aio_observed_at < observed_at),
         )
         .values(
             aio_state=side.aio_state,
-            has_ai_overview=None if side.aio_state == "unknown" else side.aio_state != "absent",
+            has_ai_overview=has_overview,
             cited_in_ai_overview=side.cited_in_ai_overview,
             aio_citation_position=side.aio_citation_position,
             aio_observed_at=observed_at,
         )
     )
+    # The four AI Overview events, against the keyword's previous AI Overview state, in the same
+    # table and shape as before. They are the only rows this check writes to `rank_events`.
+    drafts = aio_events(
+        was=before.has_ai_overview,
+        now=has_overview,
+        cited_was=before.cited_in_ai_overview,
+        cited_now=side.cited_in_ai_overview,
+    )
+    await insert_events(db, task, tracked_keyword_id, context, snapshot_id, observed_at, drafts)
 
 
 async def ingest(

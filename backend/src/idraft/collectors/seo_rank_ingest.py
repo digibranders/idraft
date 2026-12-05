@@ -304,7 +304,7 @@ async def _keep(
     drafts.extend(
         await _overtakes(db, task, tracked_keyword_id, before, check.rank, resolved, echo.depth)
     )
-    await _insert_events(db, task, tracked_keyword_id, context, snapshot_id, observed_at, drafts)
+    await insert_events(db, task, tracked_keyword_id, context, snapshot_id, observed_at, drafts)
 
 
 async def keyword_ref(
@@ -479,7 +479,7 @@ async def _overtakes(
     )
 
 
-async def _insert_events(
+async def insert_events(
     db: AsyncSession,
     task: FetchedTask,
     tracked_keyword_id: uuid.UUID,

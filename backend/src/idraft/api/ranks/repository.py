@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from idraft.api.keywords.rank_repository import FeatureRecord, urls_by_id
 from idraft.api.keywords.repository import CompetitorRecord, UrlRecord, entity_refs
+from idraft.collectors.ai_overview_checks import REASON as OVERVIEW_CHECK_REASON
 from idraft.db.tables import (
     collection_tasks,
     domain_rank_observations,
@@ -43,6 +44,9 @@ OBS = domain_rank_observations.c
 # is `<tracked keyword id>:<depth>`.
 CHECK_DEPTHS = (10, 20, 50, 100)
 SNAP = serp_snapshots.c
+# The depth-10 snapshots an AI Overview check leaves are not rank readings: a keyword's SERP
+# history, its sparkline and its checks leave them out. Opening one by id (an event names it) works.
+_RANK_READING = SNAP.extras["inconclusive"]["reason"].astext.is_distinct_from(OVERVIEW_CHECK_REASON)
 
 
 @dataclass(frozen=True, slots=True)
@@ -453,11 +457,13 @@ async def snapshots_of(
     after: tuple[datetime, int] | None,
     limit: int,
 ) -> list[SnapshotRow]:
-    """A page of a keyword's snapshots, newest first."""
+    """A page of a keyword's snapshots, newest first. The depth-10 snapshots an AI Overview check
+    leaves are not part of the keyword's SERP history: they are not a rank reading."""
     statement = select(*_SNAPSHOT_COLUMNS).where(
         SNAP.workspace_id == workspace_id,
         SNAP.project_id == project_id,
         SNAP.tracked_keyword_id == tracked_keyword_id,
+        _RANK_READING,
     )
     if since is not None:
         statement = statement.where(SNAP.observed_at >= since)
@@ -661,6 +667,7 @@ async def effective_check_ids(
             SNAP.tracked_keyword_id == tracked_keyword_id,
             SNAP.observed_at >= since,
             SNAP.observed_at < until,
+            _RANK_READING,
         )
         .order_by(SNAP.observed_at.desc(), SNAP.id.desc())
         .limit(limit)

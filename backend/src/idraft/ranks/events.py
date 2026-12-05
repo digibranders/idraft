@@ -167,3 +167,18 @@ def _feature_events(previous: KeywordState, check: Check) -> list[EventDraft]:
     return [EventDraft("feature_gained", feature_type=name) for name in gained] + [
         EventDraft("feature_lost", feature_type=name) for name in lost
     ]
+
+
+def aio_events(
+    *, was: bool | None, now: bool | None, cited_was: bool | None, cited_now: bool | None
+) -> list[EventDraft]:
+    """The AI Overview events of one AI Overview check against the one before it. Written by the
+    AI Overview check (`collectors/ai_overview_checks.py`), never by a rank check, which does not
+    load the overview. A first check, or one that could not read the block, says nothing; a
+    citation is compared only where the block was there and loaded in both checks."""
+    drafts: list[EventDraft] = []
+    if was is not None and now is not None and was != now:
+        drafts.append(EventDraft("aio_appeared" if now else "aio_disappeared"))
+    if cited_was is not None and cited_now is not None and cited_was != cited_now:
+        drafts.append(EventDraft("aio_citation_gained" if cited_now else "aio_citation_lost"))
+    return drafts

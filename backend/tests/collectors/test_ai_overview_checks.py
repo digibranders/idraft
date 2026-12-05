@@ -14,6 +14,7 @@ from idraft.collectors.ai_overview_checks import AiOverviewWorkload, ingest
 from idraft.collectors.ledger import LedgerTask, TaskRef
 from idraft.collectors.registry import ScheduleWindow
 from idraft.collectors.seo_rank import SeoRankWorkload, queue_new_keywords, subject_id
+from idraft.collectors.seo_rank_ingest import ingest as rank_ingest
 from idraft.domain.workloads import TaskWorkload
 from idraft.providers.dataforseo.serp import SERP_ORGANIC, task_body
 from tests.api.auth.support import execute, fetch, fetchrow
@@ -252,3 +253,133 @@ async def test_an_overview_task_does_not_hold_back_the_first_rank_check_of_a_new
     queued = await queue_new_keywords(worker_db, now=NOW)
 
     assert queued == 1  # the new keyword still gets its first rank check
+
+
+def _overview_item(cited: bool | None) -> list[dict[str, Any]]:
+    """The AI Overview of an answer: none, one that cites other sites, or one that cites ours."""
+    if cited is None:
+        return []
+    item = overview(asynchronous=True)
+    if not cited:
+        item["references"] = [{"url": "https://reviews.example.org/crm", "title": "CRM reviews"}]
+    return [item]
+
+
+async def _overview_answer(
+    sessions: Ledger,
+    pg: PostgresServer,
+    world: World,
+    keyword: uuid.UUID,
+    cited: bool | None,
+    store: MemoryStore,
+    day: int,
+) -> None:
+    when = NOW + timedelta(days=day)
+    urls = [f"https://elsewhere-{i}.example/page" for i in range(1, 11)]
+    await fetched_task(
+        sessions,
+        pg,
+        world,
+        f"{keyword}:10",
+        answer(urls, depth=10, when=when, extra=_overview_item(cited)),
+        store,
+        fetched_at=when,
+        workload=TaskWorkload.AI_OVERVIEW,
+    )
+    await ingest(sessions, store)
+
+
+async def _event_types(pg: PostgresServer, keyword: uuid.UUID) -> list[str]:
+    rows = await fetch(
+        pg,
+        "SELECT event_type FROM seo.rank_events WHERE tracked_keyword_id = $1 "
+        "ORDER BY occurred_at, id",
+        keyword,
+    )
+    return [row["event_type"] for row in rows]
+
+
+async def test_consecutive_overview_checks_write_the_four_overview_events_and_no_rank_event(
+    worker_db: Ledger, migrated: PostgresServer, world: World
+) -> None:
+    await enable_engine(migrated, world.project, "google_ai_overview")
+    keyword = await track(migrated, world.project, "best crm")
+    before = await _seed_rank_state(migrated, keyword, world)
+    store = MemoryStore()
+
+    # Absent, shown without us, shown citing us, back to not citing, gone.
+    for day, cited in enumerate((None, False, True, False, None)):
+        await _overview_answer(worker_db, migrated, world, keyword, cited, store, day)
+
+    assert await _event_types(migrated, keyword) == [
+        "aio_appeared",
+        "aio_citation_gained",
+        "aio_citation_lost",
+        "aio_disappeared",
+    ]
+    # In the table and shape the panel reads: the keyword's primary own entity, and a snapshot.
+    rows = await fetch(
+        migrated,
+        "SELECT entity_id, from_rank, to_rank, serp_snapshot_id FROM seo.rank_events "
+        "WHERE tracked_keyword_id = $1",
+        keyword,
+    )
+    assert {row["entity_id"] for row in rows} == {world.own}
+    assert {(row["from_rank"], row["to_rank"]) for row in rows} == {(None, None)}
+    assert all(row["serp_snapshot_id"] for row in rows)
+    after = dict(
+        await fetchrow(
+            migrated,
+            "SELECT * FROM seo.tracked_keyword_state WHERE tracked_keyword_id = $1",
+            keyword,
+        )
+    )
+    rank_columns = {
+        "has_ai_overview",
+        "cited_in_ai_overview",
+        "aio_state",
+        "aio_citation_position",
+        "aio_observed_at",
+        "updated_at",
+    }
+    assert {k: v for k, v in after.items() if k not in rank_columns} == {
+        k: v for k, v in before.items() if k not in rank_columns
+    }
+    # The check never moves what the Brands column and the competitors read, either.
+    assert await _count(migrated, "seo.domain_rank_observations") == 0
+    assert await _count(migrated, "seo.serp_current_results") == 0
+    assert await _count(migrated, "seo.serp_features") == 0
+
+
+async def test_a_rank_check_makes_no_overview_event_whatever_the_state_it_finds(
+    worker_db: Ledger, migrated: PostgresServer, world: World
+) -> None:
+    await enable_engine(migrated, world.project, "google_ai_overview")
+    keyword = await track(migrated, world.project, "best crm")
+    store = MemoryStore()
+    await _overview_answer(worker_db, migrated, world, keyword, True, store, 0)
+    await _overview_answer(worker_db, migrated, world, keyword, True, store, 1)
+    assert await _event_types(migrated, keyword) == []
+    later = NOW + timedelta(days=2)
+    urls = [f"https://elsewhere-{i}.example/page" for i in range(1, 6)]
+
+    # A monthly rank check does not load the overview: it finds a state that says "cited".
+    await fetched_task(
+        worker_db,
+        migrated,
+        world,
+        keyword,
+        answer(urls, when=later, depth=100),
+        store,
+        fetched_at=later,
+    )
+    await rank_ingest(worker_db, store)
+
+    assert await _event_types(migrated, keyword) == []
+    state = await fetchrow(
+        migrated,
+        "SELECT aio_state, current_rank FROM seo.tracked_keyword_state "
+        "WHERE tracked_keyword_id = $1",
+        keyword,
+    )
+    assert (state["aio_state"], state["current_rank"]) == ("present_cited", None)
