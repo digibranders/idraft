@@ -180,7 +180,7 @@ describe('the opportunities card', () => {
     expect(within(list).getByText('Cited, not mentioned: 1 prompt, of 5 prompts')).toBeInTheDocument();
     expect(within(list).getByText('No tracked brand mentioned: 1 prompt, of 5 prompts')).toBeInTheDocument();
     expect(
-      screen.getByText('Oct 14 to Nov 12, 2026 · of 5 prompts in scope · branded prompts left out'),
+      screen.getByText('Oct 16 to Nov 12, 2026 · of 5 prompts in scope · branded prompts left out'),
     ).toBeInTheDocument();
   });
 

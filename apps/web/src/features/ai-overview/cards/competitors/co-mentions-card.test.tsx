@@ -301,7 +301,7 @@ describe('the co-mentions card', () => {
     renderCard();
     await grid();
     expect(
-      screen.getByText('Oct 14 to Nov 12, 2026 · 100 valid answers · branded prompts left out'),
+      screen.getByText('Oct 16 to Nov 12, 2026 · 100 valid answers · branded prompts left out'),
     ).toBeInTheDocument();
     expect(screen.getByText(/Every cell is of the same 100 valid answers on ChatGPT/)).toBeInTheDocument();
     expect(await screen.findByTestId('tracked-footnote')).toHaveTextContent('Tracked brands: you and 3 competitors.');

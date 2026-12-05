@@ -13205,7 +13205,7 @@
         "how": "Only ChatGPT shows them. A fan-out query is listed when it appears in at least 2 answers."
       },
       "activityKeyChanges": {
-        "what": "The changes in the last 28 days that deserve your attention.",
+        "what": "The changes in the chosen period that deserve your attention.",
         "how": "Only detectable changes are listed, together with collection events."
       },
       "opsAnswerCalendar": {
@@ -13218,7 +13218,7 @@
       },
       "competitorTrend": {
         "what": "How your mention rate and theirs change week by week.",
-        "how": "One point for each weekly run. The 8 weeks are the previous 28 days and the current 28 days."
+        "how": "One point for each weekly run. The weeks are those of the chosen period and of the period it is compared with."
       },
       "competitorPlatforms": {
         "what": "You and this competitor on each platform.",

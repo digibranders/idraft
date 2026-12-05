@@ -188,7 +188,7 @@ describe('useFanoutReads', () => {
     without.unmount();
     seen.length = 0;
 
-    const asked = hook({ filters: FILTERS, options: { ...OPTIONS, previous: false, topics: true } });
+    const asked = hook({ filters: FILTERS, options: { ...OPTIONS, previous: null, topics: true } });
     await waitFor(() => expect(asked.result.current.topics.status).toBe('ready'));
     const withTopics = seen.filter((url) => url.searchParams.get('include') === 'topics');
     expect(withTopics).toHaveLength(1);

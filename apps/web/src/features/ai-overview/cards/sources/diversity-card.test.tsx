@@ -228,7 +228,7 @@ describe('the source diversity card (CH-26)', () => {
     await drawLines();
     expect(
       screen.getByText(
-        'Oct 14 to Nov 12, 2026, 412 distinct domains over ChatGPT and Gemini, branded prompts left out',
+        'Oct 16 to Nov 12, 2026, 412 distinct domains over ChatGPT and Gemini, branded prompts left out',
       ),
     ).toBeInTheDocument();
   });

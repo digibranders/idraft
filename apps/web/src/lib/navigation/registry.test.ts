@@ -12,6 +12,7 @@ import {
 } from './registry';
 import { PERMISSION_HOLDERS, permissionsFor } from '@/mocks/factories/permissions';
 import { roleValues } from '@/lib/api/types';
+import { projectPath } from '@/lib/routes/paths';
 
 /** Every destination live, to test the rules on the whole list. */
 const ALL_LIVE: NavDestination[] = NAVIGATION.map((item) => ({ ...item, status: 'live' }));
@@ -20,17 +21,17 @@ const keysOf = (sections: ReturnType<typeof visibleNavigation>): string[] =>
 
 describe('carryPeriod', () => {
   it('keeps win, or from and to, and nothing else of the query', () => {
-    expect(carryPeriod('/acme/eventus/ai/prompts', '?win=this_month&country=DE&tab=topics')).toBe(
+    expect(carryPeriod(projectPath('acme', 'eventus', '/ai/prompts'), '?win=this_month&country=DE&tab=topics')).toBe(
       '/acme/eventus/ai/prompts?win=this_month',
     );
-    expect(carryPeriod('/acme/eventus/seo/traffic', 'from=2026-10-01&to=2026-10-31')).toBe(
+    expect(carryPeriod(projectPath('acme', 'eventus', '/seo/traffic'), 'from=2026-10-01&to=2026-10-31')).toBe(
       '/acme/eventus/seo/traffic?from=2026-10-01&to=2026-10-31',
     );
   });
 
   it('adds nothing for a page on the default period', () => {
-    expect(carryPeriod('/acme/eventus/ai/prompts', '?country=DE')).toBe('/acme/eventus/ai/prompts');
-    expect(carryPeriod('/acme/eventus/ai/prompts', '')).toBe('/acme/eventus/ai/prompts');
+    expect(carryPeriod(projectPath('acme', 'eventus', '/ai/prompts'), '?country=DE')).toBe('/acme/eventus/ai/prompts');
+    expect(carryPeriod(projectPath('acme', 'eventus', '/ai/prompts'), '')).toBe('/acme/eventus/ai/prompts');
   });
 
   it('is on the five pages that have the shared picker, and on no other', () => {

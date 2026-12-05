@@ -11,10 +11,7 @@ export const WINDOW_MESSAGE_KEYS = {
   '180d': 'last180Days',
   '365d': 'last365Days',
 } as const satisfies Record<DetailWindow, string>;
-export const WINDOWS = { '90d': 90, '180d': 180, '365d': 365 } as const satisfies Record<
-  DetailWindow,
-  number
->;
+export const WINDOWS = { '90d': 90, '180d': 180, '365d': 365 } as const satisfies Record<DetailWindow, number>;
 export const DEFAULT_WINDOW: DetailWindow = '90d';
 
 const DAY_MS = 24 * 60 * 60 * 1000;

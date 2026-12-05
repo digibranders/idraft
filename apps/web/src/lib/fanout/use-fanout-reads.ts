@@ -99,11 +99,7 @@ export function useFanoutReads(
     previous: useFanoutRead(
       asked === undefined || previous === null
         ? null
-        : fanoutQuery(
-            source,
-            { ...asked, ...previous },
-            { minSupport: 1, limit: PREVIOUS_LIMIT, retrieval },
-          ),
+        : fanoutQuery(source, { ...asked, ...previous }, { minSupport: 1, limit: PREVIOUS_LIMIT, retrieval }),
     ),
     topics: useFanoutRead(
       asked === undefined || !topics ? null : fanoutQuery(source, asked, { minSupport, limit: PAGE_MAX, topics: true }),
