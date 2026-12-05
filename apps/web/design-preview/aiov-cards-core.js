@@ -345,6 +345,13 @@ export function outcomeCard(ctx) {
     title: 'Outcome split by platform',
     meta: ctx.scope.platform === 'all' ? null : engineName(ctx.scope.platform),
     body,
+    table: {
+      columns: ['Platform', ...OUTCOME_SEGMENTS.map((segment) => segment.label), 'Valid answers'],
+      rows: rows.map((row) => {
+        const total = row.counts.reduce((a, b) => a + b, 0);
+        return [platformLabel(row.code), ...row.counts.map((count, index) => `${pct0(row.shares[index])} (${formatInteger(count)} / ${formatInteger(total)})`), formatInteger(total)];
+      }),
+    },
   });
 }
 
@@ -407,7 +414,17 @@ function topBrandsCard(ctx, { key, title, measure, what, empty }) {
     note: brand.own && brand.rank > TOP_BRANDS ? `place ${brand.rank}` : undefined,
     tip: `${brand.name}: ${pct0(brand.share)}, ${what} in ${formatInteger(brand.count)} of ${formatInteger(leaders.total)}, place ${brand.rank} of ${leaders.ranked.length}`,
   }));
-  return cardFrame({ key, title, meta: `of ${formatInteger(leaders.total)} ${measure === 'mentions' ? 'brand mentions' : 'recommendations'}`, body: barList(rows, { always: true }) });
+  const mentions = measure === 'mentions';
+  return cardFrame({
+    key,
+    title,
+    meta: `of ${formatInteger(leaders.total)} ${mentions ? 'brand mentions' : 'recommendations'}`,
+    body: barList(rows, { always: true }),
+    table: {
+      columns: ['Brand', mentions ? 'Share of brand mentions' : 'Share of recommendations', mentions ? 'Answers mentioning' : 'Answers recommending'],
+      rows: leaders.ranked.slice(0, TOP_BRANDS + 1).map((brand) => [brand.own ? `${brand.name} (you)` : brand.name, pct0(brand.share), `${formatInteger(brand.count)} of ${formatInteger(leaders.total)}`]),
+    },
+  });
 }
 
 export const topMentionedCard = (ctx) => topBrandsCard(ctx, { key: 'ai.top_mentioned_brands', title: 'Top mentioned brands', measure: 'mentions', what: 'mentioned', empty: 'Too few answers on this platform.' });

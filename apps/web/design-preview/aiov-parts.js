@@ -151,7 +151,49 @@ export function tableToggle(onToggle) {
  * its info button, read from `CARD_INFO` by key. Cards read the same scope, so a card says what it covers in its
  * meta line.
  */
-export function cardFrame({ key, title, meta, tools = [], body, flush = false }) {
+/** The table a card shows in its Table view: a header row, then a row per entity, each cell as text. */
+function dataTable({ columns: rawColumns, rows: rawRows }) {
+  // Platform labels are nodes; the table holds their words
+  const words = (cell) => (typeof cell === 'string' ? cell : cell.textContent);
+  const columns = rawColumns.map(words);
+  const rows = rawRows.map((row) => row.map(words));
+  const table = el('table', 'w-full type-table');
+  const head = el('tr', 'text-left');
+  columns.forEach((column, index) => {
+    const th = el('th', `pb-2 pr-3 type-label text-foreground-secondary ${index === 0 ? '' : 'whitespace-nowrap'}`, column);
+    th.scope = 'col';
+    head.append(th);
+  });
+  const thead = el('thead');
+  thead.append(head);
+  table.append(thead);
+  const tbody = el('tbody');
+  rows.forEach((row) => {
+    const tr = el('tr', 'border-t border-border-subtle');
+    row.forEach((cell, index) => tr.append(el(index === 0 ? 'th' : 'td', `py-1.5 pr-3 ${index === 0 ? 'text-left font-normal text-foreground' : 'num text-foreground-secondary'}`, cell)));
+    tbody.append(tr);
+  });
+  table.append(tbody);
+  const wrap = el('div', 'overflow-x-auto');
+  wrap.append(table);
+  return wrap;
+}
+
+export function cardFrame({ key, title, meta, tools: given = [], body, flush = false, table }) {
+  let tools = given;
+  const chartNodes = Array.isArray(body) ? body : [body];
+  let tableNode = null;
+  let toggle = null;
+  if (table) {
+    tableNode = dataTable(table);
+    if (flush) tableNode.classList.add('px-4', 'pb-4');
+    toggle = tableToggle(() => {
+      const showTable = !tableNode.isConnected;
+      content.replaceChildren(...(showTable ? [tableNode] : chartNodes));
+      return showTable;
+    });
+    tools = [...tools, toggle];
+  }
   cardSeed += 1;
   const id = `aiov-card-${cardSeed}`;
   // `relative` keeps the screen-reader-only text of a wide table inside the card, so it cannot widen the page
@@ -182,7 +224,7 @@ export function cardFrame({ key, title, meta, tools = [], body, flush = false })
   }
   section.append(head);
   const content = el('div', flush ? 'flex-1 min-h-0 flex flex-col' : 'flex-1 min-h-0 px-4 pb-4 flex flex-col');
-  content.append(...(Array.isArray(body) ? body : [body]));
+  content.append(...chartNodes);
   section.append(content);
   return section;
 }
