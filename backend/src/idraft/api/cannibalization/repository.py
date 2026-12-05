@@ -15,6 +15,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from idraft.api.keywords.repository import LABS
 from idraft.db.tables import (
     domain_rank_observations as obs,
 )
@@ -77,7 +78,8 @@ async def load_series(
     tracked_keyword_id: UUID | None = None,
 ) -> tuple[list[KeywordSeries], dict[int, UrlInfo]]:
     """Active tracked keywords of the project on a device with their checks after `since`
-    (exclusive), and the pages those checks name."""
+    (exclusive), and the pages those checks name. Google rows only, with the Labs volume (Bing
+    design phase 1)."""
     t = tracked_keywords
     volume = (
         select(func.max(keyword_metrics_current.c.search_volume))
@@ -86,6 +88,7 @@ async def load_series(
             keyword_metrics_current.c.keyword_id == t.c.keyword_id,
             keyword_metrics_current.c.location_id == t.c.location_id,
             keyword_metrics_current.c.language_code == t.c.language_code,
+            keyword_metrics_current.c.source == LABS,
         )
         .scalar_subquery()
     )
@@ -108,6 +111,7 @@ async def load_series(
             t.c.workspace_id == workspace_id,
             t.c.project_id == project_id,
             t.c.device == device,
+            t.c.search_engine == "google",
             t.c.is_active.is_(True),
             t.c.deleted_at.is_(None),
         )
