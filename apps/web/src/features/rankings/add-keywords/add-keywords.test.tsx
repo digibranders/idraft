@@ -103,7 +103,7 @@ describe('Add keywords', () => {
     expect(within(dialog).getByText('1 keyword · 1 repeat left out')).toBeInTheDocument();
     // Both devices make two tracked keywords of each
     await user.click(within(dialog).getByRole('radio', { name: 'Desktop and mobile' }));
-    expect(within(dialog).getByText('1 keyword × 2 devices × 1 country = 2 checks a day')).toBeInTheDocument();
+    expect(within(dialog).getByText('1 keyword × 2 devices × 1 country = 2 checks a month')).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Add 1 keyword' }));
     expect(await within(dialog).findByText(/^Line 3: search operators/)).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
@@ -304,7 +304,9 @@ describe('Add keywords', () => {
     await user.type(within(dialog).getByRole('textbox', { name: 'Keywords' }), 'rank api');
     await user.click(within(dialog).getByRole('button', { name: 'Remove Germany' }));
     expect(
-      within(dialog).getByText('Each keyword is checked once a day in every country and on every device chosen.'),
+      within(dialog).getByText(
+        'Each keyword is checked when it is added, then once a month on the project’s day, in every country and on every device chosen.',
+      ),
     ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Add 1 keyword' }));
     expect(await within(dialog).findByText('Choose at least one country')).toBeInTheDocument();
@@ -323,7 +325,7 @@ describe('Add keywords', () => {
 });
 
 describe('Add keywords in several countries', () => {
-  it('counts the checks a day and sends each keyword once per country', async () => {
+  it('counts the checks a month and sends each keyword once per country', async () => {
     const { requests } = captureBulkCreate();
     const { user } = renderWithProviders(as('editor'));
     const dialog = await openWithCountry(user);
@@ -334,7 +336,7 @@ describe('Add keywords in several countries', () => {
     await user.click(within(dialog).getByRole('radio', { name: 'Desktop' }));
     await pickCountry(user, dialog, 'Uni', 'United States');
     expect(within(chosenCountries(dialog)).getByText('United States')).toBeInTheDocument();
-    expect(within(dialog).getByText('3 keywords × 1 device × 2 countries = 6 checks a day')).toBeInTheDocument();
+    expect(within(dialog).getByText('3 keywords × 1 device × 2 countries = 6 checks a month')).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Add 3 keywords' }));
     expect(await screen.findByText('6 tracked keywords added')).toBeInTheDocument();
     expect(requests).toHaveLength(1);
@@ -354,7 +356,7 @@ describe('Add keywords in several countries', () => {
     await first.user.type(within(dialog).getByRole('textbox', { name: 'Keywords' }), 'rank api{Enter}seo audit');
     await first.user.click(within(dialog).getByRole('radio', { name: 'Desktop and mobile' }));
     // 4 checks at $0.0066
-    expect(await within(dialog).findByText('Up to $0.03 a day, $0.79 a month')).toBeInTheDocument();
+    expect(await within(dialog).findByText('About $0.03 a month')).toBeInTheDocument();
     first.unmount();
 
     server.use(http.get(mswPath(PRICE_BOOK), () => HttpResponse.json({ title: 'Forbidden' }, { status: 403 })));
@@ -362,7 +364,7 @@ describe('Add keywords in several countries', () => {
     dialog = await openWithCountry(user);
     await user.type(within(dialog).getByRole('textbox', { name: 'Keywords' }), 'rank api');
     expect(await within(dialog).findByText(/^Plan: /)).toBeInTheDocument();
-    expect(within(dialog).queryByText(/^Up to /)).toBeNull();
+    expect(within(dialog).queryByText(/^About /)).toBeNull();
   }, 15_000);
 
   it('shows the plan use before and after, and refuses an add over the plan', async () => {
@@ -581,12 +583,12 @@ describe('Add keywords when a request fails', () => {
     const { user } = renderWithProviders(as('editor'));
     const dialog = await openWithCountry(user);
     await user.type(within(dialog).getByRole('textbox', { name: 'Keywords' }), 'rank api');
-    expect(within(dialog).getByText('Choose a device to see the checks a day')).toBeInTheDocument();
+    expect(within(dialog).getByText('Choose a device to see the checks a month')).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Add 1 keyword' }));
     expect(await within(dialog).findByText('Choose a device')).toBeInTheDocument();
     expect(sent).toBe(0);
     await user.click(within(dialog).getByRole('radio', { name: 'Mobile' }));
-    expect(within(dialog).getByText('1 keyword × 1 device × 1 country = 1 check a day')).toBeInTheDocument();
+    expect(within(dialog).getByText('1 keyword × 1 device × 1 country = 1 check a month')).toBeInTheDocument();
   }, 15_000);
 
   it('says when the countries cannot be loaded, and loads them again on Retry', async () => {

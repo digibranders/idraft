@@ -47,20 +47,25 @@ Tracking 10,000 keywords daily at top-100 on the standard queue costs about $1,8
 
 Each tracked keyword has a **depth profile** (project default, overridable per keyword group or keyword). The profile, not a single `depth`, drives the planner.
 
-**Every check reads the top 100 (decision of 2026-11-04).** A rank is a number up to 100, and beyond that it is "over 100": no check is made at depth 10, 20 or 50, so the UI never says "over 20". The profile names below are kept so existing keywords and settings that carry them keep working; only `full` and `weekly` are offered when a keyword or a project default is set, and `full` is the default.
+**Every check reads the top 100 (decision of 2026-11-04).** A rank is a number up to 100, and beyond that it is "over 100": no check is made at depth 10, 20 or 50, so the UI never says "over 20". The profile names below are kept so existing keywords and settings that carry them keep working.
 
-| Profile | Daily checks | Weekly deep check | Pages per keyword per month (30 days) | Standard cost per keyword per month (desktop) |
-|---|---|---|---|---|
-| `full` (**default**) | depth 100 | (not needed) | 30 x 10 = 300 | $0.180 |
-| `weekly` | none | depth 100 weekly | 4.33 x 10 = 43 | $0.026 |
-| `light`, `standard`, `deep` (no longer offered) | depth 100, as `full` | not needed | 300 | $0.180 |
-| `weekly_light` (no longer offered) | none | depth 100 weekly, as `weekly` | 43 | $0.026 |
+**Monthly by default (decision of 2026-12-05).** Rank checks run once a month on the project's anchor day (the project-local date of the first keyword's first check, at most the 28th), queued between 00:00 and 09:00 project time. A scheduled run whose cadence is not daily checks depth 100 for every profile. Only `full` is offered when a keyword or a project default is set; `weekly` and `weekly_light` are refused for new keywords (the weekly deep-check weekday would almost never fall on the anchor day), and a keyword that already holds one keeps it. Daily and weekly cadences remain choices in the project settings. The cost columns below are per cadence, for `full`.
+
+| Profile and cadence | Checks | Pages per keyword per month | Standard cost per keyword per month (desktop, SERP only) |
+|---|---|---|---|
+| `full`, monthly cadence (**default**) | 1, depth 100, on the anchor day | 1 x 10 = 10 | $0.0060 |
+| `full`, weekly cadence | 4.33, depth 100 | 4.33 x 10 = 43 | $0.026 |
+| `full`, daily cadence | 30, depth 100 | 30 x 10 = 300 | $0.180 |
+| `light`, `standard`, `deep` (no longer offered) | as `full` | as `full` | as `full` |
+| `weekly`, `weekly_light` (no longer offered for new keywords) | depth 100 on the deep-check weekday under a daily cadence; every scheduled run on a monthly or weekly cadence | as `full` on those cadences | as `full` on those cadences |
+
+Add the poison pass (one page unit, $0.0006) to each check: a monthly keyword costs $0.0060 + $0.0006 = $0.0066 a month. The Google AI Overview is not part of the rank check (section 5.5); its own check costs about $0.018 per keyword a month.
 
 What each profile can report is stated explicitly in the UI and API:
 
 - Daily series are exact for positions 1 to 100. A keyword outside the top 100 on a daily check is recorded as **"over 100"** (`organic_rank = NULL`, `depth_requested = 100`), never as unranked. Older readings taken at depth 10, 20 or 50 keep their depth and read "not in the top N" until the keyword is checked again.
 - Top-100 counts, "entered top 100" and "lost from top 100" events are computed from checks at depth 100, which is every check taken since 2026-11-04.
-- Charts plot every check as a daily point, because every check reads the top 100 (decision of 2026-11-04, section 2.2). A keyword on the `weekly` profile has one point a week.
+- Charts plot every check as a point, because every check reads the top 100 (decision of 2026-11-04, section 2.2). On the default monthly cadence a keyword has one point a month; on a weekly cadence or the `weekly` profile one a week; on a daily cadence one a day. A 90-day chart on the default cadence therefore shows about three points.
 
 This is the depth-aware null rule. It is the reason `seo.domain_rank_observations` stores `depth_requested` on every row. See [09-rank-tracking-methodology.md](09-rank-tracking-methodology.md) section 3.
 
@@ -260,7 +265,9 @@ When an `ai_overview` item is present:
 | `has_ai_overview` | true |
 | `ai_overview_state` | `present` if `asynchronous_ai_overview = false` (cached), `present_async_loaded` if true |
 
-When absent: `has_ai_overview = false`, `ai_overview_state = 'absent'`. Because we always send `load_async_ai_overview: true`, "absent" means Google did not show one to the provider's crawler, not "not loaded". (Historical data collected without the flag, for example from an import, uses `present_not_loaded` semantics where unknown.)
+**Its own check (decision of 2026-12-05).** The rank task no longer sends `load_async_ai_overview`. Google AI Overview is read by a separate check, workload `ai_overview`, every second day with the AI prompts: one Google organic SERP task per active tracked keyword and device at depth 10 with `load_async_ai_overview: true`, no poison pass, on the standard queue (2 units, $0.0012 a check, about $0.018 per keyword a month). It runs only for projects with the `google_ai_overview` platform on. It writes the AI Overview facts only (presence, cited, citations) and no rank observation, SERP snapshot rank, rank event or drop confirmation, so a keyword ranked 15 is never seen as dropped by it. Its snapshot rows are inconclusive markers and stay out of the keyword's snapshot history.
+
+When absent: `has_ai_overview = false`, `ai_overview_state = 'absent'`. Because the AI Overview check always sends `load_async_ai_overview: true`, "absent" means Google did not show one to the provider's crawler, not "not loaded". (Historical data collected without the flag, for example from an import, uses `present_not_loaded` semantics where unknown.)
 
 The AI Overview is also written as an AI observation, so SEO and AI analytics share one record instead of two copies:
 
@@ -295,20 +302,22 @@ pages(depth)          = ceil(depth / 10)
 serp_cost             = base[mode] * pages(depth)
 aio_surcharge         = base[mode] if async AIO fetched (additive reading)
                         OR serp_cost if async AIO fetched (multiplier reading)   -- S-01 decides
+                        (asked only by the AI Overview check, depth 10: base + surcharge = 0.0012)
 poison_fix            = base[mode] per queued task, any depth (live: not sent)
 paa_cost              = 0.00015 * clicks_performed
 base = { standard: 0.0006, priority: 0.0012, live: 0.002 }
 ```
 
-Monthly per-keyword examples (standard queue, desktop, 30-day month):
+Monthly per-keyword examples (standard queue, desktop, `full`, depth 100, one check on the monthly cadence):
 
-| Profile | SERP cost | + AIO surcharge, additive, 20% of checks async | + AIO surcharge, multiplier, 20% of checks async |
-|---|---|---|---|
-| `light` | $0.041 | $0.045 | $0.049 |
-| `standard` | $0.057 | $0.061 | $0.068 |
-| `full` | $0.180 | $0.184 | $0.216 |
+| Part | Arithmetic | Cost per month |
+|---|---|---|
+| SERP | 1 check x 10 pages x $0.0006 | $0.0060 |
+| Poison pass | 1 task x $0.0006 | $0.0006 |
+| **Rank check** | | **$0.0066** |
+| Google AI Overview check (every second day, depth 10, 2 units) | 365 / 24 = 15.2 checks x $0.0012 | about $0.018 |
 
-The share of checks with an async AI Overview is unknown until S-03 measures it; 20% is a placeholder. Full cost scenarios are in [27-cost-model.md](27-cost-model.md).
+Rank checks carry no AI Overview surcharge, so the 20% async share and the S-03 placeholder no longer touch the rank cost. A weekly cadence costs 4.33 x $0.0066 = $0.0286 and a daily cadence 30 x $0.0066 = $0.198 a month. Full cost scenarios are in [27-cost-model.md](27-cost-model.md).
 
 Add `poison_fix` once per check: one page unit, about 9% on a depth 100 check and 23% at depth 75 (measured 2026-11-23).
 
@@ -331,7 +340,7 @@ Google Ads endpoints fail a whole batch if one keyword is policy-restricted (ver
 ### 7.2 Refresh cadence
 
 - On keyword creation: metrics fetched within 5 minutes (new keywords are batched per minute into one `keyword_overview` call per location/language).
-- Monthly refresh: on the 20th of each month (Google Ads data updates mid-month; the `google_ads/status` endpoint is checked first and the refresh waits if `actual_data` is false).
+- Monthly refresh: on the project's anchor day (the day of the first keyword's first check, at most the 28th; before 2026-12-05 the 20th). Google Ads data updates mid-month, so an early anchor day reads the previous month’s data (accepted). The `google_ads/status` endpoint is checked first and the refresh waits if `actual_data` is false.
 - A new snapshot row is always appended (history is kept), and `is_material_change` is set when volume changes by more than 20% and more than 10 searches, or KD changes by more than 5 points, or intent changes. Materiality drives alerts and "what changed" views, not storage.
 - Labs traffic estimates (ETV) change methodology on 1 November 2026 (verified). We do not use Labs ETV in V1; our traffic estimates come from our own CTR model ([09-rank-tracking-methodology.md](09-rank-tracking-methodology.md) section 6).
 

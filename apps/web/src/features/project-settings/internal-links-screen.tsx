@@ -129,7 +129,7 @@ export function InternalLinksSettingsScreen({
   const [failure, setFailure] = useState<string | null>(null);
 
   const savedHosts = saved?.allowed_subdomains ?? [];
-  const schedule = edits.schedule ?? saved?.schedule ?? 'weekly';
+  const schedule = edits.schedule ?? saved?.schedule ?? 'monthly';
   const renderJavascript = edits.render_javascript ?? saved?.render_javascript ?? false;
   const subdomainText = edits.subdomains ?? savedHosts.join(', ');
 

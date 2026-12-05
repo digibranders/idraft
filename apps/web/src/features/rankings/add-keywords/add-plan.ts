@@ -10,8 +10,6 @@ export type AddDevice = 'desktop' | 'mobile' | 'both';
 export const MAX_ADD_COUNTRIES = 10;
 /** Items one `bulk-create` request takes (backend `BULK_CREATE_MAX`). */
 export const BULK_CREATE_MAX_ITEMS = 1000;
-/** Days a month is priced at. */
-const DAYS_A_MONTH = 30;
 /** The depth the estimate assumes: the deepest check, so the figure is an upper bound. */
 const ESTIMATE_DEPTH = 100;
 const PAGE_SIZE = 10;
@@ -20,8 +18,8 @@ export interface AddPlan {
   keywords: number;
   devices: 1 | 2;
   countries: number;
-  /** Rank checks a day: keywords x devices x countries. */
-  checksPerDay: number;
+  /** Rank checks a month, one each on the project's day: keywords x devices x countries. */
+  checks: number;
 }
 
 export function addPlan(input: { keywords: number; device: AddDevice | null; countries: number }): AddPlan {
@@ -30,14 +28,13 @@ export function addPlan(input: { keywords: number; device: AddDevice | null; cou
     keywords: input.keywords,
     devices,
     countries: input.countries,
-    checksPerDay: input.keywords * devices * input.countries,
+    checks: input.keywords * devices * input.countries,
   };
 }
 
-export function costOf(checksPerDay: number, perCheckUsd: number | null): { day: number; month: number } | null {
-  if (perCheckUsd === null) return null;
-  const day = checksPerDay * perCheckUsd;
-  return { day, month: day * DAYS_A_MONTH };
+/** The cost of a month of the checks, which run once a month; `null` when the price is not known. */
+export function costOf(checks: number, perCheckUsd: number | null): number | null {
+  return perCheckUsd === null ? null : checks * perCheckUsd;
 }
 
 /** The row that started last; on the same day the dearer one, as the backend reads the book (`seo_rank.py`). */

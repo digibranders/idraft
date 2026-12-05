@@ -64,6 +64,8 @@ export default function EnginesCard({ item, live }: CardProps): ReactElement {
         return formatList(asked.days.map((day) => common(WEEKDAY_KEYS[day])));
       case 'daily':
         return t('daily');
+      case 'everyOtherDay':
+        return t('everyOtherDay');
       case 'custom':
         return t('custom');
       case 'paused':

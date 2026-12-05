@@ -308,7 +308,7 @@ function renderInternalLinks() {
   open.href = '#/internal-links';
   host.replaceChildren(
     heading('set-internal-links-title', 'Internal links', 'How this project\'s website is crawled to map the links between its pages. Changes apply as soon as you make them.'),
-    fieldWrap(schedule, 'Schedule', "Runs at night in the project's time zone"),
+    fieldWrap(schedule, 'Schedule', "Runs between 00:00 and 09:00 in the project's time zone. Monthly means on the project's day each month."),
     toggles,
     fieldWrap(subdomains, 'Allowed subdomains', 'Comma separated, for example blog.eventussecurity.com. Leave empty to crawl only eventussecurity.com.'),
     alertSection,

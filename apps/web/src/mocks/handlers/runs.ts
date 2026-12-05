@@ -44,6 +44,7 @@ const W = '/api/v1/workspaces/{workspace_id}';
 const P = `${W}/projects/{project_id}`;
 const RUN_WORKLOADS = [
   'seo_rank',
+  'ai_overview',
   'ai_prompt',
   'ai_mode_keyword',
   'keyword_metrics',

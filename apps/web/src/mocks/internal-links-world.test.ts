@@ -146,13 +146,13 @@ describe('the internal links settings of the mock world', () => {
   it('keeps the settings of a project and changes only what is given', () => {
     const alerts = { enabled: true, max_position: 2, threshold: 1, channel: 'app' };
     expect(settingsOf(EVENTUS.project_id)).toEqual({
-      schedule: 'weekly',
+      schedule: 'monthly',
       render_javascript: false,
       allowed_subdomains: [],
       alerts,
     });
-    expect(changeSettings(EVENTUS.project_id, { schedule: 'monthly' })).toEqual({
-      schedule: 'monthly',
+    expect(changeSettings(EVENTUS.project_id, { schedule: 'weekly' })).toEqual({
+      schedule: 'weekly',
       render_javascript: false,
       allowed_subdomains: [],
       alerts,
@@ -162,6 +162,6 @@ describe('the internal links settings of the mock world', () => {
       ...alerts,
       threshold: 3,
     });
-    expect(settingsOf(EVENTUS.project_id).schedule).toBe('monthly');
+    expect(settingsOf(EVENTUS.project_id).schedule).toBe('weekly');
   });
 });

@@ -8,24 +8,22 @@ describe('addPlan', () => {
       keywords: 12,
       devices: 2,
       countries: 2,
-      checksPerDay: 48,
+      checks: 48,
     });
   });
   it('counts one device for desktop or mobile, and for a default not yet known', () => {
-    expect(addPlan({ keywords: 3, device: 'mobile', countries: 4 }).checksPerDay).toBe(12);
-    expect(addPlan({ keywords: 3, device: null, countries: 4 }).checksPerDay).toBe(12);
+    expect(addPlan({ keywords: 3, device: 'mobile', countries: 4 }).checks).toBe(12);
+    expect(addPlan({ keywords: 3, device: null, countries: 4 }).checks).toBe(12);
   });
   it('counts nothing without keywords or countries', () => {
-    expect(addPlan({ keywords: 0, device: 'both', countries: 3 }).checksPerDay).toBe(0);
-    expect(addPlan({ keywords: 5, device: 'both', countries: 0 }).checksPerDay).toBe(0);
+    expect(addPlan({ keywords: 0, device: 'both', countries: 3 }).checks).toBe(0);
+    expect(addPlan({ keywords: 5, device: 'both', countries: 0 }).checks).toBe(0);
   });
 });
 
 describe('costOf', () => {
-  it('gives the cost a day and a month (30 days) of the checks', () => {
-    const cost = costOf(48, 0.0066);
-    expect(cost?.day).toBeCloseTo(0.3168, 6);
-    expect(cost?.month).toBeCloseTo(9.504, 6);
+  it('gives the cost of a month of the checks, which run once a month', () => {
+    expect(costOf(48, 0.0066)).toBeCloseTo(0.3168, 6);
   });
   it('gives nothing when the price is not known', () => {
     expect(costOf(48, null)).toBeNull();

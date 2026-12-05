@@ -891,7 +891,7 @@ export const hasFinishedCrawl = (projectId: string): boolean => crawlsOf(project
 const DEFAULT_ALERTS: AlertSettings = { enabled: true, max_position: 2, threshold: 1, channel: 'app' };
 
 const DEFAULT_SETTINGS: InternalLinksSettings = {
-  schedule: 'weekly',
+  schedule: 'monthly',
   render_javascript: false,
   allowed_subdomains: [],
   alerts: DEFAULT_ALERTS,

@@ -321,7 +321,7 @@ describe('Project settings > Platforms: class, Perplexity row and cost change su
     expect(within(rowOf('Gemini')).getByText('agent_api')).toBeInTheDocument();
   });
 
-  it('lists Google AI Overview after Google AI Mode as read from rank checks: no price, no prompt wording, no countries, no device', async () => {
+  it('lists Google AI Overview after Google AI Mode as read from its own check: no price, no prompt wording, no countries, no device', async () => {
     renderWithProviders(enginesAs('editor', fynix));
     const overview = await screen.findByRole('switch', { name: 'Google AI Overview' });
     expect(overview).toBeChecked();
@@ -329,7 +329,9 @@ describe('Project settings > Platforms: class, Perplexity row and cost change su
     expect(row.previousElementSibling).toBe(rowOf('Google AI Mode'));
     expect(within(row).getByText('SERP AI')).toBeInTheDocument();
     expect(
-      within(row).getByText('Read from the rank checks of linked keywords. It costs nothing extra per prompt.'),
+      within(row).getByText(
+        'Read from the Google AI Overview checks of linked keywords, made every other day. It costs nothing extra per prompt.',
+      ),
     ).toBeInTheDocument();
     expect(row).not.toHaveTextContent(/a month|active prompt|characters/);
     expect(within(row).queryByRole('toolbar')).not.toBeInTheDocument();
@@ -344,7 +346,9 @@ describe('Project settings > Platforms: class, Perplexity row and cost change su
     expect(overview).not.toBeChecked();
     await user.click(overview);
     expect(await screen.findByText('Google AI Overview is on')).toBeInTheDocument();
-    expect(screen.getByText('It is read from the next rank checks of your linked keywords.')).toBeInTheDocument();
+    expect(
+      screen.getByText('It is read from the next Google AI Overview checks of your linked keywords.'),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Google AI Overview' })).toBeChecked());
     expect(puts).toEqual([{ location_ids: ALL_COUNTRY_IDS, is_enabled: true }]);

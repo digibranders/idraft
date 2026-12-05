@@ -26,7 +26,7 @@ const lines = (text) => text.split('\n').map((line) => line.trim()).filter(Boole
 
 function report(result) {
   const parts = result.countries
-    ? [`${plural(result.keywords, 'keyword')} in ${plural(result.countries, 'location')} on ${plural(result.devices, 'device')}: ${plural(result.checks, 'check')} a day`]
+    ? [`${plural(result.keywords, 'keyword')} in ${plural(result.countries, 'location')} on ${plural(result.devices, 'device')}: ${plural(result.checks, 'check')} a month`]
     : [`${plural(result.added, 'keyword')} added`];
   if (result.skipped > 0) parts.push(`${plural(result.skipped, 'keyword')} already tracked`);
   toast({ title: 'Keywords added', description: `${parts.join('. ')}. Their first check runs within minutes.`, tone: 'success' });
@@ -113,13 +113,13 @@ export function openAdd({ group = UNGROUPED, countries = [] } = {}) {
     const checks = total * chosen.size * chosenDevices().length;
     const used = trackedCount();
     const over = used + checks > PLAN_LIMIT;
-    const daily = checks * CHECK_COST_USD;
+    const monthly = checks * CHECK_COST_USD;
     plan.replaceChildren();
-    if (checks === 0) plan.append(el('span', '', 'Each keyword is checked once a day for every location and device chosen.'));
+    if (checks === 0) plan.append(el('span', '', "Each keyword is checked when it is added, then once a month on the project's day, for every location and device chosen."));
     else {
       plan.append(
-        el('span', 'type-body-strong text-foreground', `${plural(total, 'keyword')} × ${plural(chosenDevices().length, 'device')} × ${plural(chosen.size, 'location')} = ${plural(checks, 'check')} a day`),
-        el('span', '', `Estimated cost about $${daily.toFixed(2)} a day, $${(daily * 30).toFixed(2)} a month, at $${CHECK_COST_USD} a check.`),
+        el('span', 'type-body-strong text-foreground', `${plural(total, 'keyword')} × ${plural(chosenDevices().length, 'device')} × ${plural(chosen.size, 'location')} = ${plural(checks, 'check')} a month`),
+        el('span', '', `Estimated cost about $${monthly.toFixed(2)} a month, at $${CHECK_COST_USD} a check.`),
         el('span', over ? 'text-negative-text' : '', over ? `This passes the plan's ${PLAN_LIMIT.toLocaleString('en-US')} tracked keywords: ${used.toLocaleString('en-US')} are used and this adds ${checks.toLocaleString('en-US')}.` : `Plan: ${used.toLocaleString('en-US')} of ${PLAN_LIMIT.toLocaleString('en-US')} tracked keywords used, ${(used + checks).toLocaleString('en-US')} after this.`),
       );
     }

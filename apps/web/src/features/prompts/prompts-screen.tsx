@@ -228,7 +228,7 @@ function PromptsContent({ workspaceId, workspaceSlug, project }: PromptsScreenPr
   const engines = useQuery(enginesQuery(scope));
   const enginesErrorId = useErrorId(engines.error);
   const enabled = useMemo(() => (engines.data?.data ?? []).filter((engine) => engine.is_enabled), [engines.data]);
-  // The platforms a prompt is asked on: Google AI Overview is read from rank checks, so Run now, Add prompts and the
+  // The platforms a prompt is asked on: Google AI Overview is read from the checks of linked keywords, so Run now, Add prompts and the
   // inspector's answer views leave it out
   const askable = useMemo(() => enabled.filter((engine) => !isKeywordLevelEngine(engine.engine)), [enabled]);
   const { countries } = useCountries();

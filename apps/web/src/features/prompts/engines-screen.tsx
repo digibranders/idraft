@@ -227,13 +227,13 @@ function EngineRow({ scope, engine, countries, canWrite, onSaveStart, onSwitched
   // A string is the API's signal that the engine takes a device (Google AI Mode); ChatGPT and Gemini send null
   const savedDevice = engine.provider_params?.device ?? null;
   const shownDevice = engine.is_enabled ? savedDevice : (held ?? savedDevice);
-  // A platform asks in every country: turning one on sends them all. A platform that reads the rank checks keeps
+  // A platform asks in every country: turning one on sends them all. A platform that reads the checks of linked keywords keeps
   // the locations it holds, and the held ones stand in while the list of countries could not be read.
   const allIds = countries.map((country) => country.location_id);
   const ids = (isKeywordLevel(engine) && engine.is_configured) || allIds.length === 0 ? engine.location_ids : allIds;
   const cost = engine.estimated_monthly_cost_usd === null ? null : money(engine.estimated_monthly_cost_usd);
   const prompts = engine.active_prompts;
-  // Google AI Overview is read from rank checks: no price and no question before it starts
+  // Google AI Overview is read from the checks of linked keywords: no price and no question before it starts
   const keywordLevel = isKeywordLevel(engine);
 
   const fail = (message: string): void => {

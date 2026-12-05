@@ -185,7 +185,7 @@ export const crawls = [
 ];
 
 /** Project settings of the crawl (spec 7.8). alerts.channel is 'app', 'email' or 'slack'. */
-export const crawlSettings = { schedule: 'weekly', renderJs: false, subdomains: '', mapOnAdd: true, alerts: { lostTop: true, maxPosition: 2, threshold: 1, channel: 'app' } };
+export const crawlSettings = { schedule: 'monthly', renderJs: false, subdomains: '', mapOnAdd: true, alerts: { lostTop: true, maxPosition: 2, threshold: 1, channel: 'app' } };
 
 // -------------------------------------------------------------------------------------------------
 // Tracked keywords, AI citations and mentions (spec slices 2 and 3)

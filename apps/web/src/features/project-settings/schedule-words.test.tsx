@@ -34,6 +34,22 @@ function When({ schedule }: { schedule: Schedule }): ReactElement {
 }
 
 describe('the words of a schedule', () => {
+  it('say a monthly schedule as its day of the month and the window it opens and closes', () => {
+    renderWithProviders(
+      <When
+        schedule={{
+          ...SCHEDULE,
+          cadence: 'monthly',
+          month_day: 24,
+          anchor_date: null,
+          window_start_local: '00:00:00',
+          window_hours: 9,
+        }}
+      />,
+    );
+    expect(screen.getByText('On the 24th of each month, between 00:00 and 09:00')).toBeInTheDocument();
+  });
+
   it('say an every second day schedule as every other day, with its time and window', () => {
     renderWithProviders(<When schedule={SCHEDULE} />);
     expect(screen.getByText(/Every other day at 01:00, 8 hour window/)).toBeInTheDocument();

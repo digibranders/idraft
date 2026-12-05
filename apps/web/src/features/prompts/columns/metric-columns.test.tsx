@@ -215,7 +215,7 @@ describe('positionColumn', () => {
     const aio = positionColumn<Row>(contextOf('google_ai_overview'), rows);
     const empty = rowOf(engine('google_ai_overview', { position: position(0, 0, 0, 0) }));
     expect(show(aio, { facts: empty, link: null })).toMatchObject({
-      tip: 'No linked keyword. Google AI Overview is taken from the rank checks of a linked keyword.',
+      tip: 'No linked keyword. Google AI Overview is taken from the Google AI Overview check of a linked keyword.',
     });
     expect(show(aio, { facts: empty, link: link('best crm', 900) })).toMatchObject({
       text: 'None',

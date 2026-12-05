@@ -13,6 +13,7 @@ export type RunFacts = Pick<
 /** The values of the list's filters, in the order the filter bar offers them; a test holds them to the API's enums. */
 export const RUN_WORKLOADS: readonly Run['workload'][] = [
   'seo_rank',
+  'ai_overview',
   'ai_prompt',
   'ai_mode_keyword',
   'keyword_metrics',

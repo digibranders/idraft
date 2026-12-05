@@ -62,7 +62,7 @@ const NOT_CLASSIFIED = 'not classified for this platform';
  */
 function absenceOf(prompt, code) {
   if (engineOf(code).asked) return { text: 'Not known', note: 'no answers', reason: 'no answers in this period' };
-  if (!prompt.linked) return { text: 'Not known', note: 'no linked keyword', reason: 'no linked keyword. Google AI Overview is taken from the rank checks of a linked keyword' };
+  if (!prompt.linked) return { text: 'Not known', note: 'no linked keyword', reason: 'no linked keyword. Google AI Overview is taken from the Google AI Overview check of a linked keyword' };
   return { text: 'None', note: 'no Google AI Overview', reason: `no Google AI Overview was shown for "${linkedKeywordOf(prompt).keyword}" in this period` };
 }
 /** The same reason as a sentence of its own. */

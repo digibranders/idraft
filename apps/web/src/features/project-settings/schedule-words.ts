@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo } from 'react';
 
-import { clockOf, selectorParts, WEEKDAYS, type SelectorNames, type SelectorPart } from './schedule-model';
+import { clockOf, selectorParts, WEEKDAYS, windowEnd, type SelectorNames, type SelectorPart } from './schedule-model';
 import type { Schedule, Selector } from '@/lib/api/types';
 import { formatList, formatLogDateTime } from '@/lib/format';
 import { useKeywordGroups, useVocabularies, type TaxonomyScope } from '@/lib/keywords/taxonomy-reads';
@@ -67,7 +67,10 @@ export function useScheduleWords(): ScheduleWords {
       if (schedule.cadence === 'daily') return t('when.daily', { time, hours });
       if (schedule.cadence === 'every_two_days') return t('when.everyTwoDays', { time, hours });
       if (schedule.cadence === 'monthly' && schedule.month_day !== null) {
-        return t('when.monthly', { day: schedule.month_day, time, hours });
+        // A window of a day or more has no end on the same clock, so it keeps the hours
+        return hours < 24
+          ? t('when.monthlyBetween', { day: schedule.month_day, time, end: windowEnd(time, hours) })
+          : t('when.monthly', { day: schedule.month_day, time, hours });
       }
       const weekday = schedule.weekday === null ? undefined : WEEKDAYS[schedule.weekday];
       if (schedule.cadence === 'weekly' && weekday !== undefined) {

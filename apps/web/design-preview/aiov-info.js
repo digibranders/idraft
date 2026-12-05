@@ -103,7 +103,7 @@ export const CARD_INFO = {
   },
   'competitor.platforms': {
     what: 'You and this competitor on each platform.',
-    how: 'A platform with fewer than 4 valid answers shows “Not known”. Google AI Overview is read from rank checks and counts only the checks that showed one.',
+    how: 'A platform with fewer than 4 valid answers shows “Not known”. Google AI Overview is read from its own check, made every other day, and counts only the checks that showed one.',
   },
   'competitor.groups': {
     what: 'The groups where this kind of lead happens most.',

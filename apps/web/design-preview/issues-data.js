@@ -31,7 +31,7 @@ const SEVERITY_ORDER = { error: 0, warning: 1, notice: 2 };
 /** Where a check is found. `short` is the cell text; `what` is the tooltip. */
 export const SOURCES = [
   { id: 'crawl', label: 'Crawl', what: 'Found by crawling the site, page by page.' },
-  { id: 'ranks', label: 'Rank checks', what: 'Found by the daily rank checks of your tracked keywords, joined with the crawl.' },
+  { id: 'ranks', label: 'Rank checks', what: 'Found by the rank checks of your tracked keywords, joined with the crawl.' },
   { id: 'gsc', label: 'Search Console', what: 'Found in Google Search Console data, joined with the crawl.' },
   { id: 'ga4', label: 'Google Analytics', what: 'Found in Google Analytics data, joined with the crawl.' },
   { id: 'ai', label: 'AI answers', what: 'Found in the pages AI answers cite, joined with the crawl.' },
