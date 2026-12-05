@@ -37,6 +37,7 @@ from idraft.db.tables import (
     projects,
     provider_location_map,
     provider_price_book,
+    schedules,
     tracked_keyword_state,
     tracked_keyword_terms,
     tracked_keywords,
@@ -249,6 +250,23 @@ async def _zone(db: AsyncSession, workspace_id: UUID, project_id: UUID) -> _Zone
     return None if row is None else _Zone(row.timezone, row.deep_check_weekday)
 
 
+async def _runs_daily(db: AsyncSession, window: ScheduleWindow) -> bool:
+    """Whether the window is not of a schedule that runs less often than daily: a window that
+    is, checks every profile at depth 100 (a weekly profile would otherwise almost never fall
+    on its day)."""
+    if window.schedule_id is None:
+        return True
+    cadence = (
+        await db.execute(
+            select(schedules.c.cadence).where(
+                schedules.c.workspace_id == window.workspace_id,
+                schedules.c.id == window.schedule_id,
+            )
+        )
+    ).scalar_one_or_none()
+    return cadence in (None, "daily")
+
+
 async def select_subjects(
     db: AsyncSession,
     window: ScheduleWindow,
@@ -350,7 +368,7 @@ async def select_subjects(
             ~_checked_today_elsewhere(window.schedule_id, day_start, day_end)
         )
 
-    deep_day = is_deep_day(day, zone.deep_check_weekday)
+    deep_day = is_deep_day(day, zone.deep_check_weekday) or not await _runs_daily(db, window)
     found: list[Subject] = []
     for row in await db.execute(statement):
         depth: int | None

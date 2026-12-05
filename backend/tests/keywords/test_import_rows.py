@@ -282,6 +282,8 @@ def test_a_default_group_applies_to_a_row_without_one() -> None:
         ({"keyword": "crm", "priority": "high"}, "priority_invalid"),
         ({"keyword": "crm", "priority": "²"}, "priority_invalid"),
         ({"keyword": "crm", "depth_profile": "huge"}, "depth_profile_invalid"),
+        ({"keyword": "crm", "depth_profile": "weekly"}, "depth_profile_not_available"),
+        ({"keyword": "crm", "depth_profile": "weekly_light"}, "depth_profile_not_available"),
         ({"keyword": "crm", "intent": "buy"}, "intent_invalid"),
         ({"keyword": "crm", "funnel_stage": "top"}, "funnel_stage_invalid"),
         ({"keyword": "crm", "target_url": "not a url"}, "target_url_invalid"),

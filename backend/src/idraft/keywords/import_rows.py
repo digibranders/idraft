@@ -21,6 +21,7 @@ from idraft.keywords.groups import NAME_MAX, path_fits
 from idraft.keywords.terms import TERM_DEPTH_MAX, fold
 from idraft.keywords.text import KeywordRefusedError, check_keyword, normalize
 from idraft.keywords.writer import Device
+from idraft.ranks.depth import RETIRED
 
 IMPORT_ROWS_MAX: Final = 10_000
 CELL_MAX: Final = 2000
@@ -360,6 +361,8 @@ def parse_row(
         priority = int(priority_cell)
 
     depth_profile = cells.get("depth_profile", "").strip().lower() or defaults.depth_profile
+    if depth_profile in RETIRED:
+        return RowError("depth_profile_not_available", "This depth profile is not offered any more.")
     if depth_profile not in DEPTH_PROFILES:
         return RowError("depth_profile_invalid", "This depth profile does not exist.")
 
