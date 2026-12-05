@@ -147,7 +147,7 @@ const RISE = '700 of 1,800 answers mention you on ChatGPT (38.9%), was 575 of 1,
 const FALL = '575 of 1,800 answers cite you on ChatGPT (31.9%), was 700 of 1,800 (38.9%)';
 const FALL_FULL = 'ChatGPT citation rate fell to 31.9% (575 of 1,800 answers), from 38.9% (700 of 1,800 answers)';
 const NEW_SOURCES = 'New cited domains: 37 domains';
-const RUN_ERRORS = '12 of 250 answers failed in the AI run, Nov 12, 02:10';
+const RUN_ERRORS = '12 of 250 answers failed in the AI run, Nov 12';
 
 const feed = (): Promise<HTMLElement> => screen.findByRole('heading', { name: 'Key changes' });
 // A row is an item with a time; a row whose page cannot show the scope has no link
@@ -266,7 +266,7 @@ describe('the key changes card', () => {
       ),
     });
     render();
-    await screen.findByText('1 AI run blocked by the budget, the latest Nov 12, 09:00');
+    await screen.findByText('1 AI run blocked by the budget, the latest Nov 12');
     expect(
       screen.getByText('8 of 750 ChatGPT answers refused or failed on Nov 6 (6 refused, 2 errors)'),
     ).toBeInTheDocument();

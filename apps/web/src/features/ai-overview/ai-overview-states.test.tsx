@@ -279,7 +279,7 @@ describe('the notice region and the freshness of the AI visibility page', () => 
     );
     renderWithProviders(overviewAs('admin'));
     // In the project's zone (Berlin)
-    expect(await screen.findByText('First answers arrive after Nov 13, 03:00')).toBeInTheDocument();
+    expect(await screen.findByText('First answers arrive after Nov 13')).toBeInTheDocument();
     expect(screen.getByText('No AI answers yet')).toBeInTheDocument();
   });
 
@@ -325,7 +325,7 @@ describe('the notice region and the freshness of the AI visibility page', () => 
     freshnessIs({ last_observed_at: '2026-11-07T12:00:00Z', last_valid_at: '2026-11-07T12:00:00Z' });
     renderWithProviders(overviewAs('admin'));
     await waitFor(() => {
-      expect(screen.getByText(/^AI updated Nov 7, /)).toBeInTheDocument();
+      expect(screen.getByText(/^AI updated Nov 7$/)).toBeInTheDocument();
     });
     expect(screen.queryByText(/newest valid answer/)).not.toBeInTheDocument();
     expect(screen.queryByText(/^Last valid answer/)).not.toBeInTheDocument();
@@ -334,7 +334,7 @@ describe('the notice region and the freshness of the AI visibility page', () => 
   it('keeps "AI updated" a fact of the project: an older window does not move it', async () => {
     renderWithProviders(overviewAs('admin'), { searchParams: '?from=2026-10-01&to=2026-10-20' });
     const updated = await screen.findByText(/^AI updated /);
-    expect(updated).toHaveTextContent(/^AI updated Nov \d+, \d\d:\d\d$/);
+    expect(updated).toHaveTextContent(/^AI updated Nov \d+$/);
     expect(updated).not.toHaveTextContent('Oct 20');
   });
 

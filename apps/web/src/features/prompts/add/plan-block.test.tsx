@@ -223,7 +223,7 @@ describe('the plan block', () => {
     ).toBeInTheDocument();
     unmount();
     show(props({ nextRun: { kind: 'at', at: '2026-11-19T00:00:00Z', timeZone: 'UTC' } }));
-    expect(screen.getByText('First scheduled answers: Nov 19, 2026 · 00:00 UTC.')).toBeInTheDocument();
+    expect(screen.getByText('First scheduled answers: Nov 19, 2026.')).toBeInTheDocument();
   });
 
   it('gives the reason the add is off in the block, for a line that cannot be added and for tracked lines', () => {

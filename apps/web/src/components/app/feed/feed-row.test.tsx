@@ -147,7 +147,7 @@ describe('FeedRow compact', () => {
   it('keeps the longest string formatRelative returns (a different year) on one line, whatever its width', () => {
     const old = '2025-12-29T18:32:00Z';
     const text = formatRelative(old, 'UTC', NOW);
-    expect(text).toBe('Dec 29, 2025, 18:32');
+    expect(text).toBe('Dec 29, 2025');
     const { container } = renderRow(feedItem({ at: old }));
     const time = container.querySelector('time');
     expect(time).toHaveTextContent(text);

@@ -373,7 +373,7 @@ describe('Add prompts: the plan', () => {
     const { user } = renderWithProviders(asEditor());
     const dialog = await openDialog(user);
     await typeList(user, dialog, FIRST);
-    expect(await within(dialog).findByText('First scheduled answers: Nov 19, 2026 · 01:00 UTC.')).toBeInTheDocument();
+    expect(await within(dialog).findByText('First scheduled answers: Nov 19, 2026.')).toBeInTheDocument();
   });
 
   it('keeps a disabled Add focusable and describes its reason, and sends nothing on Enter', async () => {

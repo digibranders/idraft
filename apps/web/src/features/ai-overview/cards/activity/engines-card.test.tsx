@@ -81,7 +81,7 @@ describe('the engines and schedule card', () => {
     const chatgpt = rowOf(grid, 'ChatGPT');
     expect(chatgpt).toHaveTextContent('On');
     expect(chatgpt).toHaveTextContent('Mon and Thu');
-    expect(chatgpt).toHaveTextContent('Nov 16, 20:30');
+    expect(chatgpt).toHaveTextContent('Nov 16');
     expect(chatgpt).toHaveTextContent('$24.18 estimate');
   });
 
@@ -208,7 +208,7 @@ describe('the engines and schedule card', () => {
     expect(within(rowOf(grid, 'ChatGPT')).getByRole('rowheader')).toHaveTextContent('ChatGPTOn');
     expect(cells[0]).toHaveTextContent('$24.18 estimate');
     expect(cells[1]).toHaveTextContent('Mon and Thu');
-    expect(cells[1]).toHaveTextContent('Nov 16, 20:30');
+    expect(cells[1]).toHaveTextContent('Nov 16');
   });
 
   it('shows a paused or missing schedule once, not as two equal lines', async () => {
@@ -271,7 +271,7 @@ describe('the engines and schedule card', () => {
     expect(block?.id).toBe(ITEM_ID);
     expect(block?.header).toEqual(['Platform', 'Status', 'Days asked', 'Next run', 'Estimated cost per month']);
     expect(block?.rows).toHaveLength(3);
-    expect(block?.rows[0]).toEqual(['ChatGPT', 'On', 'Mon and Thu', 'Nov 16, 20:30', '$24.18 estimate']);
+    expect(block?.rows[0]).toEqual(['ChatGPT', 'On', 'Mon and Thu', 'Nov 16', '$24.18 estimate']);
     expect(block?.rows[2]).toEqual(['Google AI Mode', 'Off', 'Not asked', 'Not asked', '$30.50 if on']);
   });
 

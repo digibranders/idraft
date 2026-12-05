@@ -105,9 +105,9 @@ describe('the answers section', () => {
     // The header row and one row for each valid answer
     expect(rows).toHaveLength(3);
     expect(within(rows[1] as HTMLElement).getByText('ChatGPT')).toBeInTheDocument();
-    expect(within(rows[1] as HTMLElement).getByText('Nov 11, 09:05')).toBeInTheDocument();
+    expect(within(rows[1] as HTMLElement).getByText('Nov 11')).toBeInTheDocument();
     expect(within(rows[2] as HTMLElement).getByText('Gemini')).toBeInTheDocument();
-    expect(within(rows[2] as HTMLElement).getByText('Nov 9, 09:05')).toBeInTheDocument();
+    expect(within(rows[2] as HTMLElement).getByText('Nov 9')).toBeInTheDocument();
   });
 
   it('has the Answer, Cited page and Others columns, the last one described as the other domains', () => {
@@ -121,14 +121,14 @@ describe('the answers section', () => {
   it('opens the answer from its date through onOpenAnswer', async () => {
     const onOpenAnswer = vi.fn();
     const { user } = renderSection({ onOpenAnswer });
-    await user.click(screen.getByRole('button', { name: 'Open the ChatGPT answer of Nov 11, 09:05' }));
+    await user.click(screen.getByRole('button', { name: 'Open the ChatGPT answer of Nov 11' }));
     expect(onOpenAnswer).toHaveBeenCalledWith('o1', '2026-11-11T09:05:00Z');
   });
 
   it('shows the date as plain text without onOpenAnswer', () => {
     renderSection({ onOpenAnswer: undefined });
     expect(screen.queryByRole('button', { name: /Open the/ })).toBeNull();
-    expect(screen.getByText('Nov 11, 09:05')).toBeInTheDocument();
+    expect(screen.getByText('Nov 11')).toBeInTheDocument();
   });
 
   it('shows the own page cited with its path and Source 2 of 9', () => {
@@ -162,7 +162,7 @@ describe('the answers section', () => {
         citationPage([citation('o1', 1, 'g2.com', 'third_party'), citation('o1', 2, 'rival.io', 'competitor')]),
       ),
     });
-    expect(within(rowOf('Nov 11, 09:05')).getByText('Not cited')).toBeInTheDocument();
+    expect(within(rowOf('Nov 11')).getByText('Not cited')).toBeInTheDocument();
   });
 
   it('says No source in this answer for an answer that cites none', () => {
@@ -244,14 +244,14 @@ describe('the answers section', () => {
       answers: readOf(observationPage([observation('o1'), observation('o2', { at: '2026-11-09T09:05:00Z' })])),
       citations: readOf(citationPage(rows, true)),
     });
-    const row = rowOf('Nov 9, 09:05');
+    const row = rowOf('Nov 9');
     expect(within(row).getAllByText('Not known')).toHaveLength(2);
     expect(screen.getAllByText('Not among the 2 citation rows read for this tab.').length).toBeGreaterThan(0);
   });
 
   it('says None, not 0, for an answer that cites only the own page', () => {
     renderSection({ citations: readOf(citationPage([citation('o1', 1, 'fynix.io', 'own')])) });
-    const row = rowOf('Nov 11, 09:05');
+    const row = rowOf('Nov 11');
     expect(within(row).getByText('None')).toBeInTheDocument();
     expect(within(row).queryByText('0')).toBeNull();
   });
@@ -278,7 +278,7 @@ describe('the states of the answers section', () => {
     const { user } = renderSection({
       citations: readOf<CitationPage>(undefined, { status: 'error', retry }),
     });
-    const row = rowOf('Nov 11, 09:05');
+    const row = rowOf('Nov 11');
     expect(within(row).getAllByText('Not known')).toHaveLength(2);
     expect(within(row).queryByText('0')).toBeNull();
     expect(screen.getByText('The citations of the answers could not be loaded.')).toBeInTheDocument();
@@ -305,7 +305,7 @@ describe('the states of the answers section', () => {
 
   it('shows the cells of the citations as loading while only they load', () => {
     const { container } = renderSection({ citations: readOf<CitationPage>(undefined) });
-    expect(within(rowOf('Nov 11, 09:05')).queryByText('Not known')).toBeNull();
+    expect(within(rowOf('Nov 11')).queryByText('Not known')).toBeNull();
     expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0);
   });
 
