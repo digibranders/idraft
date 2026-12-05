@@ -144,7 +144,7 @@ _IMAGE_ALT = re.compile(r"!\[[^\]\n]*\]")
 # A plural acronym (`SLAs`, `NBFC's`) or one as a service (`SOCaaS`); `HCLTech` is neither
 _ACRONYM_FORM = re.compile(r"^(?:[A-Z]{2,}['\u2019]?s|[A-Z]{2,}[a-z]{1,3}[A-Z]{1,3})$")
 # A small number after a name makes it a numbered label (`Unit 42`, `Step 3`); a year is not one
-_NUMBER_AFTER = re.compile(r" \d{1,3}\b")
+_NUMBER_AFTER = re.compile(r" \d{1,2}\b")
 # A run of lower case words that stands alone: not part of a domain (`wipro.com`), a path
 # (`crowdstrike.com/services`), an address or a handle (`info@sophos.com`, `@wipro`) or a compound
 # (`wipro-style`), where the word is not the answer writing it as a word

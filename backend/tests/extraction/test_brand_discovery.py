@@ -542,3 +542,10 @@ def test_the_same_company_named_inside_a_sentence_is_found_whole() -> None:
         "sify technologies",
         "tata communications",
     ]
+
+
+def test_a_product_line_with_a_three_digit_number_keeps_its_brand() -> None:
+    # Microsoft 365 and Office 365 name a brand and a product; Unit 42 (two digits) is a label
+    text = "Banks run Microsoft 365 and Wipro. Teams use Office 365 or call Unit 42 for help."
+
+    assert _keys(text) == ["microsoft", "wipro", "office"]
