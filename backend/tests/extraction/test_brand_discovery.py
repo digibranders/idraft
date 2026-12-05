@@ -463,3 +463,38 @@ def test_a_name_followed_by_a_small_number_is_a_numbered_label_not_a_brand() -> 
     # `Unit 42` is cut at the digit by the word rule: a name with a number after it is dropped,
     # a year is not a number of the name
     assert _keys("We read about Unit 42 and what Wipro 2024 reports say.") == ["wipro"]
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        *["Strengths", "Weaknesses", "Compare", "Limitations"],
+        *["Managed Security Service Providers", "Security Service Providers"],
+        *["Indian BFSI", "Reserve Bank", "Reserve Bank of India", "SWIFT", "SaaS", "PaaS"],
+        *["Incident Response", "Digital Forensics", "DFIR", "Insurance", "Enterprise"],
+    ],
+)
+def test_a_label_a_field_term_a_sector_a_regulator_or_a_standard_is_not_a_brand(
+    name: str,
+) -> None:
+    assert brand_key(name) is None
+
+
+def test_the_tail_of_a_name_that_starts_a_sentence_is_not_a_name_alone() -> None:
+    # "Sify Technologies ..." starts the sentence: its first word is capitalised anyway, but the
+    # tail `Technologies` is a suffix of a company, not a company
+    assert _keys("Sify Technologies runs a SOC. Tata Communications runs one too.") == []
+
+
+def test_the_name_after_a_sentence_opening_word_is_still_found() -> None:
+    assert _keys("However Salesforce wins. Today Wipro Cyber Defence leads.") == [
+        "salesforce",
+        "wipro cyber defence",
+    ]
+
+
+def test_the_same_company_named_inside_a_sentence_is_found_whole() -> None:
+    assert _keys("Banks pick Sify Technologies or Tata Communications.") == [
+        "sify technologies",
+        "tata communications",
+    ]

@@ -53,6 +53,7 @@ _STOP: Final = frozenset(
     examples cost costs benefits benefit drawbacks advantages disadvantages considerations
     consideration recommendation recommendations comparison comparisons alternatives alternative
     key takeaways takeaway final thoughts bottom line top picks pick best better good great overall
+    strengths strength weaknesses weakness limitations limitation compare
     verdict faq faqs usage use cases case integrations integration support security performance
     reviews review rating ratings ease setup a an the and or but if so for to of in on at by with
     from this that these those it its they their we you i your our my yes no not also however
@@ -72,6 +73,7 @@ _GENERIC_TAIL: Final = frozenset(
     """
     support trial available app apps access plan plans tier tiers features pricing integrations
     reporting automation driven powered based enabled center centers centre centres
+    providers provider
     """.split()  # noqa: SIM905
 )
 # Whole names (as `brand_key` writes them) that answers present like a brand and are not one, found
@@ -92,6 +94,8 @@ _NOT_BRANDS: Final = frozenset(
     |pci dss|pci|hipaa|gdpr|dpdp act|dpdp|dpdpa|irdai|rbi|sebi|nist|soc 2
     |financial services|banking|bfsi|healthcare
     |compliance|recovery|ownership|references|technology|sla
+    |incident response|digital forensics|dfir|insurance|enterprise|retail|government|telecom
+    |indian bfsi|reserve bank|reserve bank of india|swift|saas|paas|iaas
     """.replace("\n", "").split("|")
 )
 _DOMAIN = r"\.(?:com|io|ai|net|org|co|app|dev)\b"
@@ -131,6 +135,11 @@ _NUMBER_AFTER = re.compile(r" \d{1,3}\b")
 # (`crowdstrike.com/services`), an address or a handle (`info@sophos.com`, `@wipro`) or a compound
 # (`wipro-style`), where the word is not the answer writing it as a word
 _LOWER_RUN = re.compile(r"(?<![\w@\uff20/\\.:#-])[a-z]+(?: [a-z]+)*(?![\w@\uff20/\\-]|[.:]\w)")
+# The word that ends many company names; alone it is the rest of a name cut at a sentence start
+_COMPANY_SUFFIX: Final = frozenset(
+    {"technologies", "technology", "communications", "enterprise", "enterprises", "security"}
+    | {"networks", "systems", "solutions", "services", "labs", "group", "software", "consulting"}
+)
 # Lower case words inside a name (`Bank of America`)
 _LINKING: Final = frozenset(
     {"of", "and", "the", "for", "by", "in", "on", "at", "to", "a", "an"}
@@ -293,7 +302,8 @@ def _proper_nouns(text: str) -> list[_Candidate]:
             continue
         # The first word of a sentence or a line is capitalised anyway: it says nothing
         first, _, rest = run.partition(" ")
-        if rest and not _is_term(rest):
+        # A lone suffix (`Technologies` of `Sify Technologies`) is the rest of a company, not one
+        if rest and not _is_term(rest) and rest.casefold() not in _COMPANY_SUFFIX:
             found.append(
                 _Candidate("proper_noun", rest, match.start() + len(first) + 1, match.end())
             )
