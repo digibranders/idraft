@@ -44,7 +44,7 @@ import { projectKey } from '@/lib/api/keys';
 import { isApiProblem, retryMinutes, type ApiProblem } from '@/lib/api/problem';
 import { useErrorId } from '@/lib/api/use-error-id';
 import type { ProjectEngine, Prompt } from '@/lib/api/types';
-import { EMPTY_VALUE, formatInteger, formatList, formatRelative } from '@/lib/format';
+import { EMPTY_VALUE, formatFullDateTime, formatInteger, formatList, formatRelative } from '@/lib/format';
 import { languageName } from '@/lib/format/language';
 import { useCountries } from '@/lib/locations/countries';
 import { useCan, useMembership } from '@/lib/permissions';
@@ -435,7 +435,9 @@ export function PromptInspector({
         positionText,
         freshness:
           counts.row?.last_observed_at == null ? null : (
-            <span>{t('updated', { time: formatRelative(counts.row.last_observed_at, timeZone) })}</span>
+            <span title={formatFullDateTime(counts.row.last_observed_at, timeZone)}>
+              {t('updated', { time: formatRelative(counts.row.last_observed_at, timeZone) })}
+            </span>
           ),
         navigation,
         badges:

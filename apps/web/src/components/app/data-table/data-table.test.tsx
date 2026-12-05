@@ -987,7 +987,7 @@ describe('DataTable rank, change and URL columns', () => {
     const cells = within(grid())
       .getAllByRole('gridcell')
       .filter((cell) => /Oct 6|Pending/.test(cell.textContent));
-    expect(cells.map((cell) => cell.textContent)).toEqual(['Oct 6, 02:00', 'Pending', 'StaleOct 6, 02:00']);
+    expect(cells.map((cell) => cell.textContent)).toEqual(['Oct 6', 'Pending', 'StaleOct 6']);
     expect(cells[1]).toHaveAccessibleDescription('The first check has not run yet');
     expect(cells[2]).toHaveAccessibleDescription('No recent successful check');
     expect(cells[0]).toHaveAccessibleDescription('');
@@ -1009,9 +1009,9 @@ describe('DataTable rank, change and URL columns', () => {
       .getAllByRole('gridcell')
       .filter((cell) => /Oct 6|Check failed/.test(cell.textContent));
     expect(cells.map((cell) => cell.textContent)).toEqual([
-      'StaleOct 6, 02:00',
+      'StaleOct 6',
       'StaleCheck failed',
-      'StaleOct 6, 02:00',
+      'StaleOct 6',
     ]);
   });
 

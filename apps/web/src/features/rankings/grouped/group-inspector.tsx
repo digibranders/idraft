@@ -16,7 +16,7 @@ import { EmptyState } from '@/components/app/status/empty-state';
 import { PlainTable, type PlainColumn } from '@/components/app/table/plain-table';
 import { Button } from '@/components/ui/button';
 import type { MenuItemDef } from '@/components/ui/menu';
-import { formatInteger, formatRelative, rowChangeDisplay } from '@/lib/format';
+import { formatFullDateTime, formatInteger, formatRelative, rowChangeDisplay } from '@/lib/format';
 
 export interface GroupInspectorProps {
   /**
@@ -128,7 +128,9 @@ function GroupFigures({ group, timeZone }: { group: GroupData; timeZone: string 
         measures.updated === null ? (
           <span className="text-foreground-tertiary">{t('notChecked')}</span>
         ) : (
-          formatRelative(measures.updated, timeZone)
+          <span title={formatFullDateTime(measures.updated, timeZone)}>
+            {formatRelative(measures.updated, timeZone)}
+          </span>
         ),
     },
   ];
