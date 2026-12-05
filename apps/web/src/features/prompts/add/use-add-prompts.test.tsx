@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/app/status/empty-state';
 import type { MenuItemDef } from '@/components/ui/menu';
 import { enginesQuery, type PromptScope } from '../prompt-queries';
 import type { PromptsProject } from '../prompts-screen';
+import { TopBarSlotProvider, TopBarSlotTarget } from '@/components/app/shell/top-bar-slot';
 import type { Role } from '@/lib/api/types';
 import { PermissionProvider } from '@/lib/permissions';
 import { MOCK_TERMS } from '@/mocks/entity-fixtures';
@@ -69,10 +70,11 @@ function Host({ canWrite = true, enginesKnown = true, menuEntries }: HostProps):
     ...(menuEntries === undefined ? {} : { menuEntries }),
   });
   return (
-    <>
+    <TopBarSlotProvider>
       <div role="group" aria-label="Header">
-        {add.entry}
+        <TopBarSlotTarget />
       </div>
+      {add.entry}
       <div role="group" aria-label="Empty">
         <EmptyState
           title="No prompts yet"
@@ -93,7 +95,7 @@ function Host({ canWrite = true, enginesKnown = true, menuEntries }: HostProps):
       <p>{engines.data === undefined ? 'engines pending' : 'engines loaded'}</p>
       <input aria-label="Note" value={note} onChange={(event) => setNote(event.target.value)} />
       {add.dialog}
-    </>
+    </TopBarSlotProvider>
   );
 }
 
@@ -194,21 +196,22 @@ describe('useAddPrompts: the shortcuts dialog', () => {
 });
 
 describe('useAddPrompts: the header entry', () => {
-  it('is a plain button without alternatives and a split button when the registry has one', async () => {
+  it('is the Add icon button of the top bar: a menu of Add prompts, then what the registry adds', async () => {
     const plain = renderWithProviders(as('editor'));
     const button = await within(header()).findByRole('button', { name: 'Add prompts' });
-    expect(within(header()).queryByRole('group', { name: 'Add prompts options' })).toBeNull();
     expect(within(header()).getAllByRole('button')).toEqual([button]);
+    await plain.user.click(button);
+    expect(within(await screen.findByRole('menu')).getAllByRole('menuitem')).toHaveLength(1);
     plain.unmount();
 
     const onSelect = vi.fn();
     const split = renderWithProviders(as('editor', { menuEntries: [importCsv(onSelect)] }));
-    const group = await within(header()).findByRole('group', { name: 'Add prompts options' });
-    await split.user.click(within(group).getByRole('button', { name: 'More ways to add prompts' }));
+    await split.user.click(await within(header()).findByRole('button', { name: 'Add prompts' }));
     await split.user.click(await screen.findByRole('menuitem', { name: 'Import CSV' }));
     expect(onSelect).toHaveBeenCalledOnce();
     expect(screen.queryByRole('dialog')).toBeNull();
-    await split.user.click(within(group).getByRole('button', { name: 'Add prompts' }));
+    await split.user.click(within(header()).getByRole('button', { name: 'Add prompts' }));
+    await split.user.click(await screen.findByRole('menuitem', { name: 'Add prompts' }));
     expect(await addDialog()).toBeInTheDocument();
   });
 
@@ -222,12 +225,10 @@ describe('useAddPrompts: the header entry', () => {
     expect(within(header()).queryByRole('button')).toBeNull();
   });
 
-  it('keeps the label as the accessible name of the icon button below 640 px', async () => {
+  it('names the icon button Add prompts and shows no text', async () => {
     renderWithProviders(as('editor'));
     const button = await within(header()).findByRole('button', { name: 'Add prompts' });
-    const label = within(button).getByText('Add prompts');
-    // sr-only is the label below 640 px (the `sm` breakpoint), shown from it
-    expect(label).toHaveClass('sr-only', 'sm:not-sr-only');
+    expect(button).toHaveTextContent('');
   });
 });
 
@@ -250,6 +251,7 @@ describe('useAddPrompts: openAdd', () => {
   it('starts the header add with no topic', async () => {
     const { user } = renderWithProviders(as('editor'));
     await user.click(await within(header()).findByRole('button', { name: 'Add prompts' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Add prompts' }));
     const dialog = await addDialog();
     // No chip: the picker is an empty field
     expect(within(dialog).getByRole('combobox', { name: /^Group/ })).toHaveValue('');
@@ -300,8 +302,7 @@ describe('useAddPrompts: the empty state', () => {
     const { user } = renderWithProviders(as('editor', { menuEntries: [entryOf(off)] }));
     await within(empty()).findByRole('button', { name: 'Add prompts' });
     const button = within(empty()).getByRole('button', { name: 'Generate from keywords' });
-    // The header's split button has two stops and the empty state's Add prompts one before it
-    await user.tab();
+    // The header's Add button is one stop, and the empty state's Add prompts another before it
     await user.tab();
     await user.tab();
     await user.tab();
@@ -332,7 +333,7 @@ describe('useAddPrompts: the empty state', () => {
 describe('useAddPrompts: accessibility', () => {
   it('has no axe violations in the header, the empty state and the open dialog', async () => {
     const { user, container } = renderWithProviders(as('editor', { menuEntries: [importCsv(vi.fn())] }));
-    await within(header()).findByRole('group', { name: 'Add prompts options' });
+    await within(header()).findByRole('button', { name: 'Add prompts' });
     expect(await axe(container)).toHaveNoViolations();
     await user.click(within(empty()).getByRole('button', { name: 'Add prompts' }));
     await addDialog();

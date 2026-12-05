@@ -35,7 +35,7 @@ import {
   keepTopicRows,
   useCompare,
 } from './compare';
-import { PlatformSelect, withoutFullPlatformSet } from './engine-select';
+import { withoutFullPlatformSet } from './engine-select';
 import { factsRequested, indexFacts, type PromptFacts } from './facts';
 import { pageEntitiesRequested } from '@/lib/prompt-facts/request';
 import { groupChoices, groupsOfSummary } from './group-model';
@@ -177,8 +177,6 @@ const NO_PROMPTS: ReadonlySet<string> = new Set();
 const nothing = (): void => undefined;
 /** The Prompts table: no density menu, no row count and no sort note in its toolbar. */
 const PROMPTS_TOOLBAR_PARTS = { density: false, count: false, sortNote: false } as const;
-/** The Platform filter's id: the Platform select shows its choice when it is one platform, so its chip is not drawn. */
-const PLATFORM_FIELD: readonly string[] = ['engine'];
 /** The id of the More actions item that copies the link. */
 const COPY_LINK = 'copy-link';
 /** The id of the More actions item that opens the newest AI run. */
@@ -405,16 +403,8 @@ function PromptsContent({ workspaceId, workspaceSlug, project }: PromptsScreenPr
         : enabled.filter((engine) => chosenPlatforms.includes(engine.engine.engine_code)),
     [enabled, chosenPlatforms],
   );
-  // The Platform select is the filter's own control: one platform needs no chip, while a set of two or more keeps it
   // The group views and the group drawer count answers, which Google AI Overview has none of
   const shownAnswered = useMemo(() => shown.filter((engine) => !isKeywordLevelEngine(engine.engine)), [shown]);
-  const platformChipHidden = chosenPlatforms.length > 0 && shown.length === 1;
-  const setPlatforms = (codes: readonly string[]): void =>
-    setValues(
-      codes.length === 0
-        ? Object.fromEntries(Object.entries(values).filter(([id]) => id !== 'engine'))
-        : { ...values, engine: { kind: 'enum', values: codes } },
-    );
 
   const codes = useMemo(() => shown.map((engine) => engine.engine.engine_code), [shown]);
   // Counts held from a read made without the comparison carry no `previous`: while the new read is on its way the chip
@@ -1078,7 +1068,6 @@ function PromptsContent({ workspaceId, workspaceSlug, project }: PromptsScreenPr
       ) : null;
     controls = (
       <PromptsControls
-        platform={<PlatformSelect engines={enabled} chosen={chosenPlatforms} onChange={setPlatforms} />}
         compare={<CompareSelect window={comparedWindow(summaryData)} />}
         filters={
           <FilterBar
@@ -1088,7 +1077,6 @@ function PromptsContent({ workspaceId, workspaceSlug, project }: PromptsScreenPr
             nowrap
             compact
             clearLabel={t('resetFilters')}
-            {...(platformChipHidden ? { hiddenChipFields: PLATFORM_FIELD } : {})}
           />
         }
         trailing={

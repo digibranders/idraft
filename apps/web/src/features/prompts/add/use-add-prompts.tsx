@@ -1,14 +1,16 @@
 'use client';
 
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState, type ReactNode } from 'react';
 
-import { AddEmptyAlternatives, AddEmptyPrimary, AddEntry } from './add-entry';
+import { AddEmptyAlternatives, AddEmptyPrimary } from './add-entry';
 import { ADD_MENU_ENTRIES, addMenuItems, type AddMenuEntry } from './add-menu-entries';
 import { AddPromptsDialog } from '../add-prompts-dialog';
 import type { PromptScope } from '../prompt-queries';
 import type { PromptsProject } from '../prompts-screen';
 import { usePageShortcuts } from '@/components/app/shell/page-shortcuts';
+import { TopBarActions } from '@/components/app/shell/top-bar-actions';
 import type { ProjectEngine, Prompt } from '@/lib/api/types';
 import { useShortcut } from '@/lib/a11y/use-shortcut';
 import { useMembership } from '@/lib/permissions';
@@ -38,6 +40,9 @@ export interface AddPrompts {
   /** The dialog, mounted once by the screen; `null` for a role that cannot add. */
   dialog: ReactNode;
 }
+
+/** The id of the menu's first item, the default action (the registry may not repeat it). */
+const DEFAULT_ACTION = 'add-prompts';
 
 /**
  * Everything the prompts screen needs of "Add prompts": the open state and the topic the dialog starts on, `N`, the
@@ -76,7 +81,18 @@ export function useAddPrompts({
   return {
     openAdd,
     canAdd,
-    entry: canAdd ? <AddEntry onAdd={() => openAdd(null)} alternatives={alternatives} /> : null,
+    // The primary Add button of the top bar: its menu is the default action, then the registry's alternatives
+    entry: canAdd ? (
+      <TopBarActions
+        add={{
+          label: t('prompts.addPrompts'),
+          items: [
+            { id: DEFAULT_ACTION, label: t('prompts.addPrompts'), icon: Plus, onSelect: () => openAdd(null) },
+            ...alternatives,
+          ],
+        }}
+      />
+    ) : null,
     emptyActions: {
       primary: canAdd ? <AddEmptyPrimary onAdd={() => openAdd(null)} /> : undefined,
       secondary: alternatives.length > 0 ? <AddEmptyAlternatives alternatives={alternatives} /> : undefined,
