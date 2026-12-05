@@ -306,11 +306,11 @@ describe('The keyword inspector', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Change depth profile' }));
     const dialog = await screen.findByRole('dialog', { name: 'Change depth profile' });
     await user.click(within(dialog).getByRole('combobox', { name: 'Depth profile' }));
-    await user.click(await screen.findByRole('option', { name: /^Weekly/ }));
+    await user.click(await screen.findByRole('option', { name: /^Full/ }));
     await user.type(within(dialog).getByRole('textbox', { name: /Reason/ }), 'Competitive term');
     await user.click(within(dialog).getByRole('button', { name: 'Change depth' }));
     expect(await screen.findByText('Depth profile changed')).toBeInTheDocument();
-    expect(within(inspector).getByText('Depth: Weekly')).toBeInTheDocument();
+    expect(within(inspector).getByText('Depth: Full')).toBeInTheDocument();
   });
 
   it('returns focus to the inspector’s More actions button when the depth dialog is cancelled', async () => {
@@ -325,7 +325,7 @@ describe('The keyword inspector', () => {
     expect(within(inspector).getByRole('button', { name: 'More actions for seo agency' })).toHaveFocus();
   });
 
-  it('offers the depth profiles the API takes, and not the one a later step builds', async () => {
+  it('offers Full only: weekly and the shallow profiles are no longer offered, nor the one a later step builds', async () => {
     const { user } = renderWithProviders(as('editor'));
     const inspector = await openFromRow(user, 'seo agency');
     await user.click(within(inspector).getByRole('button', { name: 'More actions for seo agency' }));
@@ -333,9 +333,10 @@ describe('The keyword inspector', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Change depth profile' });
     await user.click(within(dialog).getByRole('combobox', { name: 'Depth profile' }));
     const options = (await screen.findAllByRole('option')).map((option) => option.textContent ?? '');
-    expect(options.some((text) => text.startsWith('Weekly'))).toBe(true);
-    // The shallow profiles are not offered: every check reads the top 100
-    expect(options.some((text) => /^(Light|Deep)/.test(text))).toBe(false);
+    // A scheduled check that is not daily reads the top 100 for every profile (42251e538), so Full is the one profile offered
+    // and the keyword's own profile (Standard here) stays on the list so the field can show it
+    expect(options.map((text) => text.split(/\s/)[0])).toEqual(['Full', 'Standard']);
+    expect(options.some((text) => /^(Light|Deep|Weekly)/.test(text))).toBe(false);
     expect(options.some((text) => /Until own match/.test(text))).toBe(false);
   });
 
@@ -351,7 +352,7 @@ describe('The keyword inspector', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Change depth profile' }));
     const dialog = await screen.findByRole('dialog', { name: 'Change depth profile' });
     await user.click(within(dialog).getByRole('combobox', { name: 'Depth profile' }));
-    await user.click(await screen.findByRole('option', { name: /^Weekly/ }));
+    await user.click(await screen.findByRole('option', { name: /^Full/ }));
     await user.click(within(dialog).getByRole('button', { name: 'Change depth' }));
     expect(
       await within(dialog).findByText('This depth profile is not available yet. Choose another.'),
