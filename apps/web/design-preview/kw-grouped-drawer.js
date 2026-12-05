@@ -236,8 +236,8 @@ function rankHistory(keyword) {
         yAxis: rank,
         name: `Top ${rank}`,
         lineStyle: { type: 'dashed', width: 1, color: charts.token('chart-axis') },
-        // The labels of Top 3 and Top 20 only: Top 10 is within 16 px of Top 20
-        label: { show: rank !== 10, position: 'end', formatter: `Top ${rank}`, ...label },
+        // The guides carry no label: the series end labels have the right edge to themselves
+        label: { show: false },
       })),
     };
     // The days that were not checked are bands from the top of the plot to the bottom
@@ -250,7 +250,7 @@ function rankHistory(keyword) {
     }
     return {
       animation: false,
-      grid: { ...charts.GRID, top: 24, right: 52 },
+      grid: { ...charts.GRID, top: 24, right: 32 },
       xAxis: { type: 'category', data: days, boundaryGap: false, ...axes.x, axisLabel: { ...axes.x.axisLabel, interval: 3 } },
       yAxis: {
         type: 'value',
