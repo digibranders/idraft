@@ -91,6 +91,7 @@ _NOT_BRANDS: Final = frozenset(
     |tata
     |pci dss|pci|hipaa|gdpr|dpdp act|dpdp|dpdpa|irdai|rbi|sebi|nist|soc 2
     |financial services|banking|bfsi|healthcare
+    |compliance|recovery|ownership|references|technology|sla
     """.replace("\n", "").split("|")
 )
 _DOMAIN = r"\.(?:com|io|ai|net|org|co|app|dev)\b"
@@ -126,8 +127,15 @@ _IMAGE_ALT = re.compile(r"!\[[^\]\n]*\]")
 _ACRONYM_FORM = re.compile(r"^(?:[A-Z]{2,}['\u2019]?s|[A-Z]{2,}[a-z]{1,3}[A-Z]{1,3})$")
 # A small number after a name makes it a numbered label (`Unit 42`, `Step 3`); a year is not one
 _NUMBER_AFTER = re.compile(r" \d{1,3}\b")
+# A run of lower case words that stands alone: not part of a domain (`wipro.com`), a path
+# (`crowdstrike.com/services`), an address or a handle (`info@sophos.com`, `@wipro`) or a compound
+# (`wipro-style`), where the word is not the answer writing it as a word
+_LOWER_RUN = re.compile(r"(?<![\w@\uff20/\\.:#-])[a-z]+(?: [a-z]+)*(?![\w@\uff20/\\-]|[.:]\w)")
 # Lower case words inside a name (`Bank of America`)
-_LINKING: Final = frozenset("of and the for de du la le van von der".split())  # noqa: SIM905
+_LINKING: Final = frozenset(
+    {"of", "and", "the", "for", "by", "in", "on", "at", "to", "a", "an"}
+    | {"de", "du", "la", "le", "van", "von", "der", "di", "del", "y", "e"}
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -261,7 +269,7 @@ def _lowercase_phrases(text: str) -> frozenset[str]:
     """Every run of one to four words the answer writes in lower case: a name the answer also
     writes that way (`incident response`, `cyber`) is a common phrase, not a brand."""
     found: set[str] = set()
-    for run in re.finditer(r"(?<!\w)[a-z]+(?: [a-z]+)*(?!\w)", text):
+    for run in _LOWER_RUN.finditer(text):
         words = run.group().split(" ")
         for start in range(len(words)):
             for end in range(start + 1, min(start + 4, len(words)) + 1):
@@ -317,7 +325,13 @@ def discover_brands(shown: str, claimed: Sequence[tuple[int, int]]) -> tuple[Bra
         if (
             _is_phrase(name)
             or _is_acronym_form(name)
-            or (name.replace(" ", "").isalpha() and name.casefold() in lowercase)
+            or (
+                name.replace(" ", "").isalpha()
+                and name.casefold() in lowercase
+                # One word is told from a vendor that is also a word (Expel, Notion, Slack) only
+                # in running text: a list lead presents it as an item, so it stays
+                and (" " in name or candidate.rule == "proper_noun")
+            )
         ):
             continue
         # `Unit 42` is cut at its digit by the word rule; what is left is not the name

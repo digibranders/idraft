@@ -302,9 +302,8 @@ def test_a_single_word_rule_does_not_touch_a_name_of_several_words() -> None:
     assert _keys(text) == ["cyber defence group"]
 
 
-def test_a_list_lead_that_is_a_word_of_the_field_is_a_label_and_a_brand_is_not() -> None:
-    # The criteria of a comparison, written like a list of vendors: the same answer also says
-    # "compliance", "recovery" and "technology" in lower case
+def test_the_criteria_labels_found_on_a_real_project_are_not_brands() -> None:
+    # Single words: a list lead is exempt from the lower case rule, so these are listed
     text = (
         "- **Compliance\\:** needs a clear compliance story.\n"
         "- **Recovery\\:** and recovery times.\n"
@@ -313,6 +312,43 @@ def test_a_list_lead_that_is_a_word_of_the_field_is_a_label_and_a_brand_is_not()
     )
 
     assert _keys(text) == ["splunk"]
+
+
+def test_a_brand_that_is_a_common_word_stays_as_a_list_lead_but_not_in_running_text() -> None:
+    # Expel, Notion and Slack are vendors and words: written as a list item the answer presents
+    # them as one, so the lower case rule leaves them; in a sentence it cannot tell
+    listed = (
+        "1. **Notion**: a workspace, not just a notion.\n- [Slack](   ) - slack in the budget.\n"
+    )
+    running = "Teams that need a workspace use Notion, and one notion fits all."
+
+    assert _keys(listed) == ["notion", "slack"]
+    assert _keys(running) == []
+
+
+def test_a_name_inside_a_domain_an_address_or_a_compound_is_not_the_name_in_lower_case() -> None:
+    # "wipro.com", an address, "crowdstrike.com/services" and "wipro-style" are not
+    # the answer writing the word wipro, sophos or crowdstrike
+    text = (
+        "Buyers shortlist Wipro, Sophos and CrowdStrike. A wipro-style bench helps.\n"
+        "Sources: wipro.com, info\uff20sophos.com, https://crowdstrike.com/services, @wipro, "
+        "www.wipro.com/cyber.\n"
+    )
+
+    assert _keys(text) == ["wipro", "sophos", "crowdstrike"]
+
+
+def test_a_list_lead_keeps_its_name_beside_its_own_source_domain() -> None:
+    text = "- **Wipro\\:** managed SOC.\n\nSource: wipro.com\n"
+
+    assert _keys(text) == ["wipro"]
+
+
+def test_a_phrase_name_with_a_linking_word_is_still_a_name() -> None:
+    names = ["Carbon Black by VMware", "Made in India Cyber", "Banco di Roma", "Casa del Sol"]
+    text = "".join(f"- **{name}**: a vendor.\n" for name in names)
+
+    assert len(_keys(text)) == len(names)
 
 
 @pytest.mark.parametrize(
