@@ -409,7 +409,7 @@ function render() {
           }));
     scroller.append(none);
   } else {
-    const table = el('table', 'table-fixed border-separate border-spacing-0 type-table');
+    const table = el('table', 'table-fixed border-separate border-spacing-0 type-body');
     table.dataset.appType = '';
     const widths = [40, 200, ...columns.map((column) => column.width), ...(grouped ? [40] : [])];
     table.style.width = `${widths.reduce((total, width) => total + width, 0)}px`;
