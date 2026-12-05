@@ -17,10 +17,12 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+import importlib
 import json
 import math
 import os
 import re
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -29,7 +31,12 @@ from pathlib import Path
 from typing import Any, Final
 
 from idraft.providers.contract import ProviderCallError
-from idraft.providers.dataforseo.locations import LOCATIONS_PATH, ProviderLocation, read_locations
+from idraft.providers.dataforseo.locations import (
+    LOCATIONS_PATH,
+    LocationListError,
+    ProviderLocation,
+    read_locations,
+)
 from idraft.providers.dataforseo.schema_hash import reads, schema_hash, schema_paths
 from idraft.providers.dataforseo.serp import LIVE_FAMILY
 from idraft.providers.dataforseo.serp_parse import FEATURE_TYPES, READS_PATHS
@@ -367,8 +374,147 @@ async def _serps(cap: Decimal, scratch: Path) -> None:
     say(f"spent ${budget.spent} of a ${budget.cap} cap")
 
 
+_SHOWN: Final = 50  # rows printed per list; the counts are always whole
+
+
+def _named(location: ProviderLocation) -> str:
+    return f"{location.code} {location.name} ({location.location_type})"
+
+
+def _by_type(locations: Iterable[ProviderLocation]) -> str:
+    counts = Counter(location.location_type for location in locations)
+    return ", ".join(f"{kind} {count}" for kind, count in counts.most_common()) or "none"
+
+
+def _listed(values: Iterable[str]) -> str:
+    return ", ".join(values) or "none"
+
+
 def _report(scratch: Path) -> None:
-    raise SystemExit(f"report ({scratch}): added in Task 6")
+    google = read_locations((scratch / GOOGLE_LIST).read_bytes()).locations
+    by_google = {location.code: location for location in google}
+    samples = [
+        location
+        for name in ("locations.json", "locations-india-gulf.json")
+        for location in read_locations((DATAFORSEO_FIXTURES / name).read_bytes()).locations
+    ]
+    stored_path = scratch / "stored.json"
+    stored: dict[str, list[str]] = (
+        json.loads(stored_path.read_text()) if stored_path.exists() else {}
+    )
+    say("# S-25 comparison\n")
+    say(f"Google SERP list: {len(google)} locations ({_by_type(google)}).")
+    if not stored:
+        say("Dev database not read: the full Google list stands in for `core.locations`.")
+    for name in ("serp_locations", "keywords_data_locations"):
+        _report_locations(name, scratch, google, by_google, samples, stored)
+    for name in ("serp_languages", "keywords_data_languages"):
+        _report_languages(name, stored)
+    _report_serps()
+
+
+def _report_locations(
+    name: str,
+    scratch: Path,
+    google: Sequence[ProviderLocation],
+    by_google: Mapping[int, ProviderLocation],
+    samples: Sequence[ProviderLocation],
+    stored: Mapping[str, list[str]],
+) -> None:
+    path = FIXTURES / f"{name}.json"
+    if not path.exists():
+        path = scratch / f"{name}.json"
+    say(f"\n## Bing {name}\n")
+    try:
+        listed = read_locations(path.read_bytes())
+    except (OSError, LocationListError) as error:
+        say(f"Not read with the Google reader: {error}")
+        return
+    bing = listed.locations
+    compared = compare_locations(bing, google)
+    say(f"{len(bing)} locations ({_by_type(bing)}), {listed.skipped} entries skipped.\n")
+    say(f"- Same code, name and type: {len(compared.same)}")
+    say(f"- Same code, other name or type: {len(compared.differs)}")
+    say(f"- Same name, other code: {len(compared.renumbered)}")
+    say(f"- Only in Bing: {len(compared.bing_only)} ({_by_type(compared.bing_only)})")
+    say(f"- Only in Google: {len(compared.google_only)} ({_by_type(compared.google_only)})")
+    for title, pairs in (
+        ("Same code, other name or type", compared.differs),
+        ("Same name, other code", compared.renumbered),
+    ):
+        if pairs:
+            say(f"\n### {title} (first {_SHOWN}), Google then Bing\n")
+            for ours, theirs in pairs[:_SHOWN]:
+                say(f"- {_named(ours)} / {_named(theirs)}")
+    groups = {
+        "sample fixtures": [location.code for location in samples],
+        "dev database, all locations": [int(i) for i in stored.get("locations", [])],
+        "dev database, locations in use": [int(i) for i in stored.get("used_locations", [])],
+    }
+    for title, ids in groups.items():
+        missing = without_bing(ids, bing)
+        known = [by_google[code] for code in missing if code in by_google]
+        say(f"\n### Not in Bing: {title}\n")
+        say(f"{len(missing)} of {len(set(ids))} ({_by_type(known)})")
+        for code in missing[:_SHOWN]:
+            say(f"- {_named(by_google[code]) if code in by_google else code}")
+
+
+def _report_languages(name: str, stored: Mapping[str, list[str]]) -> None:
+    say(f"\n## Bing {name}\n")
+    try:
+        languages = read_languages((FIXTURES / f"{name}.json").read_bytes())
+    except (OSError, ValueError) as error:
+        say(f"Not read: {error}")
+        return
+    say(f"{len(languages)} languages: {_listed(sorted(languages))}\n")
+    from_web, refused = language_gaps(PROJECT_LANGUAGES, languages)
+    from_db, _ = language_gaps(stored.get("used_languages", []), languages)
+    say(f"- Not in Bing, from the web form list: {_listed(from_web)}")
+    say(f"- Not in Bing, from the dev database: {_listed(from_db)}")
+    say(f"- Bing codes our API refuses (not two lower-case letters): {_listed(refused)}")
+
+
+def _report_serps() -> None:
+    say("\n## Bing SERP answers\n")
+    registry_path = FIXTURES / "registry.json"
+    if not registry_path.exists():
+        say("None captured.")
+        return
+    records = json.loads(registry_path.read_text())["fixtures"]
+    documents = [
+        json.loads((DATAFORSEO_FIXTURES / record["file"]).read_text()) for record in records
+    ]
+    migration = importlib.import_module("idraft.db.migrations.versions.0013_rank_collection")
+    seeded = {code for code, _label, _ownable in migration._FEATURE_TYPES}
+    google_live = DATAFORSEO_FIXTURES / "live" / "ai_overview_cites_site_not_organic.json"
+    google_echo = set(summarize_serp(json.loads(google_live.read_text())).echo)
+    say("| Fixture | Device | Item types | Copilot | Copilot fields | Unmapped |")
+    say("|---|---|---|---|---|---|")
+    seen: set[str] = set()
+    echo: set[str] = set()
+    for record, document in zip(records, documents, strict=True):
+        summary = summarize_serp(document)
+        seen.update(summary.item_types)
+        echo.update(summary.echo)
+        cells = [
+            record["id"],
+            str(summary.echo.get("device")),
+            ", ".join(summary.item_types),
+            "yes" if summary.copilot else "no",
+            ", ".join(summary.copilot_fields),
+            _listed(summary.unmapped),
+        ]
+        say("| " + " | ".join(cells) + " |")
+    unmapped = sorted(seen - FEATURE_TYPES.keys() - {"organic"})
+    unseeded = sorted({FEATURE_TYPES[t] for t in seen if t in FEATURE_TYPES} - seeded)
+    say(f"\n- Types seen: {_listed(sorted(seen))}")
+    say(f"- Types with no FEATURE_TYPES entry: {_listed(unmapped)}")
+    say(f"- Mapped codes not seeded in seo.serp_feature_types: {_listed(unseeded)}")
+    say(f"- Google parser paths missing from the Bing answers: {_listed(missing_reads(documents))}")
+    say(f"- tasks[].data keys only in Bing: {_listed(sorted(echo - google_echo))}")
+    google_only = _listed(sorted(google_echo - echo))
+    say(f"- tasks[].data keys only in the Google live fixture: {google_only}")
 
 
 def main() -> None:
