@@ -76,9 +76,12 @@ test.describe('the application shell', () => {
     await expect(links).toHaveText([
       'Keywords',
       'Cannibalization',
+      'Traffic',
       'AI visibility',
       'Prompts',
       'Citations',
+      'Site footprint',
+      'Fan-out queries',
       'Insights',
       'Pages',
       'Issues',
@@ -172,8 +175,8 @@ test.describe('the application shell', () => {
 
   test('a planned destination is the 404 page inside the shell', async ({ page }) => {
     await signIn(page, 'priya@digibranders.test');
-    // Competitors is a planned destination (`lib/navigation/registry.ts`); Keywords is a built page now
-    await page.goto('/digibranders/fynix/competitors');
+    // Matrix is a planned destination (`lib/navigation/registry.ts`); Competitors is a built page now
+    await page.goto('/digibranders/fynix/matrix');
     await expect(page.getByRole('heading', { level: 1, name: /does not exist/ })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible();
   });

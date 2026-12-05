@@ -25,8 +25,10 @@ import {
   visitPrompts,
 } from '../support/ai-compare';
 
-/** The address key that turns the comparison on: the page opens without one. */
+/** The key of an older link for the period before, which still reads as on: the page compares without one. */
 const ON = { cmp: 'previous' } as const;
+/** The address key that turns the comparison off. */
+const OFF = { cmp: 'off' } as const;
 const INSPECT_FIRST_PROMPT_COMPARED = `${INSPECT_FIRST_PROMPT}&cmp=previous`;
 
 /** The tone of a change that is not detectable, and the two of a detectable one. */
@@ -55,18 +57,12 @@ async function chooseCompare(page: Page, option: string): Promise<void> {
 }
 
 test.describe('Compare with the previous period', () => {
-  test('is off by default, and the previous period turns on the strip, the Mention column and the group drawer changes', async ({
+  test('is on by default with the previous period, which draws the strip, the Mention column and the group drawer changes', async ({
     page,
   }) => {
     await openPrompts(page, 1280);
-    await expect(compareSelect(page)).toHaveText('No comparison');
+    await expect(compareSelect(page)).toHaveText('vs previous period');
     expect(page.url()).not.toContain('cmp=');
-    // Nothing is compared: no change anywhere, and no line in the Mention rate cell
-    expect(await countChanges(stripOf(page))).toBe(0);
-    expect(await countChanges(topicsGrid(page))).toBe(0);
-
-    await chooseCompare(page, 'vs previous period');
-    await expect(page).toHaveURL(/[?&]cmp=previous(&|$)/);
     await awaitChanges(page);
 
     // The strip: one change on each platform slot
@@ -82,11 +78,11 @@ test.describe('Compare with the previous period', () => {
     expect(await countChanges(drawer.getByRole('list', { name: 'Mention by platform' }))).toBeGreaterThanOrEqual(1);
   });
 
-  test('No comparison drops cmp from the address and removes every change', async ({ page }) => {
-    await openPrompts(page, 1280, ON);
+  test('No comparison writes cmp=off to the address and removes every change', async ({ page }) => {
+    await openPrompts(page, 1280);
     await awaitChanges(page);
     await chooseCompare(page, 'No comparison');
-    await expect(page).not.toHaveURL(/cmp=/);
+    await expect(page).toHaveURL(/[?&]cmp=off(&|$)/);
     await expect(compareSelect(page)).toHaveText('No comparison');
     await expect.poll(() => countChanges(stripOf(page))).toBe(0);
     await expect.poll(() => countChanges(topicsGrid(page))).toBe(0);
@@ -95,23 +91,23 @@ test.describe('Compare with the previous period', () => {
     expect(await countChanges(promptsGrid(page))).toBe(0);
 
     // The drawer and the inspector draw none either
-    await page.goto(inspectTopic(SEO));
+    await page.goto(inspectTopic(SEO, OFF));
     const drawer = drawerOf(page, 'SEO');
     await expect(drawer.getByRole('tablist', { name: 'Group sections' })).toBeVisible();
     await expect(valueOf(drawer, 'Mentioned')).toContainText('average of');
     expect(await countChanges(drawer)).toBe(0);
 
-    // Back on: the key comes and the changes return
-    await visitPrompts(page);
+    // Back on: the key goes and the changes return
+    await visitPrompts(page, OFF);
     await chooseCompare(page, 'vs previous period');
-    await expect(page).toHaveURL(/[?&]cmp=previous(&|$)/);
+    await expect(page).not.toHaveURL(/cmp=/);
     await awaitChanges(page);
   });
 
   test('the Mention rate cell draws a trend icon only while comparing, with its figures in the tooltip, and there is no Trend column', async ({
     page,
   }) => {
-    await openPrompts(page, 1280, { tab: 'prompts' });
+    await openPrompts(page, 1280, { tab: 'prompts', ...OFF });
     const icons = promptsGrid(page).locator('[data-slot="trend-icon"]');
     await expect(promptsGrid(page).getByRole('columnheader', { name: /^Trend/ })).toHaveCount(0);
     await expect(icons).toHaveCount(0);
@@ -161,11 +157,11 @@ test.describe('Compare with the previous period', () => {
   test('with comparison off the chip says why no row is left and Compare with previous period brings the rows back', async ({
     page,
   }) => {
-    await openPrompts(page, 1280, { detectable: 'only' }, { detectable: true, table: false });
+    await openPrompts(page, 1280, { detectable: 'only', ...OFF }, { detectable: true, table: false });
     await expect(page.getByRole('heading', { name: 'No comparison to read changes from' })).toBeVisible();
     await expect(page.getByText(/^Comparison is off, so no change can be detected/)).toBeVisible();
     await page.getByRole('button', { name: 'Compare with previous period' }).click();
-    await expect(page).toHaveURL(/[?&]cmp=previous(&|$)/);
+    await expect(page).not.toHaveURL(/cmp=/);
     await expect(page).toHaveURL(/[?&]detectable=only(&|$)/);
     await expect(page.getByRole('heading', { name: 'No comparison to read changes from' })).toHaveCount(0);
     await expect(topicsGrid(page).getByText('Paid Search', { exact: true })).toBeVisible();
@@ -260,7 +256,7 @@ test.describe('Compare with the previous period', () => {
     expect(share[0]?.tone).toBe(NEUTRAL);
     expect(share[0]?.spoken).not.toMatch(/detectable|within normal variation|provisional/);
     // The two top prompts moved by more than normal variation
-    expect(await colouredIn(sectionOf(drawer, 'Top prompts'))).toHaveLength(2);
+    expect(await colouredIn(sectionOf(drawer, 'Top prompts in this group'))).toHaveLength(2);
   });
 
   test('the prompt inspector strip shows the change per platform', async ({ page }) => {
@@ -294,10 +290,10 @@ test.describe('Compare with the previous period', () => {
     await expect(openTip(page)).toContainText(/Previous \d+%/);
     await page.mouse.move(0, 0);
 
-    const top = sectionOf(drawer, 'Top prompts');
+    const top = sectionOf(drawer, 'Top prompts in this group');
     await expect.poll(() => countChanges(top)).toBeGreaterThanOrEqual(1);
-    // "Show all" opens the Prompts tab, whose list draws the same changes
-    await drawer.getByRole('button', { name: /^Show all \d+ prompts$/ }).click();
+    // "View all" opens the Prompts tab, whose list draws the same changes
+    await drawer.getByRole('button', { name: 'View all', exact: true }).click();
     await expect(drawer.getByRole('tab', { name: 'Prompts' })).toHaveAttribute('aria-selected', 'true');
     await expect.poll(() => countChanges(sectionOf(drawer, 'Prompts'))).toBeGreaterThanOrEqual(1);
   });
@@ -321,8 +317,8 @@ test.describe('Compare with the previous period', () => {
     await expect(valueOf(inspectorOf(page), 'ChatGPT mention')).toContainText(/\d pts/);
   });
 
-  test('a page opened without cmp compares nothing, in the inspector too', async ({ page }) => {
-    await openPrompts(page, 1280, { tab: 'prompts' });
+  test('a page opened with cmp=off compares nothing, in the inspector too', async ({ page }) => {
+    await openPrompts(page, 1280, { tab: 'prompts', ...OFF });
     await expect(compareSelect(page)).toHaveText('No comparison');
     await promptsGrid(page).getByText(FIRST_PROMPT, { exact: true }).click();
     const inspector = inspectorOf(page);
