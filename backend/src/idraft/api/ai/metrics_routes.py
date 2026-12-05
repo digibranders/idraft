@@ -61,7 +61,8 @@ SCOPE = (
     "its own. "
 )
 COMPARE = (
-    "`compare=previous_period` (as many days just before the window), `compare=previous_year` (the "
+    "`compare=previous_period` (the same days of the month before for a whole month or a month to "
+    "date, else as many days just before the window), `compare=previous_year` (the "
     "same dates a year earlier) or `compare_from` with `compare_to` (both or neither, at most 92 "
     "days; they win over `compare`) add `meta.compare_window`, `meta.previous_answers` and, on the "
     "keys that compare, `previous` beside the value. "
@@ -151,7 +152,9 @@ def compare_scope(
     compare: Annotated[
         SummaryCompare,
         Query(
-            description="`previous_period`: as many days just before the window; "
+            description="`previous_period`: the month before for a whole month, the same days of "
+            "it for a "
+            "month to date, else as many days just before the window; "
             "`previous_year`: the same dates a year earlier."
         ),
     ] = "none",

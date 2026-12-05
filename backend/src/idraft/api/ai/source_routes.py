@@ -109,7 +109,8 @@ SCOPE = (
 
 COMPARE = (
     " `compare=previous_period` (default `none`) adds `previous` to each row, its units and "
-    "citing answers over as many days just before the window (0 when not cited there: docs/16 "
+    "citing answers over the window compared with (the month before for a whole month or a month "
+    "to date, else as many days just before it) (0 when not cited there: docs/16 "
     "C5), with `meta.compare_window` and `meta.previous_answers`."
 )
 

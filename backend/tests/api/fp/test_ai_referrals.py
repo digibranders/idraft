@@ -11,6 +11,7 @@ from decimal import Decimal
 from typing import Any
 
 import httpx
+import pytest
 
 from idraft.api.resources import Resources
 from tests.api.ai.sources_support import statements
@@ -334,6 +335,24 @@ async def test_the_previous_period_sits_beside_each_value(
         "timezone": "UTC",
     }
     assert body["meta"]["notes"] == NOTES
+
+
+@pytest.mark.usefixtures("calendar_months")
+async def test_last_month_compares_with_the_whole_month_before_this_month_with_the_same_days(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
+) -> None:
+    workspace, project, owner = await _world(resources, migrated)
+    await _integration(migrated, workspace, project)
+    october = {"from": "2026-10-01", "to": "2026-10-31", "compare": "previous_period"}
+    to_date = {"from": FROM, "to": TO, "compare": "previous_period"}
+
+    last = await _ok(api, workspace, project, owner, **october)
+    this = await _ok(api, workspace, project, owner, **to_date)
+
+    assert last["meta"]["compare_window"]["from"] == "2026-09-01"
+    assert last["meta"]["compare_window"]["to"] == "2026-09-30"
+    assert this["meta"]["compare_window"]["from"] == "2026-10-01"
+    assert this["meta"]["compare_window"]["to"] == "2026-10-10"
 
 
 async def test_compare_from_and_compare_to_win_over_compare(

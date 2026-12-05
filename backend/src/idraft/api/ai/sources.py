@@ -99,6 +99,7 @@ from idraft.api.schemas.metrics import MetricWindow
 from idraft.api.workspaces.access import WorkspaceAccess
 from idraft.db.engine import workspace_transaction
 from idraft.domain.ai_engines import ENGINES, PROMPT_ENGINES, EngineCode
+from idraft.domain.page_search import previous_window
 
 # Fan-out rows name at most this many cited domains.
 CITED_DOMAINS_MAX: Final = 5
@@ -470,17 +471,20 @@ def sources_meta(
     )
 
 
-def previous_dates(first: date, last: date) -> tuple[date, date]:
-    """As many local days as `first` to `last`, ending the day before `first`."""
+def previous_dates(first: date, last: date, *, by_month: bool = True) -> tuple[date, date]:
+    """The days compared with: `previous_window`, or with `by_month` off as many local days as
+    `first` to `last`, ending the day before `first`."""
     try:
+        if by_month:
+            return previous_window(first, last)
         return first - timedelta(days=(last - first).days + 1), first - timedelta(days=1)
     except OverflowError:
         raise out_of_range("from") from None
 
 
-def before(now: Scoped) -> Scoped:
-    """The scope over the window just before `now`'s."""
-    first, last = previous_dates(now.first, now.last)
+def before(now: Scoped, *, by_month: bool = True) -> Scoped:
+    """The scope over the window compared with `now`'s (`previous_dates`)."""
+    first, last = previous_dates(now.first, now.last, by_month=by_month)
     since, until = local_instants(first, last, now.zone)
     return Scoped(
         scope=replace(now.scope, since=since, until=until),
@@ -763,11 +767,11 @@ class SourceService:
         engines = shown_engines(query.engine_codes)
         async with self._transaction(access) as db:
             now = await scoped(db, access, project_id, query, engines)
-            gap = before(now)
+            gap = before(now, by_month=False)
             if kind == "new":
                 answered, support = now, gap
             else:
-                support = before(gap)
+                support = before(gap, by_month=False)
                 answered = Scoped(
                     scope=replace(now.scope, since=gap.scope.since),
                     window=MetricWindow(

@@ -86,8 +86,9 @@ class PreviousUnits(BaseModel):
 
 
 _PREVIOUS = (
-    "With `compare=previous_period`: its citation units and citing answers over as many days "
-    "just before the window, 0 when it was not cited there (docs/16 C5). Left out otherwise."
+    "With `compare=previous_period`: its citation units and citing answers over the window "
+    "compared with (the month before for a whole month or a month to date, else as many days just "
+    "before it), 0 when it was not cited there (docs/16 C5). Left out otherwise."
 )
 
 _UNITS = (
@@ -200,7 +201,8 @@ class SourcesMeta(BaseModel):
     compare_window: MetricWindow | None = Field(
         default=None,
         exclude_if=_absent,
-        description="With `compare`: the window `previous` counts, as many days just before.",
+        description="With `compare`: the window `previous` counts: the month before for a whole "
+        "month or a month to date, else as many days just before.",
     )
     previous_answers: int | None = Field(
         default=None,

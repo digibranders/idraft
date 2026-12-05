@@ -10,6 +10,7 @@ from decimal import Decimal
 from typing import Any
 
 import httpx
+import pytest
 
 from idraft.api.resources import Resources
 from tests.api.auth.support import Workspace, execute, fetchrow, make_workspace
@@ -246,6 +247,30 @@ async def test_totals_are_final_days_with_the_previous_period_of_equal_length(
     )
     assert meta["partial_date"] == TO
     assert meta["time_zone"] == "Europe/Berlin"
+
+
+@pytest.mark.usefixtures("calendar_months")
+async def test_last_month_compares_with_the_whole_month_before_this_month_with_the_same_days(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
+) -> None:
+    workspace, project, owner = await _world(resources, migrated)
+    await _integration(migrated, workspace, project)
+
+    october = await _ok(
+        api, workspace, project, owner, **{"from": "2026-10-01", "to": "2026-10-31"}
+    )
+    to_date = await _ok(api, workspace, project, owner, **{"from": FROM, "to": TO})
+
+    assert october["meta"]["compare_window"] == {
+        "from": "2026-09-01",
+        "to": "2026-09-30",
+        "timezone": "UTC",
+    }
+    assert to_date["meta"]["compare_window"] == {
+        "from": "2026-10-01",
+        "to": "2026-10-10",
+        "timezone": "UTC",
+    }
 
 
 async def test_a_window_past_the_last_final_day_is_summed_to_it_and_compared_equally(

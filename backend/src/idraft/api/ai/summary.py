@@ -71,6 +71,7 @@ from idraft.api.workspaces.access import WorkspaceAccess
 from idraft.db.engine import workspace_transaction
 from idraft.domain.ai_engines import ENGINES
 from idraft.domain.ai_metrics import POOL_BELOW_PROMPTS, pool_window, pools
+from idraft.domain.page_search import previous_window
 from idraft.screenshots.service import screenshot_state
 
 # The default window, and the longest one, in project-local days.
@@ -160,10 +161,10 @@ def summary_dates(
 
 
 def previous_dates(first: date, last: date) -> tuple[date, date]:
-    """The days just before `first` to `last`, as many of them (docs/19 section 2.5
-    `previous_period`)."""
+    """The days compared with for `previous_period` (docs/19 section 2.5): the same days of the
+    month before for a month or a month to date, else as many days just before."""
     try:
-        return first - (last - first) - timedelta(days=1), first - timedelta(days=1)
+        return previous_window(first, last)
     except OverflowError:
         raise _out_of_range("from") from None
 

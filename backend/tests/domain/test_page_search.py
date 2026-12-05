@@ -14,6 +14,7 @@ from idraft.domain.page_search import (
     compare_window,
     health_of,
     last_full_month,
+    previous_window,
     window_of,
 )
 
@@ -73,6 +74,46 @@ def test_a_calendar_month_compares_with_the_month_before_other_ranges_with_as_ma
         date(2026, 10, 4),
     )
     assert compare_window(date(2026, 10, 1), date(2026, 10, 31), "none") is None
+
+
+@pytest.mark.parametrize(
+    ("first", "last", "expected"),
+    [
+        # whole calendar months: the whole month before, whatever the lengths
+        ((2026, 10, 1), (2026, 10, 31), ((2026, 9, 1), (2026, 9, 30))),
+        ((2026, 11, 1), (2026, 11, 30), ((2026, 10, 1), (2026, 10, 31))),
+        ((2026, 3, 1), (2026, 3, 31), ((2026, 2, 1), (2026, 2, 28))),
+        ((2028, 3, 1), (2028, 3, 31), ((2028, 2, 1), (2028, 2, 29))),
+        ((2028, 2, 1), (2028, 2, 29), ((2028, 1, 1), (2028, 1, 31))),
+        ((2027, 2, 1), (2027, 2, 28), ((2027, 1, 1), (2027, 1, 31))),
+        ((2026, 1, 1), (2026, 1, 31), ((2025, 12, 1), (2025, 12, 31))),
+        # month to date: the same days of the month before
+        ((2026, 12, 1), (2026, 12, 1), ((2026, 11, 1), (2026, 11, 1))),
+        ((2026, 12, 1), (2026, 12, 5), ((2026, 11, 1), (2026, 11, 5))),
+        ((2026, 1, 1), (2026, 1, 10), ((2025, 12, 1), (2025, 12, 10))),
+        # cut at the end of a shorter month before
+        ((2026, 3, 1), (2026, 3, 30), ((2026, 2, 1), (2026, 2, 28))),
+        ((2028, 3, 1), (2028, 3, 30), ((2028, 2, 1), (2028, 2, 29))),
+        ((2026, 5, 1), (2026, 5, 31), ((2026, 4, 1), (2026, 4, 30))),
+        ((2026, 7, 1), (2026, 7, 30), ((2026, 6, 1), (2026, 6, 30))),
+        # anything else: as many days just before
+        ((2026, 11, 5), (2026, 12, 4), ((2026, 10, 6), (2026, 11, 4))),
+        ((2026, 10, 7), (2026, 11, 5), ((2026, 9, 7), (2026, 10, 6))),
+        ((2026, 9, 6), (2026, 12, 4), ((2026, 6, 8), (2026, 9, 5))),
+        ((2026, 10, 15), (2026, 11, 14), ((2026, 9, 14), (2026, 10, 14))),
+        ((2026, 10, 2), (2026, 10, 31), ((2026, 9, 2), (2026, 10, 1))),
+        ((2026, 10, 1), (2026, 11, 30), ((2026, 8, 1), (2026, 9, 30))),
+    ],
+)
+def test_the_period_before_follows_calendar_months(
+    first: tuple[int, int, int],
+    last: tuple[int, int, int],
+    expected: tuple[tuple[int, int, int], tuple[int, int, int]],
+) -> None:
+    assert previous_window(date(*first), date(*last)) == (date(*expected[0]), date(*expected[1]))
+    assert compare_window(date(*first), date(*last), "previous_period") == previous_window(
+        date(*first), date(*last)
+    )
 
 
 def test_the_same_period_last_year_keeps_the_dates_and_a_leap_day_falls_back() -> None:

@@ -1234,7 +1234,8 @@ class PromptsSummary(BaseModel):
         default=None,
         exclude_if=_absent,
         description="With a compare window (`compare`, or `compare_from` and `compare_to`): the "
-        "days compared with. The window before `window`, as many days, for `previous_period`; "
+        "days compared with. For `previous_period` the month before for a whole month, the same "
+        "days of it for a month to date, else the window before `window`, as many days; "
         "the same dates a year earlier for `previous_year`; the two dates given, which win over "
         "`compare`.",
     )
