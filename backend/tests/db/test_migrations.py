@@ -139,7 +139,8 @@ def test_schedules_and_runs_from_before_the_ledger_revisions_are_carried_over(
     )
     _query(url, run.format(schedule="NULL", trigger="manual", budget="NULL"))
 
-    upgrade_to_head(url)
+    # What 0007 did; the monthly migration (0060) rewrites these schedules afterwards.
+    command.upgrade(alembic_config(url), "0059")
 
     days = dict(
         row.split("=")
@@ -290,7 +291,8 @@ def test_projects_that_already_track_keywords_get_the_default_rank_schedule(
     track(project("paused", status="paused"), "payroll")
     track(project("deleted", deleted=True), "benefits")
 
-    upgrade_to_head(url)
+    # What 0013 did; the monthly migration (0060) rewrites these schedules afterwards.
+    command.upgrade(alembic_config(url), "0059")
 
     made = _query(
         url,

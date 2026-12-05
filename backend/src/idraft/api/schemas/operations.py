@@ -26,6 +26,7 @@ from idraft.extraction.urls import normalize_host
 
 Workload = Literal[
     "seo_rank",
+    "ai_overview",
     "ai_prompt",
     "ai_mode_keyword",
     "keyword_metrics",

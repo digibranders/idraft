@@ -96,7 +96,7 @@ async def check_rows(
             tk.location_id,
             st.aio_state,
             st.aio_citation_position.label("cited_position"),
-            st.last_observed_at.label("observed_at"),
+            st.aio_observed_at.label("observed_at"),
         )
         .select_from(
             keyword_prompt_links.join(

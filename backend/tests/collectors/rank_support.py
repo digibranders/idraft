@@ -176,6 +176,7 @@ async def fetched_task(
     cost: str = "0.0006",
     endpoint: str = serp_endpoint.SERP_ORGANIC,
     selector: dict[str, Any] | None = None,
+    workload: TaskWorkload = TaskWorkload.SEO_RANK,
 ) -> int:
     """A run of one task, fetched, with `body` as its stored answer. Returns the task id. A
     `selector` makes it a Check now run (it names the keyword); the endpoint is the standard
@@ -185,7 +186,7 @@ async def fetched_task(
         workspace_id=project.workspace_id,
         project_id=project.id,
         schedule_id=None,
-        workload=TaskWorkload.SEO_RANK,
+        workload=workload,
         window_start=NOW,
         window_end=NOW + timedelta(hours=1),
         trigger="manual",
@@ -223,7 +224,7 @@ async def fetched_task(
             provider_code="dataforseo",
             provider_endpoint=endpoint,
             endpoint_slug=serp_endpoint.ENDPOINT.payload_slug,
-            retention_class=RETENTION_CLASS[TaskWorkload.SEO_RANK],
+            retention_class=RETENTION_CLASS[workload],
         ),
     )
     row = await fetchrow(

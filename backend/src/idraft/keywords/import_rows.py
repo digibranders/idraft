@@ -362,7 +362,9 @@ def parse_row(
 
     depth_profile = cells.get("depth_profile", "").strip().lower() or defaults.depth_profile
     if depth_profile in RETIRED:
-        return RowError("depth_profile_not_available", "This depth profile is not offered any more.")
+        return RowError(
+            "depth_profile_not_available", "This depth profile is not offered any more."
+        )
     if depth_profile not in DEPTH_PROFILES:
         return RowError("depth_profile_invalid", "This depth profile does not exist.")
 

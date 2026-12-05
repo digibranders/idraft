@@ -53,6 +53,7 @@ _SCHEMA = (
     "CHECK (collection_anchor_day BETWEEN 1 AND 28) NOT VALID",
     "ALTER TABLE core.projects VALIDATE CONSTRAINT projects_collection_anchor_day_check",
     "ALTER TABLE seo.tracked_keyword_state ADD COLUMN aio_observed_at timestamptz",
+    "GRANT UPDATE (aio_observed_at) ON seo.tracked_keyword_state TO app_worker",
     # The worker writes imports and sets the day with the first keyword: this column only.
     "GRANT UPDATE (collection_anchor_day) ON core.projects TO app_worker",
 )

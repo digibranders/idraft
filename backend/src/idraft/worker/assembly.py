@@ -20,6 +20,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from idraft.alerts.evaluate import evaluate_alerts
 from idraft.collectors import gsc_store
+from idraft.collectors.ai_overview_checks import AiOverviewWorkload
+from idraft.collectors.ai_overview_checks import ingest as ingest_overviews
 from idraft.collectors.ai_prompt import AiPromptWorkload
 from idraft.collectors.ai_prompt_ingest import ingest as ingest_ai_answers
 from idraft.collectors.costs import DAILY_DAYS, HOURLY_DAYS, roll_up_costs
@@ -263,6 +265,7 @@ def production_registry(context: WorkerContext) -> Registry:
         if context.raw_store is not None:
             registry.add_workload(SeoRankWorkload())
             registry.add_workload(AiPromptWorkload())
+            registry.add_workload(AiOverviewWorkload())
     return registry
 
 
@@ -571,6 +574,13 @@ def assemble(context: WorkerContext, registry: Registry | None = None) -> Sequen
         if not report.quiet:
             _log.info("rank checks ingested", **asdict(report))
 
+    async def ingest_overview_checks() -> None:
+        if context.raw_store is None:
+            return
+        report = await ingest_overviews(context.sessions, context.raw_store)
+        if not report.quiet:
+            _log.info("AI Overview checks ingested", **asdict(report))
+
     async def ingest_ai_prompt_answers() -> None:
         if context.raw_store is None:
             return
@@ -667,6 +677,12 @@ def assemble(context: WorkerContext, registry: Registry | None = None) -> Sequen
             name="rank_ingest",
             interval=INGEST_EVERY,
             action=ingest_rank_checks,
+            lock_ttl=INGEST_LOCK,
+        ),
+        Tick(
+            name="ai_overview_ingest",
+            interval=INGEST_EVERY,
+            action=ingest_overview_checks,
             lock_ttl=INGEST_LOCK,
         ),
         Tick(

@@ -19,7 +19,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from idraft.ai.pricing import task_prices
-from idraft.ai.schedule import ensure_ai_schedule
+from idraft.ai.schedule import ensure_ai_overview_schedule, ensure_ai_schedule
 from idraft.api import audit
 from idraft.api.ai import engine_repository as repository
 from idraft.api.ai.engine_repository import ProjectEngineRecord
@@ -158,6 +158,18 @@ async def put_engine(
     # A keyword level engine asks nothing per prompt, so it starts no schedule.
     if body.is_enabled and not engine.keyword_level and (before is None or not before.is_enabled):
         await ensure_ai_schedule(
+            db,
+            workspace_id=access.workspace_id,
+            project_id=project_id,
+            now=datetime.now(UTC),
+        )
+    if (
+        body.is_enabled
+        and engine_code == EngineCode.GOOGLE_AI_OVERVIEW
+        and (before is None or not before.is_enabled)
+    ):
+        # The overview is read by a check of its own, every second day (spec 2026-12-05).
+        await ensure_ai_overview_schedule(
             db,
             workspace_id=access.workspace_id,
             project_id=project_id,

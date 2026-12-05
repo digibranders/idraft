@@ -38,13 +38,11 @@ async def ensure_anchor_day(
         )
         .values(collection_anchor_day=func.least(MONTH_DAY_MAX, local_day))
     )
-    day = (
+    day: int = (
         await db.execute(
             select(p.collection_anchor_day).where(
                 p.workspace_id == workspace_id, p.id == project_id
             )
         )
-    ).scalar_one_or_none()
-    if day is None:
-        raise LookupError(f"no project {project_id}")
-    return int(day)
+    ).scalar_one()
+    return day
