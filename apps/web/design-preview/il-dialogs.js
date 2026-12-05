@@ -1,4 +1,4 @@
-/* global FileReader */
+/* global FileReader, window */
 /**
  * Internal links dialogs: Tier rules (spec 5.2), Import tiers from CSV (5.3) and Crawl settings (7.8).
  * Each one changes the model in il-model.js and asks the page to draw again.
@@ -446,4 +446,129 @@ export function openAddWebsite() {
   );
   frame.footer.append(button('Add website', { className: PRIMARY_DISABLED, onClick: submit }), button('Cancel', { className: BUTTON, onClick: frame.dismiss }));
   input.focus();
+}
+
+// -------------------------------------------------------------------------------------------------
+// Share link (spec 7.10): a read-only link to the client summary of the latest crawl
+
+const EXPIRY_DAYS = [7, 30, 90];
+const DAY = 86400000;
+/** The links made in this visit; the list starts empty, as on the live project. */
+const shares = [];
+const shareDate = (time) => new Date(time).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const shareState = (share, now) => (share.revokedAt ? 'revoked' : share.expiresAt <= now ? 'expired' : 'active');
+const STATE_TONE = { active: 'bg-positive-subtle text-positive-text', expired: 'bg-neutral-subtle text-neutral-text', revoked: 'bg-negative-subtle text-negative-text' };
+const STATE_WORD = { active: 'Active', expired: 'Expired', revoked: 'Revoked' };
+
+/** The app's read-only field: a label, a tinted value and the reason it cannot change. */
+function readOnlyField(label, value, reason) {
+  const wrap = el('div', 'flex min-w-0 flex-col gap-1.5');
+  const box = el('span', 'flex min-h-control items-center rounded-md bg-surface-subtle px-3 py-1.5 wrap-anywhere text-foreground select-text type-mono', value);
+  wrap.append(el('span', 'type-label', label), box);
+  if (reason) wrap.append(el('span', 'type-meta', reason));
+  return wrap;
+}
+
+async function copyToClipboard(text, done) {
+  try {
+    await window.navigator.clipboard.writeText(text);
+    toast({ title: done, tone: 'success' });
+  } catch {
+    toast({ title: 'The text could not be copied', tone: 'negative' });
+  }
+}
+
+export function openShareLink() {
+  const frame = openDialog({ title: 'Share link', description: 'Anyone with a link can read the client summary of the latest crawl. They do not sign in and cannot open the app.', width: 'md' });
+  let days = 30;
+  let address = null;
+  const expiry = select(EXPIRY_DAYS.map((value) => [String(value), `${value} days`]), String(days), 'Link works for', (value) => {
+    days = Number(value);
+  }, `${SELECT} w-full`);
+  const created = el('div', 'flex flex-col gap-2');
+  created.setAttribute('role', 'status');
+  const list = el('div', 'flex flex-col gap-2');
+  const drawAddress = () => {
+    created.replaceChildren();
+    if (address === null) return;
+    const copy = button('Copy link', { className: APP_BUTTON_SM, iconName: 'copy', onClick: () => copyToClipboard(address, 'Link copied') });
+    const row = el('div', '');
+    row.append(copy);
+    const list = el('dl', 'flex flex-col gap-4');
+    list.append(readOnlyField('Link address', address, 'Copy it now. It is shown only once.'));
+    created.append(list, row);
+  };
+  const drawList = () => {
+    const now = Date.now();
+    if (shares.length === 0) {
+      list.replaceChildren(el('p', 'type-body text-foreground-secondary', 'No links yet.'));
+      return;
+    }
+    const rows = el('ul', 'flex flex-col divide-y divide-border-subtle');
+    shares.forEach((share) => {
+      const status = shareState(share, now);
+      const item = el('li', 'flex min-h-row flex-col gap-1 py-2');
+      const line = el('div', 'flex items-center gap-3');
+      const ending = status === 'revoked' ? `Revoked ${shareDate(share.revokedAt)}` : `${status === 'expired' ? 'Expired' : 'Expires'} ${shareDate(share.expiresAt)}`;
+      line.append(el('span', `inline-flex h-badge items-center rounded-sm px-2 type-micro whitespace-nowrap ${STATE_TONE[status]}`, STATE_WORD[status]), el('span', 'type-body', `Created ${shareDate(share.createdAt)}`), el('span', 'type-meta', ending));
+      const slot = el('span', 'ml-auto');
+      line.append(slot);
+      item.append(line);
+      if (status === 'active') {
+        const revoke = button('Revoke', { className: APP_BUTTON_SM, title: `Revoke the link created ${shareDate(share.createdAt)}`, onClick: () => {
+          slot.replaceChildren();
+          const sure = el('span', 'flex shrink-0 items-center gap-2');
+          sure.append(
+            button('Revoke link', { className: `${APP_BUTTON_SM} !border-transparent bg-negative-button text-negative-button-foreground hover:bg-negative-button-hover`, onClick: () => {
+              share.revokedAt = Date.now();
+              toast({ title: 'Link revoked', tone: 'success' });
+              drawList();
+            } }),
+            button('Keep link', { className: APP_BUTTON_SM, onClick: drawList }),
+          );
+          slot.append(sure);
+          item.append(el('p', 'type-meta', 'Anyone who has it can no longer open the summary. This cannot be undone.'));
+        } });
+        slot.append(revoke);
+      }
+      rows.append(item);
+    });
+    list.replaceChildren(rows);
+  };
+  const make = button('Create link', { className: PRIMARY_DISABLED, onClick: () => {
+    const now = Date.now();
+    const token = Array.from({ length: 32 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]).join('');
+    shares.unshift({ createdAt: now, expiresAt: now + days * DAY, revokedAt: null });
+    address = `${window.location.origin}/public/internal-links/${token}`;
+    drawAddress();
+    drawList();
+  } });
+  const form = el('div', 'flex flex-col gap-4');
+  form.append(field('Link works for', expiry), created);
+  frame.body.append(form);
+  const listing = el('div', 'flex flex-col gap-2');
+  listing.append(el('h3', 'type-subsection-title', 'Links of this project'), list);
+  frame.body.append(listing);
+  drawList();
+  frame.footer.append(make, button('Close', { className: BUTTON, onClick: frame.dismiss }));
+}
+
+// -------------------------------------------------------------------------------------------------
+// Allow our crawler: what to send the person who runs the site's firewall
+
+const CRAWLER_AGENT = 'Mozilla/5.0 (compatible; RSiteAuditor)';
+const CRAWLER_IPS = '94.130.93.30, 168.119.141.170, 168.119.99.190, 168.119.99.191, 168.119.99.192, 168.119.99.193, 168.119.99.194, 68.183.60.34, 134.209.42.109, 68.183.60.80, 68.183.54.131, 68.183.49.222, 68.183.149.30, 68.183.157.22, 68.183.149.129';
+const CRAWLER_PORTS = '80 and 443';
+
+export function openAllowCrawler(host = 'eventussecurity.com') {
+  const frame = openDialog({ title: 'Allow our crawler', description: `${host} refuses our crawler on some pages. Whoever runs its firewall can let the crawler in. Send them what is below.`, width: 'md' });
+  const facts = el('dl', 'flex flex-col gap-4');
+  facts.append(readOnlyField('User agent', CRAWLER_AGENT), readOnlyField('IP addresses', CRAWLER_IPS, `The crawler connects on ports ${CRAWLER_PORTS} only.`));
+  const steps = el('div', 'flex flex-col gap-1.5');
+  steps.append(el('h3', 'type-label', 'In Cloudflare'), el('p', 'type-body', "Open Security, then WAF, then Custom rules. Add a rule that matches both: the IP source address is in the list above, and the user agent contains RSiteAuditor. Matching the user agent alone is easily spoofed. Set the action to Skip, and skip the bot protection and rate limiting features. Cloudflare's Security Events show which rule answers with a 403. Other firewalls have an equivalent allow list."));
+  const wrap = el('div', 'flex flex-col gap-4');
+  wrap.append(facts, steps, el('p', 'type-meta', 'The crawler belongs to our data provider, who can change these addresses. Check them again if pages are refused later.'));
+  frame.body.append(wrap);
+  const message = `Hello,\n\nWe crawl ${host} to check its internal links, and the crawler is refused on some pages. Please allow it in your firewall.\n\nUser agent: ${CRAWLER_AGENT}\nIP addresses: ${CRAWLER_IPS}\nPorts: ${CRAWLER_PORTS}\n\nIn Cloudflare: Security, WAF, Custom rules. Add a rule that matches both the IP source address being in the list above and the user agent containing RSiteAuditor, with the action Skip, and skip the bot protection and rate limiting features.\n\nThank you.`;
+  frame.footer.append(button('Copy message', { className: PRIMARY_DISABLED, onClick: () => copyToClipboard(message, 'Message copied') }), button('Close', { className: BUTTON, onClick: frame.dismiss }));
 }

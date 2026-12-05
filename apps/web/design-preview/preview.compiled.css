@@ -1741,6 +1741,9 @@
     --tw-border-style: solid;
     border-style: solid;
   }
+  .\!border-transparent {
+    border-color: transparent !important;
+  }
   .border-border {
     border-color: var(--border);
   }
@@ -2654,6 +2657,10 @@
   .select-none {
     -webkit-user-select: none;
     user-select: none;
+  }
+  .select-text {
+    -webkit-user-select: text;
+    user-select: text;
   }
   .not-first\:-ml-px:not(:first-child) {
     margin-left: -1px;
