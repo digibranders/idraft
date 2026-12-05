@@ -1,6 +1,6 @@
 # ADR-019: Tiered SERP depth with the standard profile as default
 
-Status: Accepted (pending Phase 0 validation where noted)
+Status: Accepted (pending Phase 0 validation where noted). Superseded in part on 2026-11-04: every check reads the top 100 and the default is `full` ([06](../06-dataforseo-seo-integration.md) section 2.2). The text below is the original decision.
 Date: 2026-09-29
 
 ## Context

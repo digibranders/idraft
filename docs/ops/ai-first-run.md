@@ -15,7 +15,7 @@ This is the acceptance run of spec section 6 for slice 1. It puts the prompts of
 | Run now | Asks one prompt on the engines you name, right now. It makes one "run". |
 | Bulk run | `POST {P}/ai/runs`: asks up to 150 prompts at once, on the engines you name or on every engine that is on. It makes ONE run, which counts as one of the 20 manual runs a day, however many prompts it holds. |
 | Bulk archive | `POST {P}/prompts/bulk-archive`: archives or brings back up to 1,000 prompts in one request. |
-| Schedule | A rule that asks every active prompt on every engine that is on. The base plan has two per project: Monday and Thursday at 01:00 project time. |
+| Schedule | A rule that asks every active prompt on every engine that is on. The base plan has one per project: every second day at 01:00 project time (cadence `every_two_days`, anchored on the day the first engine was turned on). |
 | Window | One occasion a schedule fires. Each active prompt is asked once per engine in a window. |
 | Budget | A monthly limit in USD. A run that would pass it is blocked and sends nothing. |
 | Probe | A tiny test with two odd prompts, to learn how the engines read the characters `+` and `%`. |
@@ -80,7 +80,7 @@ Turning an engine on makes the project's two schedules. A schedule spends money 
 
 1. Read the estimate first. `GET {P}/engines` shows `estimated_monthly_cost_usd` for each engine. With no prompts yet it is 0.
 2. For each of `chatgpt_web`, `gemini_web` and `google_ai_mode`, send `PUT {P}/engines/{engine_code}` with `{"location_ids": [2356], "is_enabled": true}`. Location 2356 is India. A `422 location_not_supported` means the country is not in the location list. Stop and tell your engineer.
-3. Right away list the schedules: `GET {P}/schedules?filter[workload]=ai_prompt`. There must be exactly two (Monday and Thursday).
+3. Right away list the schedules: `GET {P}/schedules?filter[workload]=ai_prompt`. There must be exactly one, with the cadence `every_two_days`.
 4. Pause each: `POST {P}/schedules/{schedule_id}/pause` with `{"reason": "first run, paused until step 3"}`.
 5. Check: `GET {P}/schedules?filter[workload]=ai_prompt` shows `is_active: false` for both.
 
@@ -170,7 +170,7 @@ This step uses only the 134 prompts of the CSV with country `IN` (rows 1 to 123 
 
 1. Add rows 6 to 123 and 140 to 150 of the CSV the same way (country `IN`): 129 prompts, 134 active with the five of step 1. If the quota says no, an active prompt is left over: check that both probe prompts are archived.
 2. Read `GET {P}/engines`: it now estimates about 1.39 USD a month for each engine, 4.18 USD for the three. The summary hides the branded prompts (rows 140 to 150, 11 of them) unless you ask for them, so it shows fewer prompts than you added.
-3. **Cost: 134 prompts x 3 engines = 402 answers = 0.4824 USD for each window. The schedules run twice a week (Monday and Thursday, 01:00 project time): 0.9648 USD a week, about 4.18 USD a month.** The prompts asked by hand are asked again, because a schedule asks every active prompt, whatever was asked by hand. Wait for your yes.
+3. **Cost: 134 prompts x 3 engines = 402 answers = 0.4824 USD for each window. The schedule runs every second day (01:00 project time): 365 / 24 = 15.2 windows a month, 0.4824 x 15.2 = about 7.34 USD a month.** The prompts asked by hand are asked again, because a schedule asks every active prompt, whatever was asked by hand. Wait for your yes.
 4. Resume the two schedules: `POST {P}/schedules/{schedule_id}/resume`, one by one. Read `next_run_at` of each (`GET {P}/schedules?filter[workload]=ai_prompt`). This is when the money is first spent. Windows missed while a schedule was paused are not caught up.
 5. Before it sends anything, the planner checks the run's estimate against the budget. A run over the budget is `budget_blocked` and spends nothing.
 6. After the first window (it lasts 8 hours), ask your engineer to run the SQL of step 2 again with `interval '2 days'`. Expected: about 134 answers per engine, cost about 0.16 USD per engine. `GET {P}/ai/prompts-summary` shows each prompt's counts per engine ("1 of 1" after the first window, up to about 8 of 8 after four weeks, over valid answers only).

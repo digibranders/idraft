@@ -207,7 +207,7 @@ If `meta.answers` is not 144, stop and check the body. It counts as one of the p
 the day.
 
 **Do not resume the paused schedules unless you want recurring spend.** A resumed schedule asks every active
-prompt on every engine that is on, every Monday and Thursday at 01:00 project time: 144 answers, about 0.17
+prompt on every engine that is on, in every window of the every second day schedule (01:00 project time): 144 answers, about 0.17
 USD, each time.
 
 ## If it stops

@@ -362,7 +362,7 @@ Time comes from an injected `Clock`; tests run against container PostgreSQL and 
 | SCH-07 | Fairness: projects with 5,000, 100, 10 due tasks | one tick dispatches <= 500 from the first and all 110 others |
 | SCH-08 | Batching | <= 100 per batch by endpoint and priority; same `submit:` Taskiq task id on re-dispatch |
 | SCH-09 | Estimate over hard budget | `budget_blocked`, zero tasks |
-| SCH-10 | Deep-check weekday | depth 100 replaces the daily depth 20 check |
+| SCH-10 | Deep-check weekday | `weekly` profiles check depth 100 on the deep-check weekday only; every daily profile checks depth 100 every day |
 
 ### 5.13 Retries and submission safety
 
@@ -422,7 +422,7 @@ Time comes from an injected `Clock`; tests run against container PostgreSQL and 
 
 | ID | Case | Assertion |
 |---|---|---|
-| WEB-01 | `organic_rank = null`, depth 20 | "Not in top 20"; never blank, 0 or 21 |
+| WEB-01 | `organic_rank = null`, depth 100 | "Not in top 100" ("over 100"); never blank, 0 or 101 |
 | WEB-02 | Metric tile | denominator on hover; delta grey unless its interval excludes zero |
 | WEB-03 | Version boundary; estimate | marker with component name; estimate label and method tooltip |
 | WEB-04 | Answer viewer; engine without fan-out | spans highlighted at returned offsets; "Fan-out not available for this engine" |
@@ -541,7 +541,7 @@ The compose stack (`caddy`, `web`, `api`, `worker`, `postgres`, `redis`) runs wi
 | Spec | Steps | Assertions |
 |---|---|---|
 | E2E-ONB-01 (smoke) | Sign up, verify email, enroll TOTP as owner, create workspace and project, add own domain, 1 competitor, 5 keywords; "Check now" on one | rank within 30 s; SERP top 20; AIO badge where the fixture has one; competitor rank |
-| E2E-ONB-02 | Advance stub clock, trigger planner | 5 keywords ranked, one "Not in top 20"; tiles show denominators |
+| E2E-ONB-02 | Advance stub clock, trigger planner | 5 keywords ranked, one "Not in top 100"; tiles show denominators |
 | E2E-PR-01 (smoke) | Create prompt, add to core panel, "Run prompt now" on ChatGPT | answer rendered; own mention highlighted; citations with roles; outcome mix updated |
 | E2E-PR-02 | Branded prompt | excluded from default mention rate; shown in Branded view |
 | E2E-RBAC-01 (smoke) | Viewer signs in | write controls hidden; direct POST 403 |

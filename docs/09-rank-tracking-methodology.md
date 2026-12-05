@@ -13,12 +13,12 @@ This document defines what a rank is, how every SEO metric is computed, and whic
 | **Check** | One SERP snapshot for one tracked keyword (keyword + location + language + device + engine) at one time |
 | **Organic rank** | Position among organic results only, 1-based, as defined by the provider's organic group rank (DataForSEO `rank_group` for `type = organic`). **Canonical metric.** |
 | **Absolute rank** | Position among all left-column SERP elements, including ads, AI Overview, features (DataForSEO `rank_absolute`). Secondary metric |
-| **Depth requested** | Number of organic results requested in the check (10, 20, 50 or 100; see depth profiles in doc 06) |
+| **Depth requested** | Number of organic results requested in the check. Every scheduled and manual check asks for 100 (decision of 2026-11-04, doc 06 section 2.2); the column keeps the value so a lower depth stays readable |
 | **Ranked** | The entity has at least one organic result within the depth requested |
 | **Beyond depth** | Not ranked within the depth requested. Stored as `organic_rank = NULL` with `depth_requested`. It means "not in top N", not "does not rank" |
 | **Entity rank** | Best (lowest) organic rank among all URLs matching the entity's domain rules |
 | **Ranking URL** | The URL at the entity rank |
-| **Deep check** | A check at depth 100 (weekly for the `standard` profile) |
+| **Deep check** | A check at depth 100. Every check is one; the `weekly` profile makes it once a week, on the project's deep-check weekday (default Monday) |
 
 ### 1.1 Why organic rank is canonical (ADR-007)
 
@@ -38,12 +38,12 @@ This document defines what a rank is, how every SEO metric is computed, and whic
 
 Ranks beyond the requested depth are unknown, not absent. Every metric obeys these rules:
 
-1. **Bucket counts** (top 3, top 10, top 20) use every check whose depth covers the bucket. A daily depth-20 check contributes to top 3, 10, 20. Checks at depth 50 or more contribute to top 50 counts; only depth-100 checks contribute to top 100 counts.
-2. **"Ranked" for a series** is always stated with its depth: "ranked in top 20" daily, "ranked in top 100" weekly.
+1. **Bucket counts** (top 3, top 10, top 20, top 50, top 100) use every check whose depth covers the bucket. Every check is at depth 100, so each contributes to all of them (`backend/src/idraft/ranks/depth.py:15-23`). A check stored at a lower depth would contribute only to the buckets it covers.
+2. **"Ranked" for a series** is always stated with its depth: "ranked in top 100".
 3. **Averages and medians** use ranked checks only and always display the count of ranked keywords next to the value ("Average position 7.4 across 612 ranked keywords of 1,000").
 4. **Rank change** between two checks is numeric only when both are ranked. When one or both are beyond depth, the change is categorical (section 4).
 5. **Effective depth.** When a SERP returns fewer organic results than requested because Google has no more (`depth_returned < depth_requested` and the provider reports no further pages), the effective depth of that check is `depth_returned`, and "not in top N" uses that N. Checks where results are short for other reasons (parser anomaly) are flagged, not reinterpreted.
-6. **Visibility** treats beyond-depth as CTR 0. The error bound is stated: at depth 20, the maximum understatement per keyword is CTR(21)/CTR(1) = 0.33% of that keyword's maximum contribution under curve `ctr_v1` (section 6.3).
+6. **Visibility** treats beyond-depth as CTR 0. The error bound is stated for the depth of the check: at depth 20, for example, the maximum understatement per keyword is CTR(21)/CTR(1) = 0.33% of that keyword's maximum contribution under curve `ctr_v1` (section 6.3). At the depth every check uses today, 100, the bound is smaller still.
 
 We never impute rank 100 or 101 for unranked keywords in the default views. That common practice (for example, Semrush imputes 100 for unranked keywords in average position, per `research/07-commercial-competitors.md`) produces averages that move with keyword count rather than with performance. A **capped average** (unranked = depth + 1) is available in exports under an explicit name for users who need parity with other tools.
 
@@ -259,7 +259,7 @@ SEO SOV(e) = Σ_k V_k * C(r_ek)  /  Σ_k V_k * Σ_{p=1..20} C(p)
 
 The denominator is the total estimated clicks available to the top 20 organic positions for the keyword set. It does **not** depend on which competitors are configured, which avoids a known anti-pattern (SOV that changes when the competitor list changes). The SOV of all tracked entities does not sum to 100%; the remainder is "other domains", shown as its own series. A second view, "share among tracked entities", normalizes over the configured entities only and is labeled as such.
 
-Top-20 is chosen because daily checks cover it under the default depth profile.
+Top-20 is chosen because every check covers it: every check reads the top 100 (doc 06 section 2.2).
 
 ## 8. Keyword difficulty and intent
 

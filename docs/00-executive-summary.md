@@ -13,7 +13,7 @@ A self-hosted platform that measures how a brand, its domains, pages, keywords, 
 2. **PostgreSQL 18 is the ledger**; observations are append-only and partitioned monthly; rollups store counts and sums; raw provider payloads go to Cloudflare R2. [ADR-003](adr/ADR-003-postgresql-ledger.md), [ADR-004](adr/ADR-004-raw-payloads-r2.md)
 3. **Every paid call is a task row before it is a queue job**, so Redis loss never loses or duplicates spend. Taskiq on Redis carries the jobs in two queues, `collect` and `process`. [ADR-022](adr/ADR-022-python-backend-simplified-platform.md) (queue), [ADR-005](adr/ADR-005-queue-bullmq-postgres-ledger.md) (ledger)
 4. **DataForSEO behind an adapter contract**, with fallbacks (Oxylabs or Bright Data for SEO, SearchAPI.io for AI) built only when a defined trigger fires. [ADR-006](adr/ADR-006-dataforseo-primary-adapters.md)
-5. **Organic rank is canonical, with depth-aware nulls.** Since September 2025 DataForSEO bills per 10 results, so the default depth profile is top 20 daily plus top 100 weekly, a 68% saving over top 100 daily. [ADR-007](adr/ADR-007-organic-rank-canonical.md), [ADR-019](adr/ADR-019-depth-profiles.md)
+5. **Organic rank is canonical, with depth-aware nulls.** Since September 2025 DataForSEO bills per 10 results, and every check reads the top 100, daily by default (decision of 2026-11-04, [06](06-dataforseo-seo-integration.md) section 2.2); the earlier top 20 daily plus top 100 weekly default is gone. [ADR-007](adr/ADR-007-organic-rank-canonical.md), [ADR-019](adr/ADR-019-depth-profiles.md)
 6. **The AI Overview is stored once and used twice**: as a SERP feature next to the same check's organic rank, and as an AI answer with citations and mentions. It costs nothing extra beyond the rank check (plus a small async surcharge when present).
 7. **Mention and citation are separate facts**; observation classes (consumer UI, official API, SERP AI, first-party, organic rank) are never pooled. [ADR-008](adr/ADR-008-observation-classes.md), [ADR-009](adr/ADR-009-mention-citation-separate.md)
 8. **AI metrics are rates over repeated observations with honest intervals**: panel-level precision from many prompts, replicates for a priority subset, paired period comparisons, "detectable change" rule. [ADR-010](adr/ADR-010-replicate-measurement.md)
@@ -38,12 +38,12 @@ A self-hosted platform that measures how a brand, its domains, pages, keywords, 
 
 | Scenario | Total |
 |---|---|
-| **V1 target:** 1,000 prompts/week (ChatGPT, Gemini, AI Mode; priority subset with replicates) + 1,000 keywords daily (`standard` depth) | **about $102 to $148** |
-| 1,000 prompts/week + 5,000 keywords daily (`standard`) | about $337 to $429 |
-| Same with top 100 every day | about $954 to $1,169 |
-| 5,000 prompts/week (replicates) + 10,000 keywords (`standard`, 20% mobile), 8 GB idraft share | about $965 to $1,101 |
+| **V1 target:** 1,000 prompts every second day (ChatGPT, Gemini, AI Mode) + 1,000 keywords daily (top 100) | **H + about $260 to $328** |
+| 1,000 prompts + 5,000 keywords daily (top 100) | H + about $1,074 to $1,271 |
+| 1,000 prompts + 5,000 keywords on the `weekly` profile (top 100 once a week) | H + about $211 to $270 |
+| 5,000 prompts + 10,000 keywords (daily, top 100, 20% mobile), dedicated 16 GB host (H16) | H16 + about $2,746 to $3,135 |
 
-Unit costs: about $0.057 per tracked keyword per month (`standard`), $0.0156 per prompt per month (3 engines, 1 replicate), $0.0012 per AI observation, $0.0006 per 10 SERP results. Fixed infrastructure is H (50% of the Hostinger VPS invoice, owner to fill in) plus about $1 for R2; the other services are on free tiers. Full model in [27-cost-model.md](27-cost-model.md).
+Unit costs: about $0.20 to $0.23 per tracked keyword per month (daily, top 100; $0.029 to $0.034 on the `weekly` profile), $0.0548 per prompt per month (3 engines, every second day), $0.0012 per AI observation, $0.0006 per 10 SERP results. Fixed infrastructure is H (50% of the Hostinger VPS invoice, owner to fill in) plus about $1 for R2; the other services are on free tiers. Full model in [27-cost-model.md](27-cost-model.md).
 
 ## 5. Can one host do it?
 
@@ -64,10 +64,10 @@ Yes for V1. Collection is I/O-bound and runs well under 5% of DataForSEO's rate 
 | Primary provider | DataForSEO (SERP, AI Mode, LLM Scraper, Labs) | SerpApi; Oxylabs; Bright Data; own scraping | Cost and coverage | Fallback triggers (doc 05 section 5) |
 | Readiness signal | Polling only: `tasks_ready` every 60 s (30 s while a collection window is open) plus the id sweeper | Pingback plus polling ([ADR-018](adr/ADR-018-pingback-polling.md)); postback | No public callback route; low cost at V1 volume | Collection window overruns twice in a month |
 | Canonical rank | Organic `rank_group`; absolute secondary; depth-aware nulls | Absolute rank; imputed 100 | Stability; honesty | Provider cannot supply group rank |
-| Depth | `standard` profile default (top 20 daily, top 100 weekly) | Top 100 daily | 68% cheaper, same daily precision where traffic is | Pricing change |
+| Depth | Top 100 on every check, daily by default (`weekly` also offered) | Top 20 daily plus top 100 weekly (68% cheaper) | One answer for every rank, no "over 20"; decision of 2026-11-04 | Pricing change |
 | AI Overview | One record: SERP feature + AI observation | Duplicated records | Consistency, zero extra cost | None |
 | AI engines V1 | ChatGPT (scraper), Gemini (scraper), AI Mode, AI Overview | Perplexity/Claude consumer (not offered by DataForSEO) | Coverage via one vendor | SearchAPI.io fallback if Perplexity needed |
-| AI sampling | All core prompts weekly x 1; priority subset x 3 (ChatGPT, Gemini) | Many replicates for all | Panel precision per dollar | S-05 results |
+| AI sampling | Every active prompt every second day, one answer per platform per country (base plan, at most 150 prompts) | Replicates for a priority subset (designed, not built) | Panel precision per dollar | S-05 results |
 | Statistics | Prompt-weighted rates, Wilson/fixed-panel intervals, paired comparisons, BH, RBO | Point estimates only | Honest uncertainty | None |
 | Extraction | Deterministic stages + budgeted LLM adjudication; versioned derivations | LLM-first | Reproducibility, cost | Gold-set targets unmet |
 | Visibility | CTR-weighted ratio with versioned curve `ctr_v1`; no composite AI+SEO score | Opaque scores | Explainability | None |

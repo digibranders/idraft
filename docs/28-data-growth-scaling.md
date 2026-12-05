@@ -66,6 +66,8 @@ Checks per month = keywords x checks per month (30 for daily profiles). Rows per
 | 5,000 prompts/week, 3/3/1 replicates | 151,500 | 2.0 GB | 24 GB |
 | 10,000 prompts/week, 3/3/1 replicates | 303,000 | 4.0 GB | 48 GB |
 | 100,000 AI observations per month | 100,000 | 1.3 GB | 16 GB |
+
+Out of date: the three rows that count prompts per week assume twice a week and replicates. The base plan asks every active prompt every second day, one answer per platform: 3 x 15.2 = 45.6 observations per prompt per month, so 1,000 prompts give about 45,600 observations a month (doc 27 section 4.1). Sections 2.2 and 3 and the scenarios built from them are not recomputed here.
 | 1,000,000 AI observations per month | 1,000,000 | 13 GB | 160 GB |
 
 ### 2.3 Combined scenarios on idraft's disk budget
@@ -111,7 +113,9 @@ Assumptions (replace with S-02 and S-04 measurements): zstd level 6 compressed a
 | 5,000 keywords `standard` + 1,000 prompts/week | 4.0 GB | about 52 GB |
 | 10,000 keywords top 100 daily + 10,000 prompts/week | 20 GB | about 265 GB, then +29 GB per year |
 
-Costs are in [27-cost-model.md](27-cost-model.md) section 7 (negligible relative to collection).
+Out of date: the raw volumes in this table assume 1,000 prompts a week and depth 20 for most keywords; every check now reads the top 100 and prompts run every second day. Doc 27 section 7 holds the recomputed raw volumes; the steady-state figures here are not recomputed.
+
+Costs are in [27-cost-model.md](27-cost-model.md) section 7 (small relative to collection).
 
 ## 4. Retention policy
 

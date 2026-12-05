@@ -17,7 +17,7 @@ person saw it. Built 2026-11-23. Plan: `docs/superpowers/plans/2026-11-23-ai-ans
 | | |
 |---|---|
 | One screenshot | $0.004 (provider-reported, any engine) |
-| Every answer captured, base plan (150 prompts, 3 engines, twice a week) | about $15.59 a month; ChatGPT only about $5.20 |
+| Every answer captured, base plan (150 prompts, 3 engines, every second day) | about $27.38 a month (150 x 3 x 15.2 windows x $0.004); ChatGPT only about $9.13 |
 | On demand (what is built) | $0.004 for each answer a person asks for |
 
 The cost is one event in `ops.provider_cost_events`: provider `dataforseo`, endpoint `/v3/serp/screenshot`, workload `ai_prompt`,
