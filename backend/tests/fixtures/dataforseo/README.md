@@ -6,6 +6,9 @@ them. Spike S-01 (`backend/spikes/s01_billing_and_tags.py`, see `docs/spikes/REA
 real answers in `captured/`; those replace these files (plan
 `docs/superpowers/plans/2026-09-30-dataforseo-raw-storage.md`, decision D8).
 
+The exception is `bing/`: answers captured from the live API for the Bing design's phase 0. Its
+own README says what each file is.
+
 Points S-01 checks against the real API before anything depends on them:
 
 - `id_list.json`: that the task's `tag` comes back under `metadata` when `include_metadata` is
