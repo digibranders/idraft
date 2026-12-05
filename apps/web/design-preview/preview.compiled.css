@@ -2387,14 +2387,14 @@
     letter-spacing: 0;
   }
   .type-table {
-    font-size: 0.75rem;
-    line-height: 1rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     font-weight: 400;
     letter-spacing: 0;
   }
   .type-table-strong {
-    font-size: 0.75rem;
-    line-height: 1rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     font-weight: 500;
     letter-spacing: 0;
   }
@@ -4192,9 +4192,9 @@
     }
   }
 }
-table:not([data-app-type]) tbody td, table:not([data-app-type]) tbody td *, table:not([data-app-type]) tbody th, table:not([data-app-type]) tbody th * {
-  font-size: 0.75rem;
-  line-height: 1rem;
+table:not([data-app-type]) tbody td, table:not([data-app-type]) tbody td *:not(.type-label, .type-micro, :is(.type-label, .type-micro):not(td, th) *), table:not([data-app-type]) tbody th, table:not([data-app-type]) tbody th *:not(.type-label, .type-micro, :is(.type-label, .type-micro):not(td, th) *) {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
 }
 table thead th {
   text-transform: uppercase;
