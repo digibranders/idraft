@@ -7,6 +7,7 @@ import { formatInteger, formatPercent } from './vendor/format/number.js';
 import { MEASURES, platformOf } from './aiov-data.js';
 import { CARD_INFO, infoText } from './aiov-info.js';
 import { NEUTRAL_BADGE, el, insufficient, plural, trendIcon } from './prompts-parts.js';
+import { popover, toast } from './perf-ui.js';
 
 export { NEUTRAL_BADGE, el, insufficient, plural };
 
@@ -101,7 +102,7 @@ let infoPanel = null;
  */
 export function infoButton(title, info) {
   const text = infoText(info);
-  const button = el('button', 'size-control-sm shrink-0 rounded-md flex items-center justify-center self-center text-foreground-tertiary hover:bg-surface-hover hover:text-foreground aria-expanded:bg-surface-hover aria-expanded:text-foreground');
+  const button = el('button', 'size-6 shrink-0 rounded-md flex items-center justify-center self-center text-foreground-secondary hover:bg-surface-hover hover:text-foreground aria-expanded:bg-surface-hover aria-expanded:text-foreground');
   button.type = 'button';
   button.dataset.tip = text;
   button.setAttribute('aria-haspopup', 'dialog');
@@ -175,6 +176,8 @@ export function cardFrame({ key, title, meta, tools = [], body, flush = false })
   if (tools.length > 0) {
     const holder = el('div', 'min-w-0 col-span-2 row-start-2 justify-self-start @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1 @2xl:justify-self-end flex flex-wrap items-center gap-2');
     holder.append(...tools);
+    // A chart card of the overview ends its tools with the chart menu, after the Table switch, as in the app
+    if (key.startsWith('ai.') && tools.some((tool) => tool.getAttribute('aria-label') === 'Table')) holder.append(moreActions(title));
     head.append(holder);
   }
   section.append(head);
@@ -182,6 +185,30 @@ export function cardFrame({ key, title, meta, tools = [], body, flush = false })
   content.append(...(Array.isArray(body) ? body : [body]));
   section.append(content);
   return section;
+}
+
+/** The chart menu's trigger, "…" named after the card; the menu is Download PNG, Download CSV and Copy link. */
+export function moreActions(title) {
+  const button = el('button', 'size-control-sm shrink-0 rounded-md inline-flex items-center justify-center text-foreground-secondary hover:bg-surface-hover aria-expanded:bg-surface-selected');
+  button.type = 'button';
+  button.setAttribute('aria-label', `More actions for ${title}`);
+  button.dataset.tip = `More actions for ${title}`;
+  button.append(icon('ellipsis', 'size-icon-sm'));
+  popover(button, (panel, api) => {
+    panel.classList.add('p-1');
+    [['image-down', 'Download PNG', 'Image downloaded'], ['download', 'Download CSV', 'File downloaded'], ['link-2', 'Copy link', 'Link copied']].forEach(([iconName, label, done]) => {
+      const item = el('button', 'w-full min-h-9 px-2 rounded-md flex items-center gap-2 type-body text-foreground text-left hover:bg-surface-hover focus-visible:bg-surface-hover');
+      item.type = 'button';
+      item.setAttribute('role', 'menuitem');
+      item.append(icon(iconName, 'size-icon-sm text-foreground-tertiary'), el('span', 'flex-1 truncate', label));
+      item.addEventListener('click', () => {
+        api.close();
+        toast({ title: done, tone: 'success' });
+      });
+      panel.append(item);
+    });
+  }, { label: `More actions for ${title}` });
+  return button;
 }
 
 /** A card that cannot be drawn for this scope: says why, and what to do. */

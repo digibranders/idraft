@@ -15,6 +15,7 @@ import { initCompetitorDrawer, openCompetitor, refreshCompetitorDrawer } from '.
 import { createCustomizer } from './aiov-customize.js';
 import { cardFrame, el, emptyBody, engineName, icon } from './aiov-parts.js';
 import { cardDef } from './aiov-registry.js';
+import { popover, toast } from './perf-ui.js';
 
 const ui = window.PreviewUI;
 const view = ui.$('[data-view="ai"]');
@@ -28,16 +29,37 @@ const custom = createCustomizer({ grid, onChange: () => render() });
 // As in the app, the page name is in the top bar; the heading stays for screen readers only (11 section 3)
 const title = el('h1', 'sr-only', 'AI visibility overview');
 // The freshness text does not depend on the scope. It sits in the toolbar when there is room, at the foot otherwise.
-const UPDATED = `Updated ${RUNS.last} · run ${RUNS.number}`;
+const UPDATED = `AI updated ${RUNS.last}`;
 const meta = el('span', 'hidden 2xl:inline type-meta whitespace-nowrap', UPDATED);
 const footnote = el('p', '2xl:hidden type-meta', UPDATED);
 const status = el('div', 'flex items-center gap-x-3 min-w-0');
 status.append(meta, custom.badge);
 const actions = el('div', 'flex items-center gap-2');
-const exportButton = el('button', 'h-control px-3 rounded-md border border-border bg-surface flex items-center gap-2 whitespace-nowrap type-body-strong text-foreground hover:bg-surface-hover', 'Export');
+const exportButton = el('button', 'h-control px-3 rounded-md border border-border bg-surface flex items-center gap-2 whitespace-nowrap type-body-strong text-foreground hover:bg-surface-hover');
+exportButton.append(icon('download', 'size-icon-sm'), 'Export');
 exportButton.type = 'button';
 exportButton.dataset.previewNote = 'Exporting the Overview';
-actions.append(custom.presetsButton, custom.toggle, exportButton);
+// The app's "More actions": copy the link, show the setup steps
+const moreButton = el('button', 'size-control-sm shrink-0 rounded-md border border-border bg-surface flex items-center justify-center text-foreground hover:bg-surface-hover');
+moreButton.type = 'button';
+moreButton.dataset.tip = 'More actions';
+moreButton.setAttribute('aria-label', 'More actions');
+moreButton.append(icon('ellipsis', 'size-icon-sm'));
+popover(moreButton, (panel, api) => {
+  panel.classList.add('p-1');
+  [['link-2', 'Copy link', () => toast({ title: 'Link copied', tone: 'success' })], ['list-checks', 'Show setup steps', () => toast({ title: 'The setup steps are not part of the preview', tone: 'info' })]].forEach(([iconName, label, run]) => {
+    const item = el('button', 'w-full min-h-9 px-2 rounded-md flex items-center gap-2 type-body text-foreground text-left hover:bg-surface-hover focus-visible:bg-surface-hover');
+    item.type = 'button';
+    item.setAttribute('role', 'menuitem');
+    item.append(icon(iconName, 'size-icon-sm text-foreground-tertiary'), el('span', 'flex-1 truncate', label));
+    item.addEventListener('click', () => {
+      api.close();
+      run();
+    });
+    panel.append(item);
+  });
+}, { label: 'More actions' });
+actions.append(custom.presetsButton, custom.toggle, exportButton, moreButton);
 
 const scopeBar = el('div', 'grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:flex-wrap sm:items-center');
 scopeBar.setAttribute('aria-label', 'Scope');
@@ -68,7 +90,7 @@ scopeBar.append(platformSelect.trigger, groupSelect.trigger, compareSelect.trigg
 // changes size with the scope: the selects have a fixed width and the reset button keeps its place.
 // It stays under the top bar while the page scrolls, so the scope can be changed from any card. The negative margins
 // and the padding cancel out: unstuck, it sits exactly where it would without them.
-const toolbar = el('section', 'sticky top-13 z-(--z-sticky) -mx-3 md:-mx-4 lg:-mx-5 -my-2.5 px-3 md:px-4 lg:px-5 py-2.5 bg-background flex flex-wrap items-center gap-x-4 gap-y-2');
+const toolbar = el('section', 'sticky top-13 z-(--z-sticky) -mx-3 md:-mx-4 lg:-mx-5 -my-2 px-3 md:px-4 lg:px-5 py-2 bg-background flex flex-wrap items-center gap-x-4 gap-y-2');
 toolbar.setAttribute('aria-label', 'Scope and actions');
 const right = el('div', 'flex items-center gap-x-4 min-w-0 xl:ml-auto');
 right.append(status, actions);
