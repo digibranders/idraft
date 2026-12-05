@@ -4,14 +4,14 @@
  * pages competes. Only keywords you already track appear, so the page costs no extra provider call: every daily check
  * already keeps each of your pages in the top 100 (docs/33).
  *
- * Layout (template T2, as Citations): the scope toolbar, the MetricStrip, then one panel with the filters and a table
+ * Layout (template T2, as Citations): the scope toolbar, then one panel with the filters and a table
  * that scrolls inside. A row opens the right inspector (canni-inspector.js), whose Timeline lists the switches of the
  * ranking page; the chart that explains a single keyword (rank by page) is in the drawer too.
  *
  * Numbers come from canni-data.js. Every control writes the address, so a link reopens the same view.
  */
-import { formatInteger, formatPercent, formatSignedInteger } from './vendor/format/number.js';
-import { DEVICES, OWN_DOMAIN, PERIODS, VERDICTS, colorsOf, conflictHeadline, dateOf, isConflict, keywordRows, pageKeys, pageOf } from './canni-data.js';
+import { formatInteger, formatPercent } from './vendor/format/number.js';
+import { DEVICES, OWN_DOMAIN, PERIODS, VERDICTS, colorsOf, dateOf, isConflict, keywordRows, pageKeys, pageOf } from './canni-data.js';
 import { GROUPS } from './kw-grouped-data.js';
 import { createSelect } from './aiov-controls.js';
 import { NEUTRAL_BADGE, el, icon } from './aiov-parts.js';
@@ -74,14 +74,6 @@ const HEADER = 'sticky top-0 h-row-header border-b border-border bg-surface-subt
 const CELL = 'border-b border-border-subtle px-3';
 const PIN = 'sticky left-0 z-(--z-pinned-cell) bg-surface group-hover:bg-surface-hover group-data-[active=true]:bg-surface-selected';
 const WARNING_BADGE = 'h-badge inline-flex items-center gap-1 px-2 rounded-sm bg-warning-subtle text-warning-text type-micro whitespace-nowrap';
-
-/** A change of a count: neutral, because counts are not tested for detectability. Nothing when unchanged or unknown. */
-function countDelta(now, before) {
-  if (before === null || now === before) return null;
-  const node = el('span', 'num text-foreground-secondary', formatSignedInteger(now - before));
-  node.dataset.tip = `${formatInteger(before)} in the ${state.days} days before. Counts are not tested for detectability`;
-  return node;
-}
 
 /**
  * A page's identity without relying on color: a letter in a box whose border has the page's color. The same letter and
@@ -169,49 +161,7 @@ right.append(exportButton, el('p', 'min-w-0 type-meta'));
 toolbar.append(title, scopeBar, right);
 
 // -------------------------------------------------------------------------------------------------
-// MetricStrip: six measures on one line each, the figure at the right, the definition in the tooltip
-
-const strip = el('dl', 'grid grid-cols-2 @xl:grid-cols-3 @5xl:grid-cols-6 gap-px overflow-hidden rounded-lg border border-border bg-border-subtle');
-const stripGroup = el('div', '@container');
-stripGroup.setAttribute('role', 'group');
-stripGroup.setAttribute('aria-label', 'Measures');
-stripGroup.append(strip);
-
-function stripItem({ label, value, delta, what, how }) {
-  const item = el('div', 'flex h-control min-w-0 items-center gap-2 bg-surface px-3');
-  const dt = el('dt', 'min-w-0 flex-1 truncate type-meta text-foreground-secondary', label);
-  const dd = el('dd', 'flex shrink-0 items-center gap-1.5 rounded-sm outline-none focus-visible:focus-ring-inset');
-  dd.append(el('span', `num type-body-strong ${value === 'Not known' || value === 'None yet' ? 'text-foreground-tertiary' : 'text-foreground'}`, value));
-  if (delta) {
-    delta.classList.add('shrink-0', 'type-body-strong');
-    dd.append(delta);
-  }
-  const hint = `${what} ${how}`;
-  dd.tabIndex = 0;
-  dd.dataset.tip = hint;
-  dd.setAttribute('aria-label', `${label}: ${value}. ${hint}`);
-  item.dataset.tip = hint;
-  item.append(dt, dd);
-  return item;
-}
-
-const ofRanked = (n, ranked) => `${formatInteger(n)} of ${formatInteger(ranked)}`;
-
-function renderCannibalizationStrip(headline) {
-  const { ranked } = headline;
-  const days = state.days;
-  strip.replaceChildren(
-    stripItem({ label: 'Keywords with a conflict', value: formatInteger(headline.conflicts.value), delta: countDelta(headline.conflicts.value, headline.conflicts.before), what: `${ofRanked(headline.conflicts.value, ranked)} keywords with a verdict have a conflict.`, how: 'Likely cannibalization, co-ranking and unstable page together. A keyword has a verdict from 10 ranked checks in the period, and only while its ranking page sits within the top 30.' }),
-    stripItem({ label: 'Likely cannibalization', value: formatInteger(headline.likely.value), delta: countDelta(headline.likely.value, headline.likely.before), what: 'Keywords where two or more of your pages swap the best rank and the keyword ranks 3 or more places worse when the other page ranks.', how: 'Evidence of competition, not proof of cause.' }),
-    stripItem({ label: 'Co-ranking', value: formatInteger(headline.co.value), delta: countDelta(headline.co.value, headline.co.before), what: 'Keywords where two of your pages are both in the top 20 on at least half of the checks.', how: 'A page nested under another of your results (a sub-result) does not count.' }),
-    stripItem({ label: 'Unstable page', value: formatInteger(headline.unstable.value), delta: countDelta(headline.unstable.value, headline.unstable.before), what: 'Keywords where the ranking page changes often and the rank does not get worse for it.', how: 'The ranking page changed on at least 2 of every 10 checks, and the rank did not get worse.' }),
-    stripItem({ label: 'Search volume at risk', value: formatInteger(headline.volume.value), what: `Monthly searches of the ${plural(headline.volume.keywords, 'keyword')} with likely cannibalization.`, how: 'The sum of the keyword search volumes, as the provider reports them. It sizes the problem and does not estimate lost clicks.' }),
-    stripItem({ label: 'Typical rank gap', value: headline.penalty.value === null ? 'None yet' : `${formatInteger(headline.penalty.value)} ${headline.penalty.value === 1 ? 'place' : 'places'}`, what: 'How many places lower a keyword ranks, in the middle of the likely cases, when another page is the ranking page.', how: `The median over ${plural(headline.penalty.keywords, 'keyword')} with likely cannibalization, in the last ${days} days.` }),
-  );
-}
-
-// -------------------------------------------------------------------------------------------------
-// The panel: toolbar, table, empty state, footer
+// The panel: toolbar, table, empty state
 
 const panel = el('section', 'flex min-h-96 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-surface');
 const panelBar = el('div', 'flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border-subtle px-3 py-2');
@@ -246,12 +196,8 @@ const tbody = el('tbody');
 table.append(colgroup, thead, tbody);
 const empty = el('div', 'hidden flex-col items-center gap-2 px-4 py-12 text-center');
 scroller.append(table, empty);
-const footer = el('div', 'flex h-12 shrink-0 items-center gap-3 border-t border-border-subtle px-3');
-const footText = el('span', 'type-meta num');
-const updated = el('span', 'ml-auto type-meta whitespace-nowrap', `Updated ${dateOf(89)} · daily checks`);
-footer.append(footText, updated);
-panel.append(panelBar, scroller, footer);
-view.replaceChildren(toolbar, stripGroup, panel);
+panel.append(panelBar, scroller);
+view.replaceChildren(toolbar, panel);
 
 const headerLayer = (className) => (className.includes('left-0') ? 'z-(--z-sticky)' : 'z-(--z-table-header)');
 
@@ -642,8 +588,6 @@ function renderKeywords(rows) {
   barControls.replaceChildren(pills('Show', SHOW, state.show, (id) => set({ show: id }), counts));
   barRight.replaceChildren();
   search.placeholder = 'Search keywords';
-  const early = rows.filter((row) => row.now.verdict === 'insufficient').length;
-  footText.textContent = `${plural(visible.length, 'keyword')}${early > 0 ? ` · ${formatInteger(early)} too early to judge` : ''}`;
 
   if (visible.length === 0 && state.search === '' && state.show !== 'all') showEmpty('No conflicts in this scope', `No keyword in the last ${state.days} days has two of your pages competing. Choose a longer period, or look at all keywords.`, { label: 'Show all keywords', run: () => set({ show: 'all' }) });
   else if (visible.length === 0) showEmpty('No keywords match', `No keyword contains "${state.search}".`, { label: 'Clear search', run: clearSearch });
@@ -663,7 +607,6 @@ function render() {
   if (search.value !== state.search) search.value = state.search;
 
   const rows = rowsOf();
-  renderCannibalizationStrip(conflictHeadline(rows));
   renderKeywords(rows);
   renderWidthsReset();
   ui.syncActiveRow();
