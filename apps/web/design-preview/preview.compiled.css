@@ -286,6 +286,9 @@
   .top-inspector-top {
     top: var(--size-inspector-top);
   }
+  .top-topbar {
+    top: var(--size-topbar);
+  }
   .right-0 {
     right: 0px;
   }
@@ -952,9 +955,6 @@
   }
   .min-h-dvh {
     min-height: 100dvh;
-  }
-  .min-h-metric-strip {
-    min-height: var(--size-metric-strip);
   }
   .min-h-page-body-min {
     min-height: var(--size-page-body-min);
