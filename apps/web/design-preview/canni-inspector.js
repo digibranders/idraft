@@ -37,23 +37,6 @@ function rowOf(id) {
   return page.rows().find((row) => row.id === id);
 }
 
-/** A small table of the inspector (Compact rows, 12 section 6). */
-function table(heads, rows) {
-  const node = el('table', 'w-full table-fixed type-table');
-  const headRow = el('tr', 'border-t border-border-subtle bg-surface-subtle h-row-compact');
-  heads.forEach(({ label, className = '' }) => {
-    const th = el('th', `px-2 first:pl-4 last:pr-4 text-left font-normal type-label whitespace-nowrap ${className}`, label);
-    th.scope = 'col';
-    headRow.append(th);
-  });
-  const head = el('thead');
-  head.append(headRow);
-  const body = el('tbody');
-  body.append(...rows);
-  node.append(head, body);
-  return node;
-}
-
 /** The "i" button of the drawer (a 24 px ghost icon button): its words show on hover or focus. */
 function infoTip(label, tip) {
   const button = el('button', 'size-6 shrink-0 rounded-md inline-flex items-center justify-center text-foreground-secondary hover:bg-surface-hover hover:text-foreground focus-visible:focus-ring');
@@ -158,16 +141,37 @@ function rankChart(row, shown) {
 
 /** The table alternative of the chart (20-accessibility): one row per check, one column per page. */
 function rankTable(row, shown) {
-  const window = [...row.series.checks.slice(DAYS - row.days)].reverse();
-  const heads = [{ label: 'Check', className: 'w-24' }, ...shown.map((id) => ({ label: `${pageKeys(row.now).get(id).letter} ${pageOf(id).short}` }))];
-  const rows = window.map((check) => {
-    const tr = el('tr', 'h-row-compact border-t border-border-subtle');
-    tr.append(el('td', 'pl-4 pr-2 text-foreground-secondary', dateOf(check.d)));
-    shown.forEach((id) => tr.append(el('td', 'px-2 num text-foreground', check.readable ? String(check.ranks.find((rank) => rank.page === id)?.rank ?? 'Not known') : 'hidden')));
-    return tr;
+  // The chart's table view (ChartFrame): the checks oldest first, one column per page, "No data" where it did not rank
+  const window = row.series.checks.slice(DAYS - row.days);
+  const keys = pageKeys(row.now);
+  const node = el('table', 'w-full border-collapse type-table');
+  node.append(el('caption', 'sr-only', 'Rank by page'));
+  const headRow = el('tr', 'bg-surface-subtle');
+  ['Check', ...shown.map((id) => `${keys.get(id).letter}: ${pageOf(id).path}`)].forEach((label) => {
+    const th = el('th', 'h-row-compact px-4 text-left type-table-header', label);
+    th.scope = 'col';
+    headRow.append(th);
   });
-  const wrap = el('div', 'max-h-64 overflow-y-auto');
-  wrap.append(table(heads, rows));
+  const head = el('thead');
+  head.append(headRow);
+  const body = el('tbody');
+  window.forEach((check) => {
+    const tr = el('tr', 'border-t border-border-subtle');
+    const when = el('th', 'h-row-compact px-4 text-left font-normal whitespace-nowrap text-foreground-secondary', dateOf(check.d));
+    when.scope = 'row';
+    tr.append(when);
+    shown.forEach((id) => {
+      const rank = check.readable ? check.ranks.find((entry) => entry.page === id)?.rank : undefined;
+      tr.append(el('td', 'h-row-compact px-4 text-left num', rank === undefined ? 'No data' : String(rank)));
+    });
+    body.append(tr);
+  });
+  node.append(head, body);
+  const scroll = el('div', 'max-h-70 overflow-auto rounded-lg border border-border-subtle outline-none focus-visible:focus-ring');
+  scroll.tabIndex = 0;
+  scroll.append(node);
+  const wrap = el('div', 'relative min-h-0 flex-1');
+  wrap.append(scroll);
   return wrap;
 }
 
@@ -221,7 +225,7 @@ function rankCard(row, shown, keys) {
   });
   toggle.setAttribute('aria-pressed', String(asTable));
   group.append(toggle);
-  top.append(title, ...(asTable ? [] : [legend]), group);
+  top.append(title, legend, group);
   frame.append(top, asTable ? rankTable(row, shown) : rankChart(row, shown));
   root.append(frame);
   return root;
