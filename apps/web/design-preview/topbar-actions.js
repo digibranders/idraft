@@ -35,6 +35,25 @@ export function topBarMenuButton(iconName, label, items, options) {
   return node;
 }
 
+const placed = new Map();
+
+/**
+ * Puts `nodes` into the top bar after the location under `key`, in place of what `key` put there before. For a page
+ * whose buttons change with its state (Crawl now while a crawl runs); `clearTopBarActions(key)` takes them out.
+ */
+export function setTopBarActions(key, nodes) {
+  clearTopBarActions(key);
+  const wrap = el('span', 'flex items-center gap-1 sm:gap-3');
+  wrap.append(...nodes);
+  document.getElementById('location-button')?.after(wrap);
+  placed.set(key, wrap);
+}
+
+export function clearTopBarActions(key) {
+  placed.get(key)?.remove();
+  placed.delete(key);
+}
+
 /** Puts the buttons `build()` returns into the top bar, after the location, while `viewName` is the page shown. */
 export function mountTopBarActions(viewName, build) {
   let wrap = null;

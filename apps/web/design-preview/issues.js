@@ -19,7 +19,9 @@
 import { formatInteger, formatPercent } from './vendor/format/number.js';
 import { SEVERITIES, SOURCES, TABS } from './issues-data.js';
 import { audit } from './issues-audit.js';
-import { createSelect } from './aiov-controls.js';
+import { GHOST, SECONDARY, button } from './kw-grouped-cells.js';
+import { popover } from './perf-ui.js';
+import { clearTopBarActions, setTopBarActions, topBarButton, topBarMenuButton } from './topbar-actions.js';
 import { HOST } from './il-data-source.js';
 import { currentCrawl, flagBadge, statusBadge, tierBadge, tierIdOf } from './il-model.js';
 import { closeInspector, openInspector } from './il-drawer.js';
@@ -90,28 +92,60 @@ const sourceOf = (id) => SOURCES.find((source) => source.id === id);
 const CLICKS_WHAT = 'Google Search clicks on the pages with this issue in the last 28 days, from Search Console';
 
 // -------------------------------------------------------------------------------------------------
-// Toolbar: the crawl on the left, Crawl now and Export on the right
+// Toolbar: the Filter on the left, the crawl on the right. Crawl now and Export are buttons of the top bar
 
 const title = el('h1', 'sr-only outline-none', 'Issues');
-const foundBy = createSelect({ name: 'Found by', options: FOUND_BY, get: () => state.source, set: (id) => set({ source: id }), width: 'min-w-56', triggerWidth: 'sm:w-auto' });
-// The app's small select: 32 px high, 8 px sides
-foundBy.trigger.className = foundBy.trigger.className.replace(/\bh-control\b/, 'h-control-sm').replace(/\bpx-3\b/, 'px-2').replace('w-full', 'w-auto');
-const foundByWrap = el('div', 'max-w-full min-w-0 shrink-0');
-foundByWrap.append(foundBy.trigger);
+// "Found by" narrows the rows, so it is a filter of the "+ Filter" bar, as on Keywords: pick the field, then the data
+const filterLine = el('div', 'flex min-w-0 flex-wrap items-center gap-2');
+const filterButton = button(GHOST, 'h-control px-3', [icon('plus', 'shrink-0 size-icon'), document.createTextNode('Filter')], 'Add a filter');
+filterButton.classList.add('h-control-sm', 'px-2');
+popover(filterButton, (panel, api) => {
+  panel.classList.add('p-1', 'flex', 'flex-col');
+  const fields = () => {
+    panel.replaceChildren();
+    const row = menuItem('Found by', () => values());
+    row.append(icon('chevron-right', 'size-icon-sm text-foreground-tertiary'));
+    panel.append(row);
+  };
+  const values = () => {
+    panel.replaceChildren();
+    const back = el('button', `${MENU_ITEM} text-foreground-secondary`);
+    back.type = 'button';
+    back.append(icon('chevron-left', 'size-icon-sm'), el('span', '', 'Found by'));
+    back.addEventListener('click', fields);
+    panel.append(back);
+    FOUND_BY.filter((source) => source.id !== 'all').forEach((source) => panel.append(menuItem(source.label, () => { api.close(); set({ source: source.id }); }, state.source === source.id)));
+  };
+  fields();
+}, { label: 'Add a filter' });
+
+const MENU_ITEM = 'w-full min-h-9 px-2 rounded-md flex items-center gap-2 type-body text-foreground text-left hover:bg-surface-hover focus-visible:bg-surface-hover';
+function menuItem(label, run, checked) {
+  const node = el('button', MENU_ITEM);
+  node.type = 'button';
+  node.setAttribute('role', 'menuitem');
+  node.append(el('span', 'flex-1 truncate', label));
+  if (checked) node.append(icon('check', 'size-icon-sm text-primary-text'));
+  node.addEventListener('click', run);
+  return node;
+}
+
+function renderFilters() {
+  const chosen = FOUND_BY.find((source) => source.id === state.source);
+  if (!chosen || chosen.id === 'all') return filterLine.replaceChildren(filterButton);
+  const chip = button(SECONDARY, 'h-control-sm pl-2 pr-1', [el('span', '', `Found by: ${chosen.label}`), icon('x', 'shrink-0 size-icon-sm text-foreground-tertiary')], `Remove filter Found by: ${chosen.label}`);
+  chip.addEventListener('click', () => set({ source: 'all' }));
+  const clear = el('button', 'type-body text-link hover:underline', 'Clear filters');
+  clear.type = 'button';
+  clear.addEventListener('click', () => set({ source: 'all' }));
+  filterLine.replaceChildren(chip, clear);
+}
 const crawlLine = el('p', 'min-w-0 truncate type-meta text-foreground-secondary');
-const crawlNow = el('button', BUTTON_SM);
-crawlNow.type = 'button';
-crawlNow.dataset.previewNote = 'Crawl now';
-crawlNow.append(icon('refresh-cw', 'size-icon-sm'), 'Crawl now');
-const exportButton = el('button', BUTTON_SM);
-exportButton.type = 'button';
-exportButton.dataset.previewNote = 'Exporting this table';
-exportButton.append(icon('download', 'size-icon-sm'), 'Export');
 const toolbar = el('div', '@container flex min-w-0 flex-col gap-2');
 const toolbarRow = el('div', 'flex w-full max-w-full min-w-0 flex-wrap items-center gap-x-4 gap-y-2');
 const actions = el('div', 'ml-auto flex min-h-control-sm max-w-full flex-wrap items-center gap-3');
-actions.append(crawlLine, crawlNow, exportButton);
-toolbarRow.append(foundByWrap, actions);
+actions.append(crawlLine);
+toolbarRow.append(filterLine, actions);
 toolbar.append(title, toolbarRow);
 
 // -------------------------------------------------------------------------------------------------
@@ -490,6 +524,15 @@ function detailTable(site, result, rows) {
 // -------------------------------------------------------------------------------------------------
 // Drawing
 
+/** Crawl now in the Sync slot of the top bar and the Export menu after it. The crawl is the page's own, so its date is in the tooltip. */
+function renderTopBar() {
+  const crawl = currentCrawl();
+  const now = topBarButton('refresh-cw', 'Crawl now', { tip: `Crawl now. Last crawl ${crawl.when.replace(/^(\d+) (\w+) \d{4}$/, '$2 $1')}` });
+  now.dataset.previewNote = 'Crawl now';
+  const exportMenu = topBarMenuButton('download', 'Export', [{ iconName: 'download', label: 'Export this table (CSV)', run: () => ui.toast({ title: 'Exporting this table', tone: 'info' }) }]);
+  setTopBarActions('issues', [now, exportMenu]);
+}
+
 function render() {
   if (ui.currentRoute().view !== 'issues') return;
   const data = audit();
@@ -499,7 +542,8 @@ function render() {
   renderStrip(data.totals);
   renderTabs(data.totals.found);
   const open = data.results.find((result) => result.id === state.issue && result.kind !== 'link');
-  foundBy.refresh();
+  renderFilters();
+  renderTopBar();
   // The toolbar and the strip are about the whole site: with one check open they only push its pages down the screen.
   // The check's bar carries what is still needed (where it was found, Export), and the footer names the crawl.
   [toolbar, stripGroup].forEach((node) => node.classList.toggle('hidden', Boolean(open)));
@@ -525,6 +569,7 @@ window.addEventListener('preview-route', (event) => {
 });
 window.addEventListener('preview-leave', (event) => {
   if (event.detail.from !== 'issues') return;
+  clearTopBarActions('issues');
   closeInspector();
   history.replaceState(null, '', location.pathname + location.hash);
 });

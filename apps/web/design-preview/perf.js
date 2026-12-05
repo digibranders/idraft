@@ -18,6 +18,7 @@ import { QUERY_KEYS, pageModel, readState, rangesOf, sparkOf, writeState } from 
 import { BUTTON_PRIMARY, BUTTON_SM, badge, button, closePopovers, downloadCsv, icon, popover, popoverOpen, resizeHandle, selectField, toast } from './perf-ui.js';
 import { el } from './prompts-parts.js';
 import { checkbox } from './kw-grouped-cells.js';
+import { clearTopBarActions, setTopBarActions, topBarButton, topBarMenuButton } from './topbar-actions.js';
 import { ROW, footer, headerCell as plainHeader, panelToolbar, resolveWidths, sized, tableState } from './il-table.js';
 import { APP_BUTTON_SM } from './il-ui.js';
 import { leavePagesHost, showPagesIn } from './il.js';
@@ -512,20 +513,9 @@ function frame() {
   refs.review.dataset.tip = 'Preview state';
   review.append(refs.review);
   refs.reviewWrap = review;
-  // The app's two buttons are small and carry no icon
-  refs.export = button('Export CSV', { className: APP_BUTTON_SM, onClick: () => exportRows(visibleRows().rows) });
-  // SyncStatus of the app: when Search Console was last read, and a way to read it now
-  refs.sync = el('span', 'inline-flex flex-wrap items-center gap-x-2 gap-y-1 align-middle');
-  const syncedText = el('span', 'cursor-default type-meta text-foreground-secondary', 'Synced 2 hours ago');
-  syncedText.dataset.tip = 'Search Console synced 2 hours ago. Data through Oct 24, 2026.';
-  const syncNow = el('button', APP_BUTTON_SM);
-  syncNow.type = 'button';
-  syncNow.append(icon('refresh-cw', 'size-icon-sm text-foreground-tertiary'), el('span', '', 'Sync now'));
-  syncNow.addEventListener('click', () => toast({ title: 'Syncing Search Console', description: 'In the product the latest days load in a few minutes.', tone: 'info' }));
-  refs.sync.append(syncedText, syncNow);
-  refs.add = button('Add pages', { className: PRIMARY_SM, onClick: openAdd });
+  // Sync, Export and Add are buttons of the top bar (monitoringBar), as the rule says for every page
   const actions = el('div', 'flex items-center gap-2 md:ml-auto');
-  actions.append(refs.meta, review, refs.crawlReview, refs.sync, refs.export, refs.add, refs.crawlActions);
+  actions.append(refs.meta, review, refs.crawlReview, refs.crawlActions);
   toolbar.append(navHolder, context, actions);
 
   refs.banner = el('div', 'flex flex-col gap-2 empty:hidden');
@@ -607,6 +597,19 @@ function filterExtras(all) {
   refs.filterExtras = holder;
 }
 
+/** Sync, Export and Add pages in the top bar, in the rule's order; the sync time is in the Sync button's tooltip. */
+function monitoringBar(connected, hasPages) {
+  if (!connected) return clearTopBarActions('monitoring');
+  const sync = topBarButton('refresh-cw', 'Sync Search Console', { tip: 'Sync Search Console. Synced 2 hours ago, data through Oct 24, 2026' });
+  sync.addEventListener('click', () => toast({ title: 'Syncing Search Console', description: 'In the product the latest days load in a few minutes.', tone: 'info' }));
+  const nodes = [sync];
+  if (hasPages) nodes.push(topBarMenuButton('download', 'Export', [{ iconName: 'file-text', label: 'Export CSV', run: () => exportRows(visibleRows().rows) }]));
+  const add = topBarButton('plus', 'Add pages', { primary: true });
+  add.addEventListener('click', openAdd);
+  nodes.push(add);
+  setTopBarActions('monitoring', nodes);
+}
+
 function render() {
   if (!mounted) return;
   renderTabs();
@@ -621,7 +624,8 @@ function render() {
   [refs.reviewWrap, refs.meta].forEach((node) => (node.hidden = fromCrawl));
   [refs.crawlContext, refs.crawlActions, refs.crawlReview].forEach((node) => (node.hidden = !fromCrawl));
   if (fromCrawl) {
-    [filters.root, refs.add, refs.export, refs.sync, refs.pageSlot].forEach((node) => (node.hidden = true));
+    [filters.root, refs.pageSlot].forEach((node) => (node.hidden = true));
+    clearTopBarActions('monitoring');
     refs.body.hidden = false;
     unmountDetail();
     // A drawer opened from Monitoring steps through Monitoring's rows: it does not stay open over All pages
@@ -636,9 +640,7 @@ function render() {
   refs.meta.textContent = connected ? `Final data to ${formatDay(FINAL_THROUGH, true)}` : 'Search Console is not connected';
   // The row is short on room, so the line says the least; the tooltip has the full sentence
   refs.meta.dataset.tip = connected ? `${HOST_NAME}, Search Console property ${HOST_NAME}. Final data to ${formatDay(FINAL_THROUGH, true)}, Pacific Time.` : 'Search Console is not connected.';
-  refs.export.hidden = !connected || pages.length === 0;
-  refs.sync.hidden = !connected;
-  refs.add.hidden = !connected;
+  monitoringBar(connected, pages.length > 0);
   filters.root.hidden = wholePage || !connected || pages.length === 0 || tab !== 'performance';
   refs.pageSlot.hidden = !wholePage;
   refs.body.hidden = wholePage;
@@ -732,6 +734,7 @@ window.addEventListener('il-render', () => {
 });
 
 function hide() {
+  clearTopBarActions('monitoring');
   leavePagesHost();
   unmountDetail();
   closePopovers();
