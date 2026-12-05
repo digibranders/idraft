@@ -42,19 +42,21 @@ export async function openPromptsTab(page: Page, width: number, query = ''): Pro
   await expect(addButton(page)).toBeVisible();
 }
 
-/** Opens the dialog with its button and waits until it holds the field. */
+/** Opens the dialog as a person does: the Add button opens a menu whose first item, Add prompts, opens the dialog. */
 export async function openAddDialog(page: Page): Promise<Locator> {
   await addButton(page).click();
+  await page.getByRole('menuitem', { name: 'Add prompts', exact: true }).click();
   const dialog = addDialog(page);
   await expect(textField(dialog)).toBeVisible();
   return dialog;
 }
 
-/** Chooses a country in the dialog, as a person does: the control opens a list of the countries the engines ask in. */
-export async function chooseCountry(dialog: Locator, name: string): Promise<void> {
-  await dialog.getByRole('combobox', { name: 'Location' }).click();
-  await dialog.page().getByRole('option', { name, exact: true }).click();
-  await expect(dialog.getByRole('combobox', { name: 'Location' })).toContainText(name);
+/** The dialog's chosen locations are exactly these chips: it opens with the project's own location as the only one. */
+export async function expectLocations(dialog: Locator, names: readonly string[]): Promise<void> {
+  const chips = dialog.getByRole('toolbar', { name: 'Chosen locations' });
+  await expect(chips.getByRole('button', { name: /^Remove / })).toHaveCount(names.length);
+  for (const name of names)
+    await expect(chips.getByRole('button', { name: `Remove ${name}`, exact: true })).toBeVisible();
 }
 
 /** Pastes the lines into the field and waits until the check has read them: the check list says nothing is wrong. */

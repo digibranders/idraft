@@ -9,10 +9,10 @@ import {
   VIEWER,
   addButton,
   addDialog,
-  chooseCountry,
   chooseExistingTopic,
   chooseNewTopic,
   closeTopicList,
+  expectLocations,
   expectTopicListed,
   fillLines,
   fitsAcross,
@@ -58,11 +58,11 @@ test.describe('Add prompts', () => {
     await expect(addDialog(page)).toHaveCount(0);
   });
 
-  test('pasting three lines and choosing a country fills the check list and the plan block', async ({ page }) => {
+  test('pasting three lines in the project’s location fills the check list and the plan block', async ({ page }) => {
     await signIn(page, EDITOR);
     await openPromptsTab(page, 1280);
     const dialog = await openAddDialog(page);
-    await chooseCountry(dialog, 'Germany');
+    await expectLocations(dialog, ['Germany']);
     await fillLines(dialog, NEW_LINES);
 
     await expect(dialog.getByText('3 lines: 3 new')).toBeVisible();
@@ -76,7 +76,7 @@ test.describe('Add prompts', () => {
     // The plan block: what the add takes in answers, cost and workspace places, and the button counts the same lines
     const plan = dialog.getByLabel('What this add takes');
     await expect(
-      plan.getByText(/^About [\d,]+ answers a month: 3 prompts x \d+ platforms? x 2 runs a week\.$/),
+      plan.getByText(/^About [\d,]+ answers a month: 3 prompts x \d+ platforms? x a run every other day\.$/),
     ).toBeVisible();
     const places = /^Workspace prompts: (\d+) of 150 used, (\d+) after this add\.$/;
     await expect(plan.getByText(places)).toBeVisible();
