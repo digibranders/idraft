@@ -4,7 +4,7 @@
  * a platform runs to build an answer, what they bring back, and where your site stands in them.
  *
  * Layout: one row with the page tabs, the MetricStrip with
- * six measures, then the tab. Overview is a grid of cards; Fan-out queries and Prompts are tables that open the right
+ * five measures, then the tab. Overview is a grid of cards; Fan-out queries and Prompts are tables that open the right
  * inspector (440 px); Pages lists what the searches retrieved. The period and the location stay in the top bar.
  *
  * The project is Eventus Security. The fan-out queries and the pages, your own among them, are real: fo-raw.js holds
@@ -37,11 +37,9 @@ const TABS = [
 /** What the Fan-out queries table lists. Each choice is a question a person comes here with. */
 const SHOWS = [
   { id: 'all', label: 'All fan-out queries', test: () => true },
-  { id: 'new', label: 'New this period', test: (row) => row.isNew },
   { id: 'missing', label: 'Your site not retrieved', test: (row) => row.own === 'none' },
   { id: 'uncited', label: 'Retrieved, not cited', test: (row) => row.own === 'retrieved' },
-  { id: 'untracked', label: 'Not tracked as a keyword', test: (row) => !row.google.tracked },
-  { id: 'low', label: 'You rank below the top 10', test: (row) => row.google.rank === null || row.google.rank > 10 },
+  { id: 'cited', label: 'Your site cited', test: (row) => row.own === 'cited' },
 ];
 /** The table shows one set of columns at a time, so it holds every measure without scrolling sideways. */
 const COLUMN_SETS = [
@@ -121,7 +119,6 @@ const scopeName = () => (state.platform === 'all' ? 'ChatGPT and Gemini' : platf
 /** A platform read through its API lists only the pages it cites, so retrieved and cited are one figure there. */
 const citedOnly = () => PLATFORMS.some((platform) => platform.id === state.platform && platform.api);
 const NEW_BADGE = 'h-badge inline-flex shrink-0 items-center px-2 rounded-sm border border-primary-border bg-primary-subtle text-primary-text type-micro';
-const COUNT_BADGE = 'h-badge inline-flex shrink-0 items-center px-2 rounded-sm type-micro num border border-border text-foreground-secondary';
 const API_TIP = 'Read through the Gemini API. The Gemini app does not show the searches it runs, so the app may search differently.';
 
 const dot = (token, hollow = false) => {
@@ -166,11 +163,6 @@ function ownCell(row) {
   if (row.own === 'retrieved') wrap.append(el('span', 'num shrink-0 type-meta', formatInteger(row.ownRetrieved)));
   wrap.dataset.tip = `Of the ${answersText(row.answers)} that issued it, ${formatInteger(row.ownRetrieved)} retrieved a page of ${OWN_DOMAIN} and ${formatInteger(row.ownCited)} cited one.`;
   return wrap;
-}
-
-function rankCell(google) {
-  if (google.rank === null) return el('span', 'text-foreground-tertiary', 'Beyond depth');
-  return el('span', `num ${google.rank <= 10 ? 'type-body-strong text-foreground' : 'text-foreground-secondary'}`, formatInteger(google.rank));
 }
 
 /** A number with a bar that compares it with the largest in the column. */
@@ -230,37 +222,45 @@ function renderTabs() {
   TABS.forEach((tab, index) => {
     const on = state.tab === tab.id;
     const link = tabLinks[tab.id];
-    link.className = `inline-flex h-control shrink-0 items-center justify-center gap-1.5 border px-3 select-none focus-visible:relative focus-visible:focus-ring-inset ${index === 0 ? 'rounded-l-md' : '-ml-px'} ${index === TABS.length - 1 ? 'rounded-r-md' : ''} ${on ? 'relative border-primary-border bg-primary-subtle type-body-strong text-primary-text' : 'border-border bg-surface type-body text-foreground-secondary hover:bg-surface-hover hover:text-foreground'}`;
+    link.className = `inline-flex h-control-sm shrink-0 items-center justify-center gap-1.5 border px-2 select-none focus-visible:relative focus-visible:focus-ring-inset ${index === 0 ? 'rounded-l-md' : '-ml-px'} ${index === TABS.length - 1 ? 'rounded-r-md' : ''} ${on ? 'relative border-primary-border bg-primary-subtle type-body-strong text-primary-text' : 'border-border bg-surface type-body text-foreground-secondary hover:bg-surface-hover hover:text-foreground'}`;
     link.setAttribute('role', 'tab');
     link.setAttribute('aria-selected', String(on));
     link.textContent = tab.label;
   });
 }
 
-// The app's page header holds the views only: the platform is the one that shows its searches, the period is in the
-// top bar, and nothing here exports. The "about" note moved out with the platform select.
-const toolbar = el('section', 'flex flex-wrap items-center gap-x-4 gap-y-2');
-toolbar.setAttribute('aria-label', 'Views');
-toolbar.append(title, tabs);
+// As the app: no header row. The strip comes first, then the note about the platforms that show no searches, then the
+// views on a hairline. The platform is the one that shows its searches, the period is in the top bar, nothing exports.
+const note = el('div', 'flex items-center gap-1');
+const noteText = el('p', 'type-meta', `${new Intl.ListFormat('en-US', { style: 'long', type: 'conjunction' }).format(NOT_SHOWN.map((platform) => platform.label))} ${NOT_SHOWN.length === 1 ? 'does' : 'do'} not expose fan-out.`);
+const noteTip = el('button', 'size-6 shrink-0 rounded-md inline-flex items-center justify-center text-foreground-secondary hover:bg-surface-hover');
+noteTip.type = 'button';
+noteTip.setAttribute('aria-label', 'Their queries are not exposed. That is not the same as no query being issued.');
+noteTip.dataset.tip = 'Their queries are not exposed. That is not the same as no query being issued.';
+noteTip.append(icon('info', 'size-icon-sm'));
+note.append(noteText, noteTip);
+const tabsWrap = el('div', 'border-b border-border-subtle');
+tabsWrap.append(tabs);
 
 // -------------------------------------------------------------------------------------------------
-// MetricStrip: six measures, each with its denominator and its definition one hover away
+// MetricStrip: five measures, each with its denominator and its definition one hover away
 
-const strip = el('dl', 'grid grid-cols-2 @xl:grid-cols-3 @5xl:grid-cols-6 gap-px overflow-hidden rounded-lg border border-border bg-border-subtle');
+const strip = el('dl', 'grid grid-cols-2 @xl:grid-cols-3 @5xl:grid-cols-5 gap-px overflow-hidden rounded-lg border border-border bg-border-subtle');
 const stripGroup = el('div', '@container');
 stripGroup.setAttribute('role', 'group');
 stripGroup.setAttribute('aria-label', 'Fan-out measures');
 stripGroup.append(strip);
 
+/** One slot on one line, as the app's strip (size line): the name, then the figure at the right; the definition and the counts are the tooltip. */
 function stripItem({ key, label, value, context }) {
-  const item = el('div', 'flex h-metric-strip min-w-0 flex-col justify-center gap-1 bg-surface px-4');
-  const dt = el('dt', 'truncate type-label text-foreground-secondary', label);
-  const dd = el('dd', 'flex min-w-0 items-baseline gap-2 rounded-sm outline-none focus-visible:focus-ring-inset');
-  dd.append(el('span', `num type-metric-sm ${value === 'n/a' ? 'text-foreground-tertiary' : 'text-foreground'}`, value));
-  if (context) dd.append(el('span', 'num min-w-0 truncate type-meta', context));
-  const hint = `${INFO[key].what} ${INFO[key].how}`;
+  const item = el('div', 'flex h-control min-w-0 items-center gap-2 bg-surface px-3');
+  const dt = el('dt', 'min-w-0 flex-1 truncate type-meta text-foreground-secondary', label);
+  const dd = el('dd', 'flex shrink-0 items-center gap-1.5 rounded-sm outline-none focus-visible:focus-ring-inset');
+  dd.append(el('span', `num type-body-strong ${value === 'n/a' ? 'text-foreground-tertiary' : 'text-foreground'}`, value));
+  const hint = [INFO[key].what, context && `${context.charAt(0).toUpperCase()}${context.slice(1)}.`, INFO[key].how].filter(Boolean).join(' ');
   dd.tabIndex = 0;
-  dd.setAttribute('aria-label', `${label}: ${value}${context ? `, ${context}` : ''}. ${hint}`);
+  dd.dataset.tip = hint;
+  dd.setAttribute('aria-label', `${label}: ${value}. ${hint}`);
   item.dataset.tip = hint;
   item.append(dt, dd);
   return item;
@@ -272,14 +272,13 @@ function renderStrip(data) {
     stripItem({ key: 'searched', label: 'Answers that searched', value: data.answers === 0 ? 'n/a' : pct0(data.searched / data.answers), context: `${formatInteger(data.searched)} of ${formatInteger(data.answers)}` }),
     stripItem({ key: 'perAnswer', label: 'Fan-out queries per answer', value: none ? 'n/a' : formatDecimal(data.perAnswer, 1), context: none ? undefined : `up to ${formatInteger(data.most)}` }),
     stripItem({ key: 'distinct', label: 'Fan-out queries', value: formatInteger(data.distinct), context: 'different wordings' }),
-    stripItem({ key: 'fresh', label: 'New this period', value: formatInteger(data.fresh), context: data.distinct === 0 ? undefined : `${pct0(data.fresh / data.distinct)} of them` }),
     stripItem({ key: 'retrieved', label: 'Your site retrieved', value: none ? 'n/a' : pct0(data.ownRetrieved / data.searched), context: none ? undefined : `${formatInteger(data.ownRetrieved)} answers` }),
     stripItem({ key: 'cited', label: 'Your site cited', value: none ? 'n/a' : pct0(data.ownCited / data.searched), context: none ? undefined : `${formatInteger(data.ownCited)} answers` }),
   );
 }
 
 const body = el('div', 'flex flex-col gap-3');
-view.replaceChildren(toolbar, stripGroup, body);
+view.replaceChildren(title, stripGroup, ...(NOT_SHOWN.length > 0 ? [note] : []), tabsWrap, body);
 
 // -------------------------------------------------------------------------------------------------
 // A table panel: a bar with the filters, the table (scrolls inside), a footer with the count
@@ -287,7 +286,7 @@ view.replaceChildren(toolbar, stripGroup, body);
 function tablePanel({ barLeft = [], searchLabel, table, footer, footerRight, empty, more }) {
   const panel = el('section', 'flex min-h-96 flex-col overflow-hidden rounded-lg border border-border bg-surface');
   const bar = el('div', 'flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border-subtle px-3 py-2');
-  const searchWrap = el('div', 'flex h-control-sm w-64 max-w-full min-w-0 items-center gap-2 rounded-md border border-border bg-surface px-2 has-[input:focus-visible]:focus-ring lg:ml-auto');
+  const searchWrap = el('div', 'flex h-control-sm w-64 max-w-full min-w-0 items-center gap-2 rounded-md border border-border bg-surface px-2 has-[input:focus-visible]:focus-ring');
   const search = el('input', 'h-full min-w-0 flex-1 bg-transparent type-input-touch text-foreground outline-none placeholder:text-foreground-tertiary md:type-body');
   search.type = 'search';
   search.maxLength = 200;
@@ -305,10 +304,9 @@ function tablePanel({ barLeft = [], searchLabel, table, footer, footerRight, emp
     next?.setSelectionRange(next.value.length, next.value.length);
   });
   searchWrap.append(icon('search', 'size-icon shrink-0 text-foreground-tertiary'), search);
-  bar.append(...barLeft, searchWrap);
-  const scroller = el('div', 'relative isolate min-h-0 flex-1 overflow-auto');
-  scroller.style.maxHeight = 'calc(100dvh - var(--size-topbar) - 19rem)';
-  scroller.style.minHeight = '20rem';
+  bar.append(searchWrap, ...barLeft);
+  // The app's table grows with the page; only a wide table scrolls sideways
+  const scroller = el('div', 'relative isolate min-h-0 flex-1 overflow-x-auto');
   if (empty) {
     const box = el('div', 'flex flex-col items-center gap-2 px-4 py-12 text-center');
     box.append(el('p', 'type-subsection-title', empty.title), el('p', 'max-w-reading type-meta', empty.text));
@@ -575,111 +573,26 @@ function queryColumns(total, top) {
       return cell;
     },
   };
-  const platforms = state.platform === 'all' ? [{ key: 'platforms', label: 'Platform', width: 92, cell: (row) => platformMarks(row.platforms) }] : [];
-  const sets = {
-    summary: [
-      answers,
-      {
-        key: 'trend',
-        label: 'Trend',
-        width: 116,
-        tip: `Answers that issued it in each weekly run, ${WEEKS[0]} to ${WEEKS.at(-1)}`,
-        cell: (row) => {
-          const wrap = el('span', 'block w-20');
-          wrap.append(sparkline(row.weekly, { height: 22, label: `Answers per run: ${row.weekly.join(', ')}` }));
-          return wrap;
-        },
+  // The app's columns: one platform, so no Platform column, and no Google figures
+  return [
+    first,
+    { ...answers, width: 152 },
+    {
+      key: 'trend',
+      label: 'Trend',
+      width: 112,
+      tip: `Answers that issued it in each week of this period`,
+      cell: (row) => {
+        const wrap = el('span', 'block w-20');
+        wrap.append(sparkline(row.weekly, { height: 22, label: `Answers per week: ${row.weekly.join(', ')}` }));
+        return wrap;
       },
-      { key: 'prompts', label: 'Prompts', width: 96, sortable: true, tip: 'Prompts whose answers issued it', cell: (row) => el('span', 'num text-foreground', formatInteger(row.prompts.length)) },
-      ...platforms,
-      { key: 'own', label: 'Your site', width: 208, sortable: true, tip: 'Whether the answers that issued it retrieved or cited one of your pages', cell: ownCell },
-      { key: 'rank', label: 'Google rank', width: 120, sortable: true, tip: 'Where your site ranks on Google for the same search. Sample data.', cell: (row) => rankCell(row.google) },
-      { key: 'last', label: 'Last seen', width: 104, sortable: true, cell: (row) => el('span', 'text-foreground-secondary whitespace-nowrap', WEEKS[row.last]) },
-    ],
-    wording: [
-      answers,
-      {
-        key: 'added',
-        label: 'Added to the prompt',
-        width: 216,
-        tip: 'Words in the fan-out query that none of its prompts hold',
-        cell: (row) => {
-          if (row.added.length === 0) return el('span', 'text-foreground-tertiary', 'Nothing added');
-          const line = el('span', 'flex min-w-0 items-center gap-1.5');
-          row.added.slice(0, 3).forEach((word) => line.append(el('span', NEUTRAL_BADGE, word)));
-          if (row.added.length > 3) line.append(el('span', COUNT_BADGE, `+${row.added.length - 3}`));
-          return line;
-        },
-      },
-      { key: 'intent', label: 'Intent', width: 132, sortable: true, tip: 'Read from the wording by rule', cell: (row) => el('span', 'text-foreground-secondary', row.intent) },
-      {
-        key: 'brands',
-        label: 'Brands named',
-        width: 176,
-        tip: 'Tracked brands the fan-out query names',
-        cell: (row) => (row.brands.length === 0 ? el('span', 'text-foreground-tertiary', 'None') : el('span', `block truncate ${row.brands.some((brand) => brand.own) ? 'type-body-strong text-primary-text' : 'text-foreground-secondary'}`, row.brands.map((brand) => brand.name).join(', '))),
-      },
-      { key: 'words', label: 'Words', width: 88, sortable: true, cell: (row) => el('span', 'num text-foreground-secondary', formatInteger(row.words)) },
-      {
-        key: 'stability',
-        label: 'Issued again',
-        width: 124,
-        sortable: true,
-        tip: 'How often its prompts lead to it when they search: 100% means every searching answer issued it',
-        cell: (row) => el('span', 'num text-foreground-secondary', row.stability === null ? 'n/a' : pct0(row.stability)),
-      },
-    ],
-    retrieval: [
-      answers,
-      { key: 'own', label: 'Your site', width: 208, sortable: true, tip: 'Whether the answers that issued it retrieved or cited one of your pages', cell: ownCell },
-      { key: 'pages', label: citedOnly() ? 'Pages cited' : 'Pages retrieved', width: 132, sortable: true, tip: citedOnly() ? 'Different pages cited in the answers that issued it' : 'Different pages retrieved in the answers that issued it', cell: (row) => el('span', 'num text-foreground', formatInteger(row.pages.length)) },
-      !citedOnly() && {
-        key: 'cited',
-        label: 'Then cited',
-        width: 112,
-        sortable: true,
-        tip: 'The share of those pages an answer went on to cite',
-        cell: (row) => el('span', 'num text-foreground-secondary', row.pages.length === 0 ? 'n/a' : pct0(row.pages.filter((page) => page.cited > 0).length / row.pages.length)),
-      },
-      {
-        key: 'domains',
-        label: 'Retrieved most',
-        width: 248,
-        tip: 'The domains retrieved in the most answers that issued it. The data does not say which fan-out query found which page.',
-        cell: (row) => {
-          const line = el('span', 'flex min-w-0 items-center gap-2');
-          if (row.domains.length === 0) return el('span', 'text-foreground-tertiary', 'None');
-          line.append(el('span', 'min-w-0 truncate text-foreground-secondary', row.domains.slice(0, 2).map((domain) => domain.domain).join(', ')));
-          if (row.domains.length > 2) line.append(el('span', COUNT_BADGE, `+${row.domains.length - 2}`));
-          return line;
-        },
-      },
-    ],
-    google: [
-      answers,
-      { key: 'rank', label: 'Google rank', width: 124, sortable: true, tip: 'Where your site ranks on Google for the same search', cell: (row) => rankCell(row.google) },
-      { key: 'volume', label: 'Volume', width: 104, sortable: true, tip: 'Monthly Google search volume of the same search', cell: (row) => el('span', 'num text-foreground', formatInteger(row.google.volume)) },
-      { key: 'top', label: 'Ranks first', width: 184, tip: 'The domain in the first Google result', cell: (row) => el('span', 'block truncate text-foreground-secondary', row.google.top[0] ?? 'n/a') },
-      {
-        key: 'tracked',
-        label: 'Keyword',
-        width: 148,
-        sortable: true,
-        tip: 'Whether the project tracks this search as a keyword',
-        cell: (row) => {
-          if (row.google.tracked) return el('span', 'text-foreground-secondary', 'Tracked');
-          const add = el('button', 'inline-flex h-6 items-center gap-1 rounded-sm px-1.5 type-body text-link hover:bg-surface-hover focus-visible:focus-ring');
-          add.type = 'button';
-          add.dataset.previewNote = `Adding "${row.text}" as a keyword`;
-          add.setAttribute('aria-label', `Track ${row.text} as a keyword`);
-          add.append(icon('plus', 'size-icon-sm'), 'Track');
-          add.addEventListener('click', (event) => event.stopPropagation());
-          return add;
-        },
-      },
-    ],
-  };
-  return [first, ...sets[state.columns]].filter(Boolean);
+    },
+    { key: 'prompts', label: 'Prompts', width: 112, sortable: true, tip: 'Prompts whose answers issued it.', cell: (row) => el('span', 'num text-foreground', formatInteger(row.prompts.length)) },
+    { key: 'own', label: 'Your site', width: 184, sortable: true, tip: 'Whether the answers that issued it retrieved or cited a page of your site.', cell: ownCell },
+    { key: 'pages', label: 'Pages retrieved', width: 176, sortable: true, tip: 'Different pages retrieved in the answers that issued it. The data does not say which fan-out query found which page.', cell: (row) => el('span', 'num text-foreground-secondary', formatInteger(row.pages.length)) },
+    { key: 'last', label: 'Last seen', width: 128, sortable: true, cell: (row) => el('span', 'num text-foreground-secondary whitespace-nowrap', WEEKS[row.last]) },
+  ];
 }
 
 const OWN_ORDER = { cited: 2, retrieved: 1, none: 0 };
@@ -713,10 +626,6 @@ function renderQueries(data) {
     showName: false,
   });
   showSelect.trigger.classList.replace('h-control', 'h-control-sm');
-  const columns = segmented('Columns', COLUMN_SETS, state.columns, (id) => set({ columns: id, limit: state.limit }));
-  // The Google figures come from a check that is not built yet, so the sets that show them say so
-  const sample = state.columns === 'google' || state.columns === 'summary' ? sampleBadge() : null;
-  if (sample) sample.dataset.tip = state.columns === 'google' ? 'The Google columns are drawn from sample data until that check is collected' : 'Google rank is drawn from sample data until that check is collected';
 
   const table = buildTable({
     columns: queryColumns(data.searched, Math.max(...all.map((row) => row.answers), 1)),
@@ -736,13 +645,12 @@ function renderQueries(data) {
           : { title: `None: ${show.label.toLowerCase()}`, text: 'No fan-out query in this scope fits the choice.', action: { label: 'Show all fan-out queries', run: () => set({ show: 'all' }) } };
   body.replaceChildren(
     tablePanel({
-      barLeft: [showSelect.trigger, columns],
+      barLeft: [showSelect.trigger],
       searchLabel: 'Search fan-out queries',
       table,
       empty,
       footer: shown.length < visible.length ? `${formatInteger(shown.length)} of ${queriesText(visible.length)}` : queriesText(visible.length),
       more: shown.length < visible.length ? { label: 'Show more', run: () => set({ limit: state.limit + PAGE_SIZE }) } : null,
-      footerRight: [...(sample ? [sample] : []), `${scopeName()}, ${WEEKS[PERIOD_START]} to ${WEEKS.at(-1)}`],
     }),
   );
 }
