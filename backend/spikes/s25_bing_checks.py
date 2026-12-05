@@ -14,6 +14,7 @@ ENV the main checkout's `backend/.env` (and `backend/.env.migrator` for `stored`
 
 from __future__ import annotations
 
+import argparse
 import base64
 import hashlib
 import json
@@ -27,10 +28,11 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Final
 
-from idraft.providers.dataforseo.locations import ProviderLocation
+from idraft.providers.contract import ProviderCallError
+from idraft.providers.dataforseo.locations import LOCATIONS_PATH, ProviderLocation
 from idraft.providers.dataforseo.schema_hash import reads, schema_hash, schema_paths
 from idraft.providers.dataforseo.serp_parse import FEATURE_TYPES, READS_PATHS
-from spikes.common import first_result
+from spikes.common import first_result, live, run, say
 
 DATAFORSEO_FIXTURES: Final = (
     Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "dataforseo"
@@ -290,3 +292,60 @@ def _secrets() -> tuple[str, ...]:
     return secrets_of(
         os.environ.get("DATAFORSEO_LOGIN", "").strip(), os.environ.get("DATAFORSEO_PASSWORD", "")
     )
+
+
+async def _lists(scratch: Path) -> None:
+    secrets = _secrets()
+    async with live() as api:
+        for name, path in LISTS.items():
+            try:
+                answered = await api.client.call("GET", path)
+            except ProviderCallError as error:
+                say(f"{name}: the call failed: {error.error.kind.value}")
+                continue
+            envelope = answered.envelope
+            size = len(keep(scratch / f"{name}.json", answered.content, secrets))
+            fits = size <= MAX_FIXTURE_BYTES
+            if fits:
+                keep(FIXTURES / f"{name}.json", answered.content, secrets)
+            where = "the fixtures" if fits else "the scratch folder only (too large)"
+            say(f"{name}: status {envelope.status_code} {envelope.status_message!r}")
+            say(f"{name}: {size} bytes, kept in {where}")
+        google = await api.client.call("GET", LOCATIONS_PATH)
+        size = len(keep(scratch / GOOGLE_LIST, google.content, secrets))
+        say(f"google serp locations: {size} bytes, scratch only")
+
+
+async def _stored(scratch: Path) -> None:
+    raise SystemExit(f"stored ({scratch}): added in Task 3")
+
+
+async def _serps(cap: Decimal, scratch: Path) -> None:
+    raise SystemExit(f"serps ({cap}, {scratch}): added in Task 5")
+
+
+def _report(scratch: Path) -> None:
+    raise SystemExit(f"report ({scratch}): added in Task 6")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="python -m spikes.s25_bing_checks")
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in ("lists", "stored", "report"):
+        commands.add_parser(name).add_argument("--scratch", type=Path, required=True)
+    serps = commands.add_parser("serps")
+    serps.add_argument("--cap", type=Decimal, required=True)
+    serps.add_argument("--scratch", type=Path, required=True)
+    arguments = parser.parse_args()
+    if arguments.command == "lists":
+        run(lambda: _lists(arguments.scratch))
+    elif arguments.command == "stored":
+        run(lambda: _stored(arguments.scratch))
+    elif arguments.command == "serps":
+        run(lambda: _serps(arguments.cap, arguments.scratch))
+    else:
+        _report(arguments.scratch)
+
+
+if __name__ == "__main__":
+    main()
