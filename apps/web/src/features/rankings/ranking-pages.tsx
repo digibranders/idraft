@@ -1,12 +1,14 @@
 'use client';
 
+import { Link as LinkIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { ReactElement } from 'react';
+import type { ComponentProps, ReactElement } from 'react';
 
-import { PreviewCard } from '@/components/ui/preview-card';
-import type { TrackedKeywordRow, UrlRef } from '@/lib/api/types';
-import { formatRelative } from '@/lib/format/date';
 import type { Device, PairedRow } from './keyword-pairs';
+import { Icon } from '@/components/ui/icon';
+import { Popover } from '@/components/ui/popover';
+import type { TrackedKeywordRow, UrlRef } from '@/lib/api/types';
+import { CELL_CONTROL } from '@/lib/tables/grid-focus';
 
 /** One page of the project that ranks for a keyword, with its rank on the device the table shows. */
 export interface RankingPage {
@@ -44,27 +46,28 @@ export function rankingPages(row: TrackedKeywordRow | PairedRow, device: Device)
   return [...found.values()].sort((a, b) => a.rank - b.rank);
 }
 
-export interface RankingPagesCardProps {
-  /** The arrow beside the keyword: a link to the best page. */
-  trigger: ReactElement;
+export interface RankingPagesPopoverProps {
+  /** The keyword the pages belong to, for the names of the icon and the popover. */
+  keyword: string;
   pages: readonly RankingPage[];
-  /** When the keyword was last checked. */
-  checkedAt: string | null;
-  timeZone: string;
 }
 
 /**
- * The pages that rank for a keyword, on hover and focus of the arrow beside its name: each page with its rank on
- * the device shown. Two or more pages for one keyword can hold each other back, which the card says. A longer
- * analysis (a page's history, the competitors in the same results) is the detail popup that comes later.
+ * The link icon beside a keyword and the pages that rank for it: a click, Enter or Space opens a popover with each
+ * page and its rank on the device shown, and the first of several marked as the best. Escape closes it and returns
+ * focus to the icon. The icon never opens the row's inspector. A page opens in a new tab from its link.
  */
-export function RankingPagesCard({ trigger, pages, checkedAt, timeZone }: RankingPagesCardProps): ReactElement {
+export function RankingPagesPopover({ keyword, pages }: RankingPagesPopoverProps): ReactElement {
   const t = useTranslations('rankings.pages');
   const rank = useTranslations('rankings.rank');
   return (
-    <PreviewCard trigger={trigger} label={t('label')} className="w-(--size-popover-max) max-w-full gap-2">
-      <p className="type-meta text-foreground-secondary">{t('title', { count: pages.length })}</p>
-      {/* A fixed layout keeps a long path inside the card: the page column takes what the rank leaves and truncates */}
+    <Popover
+      trigger={<RankingPagesButton label={t('open', { keyword, count: pages.length })} count={pages.length} />}
+      aria-label={t('label', { keyword })}
+      align="end"
+      width="content"
+    >
+      {/* A fixed layout keeps a long path inside the popover: the page column takes what the rank leaves and truncates */}
       <table className="w-full table-fixed border-collapse">
         <thead>
           <tr>
@@ -100,12 +103,31 @@ export function RankingPagesCard({ trigger, pages, checkedAt, timeZone }: Rankin
           ))}
         </tbody>
       </table>
-      {checkedAt === null ? null : (
-        <p className="type-meta text-foreground-tertiary">
-          {t('checked', { time: formatRelative(checkedAt, timeZone) })}
-          {pages.length > 1 ? ` ${t('competing')}` : ''}
-        </p>
-      )}
-    </PreviewCard>
+    </Popover>
+  );
+}
+
+/** The icon with the count from two pages up. The popover hands it its trigger props, which it passes to the button. */
+function RankingPagesButton({
+  label,
+  count,
+  onClick,
+  ...props
+}: Omit<ComponentProps<'button'>, 'aria-label' | 'children'> & { label: string; count: number }): ReactElement {
+  return (
+    <button
+      type="button"
+      {...CELL_CONTROL}
+      {...props}
+      aria-label={label}
+      onClick={(event) => {
+        onClick?.(event);
+        event.stopPropagation();
+      }}
+      className="flex h-7 min-w-7 shrink-0 items-center justify-center gap-0.5 rounded-md px-1 text-foreground-muted hover:bg-surface-hover hover:text-foreground focus-visible:focus-ring"
+    >
+      <Icon icon={LinkIcon} size="default" />
+      {count > 1 ? <span className="num type-micro text-warning-text">{count}</span> : null}
+    </button>
   );
 }

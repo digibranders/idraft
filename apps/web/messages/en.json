@@ -2729,13 +2729,11 @@
       "reportName": "keyword-import-{date}.csv"
     },
     "pages": {
-      "label": "Pages that rank for this keyword",
-      "title": "{count, plural, one {Ranking page} other {# pages rank for this keyword}}",
+      "label": "Pages ranking for {keyword}",
       "page": "Page",
       "best": "Best rank",
       "subResult": "Sub-result of the page above",
-      "checked": "At the last check, {time}.",
-      "competing": "Pages competing for one keyword can hold each other back."
+      "open": "{count, plural, one {Pages ranking for {keyword}} other {Pages ranking for {keyword}: # pages}}"
     },
     "export": {
       "open": "Export",
@@ -2770,8 +2768,6 @@
     },
     "add": {
       "open": "Add keywords",
-      "options": "Add keywords options",
-      "moreWays": "More ways to add keywords",
       "importFile": "Import from a file",
       "title": "Add keywords",
       "description": "Keywords are tracked on Google. Their metrics arrive within minutes.",
@@ -3127,8 +3123,6 @@
     },
     "columns": {
       "keyword": "Keyword",
-      "openRankingPage": "Open the ranking page of {keyword}: {url}",
-      "openRankingPageMany": "Open the ranking page of {keyword}: {url}. {count} pages rank for this keyword",
       "rowName": "{keyword}, {location}",
       "rowNameLanguage": "{keyword}, {location}, {language}",
       "country": "Location",
@@ -3166,7 +3160,6 @@
       "brandsTooltip": "The competitors that rank for this keyword, best rank first",
       "brandsTitle": "Brands ranking for this keyword",
       "brandsSubtitle": "{keyword} · Best rank first",
-      "brandsNote": "The brands that rank in the results for this keyword on this device. A green check means your site ranks too.",
       "brandsOwn": "Your site",
       "brandsYou": "You",
       "brandsOwnRanks": "Your site ranks for this keyword",
@@ -3456,7 +3449,8 @@
         "keywordCopied": "Keyword copied",
         "changeDepth": "Change depth profile",
         "archive": "Archive keyword",
-        "unarchive": "Unarchive keyword"
+        "unarchive": "Unarchive keyword",
+        "editTracking": "Edit tracking settings"
       },
       "archive": {
         "archived": "1 keyword archived",
@@ -3504,66 +3498,20 @@
         "infoWhat": "How many times a month people search Google for this keyword.",
         "infoHow": "The data provider’s estimate for each month, for the keyword’s location and language. A month the provider has no value for is not drawn as zero."
       },
-      "links": {
-        "title": "Groups and tags",
-        "groups": "Groups",
-        "noGroups": "In no group",
-        "tags": "Tags",
-        "noTags": "No tags",
-        "termsPlaceholder": "Choose tags",
-        "termsEmpty": "No tags match “{query}”",
-        "noTerm": "None",
-        "chips": "Chosen {field}",
-        "remove": "Remove {value}",
-        "single": "One tag at most"
-      },
       "tracking": {
-        "title": "Tracking",
         "targetUrl": "Target URL",
         "targetUrlHint": "The page you want to rank for this keyword",
         "targetUrlInvalid": "Enter a full address that starts with http:// or https://",
         "targetUrlTooLong": "Use at most {max} characters",
-        "none": "None",
         "priority": "Priority",
         "priorityValue": "{priority, select, 1 {1, highest} 5 {5, lowest} other {{priority}}}",
         "intent": "Intent",
-        "intentManual": "{intent}, set by hand",
         "intentHint": "Setting it by hand keeps it when Labs sends a different one",
-        "stage": "Funnel stage",
-        "depth": "Depth profile",
-        "schedule": "Schedule",
-        "scheduleValue": "{name}, next {time}",
-        "noSchedule": "The project's default",
-        "source": "Added through",
-        "added": "Added",
-        "addedBy": "{date} by {name}"
+        "stage": "Funnel stage"
       },
       "competitors": {
         "title": "Competitors",
-        "description": "Rank checks compare this keyword against these competitors.",
-        "added": "Added for this keyword",
-        "leftOut": "Left out for this keyword: {names}",
-        "none": "No competitors for this keyword",
-        "noneReason": "The project has no SEO competitors, or they are all left out here.",
-        "noCandidates": "The project has no competitors yet",
-        "noCandidatesReason": "Add them in Project settings, then choose them here.",
-        "watch": "Watched",
-        "fieldset": "Competitors for this keyword",
-        "failed": "The competitors did not load"
-      },
-      "history": {
-        "title": "Configuration history",
-        "version": "Version {version}",
-        "current": "Current",
-        "changedBy": "{date} by {name}",
-        "changedBySystem": "{date}",
-        "settings": "{depth} · {target}",
-        "depth": "Depth: {depth}",
-        "target": "Target: {url}",
-        "noTarget": "No target URL",
-        "reason": "Reason: {reason}",
-        "more": "{count, plural, one {# earlier version} other {# earlier versions}}",
-        "failed": "The history did not load"
+        "none": "No brand ranks for this keyword yet"
       },
       "depthDialog": {
         "title": "Change depth profile",
@@ -3577,6 +3525,17 @@
         "notAvailable": "This depth profile is not available yet. Choose another.",
         "submit": "Change depth",
         "done": "Depth profile changed"
+      },
+      "groupChip": {
+        "title": "Groups",
+        "label": "Groups: {groups}",
+        "edit": "Groups: {groups}. Change groups",
+        "more": "+{count}"
+      },
+      "trackingDialog": {
+        "title": "Edit tracking settings",
+        "description": "Settings of “{keyword}”",
+        "done": "Tracking settings saved"
       }
     }
   },
@@ -13294,6 +13253,9 @@
     "syncing": "Syncing",
     "syncNow": "Sync now",
     "syncNowFor": "Sync {product} now",
+    "syncIcon": "Sync {product}",
+    "syncIconTooltip": "Sync {product}. Last synced {relative}.",
+    "syncIconNever": "Sync {product}. Not synced yet.",
     "tooltip": "{product} synced {relative}. Data through {through}.",
     "tooltipNoData": "{product} synced {relative}.",
     "tooltipFresh": "{product} synced {relative}. Final data through {through}. Fresh data through {fresh}, it may still change.",

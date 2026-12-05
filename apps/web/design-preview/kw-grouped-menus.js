@@ -176,8 +176,9 @@ export function moreMenu(trigger) {
 export function addMenu(trigger) {
   popover(trigger, (panel, api) => {
     pad(panel);
+    item(panel, api, 'Add keywords', { iconName: 'plus', run: () => openAdd({ countries: addScope() }) });
     item(panel, api, 'Import from a file', { iconName: 'upload', run: openImport });
-  }, { label: 'More ways to add keywords' });
+  }, { label: 'Add keywords' });
 }
 
 export function keywordMenu(trigger, keyword) {

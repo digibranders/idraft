@@ -259,7 +259,6 @@ export function brandsCell(keyword) {
       if (brand.own) main.append(el('span', `${NEUTRAL_BADGE} shrink-0`, 'You'));
       return listRow({ place: index + 1, main, value: el('span', 'num type-body text-foreground', String(brand.rank)), own: brand.own });
     }),
-    note: 'The brands that rank in the results for this keyword on this device. A green check means your site ranks too.',
   }));
   const ranked = brands.some((brand) => brand.own);
   return markedList(presenceMark(ranked, 'Your site ranks for this keyword', 'Your site does not rank for this keyword'), trigger);

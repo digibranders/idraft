@@ -1690,17 +1690,9 @@
     border-top-left-radius: var(--radius-md);
     border-bottom-left-radius: var(--radius-md);
   }
-  .rounded-l-none {
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-  }
   .rounded-r-md {
     border-top-right-radius: var(--radius-md);
     border-bottom-right-radius: var(--radius-md);
-  }
-  .rounded-r-none {
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
   }
   .border {
     border-style: var(--tw-border-style);
@@ -1847,9 +1839,6 @@
   }
   .border-l-border-strong {
     border-left-color: var(--border-strong);
-  }
-  .border-l-primary-hover {
-    border-left-color: var(--primary-hover);
   }
   .border-l-seq-2 {
     border-left-color: var(--seq-2);
@@ -2523,9 +2512,6 @@
   .text-warning-text {
     color: var(--warning-text);
   }
-  .uppercase {
-    text-transform: uppercase;
-  }
   .italic {
     font-style: italic;
   }
@@ -2828,9 +2814,6 @@
   }
   .last\:pr-4:last-child {
     padding-right: calc(var(--spacing) * 4);
-  }
-  .last\:pb-0:last-child {
-    padding-bottom: 0px;
   }
   .first-of-type\:rounded-l-md:first-of-type {
     border-top-left-radius: var(--radius-md);

@@ -21,8 +21,8 @@ export interface ListPopoverProps {
   /** The visible heading, which is also the dialog's name. */
   title: string;
   subtitle: string;
-  /** The sentence after the rows, below a hairline. */
-  note: string;
+  /** The sentence after the rows, below a hairline. Without it the list ends with its rows. */
+  note?: string | undefined;
   /** The `ListRow` rows of the ordered list. */
   children: ReactNode;
   /** The own brand's row, in its own block under the list when it ranks below the rows shown. */
@@ -109,7 +109,7 @@ export function ListPopover({
         {pinned === undefined ? null : (
           <ol className="flex flex-col border-t border-border-subtle px-1 py-1">{pinned}</ol>
         )}
-        <p className="border-t border-border-subtle px-3 py-2 type-meta">{note}</p>
+        {note === undefined ? null : <p className="border-t border-border-subtle px-3 py-2 type-meta">{note}</p>}
       </div>
     </Popover>
   );

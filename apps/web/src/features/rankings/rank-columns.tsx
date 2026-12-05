@@ -203,7 +203,8 @@ export function useRankColumns(timeZone: string): RankColumns {
         priority: 4,
         timeZone,
         secondary: true,
-        width: 160,
+        dateOnly: true,
+        width: 104,
         // The marker follows the API's `is_stale` and nothing else
         marker: (row) => (row.state.is_stale ? <StaleMarker /> : null),
         cellTip: (row) => (row.state.is_stale ? tips.stale(row.state.last_observed_at) : undefined),
@@ -215,7 +216,7 @@ export function useRankColumns(timeZone: string): RankColumns {
 
 /**
  * Competitor rank columns: one column per project competitor, ordered by color_index ascending then name.
- * Default visible for the first competitor only.
+ * Every competitor column is off by default; the column chooser lists them.
  */
 export function useCompetitorColumns(competitors: readonly EntityRef[]): DataTableColumn<TrackedKeywordRow>[] {
   return useMemo(() => {
@@ -233,7 +234,7 @@ export function useCompetitorColumns(competitors: readonly EntityRef[]): DataTab
         priority: 4,
         width: 120,
         sortable: false,
-        defaultVisible: idx === 0,
+        defaultVisible: false,
         cell: (row) => {
           const entry = row.competitor_ranks?.find((cr) => cr.entity.entity_id === competitor.entity_id);
           return (

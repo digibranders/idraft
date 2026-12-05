@@ -118,23 +118,23 @@ async function openMove(user: User, keyword: string): Promise<HTMLElement> {
 async function openAdd(user: User): Promise<HTMLElement> {
   await loadedGrid();
   await user.click(screen.getByRole('button', { name: 'Add keywords' }));
+  await user.click(await screen.findByRole('menuitem', { name: 'Add keywords' }));
   return screen.findByRole('dialog', { name: 'Add keywords' });
 }
 
-/** Opens the inspector of "seo agency" and its Groups and tags section for editing. */
+/** Opens the inspector of "seo audit", which is in a group, and the group picker its chip in the header opens. */
 async function openGroupsEditor(user: User): Promise<{ inspector: HTMLElement; links: ReturnType<typeof within> }> {
   const grid = await loadedGrid();
   const cell = within(grid)
     .getAllByRole('rowheader')
-    .find((header) => header.querySelector('.truncate')?.textContent === 'seo agency');
-  if (cell === undefined) throw new Error('No row for seo agency');
+    .find((header) => header.querySelector('.truncate')?.textContent === 'seo audit');
+  if (cell === undefined) throw new Error('No row for seo audit');
   await user.click(cell);
-  const inspector = await screen.findByRole('complementary', { name: 'seo agency' }, { timeout: 3000 });
-  const links = within(
-    within(inspector).getByRole('heading', { level: 3, name: 'Groups and tags' }).closest('section') ?? inspector,
-  );
-  await user.click(await links.findByRole('button', { name: 'Edit Groups and tags' }));
-  return { inspector, links };
+  const drawer = await screen.findByRole('complementary', { name: 'seo audit' }, { timeout: 3000 });
+  await user.click(await within(drawer).findByRole('button', { name: /^Groups: .*Change groups$/ }));
+  // The picker is the popover's own: the tests read and save in it
+  const inspector = await screen.findByRole('dialog', { name: 'Groups' });
+  return { inspector, links: within(inspector) };
 }
 
 /** Types a keyword and one typed group into Add keywords. */
@@ -185,6 +185,8 @@ describe('Choosing groups in the forms', () => {
     expect(groupCreates(seen.writes)).toEqual([]);
 
     await user.click(screen.getByRole('button', { name: 'Add keywords' }));
+
+    await user.click(await screen.findByRole('menuitem', { name: 'Add keywords' }));
     dialog = await screen.findByRole('dialog', { name: 'Add keywords' });
     await user.type(within(dialog).getByRole('textbox', { name: 'Keywords' }), 'topic cluster planner');
     await user.type(within(dialog).getByRole('combobox', { name: /^Groups/ }), 'Pillar{Enter}{Escape}');
@@ -213,7 +215,7 @@ describe('Choosing groups in the forms', () => {
     await user.type(links.getByRole('combobox', { name: 'Groups' }), 'Pillar{Enter}');
     await user.keyboard('{Escape}');
     await user.click(within(inspector).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(within(inspector).queryByRole('button', { name: 'Save' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Groups' })).toBeNull());
     expect(groupCreates(seen.writes).map((write) => write.body)).toEqual([{ name: 'Pillar', parent_id: null }]);
     const members = seen.writes.find((write) => write.route === `keyword-groups/${seen.created[0] ?? ''}/members`);
     expect(members?.body).toMatchObject({ tracked_keyword_ids: [expect.any(String)] });
@@ -277,7 +279,7 @@ describe('Choosing groups in the forms', () => {
     // Leaving the field is what used to turn the text into a group
     await user.tab();
     await user.click(within(inspector).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(within(inspector).queryByRole('button', { name: 'Save' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Groups' })).toBeNull());
     expect(groupCreates(seen.writes)).toEqual([]);
     expect(seen.writes.filter((write) => write.route.endsWith('/members'))).toEqual([]);
   }, 20_000);
@@ -437,7 +439,7 @@ describe('Choosing groups in the forms', () => {
     await user.keyboard('{Escape}');
     const before = reads;
     await user.click(within(inspector).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(within(inspector).queryByRole('button', { name: 'Save' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Groups' })).toBeNull());
     await waitFor(() => expect(reads).toBeGreaterThan(before));
   }, 20_000);
 });

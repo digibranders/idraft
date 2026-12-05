@@ -3,18 +3,20 @@
  * The drawers of the grouped Rankings mock, built as the app builds them (features/rankings/keyword-inspector and
  * grouped/group-inspector, components/app/inspector): a floating card with the title, its scope badges, Check now and
  * the position in the list, then the Overview tab of cards for a keyword (the metrics, the rank history, the volume by
- * month, groups and tags, tracking, competitors, the configuration history) or the figures and the keywords of a group.
+ * month and competitors) or the figures and the keywords of a group.
  * It opens from a row, closes with Escape and steps through the keywords of the table in its order.
  */
-import { UNGROUPED, archiveKeywords, deleteKeywords, recheck, series, store } from './kw-grouped-data.js';
+import { UNGROUPED, archiveKeywords, deleteKeywords, groupNames, moveKeywords, recheck, series, store } from './kw-grouped-data.js';
 import { icon, popover, toast } from './perf-ui.js';
 import { confirmDialog } from './kw-dialog.js';
-import { el } from './prompts-parts.js';
+import { el, NEUTRAL_BADGE } from './prompts-parts.js';
+import { listRow } from './prompts-extra-cells.js';
+import { noteCount, notesTab } from './il-notes.js';
+import { keywordNotesSubject, noteBadge, openSitePage } from './notes-samples.js';
 import { chartHost, mountChart } from './aiov-charts.js';
-import { COMPETITOR_NAMES, addScope, derived, groupOf, intentsOf, isRank, measures, monthly, plural, rankedBrands, refresh, shown, state, volumeText } from './kw-grouped-model.js';
-import { GHOST, ICON_SM, LINK, SECONDARY, SIZE_SM, button, rankCell } from './kw-grouped-cells.js';
-import { INTENTS } from './intent-badges.js';
-import { openAdd, openMove, openRename, confirmDeleteGroup } from './kw-grouped-dialogs.js';
+import { addScope, derived, groupOf, isRank, measures, monthly, plural, rankedBrands, refresh, shown, state, volumeText } from './kw-grouped-model.js';
+import { GHOST, ICON_SM, LINK, PRIMARY, SECONDARY, SIZE_SM, button, rankCell } from './kw-grouped-cells.js';
+import { openAdd, openRename, openTracking, confirmDeleteGroup } from './kw-grouped-dialogs.js';
 
 let host = null;
 let disposers = [];
@@ -27,7 +29,11 @@ export function closeDrawer() {
   host = null;
 }
 
+/** The tab of the keyword drawer that is shown: it stays across a redraw, and a keyword opens on Overview. */
+let keywordTab = 'overview';
+
 export function openKeyword(id) {
+  if (state.open?.type !== 'keyword' || state.open.id !== id) keywordTab = 'overview';
   state.open = { type: 'keyword', id };
   draw();
 }
@@ -230,8 +236,8 @@ function rankHistory(keyword) {
         yAxis: rank,
         name: `Top ${rank}`,
         lineStyle: { type: 'dashed', width: 1, color: charts.token('chart-axis') },
-        // The labels of Top 3 and Top 20 only: Top 10 is within 16 px of Top 20
-        label: { show: rank !== 10, position: 'end', formatter: `Top ${rank}`, ...label },
+        // The guides carry no label: the series end labels have the right edge to themselves
+        label: { show: false },
       })),
     };
     // The days that were not checked are bands from the top of the plot to the bottom
@@ -244,7 +250,7 @@ function rankHistory(keyword) {
     }
     return {
       animation: false,
-      grid: { ...charts.GRID, top: 24, right: 52 },
+      grid: { ...charts.GRID, top: 24, right: 32 },
       xAxis: { type: 'category', data: days, boundaryGap: false, ...axes.x, axisLabel: { ...axes.x.axisLabel, interval: 3 } },
       yAxis: {
         type: 'value',
@@ -353,59 +359,65 @@ function metricStrip(keyword) {
   return group;
 }
 
-const added = (keyword) => `${derived(keyword).added.replace(',', ', 2026 ·').replace(/(\d{2}:\d{2})/, '$1 GMT+5:30')} by Ana Brandt`;
+
+/** The group picker the chip opens (keyword-inspector/group-chip.tsx): the project's groups, Cancel and Save. */
+function groupPicker(chip, keyword) {
+  popover(chip, (panel, api) => {
+    panel.classList.add('w-96', 'gap-3', 'p-3');
+    let chosen = keyword.group ?? UNGROUPED;
+    panel.append(el('h2', 'type-subsection-title', 'Groups'));
+    const list = el('div', 'flex flex-col gap-1');
+    list.setAttribute('role', 'radiogroup');
+    list.setAttribute('aria-label', 'Groups');
+    [UNGROUPED, ...groupNames()].forEach((name) => {
+      const label = el('label', 'min-h-8 px-2 rounded-md flex items-center gap-2 type-body hover:bg-surface-hover cursor-pointer');
+      const radio = el('input', 'accent-primary');
+      radio.type = 'radio';
+      radio.name = 'keyword-group';
+      radio.checked = name === chosen;
+      radio.addEventListener('change', () => {
+        chosen = name;
+      });
+      label.append(radio, el('span', 'min-w-0 truncate', name === UNGROUPED ? 'No group' : name));
+      list.append(label);
+    });
+    const actions = el('div', 'flex justify-end gap-2');
+    const cancel = button(SECONDARY, SIZE_SM, [document.createTextNode('Cancel')]);
+    cancel.addEventListener('click', api.close);
+    const save = button(PRIMARY, SIZE_SM, [document.createTextNode('Save')]);
+    save.addEventListener('click', () => {
+      moveKeywords(new Set([keyword.id]), chosen);
+      api.close();
+      toast({ title: 'Groups saved', description: `${keyword.keyword} is in ${chosen === UNGROUPED ? 'no group' : chosen}.`, tone: 'success' });
+      refresh();
+    });
+    actions.append(cancel, save);
+    panel.append(list, actions);
+  }, { label: 'Groups' });
+}
 
 function keywordPanel(keyword) {
   const panel = el('div', 'min-w-0 rounded-xs outline-none focus-visible:focus-ring flex flex-col gap-3 p-4');
   panel.setAttribute('role', 'tabpanel');
-  const intents = intentsOf(keyword);
-  const chips = (names) => {
-    const row = el('dd', 'flex flex-wrap gap-1.5');
-    if (names.length === 0) row.append(el('span', 'type-body text-foreground-tertiary', 'None'));
-    names.forEach((name) => {
-      const chip = el('span', 'inline-flex h-badge max-w-full min-w-0 shrink-0 items-center gap-1 rounded-sm border border-neutral-border bg-neutral-subtle px-2 type-micro text-neutral-text');
-      chip.append(el('span', 'truncate', name));
-      row.append(chip);
+  // The brands of the Brands column, best rank first with their rank: the competitors set up in the project are not listed
+  const brands = rankedBrands(keyword);
+  const rivals = el('div', '');
+  if (brands.length === 0) rivals.append(el('p', 'type-body text-foreground-secondary', 'No brand ranks for this keyword yet'));
+  else {
+    const list = el('ol', 'flex flex-col -mx-2');
+    brands.forEach((brand, index) => {
+      const main = el('span', 'flex min-w-0 items-center gap-2');
+      main.append(el('span', `size-2 shrink-0 rounded-xs bg-chart-${brand.color}`), el('span', 'truncate type-body text-foreground', brand.name));
+      if (brand.own) main.append(el('span', `${NEUTRAL_BADGE} shrink-0`, 'You'));
+      list.append(listRow({ place: index + 1, main, value: el('span', 'num type-body text-foreground', String(brand.rank)), own: brand.own }));
     });
-    return row;
-  };
-  const groups = el('dl', 'flex flex-col gap-3');
-  const groupBlock = el('div', 'flex flex-col gap-1.5');
-  groupBlock.append(el('dt', 'type-label text-foreground-tertiary', 'Groups'), chips(keyword.group ? [keyword.group] : []));
-  const topicBlock = el('div', 'flex flex-col gap-1.5');
-  topicBlock.append(el('dt', 'type-label text-foreground-tertiary', 'Topics'), chips([]));
-  groups.append(groupBlock, topicBlock);
-  const rivals = el('div', 'flex flex-col gap-3');
-  const names = el('ul', 'flex flex-col gap-2');
-  COMPETITOR_NAMES.forEach((name, at) => {
-    const row = el('li', 'flex min-w-0 items-center gap-2');
-    row.append(el('span', `size-2 shrink-0 rounded-xs bg-chart-${at + 2}`), el('span', 'min-w-0 truncate type-body', name));
-    names.append(row);
-  });
-  rivals.append(el('p', 'type-meta', 'Rank checks compare this keyword against these competitors.'), names);
-  const history = el('ol', 'flex flex-col divide-y divide-border-subtle');
-  const version = el('li', 'flex flex-col gap-1 py-3 first:pt-0 last:pb-0');
-  const title = el('div', 'flex items-center gap-2');
-  title.append(el('span', 'type-body-strong', 'Version 1'), el('span', 'inline-flex shrink-0 items-center gap-1 type-micro whitespace-nowrap h-badge rounded-sm border border-transparent px-2 bg-positive-subtle text-positive-text', 'Current'));
-  version.append(title, el('p', 'type-body wrap-anywhere text-foreground-secondary', 'Depth: Standard · No target URL'), el('p', 'type-meta', added(keyword)));
-  history.append(version);
+    rivals.append(list);
+  }
   panel.append(
     metricStrip(keyword),
     rankHistory(keyword),
     volumeByMonth(keyword),
-    card('Groups and tags', 'tags', () => openMove(new Set([keyword.id])), groups),
-    card('Tracking', 'sliders-horizontal', notYet('Editing tracking'), keyValues([
-      ['Target URL', plain('None')],
-      ['Priority', plain(String(keyword.priority))],
-      ['Intent', plain(intents.length === 0 ? 'Unknown' : intents.map((key) => INTENTS[key].label).join(', '))],
-      ['Funnel stage', plain('Unknown')],
-      ['Depth profile', plain('Standard')],
-      ['Schedule', plain("The project's default")],
-      ['Added through', plain('Added by hand')],
-      ['Added', plain(added(keyword))],
-    ])),
-    card('Competitors', 'swords', notYet('Editing competitors'), rivals),
-    card('Configuration history', 'history', null, history),
+    card('Competitors', 'swords', null, rivals),
   );
   return panel;
 }
@@ -500,7 +512,10 @@ function draw() {
   const frame = el('div', 'flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl');
   const head = el('div', 'flex flex-col gap-2 px-4 pt-4');
   const titleRow = el('div', 'flex items-start gap-2');
-  titleRow.append(el('h2', 'line-clamp-2 min-w-0 flex-1 type-inspector-title text-balance text-foreground outline-none', label));
+  // The title and, for a keyword, its group chip after the last word: the chip never pushes the buttons
+  const titleBox = el('div', 'min-w-0 flex-1');
+  titleBox.append(el('h2', 'inline type-inspector-title text-foreground outline-none', label));
+  titleRow.append(titleBox);
   const tools = el('div', 'flex shrink-0 items-center gap-1');
   if (open.type === 'keyword') tools.append(ghost('maximize-2', 'Open page', notYet('The keyword page')));
   const more = ghost('ellipsis-vertical', `More actions for ${label}`, () => {});
@@ -510,6 +525,7 @@ function draw() {
         navigator.clipboard?.writeText(keyword.keyword);
         toast({ title: 'Keyword copied', tone: 'success' });
       }],
+      ['Edit tracking settings', () => openTracking(keyword)],
       [keyword.archived ? 'Unarchive keyword' : 'Archive keyword', () => {
         archiveKeywords(new Set([keyword.id]), !keyword.archived);
         closeDrawer();
@@ -535,6 +551,19 @@ function draw() {
   if (open.type === 'keyword') {
     badges.append(el('span', BADGE, `${keyword.country} · ${state.device === 'desktop' ? 'Desktop' : 'Mobile'}`), el('span', BADGE, 'Google · English'), el('span', BADGE, 'Depth: Standard'));
     if (keyword.archived) badges.append(el('span', 'inline-flex shrink-0 items-center gap-1 type-micro whitespace-nowrap h-badge rounded-sm border px-2 border-warning-border bg-warning-subtle text-warning-text', 'Archived'));
+    // The keyword's group: the first, and "+N" for the others; a click opens the group picker. None, no chip.
+    const groupNames = keyword.group ? [keyword.group] : [];
+    if (groupNames.length > 0) {
+      const chip = el('button', `${BADGE} max-w-48 cursor-pointer hover:bg-neutral-border focus-visible:focus-ring`);
+      chip.type = 'button';
+      chip.dataset.tip = groupNames.join(', ');
+      chip.setAttribute('aria-label', `Groups: ${groupNames.join(', ')}. Change groups`);
+      chip.append(el('span', 'truncate', groupNames[0]));
+      if (groupNames.length > 1) chip.append(el('span', 'text-foreground-tertiary', `+${groupNames.length - 1}`));
+      groupPicker(chip, keyword);
+      chip.classList.add('ml-2', 'align-middle', 'inline-flex');
+      titleBox.append(chip);
+    }
   }
   const frequent = el('div', 'shrink-0');
   const ids = open.type === 'keyword' ? new Set([keyword.id]) : new Set(shown().filter((candidate) => groupOf(candidate) === open.name).map((candidate) => candidate.id));
@@ -562,12 +591,43 @@ function draw() {
     const tabs = el('div', 'relative flex gap-6 scrollbar-none max-w-full overflow-x-auto border-b border-border mt-1 shrink-0 px-4');
     tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-label', 'Keyword sections');
-    const tab = el('button', 'relative inline-flex h-tab shrink-0 cursor-pointer items-center gap-1.5 type-body-strong text-primary-text outline-none select-none focus-visible:focus-ring-inset after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary', 'Overview');
-    tab.type = 'button';
-    tab.setAttribute('role', 'tab');
-    tab.setAttribute('aria-selected', 'true');
-    tabs.append(tab);
-    scroll.append(keywordPanel(keyword));
+    const TAB = 'relative inline-flex h-tab shrink-0 cursor-pointer items-center gap-1.5 outline-none select-none focus-visible:focus-ring-inset after:absolute after:inset-x-0 after:bottom-0 after:h-0.5';
+    const subject = keywordNotesSubject(keyword.keyword);
+    const panels = { overview: keywordPanel(keyword), notes: el('div', 'flex min-w-0 flex-col gap-3 p-4') };
+    panels.notes.setAttribute('role', 'tabpanel');
+    const buttons = {};
+    const select = (name) => {
+      keywordTab = name;
+      Object.entries(buttons).forEach(([key, node]) => {
+        const on = key === name;
+        node.setAttribute('aria-selected', String(on));
+        node.tabIndex = on ? 0 : -1;
+        node.className = `${TAB} ${on ? 'type-body-strong text-primary-text after:bg-primary' : 'type-body text-foreground-secondary hover:text-foreground'}`;
+      });
+      scroll.replaceChildren(panels[name]);
+    };
+    const fillNotes = (focusKey) => {
+      panels.notes.replaceChildren(...notesTab(subject, {
+        redraw: (key) => {
+          fillNotes(key);
+        },
+        openPage: openSitePage,
+        goToCheck: () => {},
+      }));
+      if (focusKey) panels.notes.querySelector(`[data-restore="${focusKey}"]`)?.focus();
+      const count = noteCount(subject);
+      buttons.notes.replaceChildren('Notes', ...(count > 0 ? noteBadge(count, plural) : []));
+    };
+    [['overview', 'Overview'], ['notes', 'Notes']].forEach(([key, label]) => {
+      const node = el('button', TAB, label);
+      node.type = 'button';
+      node.setAttribute('role', 'tab');
+      node.addEventListener('click', () => select(key));
+      buttons[key] = node;
+      tabs.append(node);
+    });
+    fillNotes();
+    select(keywordTab);
     bodyWrap.append(tabs, scroll);
   } else scroll.append(groupPanel(open.name));
   frame.append(head, bodyWrap ?? scroll);

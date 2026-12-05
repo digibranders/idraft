@@ -1,10 +1,10 @@
-import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { TrackedKeywordRow, UrlRef } from '@/lib/api/types';
 import { renderWithProviders } from '@/test/render';
 import type { PairedRow } from './keyword-pairs';
-import { RankingPagesCard, rankingPages } from './ranking-pages';
+import { RankingPagesPopover, rankingPages } from './ranking-pages';
 
 const url = (id: string, path: string): UrlRef => ({
   url_id: id,
@@ -103,7 +103,7 @@ describe('rankingPages', () => {
   });
 });
 
-describe('RankingPagesCard', () => {
+describe('RankingPagesPopover', () => {
   const pages = rankingPages(
     paired(
       tracked('desktop', [
@@ -117,31 +117,59 @@ describe('RankingPagesCard', () => {
     ),
     'desktop',
   );
+  const draw = (list = pages) =>
+    renderWithProviders(<RankingPagesPopover keyword="soc service provider" pages={list} />);
 
-  it('opens on hover with each page, its rank on the device shown and the time of the check', async () => {
-    const { user } = renderWithProviders(
-      <RankingPagesCard
-        trigger={<a href="https://eventussecurity.com/best-soc-guide">Open</a>}
-        pages={pages}
-        checkedAt="2026-11-04T05:00:00Z"
-        timeZone="UTC"
-      />,
-    );
+  it('opens on a click with each page, its rank on the device shown and no heading or note', async () => {
+    const { user } = draw();
 
-    await user.hover(screen.getByRole('link', { name: 'Open' }));
+    await user.click(screen.getByRole('button', { name: 'Pages ranking for soc service provider: 2 pages' }));
 
-    expect(await screen.findByText('2 pages rank for this keyword', {}, { timeout: 3000 })).toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog', { name: 'Pages ranking for soc service provider' });
     expect(screen.getByRole('link', { name: '/best-soc-guide' })).toHaveAttribute(
       'href',
       'https://eventussecurity.com/best-soc-guide',
     );
-    expect(screen.getByRole('link', { name: '/managed-soc-service' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '/managed-soc-service' })).toHaveAttribute('target', '_blank');
     expect(screen.getByText('Best rank')).toBeInTheDocument();
     const rows = screen.getAllByRole('row');
     expect(rows[1]).toHaveTextContent('/best-soc-guideBest rank5');
     expect(rows[1]).not.toHaveTextContent('13');
     expect(rows[2]).toHaveTextContent('/managed-soc-service16');
-    expect(rows[2]).not.toHaveTextContent('19');
-    expect(screen.getByText(/At the last check/)).toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent('pages rank for this keyword');
+    expect(dialog).not.toHaveTextContent('At the last check');
+    expect(dialog).not.toHaveTextContent('hold each other back');
+  });
+
+  it('opens for a single ranking page too, without the count in its name', async () => {
+    const { user } = draw(pages.slice(0, 1));
+
+    await user.click(screen.getByRole('button', { name: 'Pages ranking for soc service provider' }));
+
+    expect(await screen.findByRole('link', { name: '/best-soc-guide' })).toBeInTheDocument();
+    expect(screen.queryByText('Best rank')).toBeNull();
+  });
+
+  it('opens with Enter and closes with Escape, which returns focus to the icon', async () => {
+    const { user } = draw();
+    const button = screen.getByRole('button', { name: /^Pages ranking for/ });
+
+    button.focus();
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(button).toHaveFocus();
+  });
+
+  it('does not pass the click on to the row', async () => {
+    const onRow = vi.fn();
+    const { user } = draw();
+    document.body.addEventListener('click', onRow);
+
+    await user.click(screen.getByRole('button', { name: /^Pages ranking for/ }));
+
+    expect(onRow).not.toHaveBeenCalled();
   });
 });

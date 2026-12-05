@@ -1370,6 +1370,7 @@ describe('Keywords that wait for their first metrics', () => {
     const { user } = renderWithProviders(as('editor'));
     await loadedGrid();
     await user.click(screen.getByRole('button', { name: 'Add keywords' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Add keywords' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add keywords' });
     await user.type(within(dialog).getByRole('textbox', { name: 'Keywords' }), 'rank tracker api');
     await user.click(within(dialog).getByRole('radio', { name: 'Desktop' }));

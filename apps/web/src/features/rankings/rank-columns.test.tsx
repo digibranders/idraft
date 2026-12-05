@@ -142,7 +142,7 @@ describe('useCompetitorColumns', () => {
       'competitor_e-gamma',
     ]);
     expect(cols[0]?.header).toBe('Alpha Ltd');
-    expect(cols[0]?.defaultVisible).toBe(true);
+    expect(cols[0]?.defaultVisible).toBe(false);
     expect(cols[1]?.defaultVisible).toBe(false);
     expect(cols[2]?.defaultVisible).toBe(false);
     expect(cols[3]?.defaultVisible).toBe(false);

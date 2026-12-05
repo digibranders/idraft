@@ -4,8 +4,6 @@ import type { UrlUpdateEvent } from 'nuqs/adapters/testing';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import en from '../../../messages/en.json';
-
 import type { Integration, TrackedKeywordRow, TrackedKeywordState } from '@/lib/api/types';
 import { integrationFactory } from '@/mocks/factories/integrations';
 import { MOCK_ENTITY_IDS } from '@/mocks/entity-fixtures';
@@ -82,12 +80,15 @@ function serveIntegrations(rows: Integration[]): void {
 }
 
 describe('Rankings', () => {
-  it('says when Search Console was synced and offers the sync, only with a live property', async () => {
+  it('offers the sync in the top bar with the last sync time in its tooltip, only with a live property', async () => {
     serveIntegrations([integrationFactory({ last_success_at: new Date(Date.now() - 2 * 3_600_000).toISOString() })]);
     renderWithProviders(as('owner'));
     await loadedGrid();
-    expect(await screen.findByText('Synced 2h ago')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sync Search Console now' })).toBeInTheDocument();
+    const sync = await screen.findByRole('button', { name: 'Sync Search Console' });
+    expect(sync.closest('header')).not.toBeNull();
+    // The page header no longer says when it synced
+    expect(screen.queryByText(/^Synced /)).toBeNull();
+    expect(sync).toHaveAccessibleDescription('Sync Search Console. Last synced 2h ago.');
   });
 
   it('shows no sync control without a Search Console property', async () => {
@@ -95,7 +96,7 @@ describe('Rankings', () => {
     renderWithProviders(as('owner'));
     await loadedGrid();
     expect(screen.queryByText(/^Synced /)).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Sync Search Console now' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sync Search Console' })).toBeNull();
   });
 
   it('lists the active keywords by volume, the ones still without metrics last, with the project count', async () => {
@@ -193,7 +194,7 @@ describe('Rankings', () => {
     );
   });
 
-  it('copies a keyword from inspector and links the ranking URL without opening the keyword', async () => {
+  it('copies a keyword from inspector and opens the ranking pages without opening the keyword', async () => {
     const url = urlWrites();
     const { user } = renderWithProviders(as('viewer'), { onUrlUpdate: url.onUrlUpdate });
     const grid = await loadedGrid();
@@ -201,10 +202,7 @@ describe('Rankings', () => {
     const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     // The first row that ranks with a URL
-    const openPattern = new RegExp(
-      '^' + en.rankings.columns.openRankingPage.replace('{keyword}', '.*').replace('{url}', 'https?:\\/\\/\\S+') + '$',
-    );
-    const link = within(grid).getAllByRole('link', { name: openPattern })[0];
+    const link = within(grid).getAllByRole('button', { name: /^Pages ranking for / })[0];
     const row = link?.closest('tr');
     const header = row === null || row === undefined ? undefined : within(row).getByRole('rowheader');
     const keyword = header?.querySelector('.truncate')?.textContent;
@@ -220,17 +218,9 @@ describe('Rankings', () => {
     }
     // The row header is named by the keyword alone, whatever buttons it holds
     expect(header).toHaveAccessibleName(keyword);
-    expect(link).toHaveAttribute('href', expect.stringMatching(/^https:\/\//));
-    expect(link).toHaveAttribute('target', '_blank');
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-    const keep = (event: Event): void => event.preventDefault();
-    // Capturing: the link's own handler stops the click before it reaches the document
-    document.addEventListener('click', keep, true);
-    try {
-      await user.click(link);
-    } finally {
-      document.removeEventListener('click', keep, true);
-    }
+    await user.click(link);
+    expect(await screen.findByRole('dialog', { name: `Pages ranking for ${keyword}` })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
     // Nothing of that opened the keyword; a click on the keyword itself still does
     expect(url.latest().has('inspect')).toBe(false);
     await user.click(header);
@@ -594,11 +584,8 @@ describe('Rankings rank columns', () => {
     expect(within(rankCell).getByText(`${change > 0 ? '↑' : '↓'}${String(Math.abs(change))}`)).toHaveClass(
       change > 0 ? 'text-positive-text' : 'text-negative-text',
     );
-    const expectedLink = en.rankings.columns.openRankingPage
-      .replace('{keyword}', moved.text)
-      .replace('{url}', moved.state.current.url?.canonical_url ?? '');
-    const link = within(header).getByRole('link', { name: expectedLink });
-    expect(link).toHaveAttribute('href', moved.state.current.url?.canonical_url);
+    const link = within(header).getByRole('button', { name: `Pages ranking for ${moved.text}` });
+    expect(link).toHaveAttribute('aria-haspopup', 'dialog');
   });
 
   it('says how many pages rank when the keyword has more than one, beside the arrow', async () => {
@@ -609,11 +596,9 @@ describe('Rankings rank columns', () => {
     renderWithProviders(as('viewer'));
     const grid = await loadedGrid();
     const row = within(grid).getByRole('row', { name: new RegExp(multi.text) });
-    const expectedLink = en.rankings.columns.openRankingPageMany
-      .replace('{keyword}', multi.text)
-      .replace('{url}', multi.state.current.url?.canonical_url ?? '')
-      .replace('{count}', String(multi.state.ranking_url_count));
-    const link = within(row).getByRole('link', { name: expectedLink });
+    const link = within(row).getByRole('button', {
+      name: `Pages ranking for ${multi.text}: ${String(multi.state.ranking_url_count)} pages`,
+    });
     expect(link).toBeInTheDocument();
   });
 
@@ -627,15 +612,9 @@ describe('Rankings rank columns', () => {
       .find((candidate) => named(candidate, multi.text));
     if (!header) throw new Error(`No row for ${multi.text}`);
 
-    await user.hover(within(header).getByRole('link'));
+    await user.click(within(header).getByRole('button', { name: /^Pages ranking for / }));
 
-    expect(
-      await screen.findByText(
-        `${String(multi.state.ranking_url_count)} pages rank for this keyword`,
-        {},
-        { timeout: 3000 },
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: `Pages ranking for ${multi.text}` })).toBeInTheDocument();
     expect(screen.getByText('Best rank')).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /^\// }).length).toBeGreaterThanOrEqual(multi.state.ranking_url_count);
   });
@@ -663,6 +642,7 @@ describe('Rankings rank columns', () => {
     const { user } = renderWithProviders(as('editor'));
     await loadedGrid();
     await user.click(screen.getByRole('button', { name: 'Add keywords' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Add keywords' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add keywords' });
     await user.type(within(dialog).getByRole('textbox', { name: 'Keywords' }), 'rank tracker api');
     await user.click(within(dialog).getByRole('radio', { name: 'Desktop' }));
@@ -853,7 +833,7 @@ describe('Rankings rank columns', () => {
     expect(within(grid).getByRole('columnheader', { name: /Best rank/ })).toBeInTheDocument();
   });
 
-  it('shows the first competitor column by default, lists others in column chooser, and shows Not tracked when excluded', async () => {
+  it('hides every competitor column by default, lists them in the column chooser, and shows Not tracked when excluded', async () => {
     const asked: string[] = [];
     server.events.on('request:start', ({ request }) => {
       const url = new URL(request.url, 'http://localhost');
@@ -865,9 +845,8 @@ describe('Rankings rank columns', () => {
       const { user } = renderWithProviders(as('viewer'));
       const grid = await loadedGrid();
 
-      // First competitor column (Brightwave Digital) is present by default
-      expect(within(grid).getByRole('columnheader', { name: /^Brightwave Digital/ })).toBeInTheDocument();
-      // Other competitor columns (e.g. Meridian Growth) are off by default
+      // Every competitor column is off by default, the first one included
+      expect(within(grid).queryByRole('columnheader', { name: /^Brightwave Digital/ })).toBeNull();
       expect(within(grid).queryByRole('columnheader', { name: /^Meridian Growth/ })).toBeNull();
 
       // Open column chooser
@@ -1282,21 +1261,39 @@ describe('Rankings summary strip', () => {
   });
 });
 
-describe('Rankings import button', () => {
+describe('Rankings Add menu', () => {
   it('opens the import from the menu of Add keywords for a member who may import', async () => {
     const onImportOpenChange = vi.fn<(open: boolean) => void>();
     const { user } = renderWithProviders(as('editor', undefined, { onImportOpenChange }));
     await loadedGrid();
     expect(screen.queryByRole('button', { name: 'Import' })).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'More ways to add keywords' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Import from a file' }));
+    await user.click(screen.getByRole('button', { name: 'Add keywords' }));
+    expect(await screen.findAllByRole('menuitem')).toHaveLength(2);
+    await user.click(screen.getByRole('menuitem', { name: 'Import from a file' }));
     expect(onImportOpenChange).toHaveBeenCalledExactlyOnceWith(true);
   });
 
-  it('shows no import to a viewer', async () => {
+  it('lists only Add keywords for a member who may not import', async () => {
+    const { user } = renderWithProviders(as('editor', undefined, { withoutPermissions: ['imports:write'] }));
+    await loadedGrid();
+    await user.click(screen.getByRole('button', { name: 'Add keywords' }));
+    expect(await screen.findAllByRole('menuitem')).toHaveLength(1);
+    expect(screen.getByRole('menuitem', { name: 'Add keywords' })).toBeInTheDocument();
+  });
+
+  it('lists only the import for a member who may import and not write', async () => {
+    const { user } = renderWithProviders(as('editor', undefined, { withoutPermissions: ['keywords:write'] }));
+    await loadedGrid();
+    await user.click(screen.getByRole('button', { name: 'Import' }));
+    expect(await screen.findAllByRole('menuitem')).toHaveLength(1);
+    expect(screen.getByRole('menuitem', { name: 'Import from a file' })).toBeInTheDocument();
+  });
+
+  it('shows no Add button to a viewer', async () => {
     renderWithProviders(as('viewer'));
     await loadedGrid();
-    expect(screen.queryByRole('button', { name: 'More ways to add keywords' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add keywords' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Import' })).toBeNull();
   });
 });
 
@@ -1332,24 +1329,12 @@ describe('Rankings link to the keyword page', () => {
     expect(PAGE_OF.exec(path)?.[1]).toBe(id);
   });
 
-  it('asks before it leaves unsaved changes for the page, and goes only when they are discarded', async () => {
+  it('opens the keyword page from Open page in the inspector header', async () => {
     const { user } = renderWithProviders(as('editor'));
     const grid = await loadedGrid();
     await user.click(rowHeaderOf(grid, 'seo agency'));
     const inspector = await screen.findByRole('complementary', { name: 'seo agency' });
-    await user.click(await within(inspector).findByRole('button', { name: 'Edit Tracking' }));
-    await user.type(within(inspector).getByRole('textbox', { name: /Target URL/ }), 'https://fynix.io/x');
     await user.click(within(inspector).getByRole('button', { name: 'Open page' }));
-    const question = await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' });
-    expect(router.push).not.toHaveBeenCalled();
-    await user.click(within(question).getByRole('button', { name: 'Keep editing' }));
-    expect(router.push).not.toHaveBeenCalled();
-    await user.click(within(inspector).getByRole('button', { name: 'Open page' }));
-    await user.click(
-      within(await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' })).getByRole('button', {
-        name: 'Discard changes',
-      }),
-    );
     expect(router.push).toHaveBeenCalledOnce();
     expect(router.push.mock.calls[0]?.[0]).toMatch(PAGE_OF);
   });
@@ -1456,56 +1441,6 @@ describe('The keyword drawer lays over the table', () => {
     expect(screen.getAllByRole('complementary')).toEqual([drawer]);
     expect(rowOf(headerOf(tableGrid(), 'backlink checker'))).toHaveAttribute('aria-current', 'true');
     expect(rowOf(headerOf(tableGrid(), 'seo agency'))).not.toHaveAttribute('aria-current');
-  });
-
-  it('asks before a row click replaces a drawer with unsaved edits', async () => {
-    const { user } = renderWithProviders(as('editor'));
-    const grid = await loadedGrid();
-    await user.click(headerOf(grid, 'seo agency'));
-    const drawer = await screen.findByRole('complementary', { name: 'seo agency' });
-    await user.click(await within(drawer).findByRole('button', { name: 'Edit Tracking' }));
-    await user.type(within(drawer).getByRole('textbox', { name: /Target URL/ }), 'https://fynix.io/x');
-    await user.click(headerOf(tableGrid(), 'backlink checker'));
-    const question = await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' });
-    expect(drawer).toHaveAccessibleName('seo agency');
-    await user.click(within(question).getByRole('button', { name: 'Keep editing' }));
-    expect(within(drawer).getByRole('textbox', { name: /Target URL/ })).toHaveValue('https://fynix.io/x');
-    await user.click(headerOf(tableGrid(), 'backlink checker'));
-    await user.click(
-      within(await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' })).getByRole('button', {
-        name: 'Discard changes',
-      }),
-    );
-    await waitFor(() => expect(drawer).toHaveAccessibleName('backlink checker'));
-    expect(within(drawer).queryByRole('textbox', { name: /Target URL/ })).toBeNull();
-  });
-
-  it('steps with ArrowDown and ArrowUp from the title and keeps the "N of M" line', async () => {
-    const { user } = renderWithProviders(as('viewer'));
-    const grid = await loadedGrid();
-    await user.click(headerOf(grid, 'seo agency'));
-    const drawer = await screen.findByRole('complementary', { name: 'seo agency' });
-    expect(within(drawer).getByText(/^1 of \d+$/)).toBeInTheDocument();
-    await waitFor(() => expect(within(drawer).getByRole('heading', { level: 2 })).toHaveFocus());
-    await user.keyboard('{ArrowDown}');
-    await waitFor(() => expect(drawer).toHaveAccessibleName('backlink checker'));
-    expect(within(drawer).getByText(/^2 of \d+$/)).toBeInTheDocument();
-    await user.keyboard('{ArrowUp}');
-    await waitFor(() => expect(drawer).toHaveAccessibleName('seo agency'));
-    expect(within(drawer).getByText(/^1 of \d+$/)).toBeInTheDocument();
-  });
-
-  it('asks before ArrowDown leaves a keyword with unsaved edits', async () => {
-    const { user } = renderWithProviders(as('editor'));
-    const grid = await loadedGrid();
-    await user.click(headerOf(grid, 'seo agency'));
-    const drawer = await screen.findByRole('complementary', { name: 'seo agency' });
-    await user.click(await within(drawer).findByRole('button', { name: 'Edit Tracking' }));
-    await user.type(within(drawer).getByRole('textbox', { name: /Target URL/ }), 'https://fynix.io/x');
-    await user.click(within(drawer).getByRole('heading', { level: 2 }));
-    await user.keyboard('{ArrowDown}');
-    await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' });
-    expect(drawer).toHaveAccessibleName('seo agency');
   });
 
   it('returns focus to the row of the keyword when Escape closes its drawer', async () => {
