@@ -13,6 +13,8 @@ const PENDING = { id: mockId('tracked', 57), text: 'generative engine optimizati
 const FAILED = { id: mockId('tracked', 7), text: 'seo audit checklist' };
 const ARCHIVED = { id: mockId('tracked', 60), text: 'seo newsletter' };
 const TAB = '?tab=snapshots';
+/** The day the mock world is read on: the same day keyword-detail.spec.ts starts its clock on (1d3e5c6fe). */
+const MOCK_CLOCK = new Date('2026-11-11T12:00:00Z');
 /** The table's height in the page: 49 rem, room for the 20 results of a latest check without an inner scroll. */
 const TABLE_HEIGHT = 784;
 /** The checks the mock keeps, and so the snapshots the picker lists, newest first. */
@@ -87,11 +89,15 @@ function contrastOf(a: readonly number[], b: readonly number[]): number {
   return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
 }
 
-/** Console output the page writes while a test runs: any error or warning fails the test that checks it. */
+/**
+ * Console output the page writes while a test runs: any error or warning fails the test that checks it. The site
+ * icons of the shell are not part of the mocked API (13bab72c8), so their request is not the tab's, as in
+ * keyword-detail.spec.ts and the Link map test.
+ */
 function watchConsole(page: Page): string[] {
   const written: string[] = [];
   page.on('console', (message) => {
-    if (message.type() === 'error' || message.type() === 'warning')
+    if ((message.type() === 'error' || message.type() === 'warning') && !/favicons/.test(message.text()))
       written.push(`${message.type()}: ${message.text()}`);
   });
   page.on('pageerror', (error) => written.push(`pageerror: ${error.message}`));
@@ -99,6 +105,13 @@ function watchConsole(page: Page): string[] {
 }
 
 test.describe('keyword detail, SERP snapshots tab', () => {
+  // The mock rank walk runs day by day up to the browser's clock, so the results of the last check move with the
+  // date. Starting the clock on a set day keeps "seo agency berlin" ranked 10th, whatever day the suite runs on. The
+  // clock still runs, as the page's timers need it.
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setSystemTime(MOCK_CLOCK);
+  });
+
   test('shows the top 20 of the last check with the own row marked, and steps to an older snapshot and back', async ({
     page,
   }) => {
@@ -198,6 +211,8 @@ test.describe('keyword detail, SERP snapshots tab', () => {
     await picker(page).focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('option')).toHaveCount(SNAPSHOTS);
+    // The list opens on the chosen snapshot and moves the focus there a moment after it is drawn: the arrow waits for it
+    await expect(page.getByRole('option', { name: /^Latest check/ })).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/[?&]obs=\d+/);
