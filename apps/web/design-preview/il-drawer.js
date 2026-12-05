@@ -345,8 +345,7 @@ function keywordsSection(page) {
   });
   table.append(thead, body);
   return section('Tracked keywords', table,
-    el('p', 'type-meta num', average === null ? 'No keyword ranks yet.' : `Average rank ${average.toFixed(1)}`),
-    el('p', 'type-meta text-foreground-tertiary', 'From checknext rank tracking'));
+    el('p', 'type-meta num', average === null ? 'No keyword ranks yet.' : `Average rank ${average.toFixed(1)}`));
 }
 
 function citationsSection(page) {

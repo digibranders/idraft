@@ -4,6 +4,7 @@
  * heatmap of unique links from each tier (rows) to each tier (columns). A cell opens the Links tab on that pair.
  * The table is the accessible version; no chart library.
  */
+import { infoButton } from './aiov-parts.js';
 import { el } from './prompts-parts.js';
 import { SCOPE_MENU, SCOPE_WORD, activePages, crawls, currentCrawl, ins, number, pct, plural, refresh, state, tierBadge, tierCode, tierFlow, tierLabel, tiers } from './il-model.js';
 import { applyRestore, menuSelect } from './il-pages.js';
@@ -160,7 +161,7 @@ export function render(host) {
       state.scope = value;
       refresh();
     }, 'Link scope'),
-    el('span', 'type-meta text-foreground-tertiary', 'Rows link to columns'),
+    infoButton('Links between tiers', 'Rows link to columns'),
   );
   const matrix = el('section', PANEL);
   matrix.setAttribute('aria-label', 'Links between tiers');

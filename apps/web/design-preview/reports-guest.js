@@ -5,6 +5,7 @@
  * cited domains. There is nothing to click that changes anything, and no costs, prompts or answers.
  */
 import { badge } from './perf-ui.js';
+import { infoButton } from './aiov-parts.js';
 import { el } from './prompts-parts.js';
 
 const fmt = (value) => value.toLocaleString('en-US');
@@ -15,9 +16,9 @@ const ROLE = { own: 'Your site', competitor: 'Competitor', third_party: 'Other' 
 
 function section(title, note) {
   const wrap = el('section', 'flex flex-col gap-2');
-  const head = el('div', 'flex flex-col gap-0.5');
+  const head = el('div', 'flex items-center gap-1');
   head.append(el('h2', 'type-section-title', title));
-  if (note) head.append(el('p', 'type-meta text-foreground-tertiary', note));
+  if (note) head.append(infoButton(title, note));
   wrap.append(head);
   return wrap;
 }

@@ -6,6 +6,7 @@
  */
 import { formatInteger, formatPercent, formatSampleCount } from './vendor/format/number.js';
 import { WEEKS, averageFor, changeFor, clamp, countsOf, groupAverage, groupChange, groupEntities, groupRate, seeded, topicKeywords } from './prompts-data.js';
+import { infoButton } from './aiov-parts.js';
 import { el, keywordRow, percent0, plural } from './prompts-parts.js';
 import { deltaNode, scopeCodes, scopeEngines, scopeText } from './prompts-state.js';
 
@@ -238,7 +239,7 @@ function fillCompetitors(topic) {
 function fillRelated(topic) {
   // Topics are one level, so the related ones are the other topics of the scope, the largest first
   const related = host.topics().filter((other) => other.id !== topic.id).sort((a, b) => b.prompts.length - a.prompts.length).slice(0, 5);
-  $('[data-topic-related-note]', inspector).textContent = 'other groups in this scope';
+  $('[data-topic-related-note]', inspector).replaceChildren(infoButton('Related groups', 'other groups in this scope'));
   const none = el('td', 'px-4 type-meta', 'No other group is in this scope.');
   none.colSpan = 3;
   $('[data-topic-related]', inspector).replaceChildren(
