@@ -16,7 +16,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from idraft.api import audit
-from idraft.api.problems import NotFoundError, invalid_field
+from idraft.api.problems import FieldError, NotFoundError, invalid_field, invalid_fields
 from idraft.api.request_info import RequestInfo
 from idraft.api.schemas.operations import (
     InternalLinksSettings,
@@ -75,8 +75,11 @@ def _check_subdomains(site_host: str | None, names: Sequence[str]) -> None:
 
 
 class SettingsService:
-    def __init__(self, *, sessions: async_sessionmaker[AsyncSession]) -> None:
+    def __init__(
+        self, *, sessions: async_sessionmaker[AsyncSession], bing_enabled: bool = False
+    ) -> None:
         self._sessions = sessions
+        self._bing_enabled = bing_enabled
 
     def _transaction(self, access: WorkspaceAccess) -> AbstractAsyncContextManager[AsyncSession]:
         return workspace_transaction(self._sessions, access.workspace_id, user_id=access.user_id)
@@ -120,6 +123,17 @@ class SettingsService:
         body: ProjectSettingsPatch,
         info: RequestInfo,
     ) -> ProjectSettings:
+        engines = None if body.seo is None else body.seo.default_search_engines
+        if engines is not None and "bing" in engines and not self._bing_enabled:
+            raise invalid_fields(
+                [
+                    FieldError(
+                        "seo.default_search_engines",
+                        "search_engine_not_enabled",
+                        "Bing tracking is not turned on.",
+                    )
+                ]
+            )
         async with self._transaction(access) as db:
             stored, version, site_host = await self._stored(db, access, project_id, lock=True)
             if body.internal_links is not None and body.internal_links.allowed_subdomains:

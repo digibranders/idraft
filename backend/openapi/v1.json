@@ -29462,6 +29462,20 @@
             "title": "Default Frequency",
             "type": "string"
           },
+          "default_search_engines": {
+            "description": "The search engines a new keyword is tracked on when the request names none.",
+            "items": {
+              "enum": [
+                "google",
+                "bing"
+              ],
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Default Search Engines",
+            "type": "array"
+          },
           "visibility_volume_mode": {
             "default": "annual_average",
             "enum": [
@@ -29517,6 +29531,19 @@
             ],
             "title": "Default Frequency",
             "type": "string"
+          },
+          "default_search_engines": {
+            "items": {
+              "enum": [
+                "google",
+                "bing"
+              ],
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Default Search Engines",
+            "type": "array"
           },
           "visibility_volume_mode": {
             "enum": [

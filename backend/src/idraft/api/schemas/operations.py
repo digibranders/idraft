@@ -22,6 +22,7 @@ from idraft.api.schemas.internal_links_extra import AlertChannel, AlertSettings
 from idraft.api.schemas.keywords import DepthProfile, OfferedDepthProfile
 from idraft.api.schemas.metrics import Usd
 from idraft.api.timezones import Timezone
+from idraft.domain.search_engines import SearchEngine
 from idraft.extraction.urls import normalize_host
 
 Workload = Literal[
@@ -382,12 +383,31 @@ class PricePage(BaseModel):
 # readers.
 
 
+def _engines_in_order(value: list[SearchEngine]) -> list[SearchEngine]:
+    """Each search engine once, Google first."""
+    return [engine for engine in ("google", "bing") if engine in value]
+
+
+def _google_only() -> list[SearchEngine]:
+    return ["google"]
+
+
+# At most 4 given (a repeat is tolerated and dropped); the stored list has at most 2.
+SearchEngines = Annotated[
+    list[SearchEngine], Field(min_length=1, max_length=4), AfterValidator(_engines_in_order)
+]
+
+
 class SeoSettings(BaseModel):
     default_device: Literal["desktop", "mobile", "both"] = "desktop"
     default_depth_profile: DepthProfile = "full"
     default_frequency: Literal["daily", "weekly"] = "daily"
     visibility_weight_scheme: Literal["uniform", "priority", "business_value"] = "uniform"
     visibility_volume_mode: Literal["annual_average", "seasonal"] = "annual_average"
+    default_search_engines: SearchEngines = Field(
+        default_factory=_google_only,
+        description="The search engines a new keyword is tracked on when the request names none.",
+    )
 
 
 CrawlScheduleName = Literal["weekly", "every_two_weeks", "monthly", "off"]
@@ -454,6 +474,7 @@ class SeoSettingsPatch(Patch):
     default_frequency: Literal["daily", "weekly"] | None = None
     visibility_weight_scheme: Literal["uniform", "priority", "business_value"] | None = None
     visibility_volume_mode: Literal["annual_average", "seasonal"] | None = None
+    default_search_engines: SearchEngines | None = None
 
     _not_null = field_validator(
         "default_device",
@@ -461,6 +482,7 @@ class SeoSettingsPatch(Patch):
         "default_frequency",
         "visibility_weight_scheme",
         "visibility_volume_mode",
+        "default_search_engines",
     )(refuse_null)
 
     @model_validator(mode="after")

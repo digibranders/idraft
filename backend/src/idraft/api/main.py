@@ -322,7 +322,9 @@ def create_app(
                 keyword_groups=GroupService(sessions=sessions),
                 runs=RunService(sessions=sessions, pauses=RedisPauses(redis)),
                 schedules=ScheduleService(sessions=sessions),
-                project_settings=SettingsService(sessions=sessions),
+                project_settings=SettingsService(
+                    sessions=sessions, bing_enabled=settings.bing_enabled
+                ),
                 costs=CostService(sessions=sessions),
                 imports=ImportService(sessions=sessions, store=sources),
                 ranks=RankService(sessions=sessions, raw_store=sources),
