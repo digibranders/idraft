@@ -20,7 +20,6 @@ import { el } from './prompts-parts.js';
 import { checkbox } from './kw-grouped-cells.js';
 import { clearTopBarActions, setTopBarActions, topBarButton, topBarMenuButton } from './topbar-actions.js';
 import { ROW, footer, headerCell as plainHeader, panelToolbar, resolveWidths, sized, tableState } from './il-table.js';
-import { APP_BUTTON_SM } from './il-ui.js';
 import { leavePagesHost, showPagesIn } from './il.js';
 import { closeInspector, crawlPageOf, openInspector, redrawInspector } from './il-drawer.js';
 import * as inventoryTab from './il-pages.js';
