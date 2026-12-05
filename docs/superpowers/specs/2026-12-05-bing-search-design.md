@@ -19,6 +19,8 @@ Today the product tracks keywords on Google only. The owner wants Bing beside it
 | Getting existing Google keywords onto Bing | A bulk action, "Also track on Bing". Nothing is added automatically |
 | Difficulty and Intent on the Bing tab | Intent is shared with Google. The Difficulty column is not offered on the Bing tab |
 | The Copilot answer in Bing results | Stored and shown as a SERP feature only. The Google AI Overview pages stay Google only |
+| Bing SERP features and Copilot in the first build | Not parsed. Phase 2 stores organic ranks and Brands only; features and the Copilot answer wait until a real one is captured (phase 0 saw none) |
+| Bing search volume after phase 0 | Still built, for the six countries Bing keyword data covers. Elsewhere the Google figure, labelled |
 | Side-by-side comparison | Wanted, as a third tab named Compare |
 | When Compare ships | After the two engine tabs, as its own release |
 | Where Bing has no Volume or CPC figure | Show the Google figure, muted, with a "From Google" tooltip. A column with no Bing source at all is hidden on the Bing tab |
@@ -251,11 +253,11 @@ Checked against `docs/glossary/final-list.md`. Terms change in `docs/glossary/te
 
 | Phase | What | Visible |
 |---|---|---|
-| 0. Checks | Compare Bing SERP locations and languages with `core.locations` and the location map; save real Bing payloads (desktop, mobile, with and without a Copilot answer) as fixtures; fetch the Bing keyword data location list. Cost under $1 | No |
+| 0. Checks (done 2026-12-05) | Bing locations and languages compared, real Bing payloads captured as fixtures, Bing keyword data location list fetched. Cost $0.026. Findings in 4.5 | No |
 | 1. Pin the readers | Every reader in section 3.3 gets its verdict. Ships alone | No |
-| 2. Bing rank collection | Endpoint, parser, feature types, price book, workload, check now, create and bulk create accept Bing, bulk "track on" action, alerts wording | API only |
+| 2. Bing rank collection | Endpoint, parser for organic results and Brands only, price book, workload, check now, create and bulk create accept Bing, bulk "track on" action, alerts wording. SERP features and the Copilot answer are not parsed until a real one is captured (owner decision after phase 0) | API only |
 | 3. Web | Preview pages, then add form checkboxes, tabs, bulk action, detail link, project default, glossary and copy | Yes: first useful release |
-| 4. Bing search volume | Metrics source, Bing volume step, volume and CPC on the Bing tab | Yes |
+| 4. Bing search volume | Metrics source and Bing volume step for the six countries Bing keyword data covers (US, UK, Canada, Australia, France, Germany) in English, French and German; everywhere else the Bing tab shows the Google figure labelled "From Google". Helps no India or Gulf project (owner decision after phase 0) | Yes |
 | 5. Compare tab | Compare read and table | Yes |
 | Later | Bing Copilot as an AI platform, US-only Bing difficulty, Bing Webmaster Tools data | |
 
