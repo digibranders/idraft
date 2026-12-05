@@ -82,12 +82,15 @@ function serveIntegrations(rows: Integration[]): void {
 }
 
 describe('Rankings', () => {
-  it('says when Search Console was synced and offers the sync, only with a live property', async () => {
+  it('offers the sync in the top bar with the last sync time in its tooltip, only with a live property', async () => {
     serveIntegrations([integrationFactory({ last_success_at: new Date(Date.now() - 2 * 3_600_000).toISOString() })]);
     renderWithProviders(as('owner'));
     await loadedGrid();
-    expect(await screen.findByText('Synced 2h ago')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sync Search Console now' })).toBeInTheDocument();
+    const sync = await screen.findByRole('button', { name: 'Sync Search Console' });
+    expect(sync.closest('header')).not.toBeNull();
+    // The page header no longer says when it synced
+    expect(screen.queryByText(/^Synced /)).toBeNull();
+    expect(sync).toHaveAccessibleDescription('Sync Search Console. Last synced 2h ago.');
   });
 
   it('shows no sync control without a Search Console property', async () => {
@@ -95,7 +98,7 @@ describe('Rankings', () => {
     renderWithProviders(as('owner'));
     await loadedGrid();
     expect(screen.queryByText(/^Synced /)).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Sync Search Console now' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sync Search Console' })).toBeNull();
   });
 
   it('lists the active keywords by volume, the ones still without metrics last, with the project count', async () => {
@@ -663,6 +666,7 @@ describe('Rankings rank columns', () => {
     const { user } = renderWithProviders(as('editor'));
     await loadedGrid();
     await user.click(screen.getByRole('button', { name: 'Add keywords' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Add keywords' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add keywords' });
     await user.type(within(dialog).getByRole('textbox', { name: 'Keywords' }), 'rank tracker api');
     await user.click(within(dialog).getByRole('radio', { name: 'Desktop' }));
@@ -1282,21 +1286,39 @@ describe('Rankings summary strip', () => {
   });
 });
 
-describe('Rankings import button', () => {
+describe('Rankings Add menu', () => {
   it('opens the import from the menu of Add keywords for a member who may import', async () => {
     const onImportOpenChange = vi.fn<(open: boolean) => void>();
     const { user } = renderWithProviders(as('editor', undefined, { onImportOpenChange }));
     await loadedGrid();
     expect(screen.queryByRole('button', { name: 'Import' })).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'More ways to add keywords' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Import from a file' }));
+    await user.click(screen.getByRole('button', { name: 'Add keywords' }));
+    expect(await screen.findAllByRole('menuitem')).toHaveLength(2);
+    await user.click(screen.getByRole('menuitem', { name: 'Import from a file' }));
     expect(onImportOpenChange).toHaveBeenCalledExactlyOnceWith(true);
   });
 
-  it('shows no import to a viewer', async () => {
+  it('lists only Add keywords for a member who may not import', async () => {
+    const { user } = renderWithProviders(as('editor', undefined, { withoutPermissions: ['imports:write'] }));
+    await loadedGrid();
+    await user.click(screen.getByRole('button', { name: 'Add keywords' }));
+    expect(await screen.findAllByRole('menuitem')).toHaveLength(1);
+    expect(screen.getByRole('menuitem', { name: 'Add keywords' })).toBeInTheDocument();
+  });
+
+  it('lists only the import for a member who may import and not write', async () => {
+    const { user } = renderWithProviders(as('editor', undefined, { withoutPermissions: ['keywords:write'] }));
+    await loadedGrid();
+    await user.click(screen.getByRole('button', { name: 'Import' }));
+    expect(await screen.findAllByRole('menuitem')).toHaveLength(1);
+    expect(screen.getByRole('menuitem', { name: 'Import from a file' })).toBeInTheDocument();
+  });
+
+  it('shows no Add button to a viewer', async () => {
     renderWithProviders(as('viewer'));
     await loadedGrid();
-    expect(screen.queryByRole('button', { name: 'More ways to add keywords' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add keywords' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Import' })).toBeNull();
   });
 });
 

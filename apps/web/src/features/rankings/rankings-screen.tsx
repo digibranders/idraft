@@ -9,6 +9,7 @@ import { parseAsBoolean, parseAsString, parseAsStringLiteral, useQueryStates } f
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { AddKeywordsDialog, type ProjectDefaults } from './add-keywords/add-keywords-dialog';
+import { addMenuItemIds } from './add-menu';
 import { useBulkActions } from './bulk/bulk-actions';
 import type { GroupChoice } from './groups/group-choices';
 import { ManageGroupsDialog } from './groups/manage-groups-dialog';
@@ -69,12 +70,11 @@ import { TopBarPortal } from '@/components/app/shell/top-bar-slot';
 import { Banner } from '@/components/app/status/banner';
 import { EmptyState } from '@/components/app/status/empty-state';
 import { InlineError } from '@/components/app/status/inline-error';
-import { SyncStatus } from '@/components/app/status/sync-status';
+import { SyncIconButton } from '@/components/app/status/sync-icon-button';
 import { DiscardChangesDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Menu, type MenuItemDef } from '@/components/ui/menu';
-import { SplitButton } from '@/components/ui/split-button';
 import { buildExport } from './export/export-model';
 import { toast } from '@/components/ui/toast';
 import { announce } from '@/lib/a11y/announcer';
@@ -662,9 +662,14 @@ export function RankingsScreen({
     <Menu
       align="end"
       trigger={
-        <Button variant="secondary" size="sm" icon={Download} disabled={exporting}>
-          {t('export.open')}
-        </Button>
+        <IconButton
+          icon={Download}
+          iconSize="md"
+          size="icon"
+          tooltipSide="bottom"
+          label={t('export.open')}
+          disabled={exporting}
+        />
       }
       items={[
         { id: EXPORT_XLSX, label: t('export.xlsx'), onSelect: () => void exportKeywords('xlsx') },
@@ -678,43 +683,41 @@ export function RankingsScreen({
     icon: Upload,
     onSelect: () => onImportOpenChange?.(true),
   };
-  // Import is another way to add keywords: one small button with the file import under its arrow
+  // Adding has more than one way: a menu of the ways this member may use, none for a member who may use none
+  const addItems = addMenuItemIds({ canWrite, canImport }).map(
+    (id): MenuItemDef =>
+      id === 'add'
+        ? { id, label: t('add.open'), icon: Plus, onSelect: () => openAdd() }
+        : { id, label: t('add.importFile'), icon: Upload, onSelect: () => onImportOpenChange?.(true) },
+  );
   const addControl =
-    canWrite && canImport ? (
-      <SplitButton
-        variant="primary"
-        size="sm"
-        icon={Plus}
-        groupLabel={t('add.options')}
-        menuLabel={t('add.moreWays')}
-        items={[importItem]}
-        onMenuOpenChange={(open) => {
-          if (open) void loadImportDialog();
-        }}
-        onClick={() => openAdd()}
-      >
-        {t('add.open')}
-      </SplitButton>
-    ) : canWrite ? (
-      addButton
-    ) : canImport ? (
-      <Button variant="secondary" size="sm" icon={Upload} onClick={() => onImportOpenChange?.(true)}>
-        {t('import.open')}
-      </Button>
-    ) : null;
-  const headerActions = (
-    <>
-      {gscSync === null ? null : <SyncStatus {...gscSync} />}
+    addItems.length === 0 ? null : (
       <Menu
         align="end"
-        trigger={<IconButton ref={moreButton} icon={MoreHorizontal} variant="secondary" label={t('moreActions')} />}
-        items={menuItems}
-        header={refresh.menuHeader}
-        onOpenChange={refresh.onMenuOpenChange}
+        trigger={
+          <IconButton
+            icon={Plus}
+            iconSize="md"
+            size="icon"
+            variant="primary"
+            tooltipSide="bottom"
+            label={canWrite ? t('add.open') : t('import.open')}
+          />
+        }
+        items={addItems}
+        onOpenChange={(open) => {
+          if (open && canImport) void loadImportDialog();
+        }}
       />
-      {exportMenu}
-      {addControl}
-    </>
+    );
+  const headerActions = (
+    <Menu
+      align="end"
+      trigger={<IconButton ref={moreButton} icon={MoreHorizontal} variant="secondary" label={t('moreActions')} />}
+      items={menuItems}
+      header={refresh.menuHeader}
+      onOpenChange={refresh.onMenuOpenChange}
+    />
   );
   const emptyState = (
     <EmptyState
@@ -874,6 +877,9 @@ export function RankingsScreen({
     <InspectorLayout inspector={inspectorElement}>
       <TopBarPortal>
         <KeywordCountryControl scope={keywordScope} inUse={countriesInUse} countries={countries} />
+        {gscSync === null ? null : <SyncIconButton {...gscSync} />}
+        {exportMenu}
+        {addControl}
       </TopBarPortal>
       <div className="flex h-page-body min-h-page-body-min flex-col gap-3 px-3 pt-3 pb-5 md:px-4 lg:px-5">
         <PageHeader
@@ -976,6 +982,7 @@ export function RankingsScreen({
                   : undefined
               }
               bulkActions={canWrite ? groupedBulkActions : undefined}
+              hideCountOnlyFooter
             />
           ) : (
             <DataTable<PairedRow>
@@ -1021,6 +1028,7 @@ export function RankingsScreen({
                   : undefined
               }
               bulkActions={canWrite ? bulkActions : undefined}
+              hideCountOnlyFooter
             />
           )}
         </div>
