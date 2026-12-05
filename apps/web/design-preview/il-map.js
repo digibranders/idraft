@@ -15,7 +15,8 @@
  *
  * The Pages tab is the accessible version of the same pages. Graph and layout: il-map-layout.js.
  */
-import { BUTTON_SM, FIELD, icon, popoverOpen, segmented } from './perf-ui.js';
+import { BUTTON_SM, FIELD, icon, popoverOpen } from './perf-ui.js';
+import { APP_BUTTON_SM, APP_ICON_BUTTON, appSegmented } from './il-ui.js';
 import { el } from './prompts-parts.js';
 import { HOST } from './il-data-source.js';
 import { activePages, isActiveLink, links, number, pageById, plural, refresh, setFocus, state, tierIdOf, tierLabel, tierPosition, tiers } from './il-model.js';
@@ -189,11 +190,11 @@ function insightChips(data) {
     const count = data.graph.nodes.filter(test).length;
     if (count === 0) return;
     const on = m().lens === key;
-    const chip = el('button', `inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 type-meta whitespace-nowrap ${FOCUS_RING} ${on ? 'border-primary bg-primary-subtle text-primary-text' : 'border-border bg-surface-elevated text-foreground hover:bg-surface-hover'}`);
+    const chip = el('button', `${APP_BUTTON_SM} bg-surface-elevated ${on ? 'border-primary bg-surface-selected' : ''} ${FOCUS_RING}`);
     chip.type = 'button';
     chip.setAttribute('aria-pressed', String(on));
     chip.dataset.restore = `map-insight:${key}`;
-    chip.append(el('span', 'num type-body-strong', number(count)), el('span', '', label.toLowerCase().replace('money pages with few links in', 'money pages with few links in')));
+    chip.append(el('span', 'num type-body-strong', number(count)), label.toLowerCase());
     chip.addEventListener('click', () => {
       m().lens = on ? '' : key;
       // A lens starts from the whole map: the page selected before is let go, and so is a search that would hide its pages
@@ -384,7 +385,9 @@ function option(data, width, height) {
 function toolbar(actions) {
   const bar = el('div', 'flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border-subtle px-3 py-2');
   const field = el('div', 'relative block min-w-0 max-w-80 flex-[1_1_12rem]');
-  const search = el('input', `${FIELD} w-full pl-8`);
+  // InputGroup of the app: the border and the focus ring belong to the group, the input inside draws neither
+  const group = el('div', 'flex h-control-sm w-full min-w-0 items-center gap-2 rounded-md border border-border bg-surface px-2 focus-within:focus-ring');
+  const search = el('input', 'h-full min-w-0 flex-1 bg-transparent outline-none type-body text-foreground placeholder:text-foreground-tertiary');
   search.type = 'search';
   search.placeholder = 'Find a page';
   search.setAttribute('aria-label', 'Find a page on the map');
@@ -395,7 +398,7 @@ function toolbar(actions) {
   search.autocomplete = 'off';
   search.value = m().query;
   search.dataset.restore = 'map-search';
-  const glass = icon('search', 'pointer-events-none absolute left-2.5 top-1/2 size-icon-sm -translate-y-1/2 text-foreground-tertiary');
+  const glass = icon('search', 'size-icon shrink-0 text-foreground-tertiary');
   // The pages the text may mean, to pick from: a pasted address finds its page exactly
   const list = el('ul', 'absolute inset-x-0 top-full z-20 mt-1 hidden max-h-72 flex-col overflow-auto rounded-md border border-border bg-surface-elevated py-1 shadow-popover');
   list.id = 'map-search-list';
@@ -453,7 +456,8 @@ function toolbar(actions) {
     active = items[0].exact ? 0 : -1;
     mark();
   };
-  field.append(glass, search, list);
+  group.append(glass, search);
+  field.append(group, list);
   const found = el('span', 'type-meta text-foreground-secondary whitespace-nowrap');
   found.setAttribute('role', 'status');
   actions.found = (text, tip = '') => {
@@ -499,7 +503,7 @@ function toolbar(actions) {
     refresh();
   };
   const controls = el('div', 'ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2');
-  const full = el('button', `${BUTTON_SM} ${FOCUS_RING}`);
+  const full = el('button', `${APP_BUTTON_SM} ${FOCUS_RING}`);
   full.type = 'button';
   full.dataset.restore = 'map-full';
   full.append(icon(maximised ? 'minimize' : 'maximize', 'size-icon-sm text-foreground-tertiary'), el('span', '', maximised ? 'Leave full screen' : 'Full screen'));
@@ -514,21 +518,21 @@ function toolbar(actions) {
     refresh();
   };
   // In a layout of the graph, what its lines follow: the way the crawl found a page, or the address
-  const treePick = segmented(TREE_MENU, graphOptions.view, (value) => {
+  const treePick = appSegmented(el, icon, TREE_MENU, graphOptions.view, 'What the lines follow', (value) => {
     graphOptions.view = value;
     refresh();
-  }, 'What the lines follow');
-  const settings = el('button', `${BUTTON_SM} ${FOCUS_RING}`);
+  });
+  const settings = el('button', `${APP_BUTTON_SM} ${FOCUS_RING}`);
   settings.type = 'button';
   settings.append(icon('settings-2', 'size-icon-sm text-foreground-tertiary'), el('span', '', 'Settings'));
   settings.addEventListener('click', () => actions.graphSettings?.());
   controls.append(
-    menuSelect('View', VIEW_MENU, style === 'graph' ? graphOptions.format : style, setView, 'View of the map'),
+    menuSelect('View', VIEW_MENU, style === 'graph' ? graphOptions.format : style, setView, 'View of the map', true),
     ...(style === 'graph' ? [treePick] : []),
     // The graph has its own settings, which the Settings button opens; the Hubs keep two menus for what they draw
-    ...(style === 'graph' || style === 'paths' ? [] : [menuSelect('Links', LINKS_MENU, m().links, set('links'), 'Links drawn'), menuSelect('Colour', COLOUR_MENU, m().colour, set('colour'), 'Colour pages by')]),
+    ...(style === 'graph' || style === 'paths' ? [] : [menuSelect('Links', LINKS_MENU, m().links, set('links'), 'Links drawn', true), menuSelect('Colour', COLOUR_MENU, m().colour, set('colour'), 'Colour pages by', true)]),
     // The ladder follows one chosen path: a highlight of problem pages has nothing to light in it
-    ...(style === 'paths' ? [] : [menuSelect('Highlight', LENSES.map(([key, label]) => [key, label]), m().lens, set('lens'), 'Highlight pages')]),
+    ...(style === 'paths' ? [] : [menuSelect('Highlight', LENSES.map(([key, label]) => [key, label]), m().lens, set('lens'), 'Highlight pages', true)]),
     ...(style === 'graph' ? [settings] : []),
     full,
   );
@@ -816,7 +820,7 @@ function renderTrial({ stage, canvas, data, actions }) {
     keepSpokes: (on) => {
       spokes = on;
     },
-    controlClass: CONTROL,
+    controlClass: APP_ICON_BUTTON,
     reducedMotion,
     blocked: () => Boolean(state.open) || popoverOpen(),
     escapeRest: leaveWindowFull,
@@ -898,7 +902,7 @@ function renderGraph({ stage, canvas, data, actions }) {
       actions.changed();
     },
     canSelect: (id) => data.byId.has(id),
-    controlClass: CONTROL,
+    controlClass: APP_ICON_BUTTON,
     reducedMotion,
     blocked: () => Boolean(state.open) || popoverOpen(),
     escapeRest: leaveWindowFull,
@@ -1033,9 +1037,11 @@ export function render(host) {
   const actions = {};
   // The panel fills the page and the map takes what its toolbar and legend leave (20 rem at the least), so the page
   // does not scroll under it; full screen fills the window
-  const panel = el('section', `flex min-h-0 flex-1 flex-col overflow-hidden border-border bg-surface ${maximised ? 'fixed inset-0 z-(--z-inspector)' : 'rounded-lg border'}`);
+  const panel = el('section', `flex min-h-0 flex-col overflow-hidden border-border bg-surface ${maximised ? 'fixed inset-0 z-(--z-inspector)' : 'rounded-lg border'}`);
   panel.setAttribute('aria-label', 'Link map');
-  const stage = el('div', `relative isolate min-h-0 flex-1 bg-surface-subtle ${maximised ? '' : 'min-h-80'}`);
+  const stage = el('div', `relative isolate bg-surface-subtle ${maximised ? 'min-h-0 flex-1' : ''}`);
+  // The app's own rule (map-tab.tsx): 15 rem of the window goes to the page header and the panel toolbar
+  if (!maximised) stage.style.height = 'max(32rem, calc(100dvh - 15rem))';
   const canvas = el('div', 'absolute inset-0');
   canvas.setAttribute('role', 'img');
   stage.append(canvas);

@@ -30,3 +30,6 @@ export function appSegmented(el, icon, options, value, label, onPick) {
   });
   return group;
 }
+
+/** IconButton of the app (ghost, size-control-sm): 32 px square, the primary outline while it is on. */
+export const APP_ICON_BUTTON = 'inline-flex size-control-sm shrink-0 items-center justify-center rounded-md border border-transparent text-foreground-secondary hover:bg-surface-hover hover:text-foreground aria-pressed:border-primary aria-pressed:bg-surface-selected aria-pressed:text-foreground disabled:text-foreground-disabled disabled:hover:bg-transparent focus-visible:focus-ring';
