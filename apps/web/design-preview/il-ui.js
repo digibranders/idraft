@@ -33,3 +33,14 @@ export function appSegmented(el, icon, options, value, label, onPick) {
 
 /** IconButton of the app (ghost, size-control-sm): 32 px square, the primary outline while it is on. */
 export const APP_ICON_BUTTON = 'inline-flex size-control-sm shrink-0 items-center justify-center rounded-md border border-transparent text-foreground-secondary hover:bg-surface-hover hover:text-foreground aria-pressed:border-primary aria-pressed:bg-surface-selected aria-pressed:text-foreground disabled:text-foreground-disabled disabled:hover:bg-transparent focus-visible:focus-ring';
+
+/**
+ * EmptyState of the app, region variant (components/app/status/empty-state.tsx): no border or fill, centred in a column
+ * of max-w-dialog-sm with 32 px around it, a large icon over the title, the reason under it.
+ */
+export function appEmptyState(el, icon, { iconName, title, reason }) {
+  const box = el('div', 'mx-auto flex max-w-dialog-sm flex-col items-center p-8 text-center');
+  if (iconName) box.append(icon(iconName, 'mb-3 size-icon-lg text-foreground-tertiary'));
+  box.append(el('h2', 'type-subsection-title text-foreground outline-none', title), el('p', 'mt-1 type-body text-foreground-secondary', reason));
+  return box;
+}
