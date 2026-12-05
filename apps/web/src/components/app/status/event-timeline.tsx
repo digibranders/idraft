@@ -11,7 +11,7 @@ import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TextLink } from '@/components/ui/text-link';
 import { announce } from '@/lib/a11y/announcer';
-import { formatDetailDateTime, formatIsoDate, formatTableDate, formatTime } from '@/lib/format';
+import { formatFullDateTime, formatIsoDate, formatTableDate, formatTime } from '@/lib/format';
 
 /** One dated event of one object, with the source that proves it (25-component-inventory.md section 12.1). */
 export interface TimelineEvent<K extends string> {
@@ -175,7 +175,7 @@ export function EventTimeline<K extends string>({
                         <div className="min-w-0">
                           <p className="type-body break-words text-foreground">{event.text}</p>
                           <p className="type-meta text-foreground-tertiary">
-                            <time dateTime={event.at} title={formatDetailDateTime(event.at, timeZone)} className="num">
+                            <time dateTime={event.at} title={formatFullDateTime(event.at, timeZone)} className="num">
                               {formatTime(event.at, timeZone)}
                             </time>
                             {' · '}

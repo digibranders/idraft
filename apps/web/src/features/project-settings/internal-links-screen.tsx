@@ -29,7 +29,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/toast';
 import { isApiProblem } from '@/lib/api/problem';
-import { EMPTY_VALUE, formatCurrency, formatInteger, formatTableDateTime } from '@/lib/format';
+import { EMPTY_VALUE, formatCurrency, formatFullDateTime, formatInteger, formatTableDateTime } from '@/lib/format';
 import { failedText } from '@/lib/internal-links/crawl-failure';
 import { hostOfEntry } from '@/lib/internal-links/pasted-url';
 import { updateSettingsMutation } from '@/lib/internal-links/mutations';
@@ -213,7 +213,15 @@ export function InternalLinksSettingsScreen({
   };
 
   const crawlColumns: PlainColumn<CrawlRun>[] = [
-    { id: 'when', header: t('when'), cell: (run) => formatTableDateTime(run.created_at, timeZone) },
+    {
+      id: 'when',
+      header: t('when'),
+      cell: (run) => (
+        <span title={formatFullDateTime(run.created_at, timeZone)}>
+          {formatTableDateTime(run.created_at, timeZone)}
+        </span>
+      ),
+    },
     {
       id: 'trigger',
       header: t('startedBy'),

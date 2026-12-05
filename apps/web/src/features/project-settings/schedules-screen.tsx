@@ -31,7 +31,7 @@ import { toast } from '@/components/ui/toast';
 import { isApiProblem } from '@/lib/api/problem';
 import { useErrorId } from '@/lib/api/use-error-id';
 import type { Schedule } from '@/lib/api/types';
-import { formatTableDateTime } from '@/lib/format';
+import { formatFullDateTime, formatTableDateTime } from '@/lib/format';
 import { useCan } from '@/lib/permissions';
 import { runsPath } from '@/lib/routes/paths';
 import { useWorkloadName } from '@/lib/workloads/use-workload-name';
@@ -230,7 +230,10 @@ export function SchedulesScreen(props: SchedulesScreenProps): ReactNode {
       cell: (schedule) => (
         <>
           {schedule.is_active ? (
-            <span className="block num whitespace-nowrap text-foreground-secondary">
+            <span
+              className="block num whitespace-nowrap text-foreground-secondary"
+              title={formatFullDateTime(schedule.next_run_at, schedule.timezone)}
+            >
               {formatTableDateTime(schedule.next_run_at, schedule.timezone)}
             </span>
           ) : (

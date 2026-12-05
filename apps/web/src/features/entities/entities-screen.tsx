@@ -29,7 +29,7 @@ import { TextLink } from '@/components/ui/text-link';
 import { toast } from '@/components/ui/toast';
 import { isApiProblem } from '@/lib/api/problem';
 import { detachEntityMutation, projectEntitiesQuery } from '@/lib/entities/project-entities';
-import { formatDetailDateTime, formatTableDate } from '@/lib/format';
+import { formatFullDateTime, formatTableDate } from '@/lib/format';
 import { canWriteEntities, useMembership } from '@/lib/permissions';
 import { projectPath } from '@/lib/routes/paths';
 
@@ -336,7 +336,7 @@ function EntityRow({
       </td>
       <td
         className="hidden px-3 num whitespace-nowrap text-foreground-secondary md:table-cell"
-        title={formatDetailDateTime(row.added_at, timeZone)}
+        title={formatFullDateTime(row.added_at, timeZone)}
       >
         {formatTableDate(row.added_at, timeZone)}
       </td>

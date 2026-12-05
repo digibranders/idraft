@@ -10,7 +10,6 @@ import {
   formatCurrency,
   formatDuration,
   formatInteger,
-  formatTableDate,
   formatFullDateTime,
   formatLogDateTime,
   formatTableDateTime,

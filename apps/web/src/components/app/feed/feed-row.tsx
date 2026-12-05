@@ -12,7 +12,7 @@ import { Icon } from '@/components/ui/icon';
 import { TextLink } from '@/components/ui/text-link';
 import { Truncate } from '@/components/ui/truncate';
 import {
-  formatDetailDateTime,
+  formatFullDateTime,
   formatMetricDelta,
   formatRankChange,
   formatRelative,
@@ -150,7 +150,7 @@ function CompactBody({ item, timeZone, clock }: { item: FeedItem; timeZone: stri
           <ChangeSlot change={item.change} />
           <time
             dateTime={item.at}
-            title={formatDetailDateTime(item.at, timeZone)}
+            title={formatFullDateTime(item.at, timeZone)}
             className="shrink-0 num type-meta whitespace-nowrap"
           >
             {item.atLabel ?? formatRelative(item.at, timeZone, clock)}
@@ -199,7 +199,7 @@ export function FeedRow({ item, form, timeZone, now }: FeedRowProps): ReactEleme
     >
       <time
         dateTime={item.at}
-        title={item.atLabel === undefined ? undefined : formatDetailDateTime(item.at, timeZone)}
+        title={item.atLabel === undefined ? undefined : formatFullDateTime(item.at, timeZone)}
         className="w-12 shrink-0 num type-meta"
       >
         {item.atLabel ?? formatTime(item.at, timeZone)}

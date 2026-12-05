@@ -3,9 +3,9 @@
 import { useTranslations } from 'next-intl';
 import type { ReactElement, ReactNode } from 'react';
 
+import { DateStamp } from '@/components/app/date-stamp';
 import { Badge } from '@/components/ui/badge';
 import type { Connection, ConnectionStatus } from '@/lib/api/types';
-import { formatDetailDateTime } from '@/lib/format';
 
 const STATUS_KEYS = {
   active: 'active',
@@ -63,7 +63,7 @@ export function ConnectionPanel({ status, account, connection, timeZone }: Conne
         <Fact label={t('connection.account')}>{account ?? t('accountUnknown')}</Fact>
         <Fact label={t('connection.connectedBy')}>{connection?.connected_by?.name ?? unknown}</Fact>
         <Fact label={t('connection.since')}>
-          {connection === null ? unknown : formatDetailDateTime(connection.connected_at, timeZone)}
+          {connection === null ? unknown : <DateStamp instant={connection.connected_at} timeZone={timeZone} />}
         </Fact>
       </dl>
     </section>

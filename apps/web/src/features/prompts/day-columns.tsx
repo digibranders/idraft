@@ -3,7 +3,7 @@ import { useId, type ReactElement } from 'react';
 
 import { changesOf, readingOf, type DayColumn, type DayReading } from './day-compare-model';
 import { Badge } from '@/components/ui/badge';
-import { formatChartDate, formatTableDateTime } from '@/lib/format';
+import { formatChartDate, formatFullDateTime, formatTableDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 /** The tone of a day's reading: the brand named and cited is the good day, silence is the poor one. */
@@ -41,7 +41,9 @@ function DayCard({
         <h3 id={`${id}-day`} className="type-subsection-title">
           {date}
         </h3>
-        <p className="type-meta">{formatTableDateTime(column.observedAt, timeZone)}</p>
+        <p className="type-meta" title={formatFullDateTime(column.observedAt, timeZone)}>
+          {formatTableDateTime(column.observedAt, timeZone)}
+        </p>
         <Badge tone={READING_TONE[reading]}>{t(`reading.${reading}`)}</Badge>
       </header>
 

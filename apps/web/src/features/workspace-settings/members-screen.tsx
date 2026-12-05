@@ -18,7 +18,7 @@ import { toast } from '@/components/ui/toast';
 import { isApiProblem } from '@/lib/api/problem';
 import { apiMutation } from '@/lib/api/query';
 import type { Member } from '@/lib/api/types';
-import { browserTimeZone, formatRelative } from '@/lib/format/date';
+import { browserTimeZone, formatFullDateTime, formatRelative } from '@/lib/format/date';
 import { useCan, useMembership } from '@/lib/permissions';
 import { useFreshSession } from '@/lib/session/fresh-session';
 import { useMe } from '@/lib/session/use-me';
@@ -187,7 +187,14 @@ export function MembersScreen(): ReactNode {
                             ? t('twoFactorOn')
                             : t('twoFactorOff')}
                       </td>
-                      <td className="hidden px-3 whitespace-nowrap text-foreground-secondary lg:table-cell">
+                      <td
+                        className="hidden px-3 whitespace-nowrap text-foreground-secondary lg:table-cell"
+                        title={
+                          member.last_active_at === null
+                            ? undefined
+                            : formatFullDateTime(member.last_active_at, browserTimeZone())
+                        }
+                      >
                         {member.last_active_at === null
                           ? null
                           : formatRelative(member.last_active_at, browserTimeZone())}
