@@ -270,7 +270,7 @@ test.describe('The group drawer', () => {
         /^(Best on .* a gap of [\d.]+ pts\.|Every platform with a rate is at |Fewer than 2 platforms have a rate|No platform mentions the brand|Left out for too few answers)/,
       ),
     ).toBeVisible();
-    await expect(drawer.getByText('Each prompt counts once, whatever the number of its answers.')).toBeVisible();
+    await expect(drawer.getByText('Each prompt counts once, whatever the number of its answers.')).toHaveCount(0);
 
     // The metric of the panel is its own control: it names the panel, and moves the Prompts of an engine too
     await chooseOption(page, drawer, 'Metric of the platform table', 'Citation');

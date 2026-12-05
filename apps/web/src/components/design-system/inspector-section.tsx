@@ -92,7 +92,12 @@ function InspectorSpecimen(): ReactNode {
             >
               <InspectorTabs label="Keyword sections" value={tab} onValueChange={inspector.setTab} items={TABS}>
                 <InspectorPanel value="overview">
-                  <InspectorSection title="Demand" icon={ChartLine} status="ready">
+                  <InspectorSection
+                    title="Demand"
+                    icon={ChartLine}
+                    info="Searches a month for this keyword, from the latest volume read."
+                    status="ready"
+                  >
                     <p className="num type-body">{`${formatInteger(open.volume)} searches a month`}</p>
                   </InspectorSection>
                   <InspectorSection title="Changes" icon={History} status="loading" />

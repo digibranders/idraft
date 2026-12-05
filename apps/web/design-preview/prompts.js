@@ -949,7 +949,6 @@ function showTab(section) {
   $$('[data-prompt-tab]', view).forEach((tab) => tab.setAttribute('aria-checked', String(tab.dataset.promptTab === section)));
   $$('[data-prompt-panel]', view).forEach((panel) => (panel.hidden = panel.dataset.promptPanel !== section));
   // The note under the panel is about the parent rows of the Topics tab
-  $('[data-prompt-rollup]', view).hidden = section !== 'topics';
   render();
   if (section === 'explorer' && pendingOpen) {
     const id = pendingOpen;
