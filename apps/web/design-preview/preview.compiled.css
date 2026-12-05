@@ -2150,6 +2150,9 @@
   .pt-8 {
     padding-top: calc(var(--spacing) * 8);
   }
+  .pt-px {
+    padding-top: 1px;
+  }
   .pr-0\.5 {
     padding-right: calc(var(--spacing) * 0.5);
   }
