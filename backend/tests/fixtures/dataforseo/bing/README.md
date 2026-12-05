@@ -26,3 +26,21 @@ on its first real standard answer.
 
 `registry.json` records each SERP file's sha256 and `schema_hash`, as `../serp/registry.json`
 does. No test reads it yet: phase 2 adds the parser path test for Bing.
+
+## Recapture (standard queue and richer queries)
+
+`python -m spikes.s25_bing_checks recapture --cap 0.10` ran once on 2026-12-05. It posted six
+standard tasks (`task_post`, then `tasks_ready` and `task_get/advanced`) and made two live calls.
+It spent 0.0076 USD. `registry_recapture.json` lists the four answers kept; `registry.json` is
+unchanged.
+
+| File | Query | Kind |
+|---|---|---|
+| `task_get_advanced_std_nyc_dentist.json` | "dentist", New York City 1023191, en | standard |
+| `task_get_advanced_std_us_iphone.json` | "iphone 15 price", US 2840, en | standard |
+| `live_advanced_live_us_crm.json` | "best crm software", US 2840, en | live |
+| `live_advanced_live_us_iphone.json` | "iphone 15 price", US 2840, en | live |
+
+Four standard tasks came back with status 40102 "No Search Results." and are not kept:
+`std_us_zero_trust`, `std_us_crm`, `std_de_zero_trust` and `std_ae_dubai`. Each was charged
+0.0006 USD. All four kept answers hold only `organic` items.

@@ -190,3 +190,29 @@ def test_a_spare_runs_only_while_its_feature_is_still_missing() -> None:
     assert s25.to_run(spare, set())
     assert not s25.to_run(spare, {"ai_overview"})
     assert s25.to_run(planned, {"ai_overview", "local_pack"})
+
+
+def test_a_standard_page_costs_less_than_a_live_one() -> None:
+    assert s25.price(10, standard=True) == Decimal("0.0006")
+    assert s25.price(20, standard=True) == Decimal("0.0012")
+    assert s25.price(10) == Decimal("0.002")
+
+
+def test_the_recapture_plan_is_six_standard_and_two_live_calls() -> None:
+    standard = [call for call in s25.RECAPTURE if call.queue == "standard"]
+    assert len(standard) == 6
+    assert len(s25.RECAPTURE) == 8
+    assert len({call.name for call in s25.RECAPTURE}) == 8
+    assert s25.recapture_total(s25.RECAPTURE) == Decimal("0.0076")
+
+
+def test_a_standard_task_carries_the_priority_and_a_tag() -> None:
+    call = s25.RECAPTURE[0]
+    body = s25.post_body(call, 2840)
+    assert body == {**s25.body_of(call, 2840), "priority": 1, "tag": "s25-std_us_zero_trust"}
+
+
+def test_the_ready_list_is_read_into_ids() -> None:
+    content = _answer([{"id": "a-1", "tag": "x"}, {"id": "b-2"}, {"no_id": 1}])
+    assert s25.ready_ids(content) == {"a-1", "b-2"}
+    assert s25.ready_ids(_answer([])) == set()

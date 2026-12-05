@@ -1,0 +1,57 @@
+{
+  "endpoint": "serp/bing/organic standard task_get/advanced and live",
+  "fixtures": [
+    {
+      "id": "task_get_advanced_std_nyc_dentist",
+      "file": "bing/task_get_advanced_std_nyc_dentist.json",
+      "provider": "dataforseo",
+      "captured_at": "2026-12-05",
+      "source": "captured",
+      "sha256": "2537938b05517376c355e1543212c3e6c4b566a97e9cb65734dbfaaed6d57c77",
+      "schema_hash": "808e17b15fbe14f53fac49ac2af573f3c5a356d6e41982f261ba7674028032d6",
+      "tags": [
+        "device:desktop",
+        "organic"
+      ]
+    },
+    {
+      "id": "task_get_advanced_std_us_iphone",
+      "file": "bing/task_get_advanced_std_us_iphone.json",
+      "provider": "dataforseo",
+      "captured_at": "2026-12-05",
+      "source": "captured",
+      "sha256": "97aa655711ca453486bdc684d833ad3568722003fc834390876657308a1b7429",
+      "schema_hash": "808e17b15fbe14f53fac49ac2af573f3c5a356d6e41982f261ba7674028032d6",
+      "tags": [
+        "device:desktop",
+        "organic"
+      ]
+    },
+    {
+      "id": "live_advanced_live_us_crm",
+      "file": "bing/live_advanced_live_us_crm.json",
+      "provider": "dataforseo",
+      "captured_at": "2026-12-05",
+      "source": "captured",
+      "sha256": "bb09e55c4f2ccd34917c76721bd5af124ce19953e8e89724c5aa5924a6982877",
+      "schema_hash": "21dc3e31175b1f7cc1fb3d65bcbea1ab62e7468bbee8961624ebfa951361c9ab",
+      "tags": [
+        "device:desktop",
+        "organic"
+      ]
+    },
+    {
+      "id": "live_advanced_live_us_iphone",
+      "file": "bing/live_advanced_live_us_iphone.json",
+      "provider": "dataforseo",
+      "captured_at": "2026-12-05",
+      "source": "captured",
+      "sha256": "3a8b36f4a08e7883a14c3a34f6d8cf5133a8905ac32130b15ab704893753c121",
+      "schema_hash": "1e19466767b539cbc84f43b4994bb248233598b09452f80f240c93bf4f5b94f3",
+      "tags": [
+        "device:desktop",
+        "organic"
+      ]
+    }
+  ]
+}
