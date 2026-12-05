@@ -159,7 +159,7 @@ function patternsToggle() {
 
 let fpCardSeed = 0;
 /** `legend`: `[{ label, token, dashed }]`; `tools`: the Table switch; `chart`: adds Patterns (`patterns`) and More actions. */
-export function fpCard({ key, title, info, legend = [], tools = [], body, chart = false, patterns = false, selfWords = true }) {
+export function fpCard({ key, title, meta, info, legend = [], tools = [], body, chart = false, patterns = false, selfWords = true }) {
   fpCardSeed += 1;
   const id = `fp-card-${fpCardSeed}`;
   const heading = selfWords ? self(title) : title;
@@ -172,6 +172,7 @@ export function fpCard({ key, title, info, legend = [], tools = [], body, chart 
   const h2 = el('h2', 'type-section-title min-w-0 wrap-anywhere', heading);
   h2.id = id;
   titleBox.append(h2);
+  if (meta) titleBox.append(el('p', 'type-meta', selfWords ? self(meta) : meta));
   left.append(titleBox);
   if (legend.length > 0) {
     const list = el('ul', 'flex flex-wrap items-center gap-3');
@@ -747,25 +748,30 @@ function openRow(kind, id, opener) {
 
 /** The app's BarList: a 160 px label, the bar, then the figure and its share; a row may carry a second line. */
 function appRankList(rows, top, token) {
-  const list = el('ul', 'flex flex-col');
+  const list = el('ul', '@container flex flex-col');
   rows.forEach((row) => {
     const item = el('li', 'flex min-h-10 flex-col justify-center');
-    const line = el('div', 'flex items-center gap-2 py-1');
-    const label = row.onClick ? el('button', 'w-40 shrink-0 truncate text-left type-body-strong text-foreground rounded-sm hover:underline focus-visible:focus-ring', row.label) : el('span', 'w-40 shrink-0 truncate type-body-strong text-foreground', row.label);
+    const line = el('div', 'flex flex-col gap-1 py-1 @md:flex-row @md:flex-wrap @md:items-center @md:gap-x-2');
+    const figureText = row.note ? `${formatInteger(row.value)} · ${row.note}` : formatInteger(row.value);
+    // Under 448 px of card the figure sits beside the label and the bar takes the line below
+    const head = el('div', 'flex min-w-0 items-center gap-2 @md:w-40 @md:shrink-0');
+    const label = row.onClick ? el('button', 'min-w-0 flex-1 truncate text-left type-body-strong text-foreground rounded-sm hover:underline focus-visible:focus-ring', row.label) : el('span', 'min-w-0 flex-1 truncate type-body-strong text-foreground', row.label);
     if (row.onClick) {
       label.type = 'button';
       label.addEventListener('click', () => row.onClick(label));
     }
     label.dataset.tip = row.tip ?? row.label;
-    const zone = el('div', 'min-w-0 flex-1');
+    head.append(label, el('span', 'shrink-0 type-label num @md:hidden', figureText));
+    const zone = el('div', 'flex min-w-0 items-center gap-2 @md:flex-1');
+    const barBox = el('div', 'min-w-0 flex-1');
     const bar = el('div', 'bar-column');
     bar.setAttribute('aria-hidden', 'true');
     bar.style.width = `${Math.max(1, Math.round((row.value / top) * 100))}%`;
     bar.style.minWidth = '14px';
     bar.style.setProperty('--bar-color', `var(--${row.barToken ?? token})`);
-    zone.append(bar);
-    const figure = el('div', 'w-28 shrink-0 text-right type-label num whitespace-nowrap', row.note ? `${formatInteger(row.value)} · ${row.note}` : formatInteger(row.value));
-    line.append(label, zone, figure);
+    barBox.append(bar);
+    zone.append(barBox, el('div', 'hidden w-28 shrink-0 text-right type-label num whitespace-nowrap @md:block', figureText));
+    line.append(head, zone);
     item.append(line);
     if (row.meta) item.append(el('div', 'pt-px pb-1 type-meta text-foreground-tertiary', row.meta));
     list.append(item);
@@ -1247,7 +1253,7 @@ function fillPrompt(id) {
     });
     parts.push(el('h3', 'type-subsection-title pt-4', 'Searches ChatGPT ran'), queries);
   }
-  panelOf('fp-prompt-answer').replaceChildren(card({ key: 'fp.prompt.answer', title: 'Answer', meta: 'first lines, as recorded', body: parts }));
+  panelOf('fp-prompt-answer').replaceChildren(card({ key: 'fp.prompt.answer', title: 'Answer', body: parts }));
   const rows = answer.sources.map((source, index) => {
     const tr = el('tr', `h-row-compact border-t border-border-subtle ${source.owner === 'own' ? 'bg-primary-subtle' : ''}`);
     const rank = el('td', 'pl-4 pr-2 num text-foreground-tertiary', String(index + 1));

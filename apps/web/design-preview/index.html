@@ -760,18 +760,12 @@
           <button role="tab" aria-selected="true" data-tab="cit-gap" class="h-tab border-b-2 border-primary type-body-strong text-primary-text shrink-0">Gap</button><button role="tab" aria-selected="false" data-tab="cit-gap-platforms" class="h-tab border-b-2 border-transparent type-body text-foreground-secondary hover:text-foreground shrink-0">By platform</button>
         </div>
         <!-- Fan-out drawers (fo.js): a fan-out query, and a prompt with what each run searched -->
-        <div role="tablist" aria-label="Fan-out query details" data-inspector-type="fo-query" hidden class="mt-1 h-tab flex items-end gap-6 overflow-x-auto">
-          <button role="tab" aria-selected="true" data-tab="fo-query-summary" class="h-tab border-b-2 border-primary type-body-strong text-primary-text shrink-0">Summary</button><button role="tab" aria-selected="false" data-tab="fo-query-prompts" class="h-tab border-b-2 border-transparent type-body text-foreground-secondary hover:text-foreground shrink-0">Prompts</button><button role="tab" aria-selected="false" data-tab="fo-query-pages" class="h-tab border-b-2 border-transparent type-body text-foreground-secondary hover:text-foreground shrink-0">Pages</button><button role="tab" aria-selected="false" data-tab="fo-query-google" class="h-tab border-b-2 border-transparent type-body text-foreground-secondary hover:text-foreground shrink-0">Google</button>
-        </div>
-        <div role="tablist" aria-label="Fan-out prompt details" data-inspector-type="fo-prompt" hidden class="mt-1 h-tab flex items-end gap-6 overflow-x-auto">
-          <button role="tab" aria-selected="true" data-tab="fo-prompt-queries" class="h-tab border-b-2 border-primary type-body-strong text-primary-text shrink-0">Fan-out queries</button><button role="tab" aria-selected="false" data-tab="fo-prompt-runs" class="h-tab border-b-2 border-transparent type-body text-foreground-secondary hover:text-foreground shrink-0">Runs</button>
-        </div>
-        <!-- Site footprint drawers (fp.js): a cited page, and a prompt with its answer -->
+                        <!-- Site footprint drawers (fp.js): a cited page, and a prompt with its answer -->
         <div role="tablist" aria-label="Footprint page details" data-inspector-type="fp-page" hidden class="mt-1 h-tab flex items-end gap-6 overflow-x-auto">
           <button role="tab" aria-selected="true" data-tab="fp-page-prompts" class="h-tab border-b-2 border-primary type-body-strong text-primary-text shrink-0">Prompts</button><button role="tab" aria-selected="false" data-tab="fp-page-about" class="h-tab border-b-2 border-transparent type-body text-foreground-secondary hover:text-foreground shrink-0">Details</button>
         </div>
         <div role="tablist" aria-label="Footprint prompt details" data-inspector-type="fp-prompt" hidden class="mt-1 h-tab flex items-end gap-6 overflow-x-auto">
-          <button role="tab" aria-selected="true" data-tab="fp-prompt-answer" class="h-tab border-b-2 border-primary type-body-strong text-primary-text shrink-0">Answer</button><button role="tab" aria-selected="false" data-tab="fp-prompt-sources" class="h-tab border-b-2 border-transparent type-body text-foreground-secondary hover:text-foreground shrink-0">Sources</button>
+          <button role="tab" aria-selected="true" data-tab="fp-prompt-answer" class="h-tab border-b-2 border-primary type-body-strong text-primary-text shrink-0">Answer</button><button role="tab" aria-selected="false" data-tab="fp-prompt-sources" class="h-tab border-b-2 border-transparent type-body text-foreground-secondary hover:text-foreground shrink-0">Sites cited</button>
         </div>
         <!-- Cannibalization keyword drawer (canni-inspector.js) -->
         <div role="tablist" aria-label="Keyword details" data-inspector-type="cann-keyword" hidden class="mt-1 h-tab flex items-end gap-6 overflow-x-auto">
@@ -899,11 +893,7 @@
         <section role="tabpanel" data-panel="canni-notes" hidden class="flex flex-col gap-3"></section>
         <section role="tabpanel" data-panel="prompt-notes" hidden class="flex flex-col gap-3"></section>
         <section role="tabpanel" data-panel="fo-query-summary" hidden class="flex flex-col gap-3"></section>
-        <section role="tabpanel" data-panel="fo-query-prompts" hidden class="flex flex-col gap-3"></section>
-        <section role="tabpanel" data-panel="fo-query-pages" hidden class="flex flex-col gap-3"></section>
-        <section role="tabpanel" data-panel="fo-query-google" hidden class="flex flex-col gap-3"></section>
         <section role="tabpanel" data-panel="fo-prompt-queries" hidden class="flex flex-col gap-3"></section>
-        <section role="tabpanel" data-panel="fo-prompt-runs" hidden class="flex flex-col gap-3"></section>
         <section role="tabpanel" data-panel="fp-page-prompts" hidden class="flex flex-col gap-3"></section>
         <section role="tabpanel" data-panel="fp-page-about" hidden class="flex flex-col gap-3"></section>
         <section role="tabpanel" data-panel="fp-prompt-answer" hidden class="flex flex-col gap-3"></section>

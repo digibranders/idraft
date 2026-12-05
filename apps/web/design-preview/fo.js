@@ -13,12 +13,12 @@
  * capture in fo-data.js, and the page says so. Every control writes the address.
  */
 import { formatDecimal, formatInteger, formatPercent } from './vendor/format/number.js';
-import { CAPTURE, HISTOGRAM_BINS, NOT_SHOWN, OWN_DOMAIN, PERIOD_START, PLATFORMS, PROMPT_BY_ID, WEEKS, addedWords, brandRows, histogramOf, hostOf, intents, pageRows, pathOf, platformOf, promptRows, promptRuns, queryDetail, queryRows, summaryOf, typeLabel } from './fo-data.js';
+import { CAPTURE, HISTOGRAM_BINS, NOT_SHOWN, OWN_DOMAIN, PERIOD_START, PLATFORMS, PROMPT_BY_ID, WEEKS, addedWords, brandRows, histogramOf, hostOf, pageRows, pathOf, platformOf, promptRows, promptRuns, queryDetail, queryRows, summaryOf, typeLabel } from './fo-data.js';
 import { chartHost, disposeCharts, mountChart } from './aiov-charts.js';
 import { createSelect } from './aiov-controls.js';
-import { NEUTRAL_BADGE, barList, cardFrame, el, emptyBody, icon, sampleBadge, sparkline } from './aiov-parts.js';
+import { NEUTRAL_BADGE, barList, cardFrame, el, emptyBody, icon, sparkline } from './aiov-parts.js';
 import { richLineOption } from './aiov-rich.js';
-import { SMALL_BUTTON, buildTable, engineMark, kv, miniTable, rankList, sorted } from './fp.js';
+import { SMALL_BUTTON, buildTable, engineMark, fpCard, kv, miniTable, sorted } from './fp.js';
 
 const ui = window.PreviewUI;
 const view = ui.$('[data-view="fanout"]');
@@ -346,23 +346,23 @@ const clearSearch = { label: 'Clear search', run: () => set({ search: '' }) };
 const mounts = [];
 const shownPlatforms = () => PLATFORMS.filter((platform) => state.platform === 'all' || state.platform === platform.id);
 
-function legendOf(platforms) {
-  const legend = el('div', 'flex flex-wrap items-center gap-x-4 gap-y-1 pt-2');
-  platforms.forEach((platform) => {
-    const item = el('span', 'inline-flex items-center gap-2 type-meta');
-    const swatch = el('span', 'h-0 w-4 border-t-2 border-solid');
-    swatch.style.borderColor = `var(--${platform.token})`;
-    swatch.setAttribute('aria-hidden', 'true');
-    item.append(swatch, el('span', '', platform.api ? `${platform.label} (API)` : platform.label));
-    legend.append(item);
-  });
-  return legend;
-}
+/** What each overview card counts, as the app words it (messages fanout.page.overview.*), behind the (i). */
+const CARD_WORDS = {
+  'fo.trend': { what: 'The share of answers each week that ran at least one search before answering.', how: 'Each point is the ChatGPT answers that ran a search divided by all ChatGPT answers read that week. A week with no answer is left blank.' },
+  'fo.histogram': { what: 'How many fan-out queries each answer issued before it replied.', how: 'Every ChatGPT answer read in this period is counted once, in the group of the number of fan-out queries it issued. None means the answer did not search.' },
+  'fo.funnel': { what: 'Of the answers that ran a search, how many retrieved a page of your site and how many cited one.', how: 'The share beside your site is of the ChatGPT answers that ran a search. Pages retrieved are known for some answers only, so the retrieved share can be low.' },
+  'fo.brands': { what: 'Which tracked brands the fan-out queries mention.', how: 'Each bar is the number of different ChatGPT fan-out queries that mention the brand. Your site is in the first colour.' },
+  'fo.wording': { what: 'Words that fan-out queries hold although none of the prompts they answer do.', how: 'Each bar is the number of different fan-out queries that add the word.' },
+  'fo.domains': { what: 'The domains whose pages the answers retrieved while they searched.', how: 'Retrieved is the number of answers that retrieved a page of the domain. Cited is the number of those that cited it. ChatGPT does not say which fan-out query found which page.' },
+  'fo.platforms': { what: 'Each platform the project asks, with how often its answers ran a search.', how: 'A platform that does not show its searches is not counted as having none: it may search, and no provider says what it searched.' },
+};
+/** An overview card as the app draws its frame (see fpCard in fp.js). */
+const overviewCard = (options) => fpCard({ ...options, info: CARD_WORDS[options.key], selfWords: false });
 
 function trendCard() {
   const platforms = shownPlatforms();
   const series = platforms.map((platform) => ({ platform, values: summaryOf(platform.id).weekly.map((week) => (week.answers === 0 ? null : week.searched / week.answers)) }));
-  const host = chartHost(232, `Share of answers that ran a search, per weekly run from ${WEEKS[0]} to ${WEEKS.at(-1)}. ${series.map((entry) => `${entry.platform.label}: ${entry.values.map((value) => (value === null ? 'n/a' : pct0(value))).join(', ')}`).join('. ')}.`);
+  const host = chartHost(180, `Share of answers that ran a search, per weekly run from ${WEEKS[0]} to ${WEEKS.at(-1)}. ${series.map((entry) => `${entry.platform.label}: ${entry.values.map((value) => (value === null ? 'n/a' : pct0(value))).join(', ')}`).join('. ')}.`);
   host.dataset.chart = 'fanout-trend';
   mounts.push(() =>
     mountChart(host, () =>
@@ -376,8 +376,7 @@ function trendCard() {
       }),
     ),
   );
-  const note = el('p', 'pt-2 type-meta', `The fan-out queries were captured once, on ${CAPTURE.fetched}. The eight weekly runs are sample data built from that capture; the period is the last four.`);
-  return cardFrame({ key: 'fo.trend', title: 'Answers that ran a search', meta: `weekly runs, ${WEEKS[0]} to ${WEEKS.at(-1)}`, body: [host, legendOf(platforms), note] });
+  return overviewCard({ key: 'fo.trend', title: 'Answers that ran a search', legend: platforms.map((platform) => ({ label: platform.api ? `${platform.label} (API)` : platform.label, token: platform.token })), chart: true, body: [host] });
 }
 
 function histogramCard(data) {
@@ -389,9 +388,7 @@ function histogramCard(data) {
     barToken: index === 0 ? 'chart-other' : 'chart-1',
     tip: `${answersText(bins[index])} of ${formatInteger(data.answers)} ${index === 0 ? 'issued no fan-out query' : `issued ${label} ${index === 1 ? 'fan-out query' : 'fan-out queries'}`}`,
   }));
-  // Bins past the widest fan-out are left out: they would be empty lines
-  const shown = rows.slice(0, Math.max(2, bins.findLastIndex((count) => count > 0) + 1));
-  return cardFrame({ key: 'fo.histogram', title: 'Fan-out queries per answer', meta: `share of ${answersText(data.answers)}`, body: barList(shown, { always: true }) });
+  return overviewCard({ key: 'fo.histogram', title: 'Fan-out queries per answer', meta: `share of ${answersText(data.answers)}`, body: barList(rows, { always: true }) });
 }
 
 /** Opens another tab of the page with filters set. They go in the query string, which is where the page reads them. */
@@ -422,12 +419,12 @@ function brandsCard(data) {
       tip: `${queriesText(brand.queries)} of ${formatInteger(brand.of)} name ${brand.name}. Open them`,
       onClick: () => goTo('queries', { search: brand.name.split(' ')[0].toLowerCase(), show: 'all' }),
     }));
-  const body = data.distinct === 0 ? emptyBody('No fan-out query in this period', 'No answer ran a search. Choose a longer period or wait for the next run.') : [barList(rows, { always: true }), linkButton(`All ${queriesText(data.distinct)}`, 'queries')];
-  return cardFrame({ key: 'fo.brands', title: 'Brands the fan-out queries name', meta: `share of ${queriesText(data.distinct)}`, body });
+  const body = data.distinct === 0 ? emptyBody('No fan-out query in this period', 'No answer ran a search. Choose a longer period or wait for the next run.') : [barList(rows, { always: true })];
+  return overviewCard({ key: 'fo.brands', title: 'Brands the fan-out queries mention', meta: `share of ${queriesText(data.distinct)}`, body });
 }
 
 function wordingCard(data) {
-  const words = addedWords(state.platform).slice(0, 6);
+  const words = addedWords(state.platform).slice(0, 12);
   const rows = words.map((entry) => ({
     label: `"${entry.word}"`,
     value: entry.queries / entry.of,
@@ -435,13 +432,11 @@ function wordingCard(data) {
     barToken: 'chart-1',
     tip: `${queriesText(entry.queries)} of ${formatInteger(entry.of)} hold "${entry.word}" although none of their prompts do`,
   }));
-  const list = el('dl', 'mt-3 grid grid-cols-2 gap-3 border-t border-border-subtle pt-3 @md:grid-cols-4');
-  intents(state.platform).forEach((entry) => list.append(kv(entry.intent, pct0(entry.queries / entry.of))));
-  return cardFrame({
+  return overviewCard({
     key: 'fo.wording',
-    title: 'What the platforms add to your prompts',
-    meta: `share of ${queriesText(data.distinct)}`,
-    body: rows.length === 0 ? emptyBody('Nothing to compare', 'No fan-out query in this period.') : [barList(rows, { always: true }), list],
+    title: 'What ChatGPT adds to your prompts',
+    meta: `from the ${queriesText(data.distinct)}`,
+    body: rows.length === 0 ? emptyBody('Nothing to compare', 'No fan-out query in this period.') : [barList(rows, { always: true })],
   });
 }
 
@@ -451,10 +446,7 @@ function funnelCard(data) {
     { label: 'Your site retrieved', value: data.ownRetrieved, barToken: 'chart-1', note: data.searched === 0 ? undefined : pct0(data.ownRetrieved / data.searched) },
     { label: 'Your site cited', value: data.ownCited, barToken: 'chart-1', note: data.searched === 0 ? undefined : pct0(data.ownCited / data.searched) },
   ];
-  const gap = data.ownRetrieved - data.ownCited;
-  const note = el('p', 'pt-2 type-meta');
-  note.append(el('span', 'num type-body-strong text-foreground', formatInteger(gap)), ` ${gap === 1 ? 'answer' : 'answers'} retrieved one of your pages and cited someone else. `);
-  return cardFrame({ key: 'fo.funnel', title: 'Your site in these searches', meta: 'answers', body: [barList(rows, { always: true, valueText: formatInteger, max: Math.max(data.searched, 1) }), note, linkButton('Fan-out queries where you are retrieved, not cited', 'queries', { show: 'uncited' })] });
+  return overviewCard({ key: 'fo.funnel', title: 'Your site in these searches', meta: 'answers', body: [barList(rows, { always: true, valueText: formatInteger, max: Math.max(data.searched, 1) })] });
 }
 
 function domainsCard(data) {
@@ -476,7 +468,7 @@ function domainsCard(data) {
   const table = miniTable([{ label: 'Domain' }, { label: 'Domain type', className: 'w-36' }, { label: citedOnly() ? 'Cited' : 'Retrieved', className: 'w-24 text-right' }, ...(citedOnly() ? [] : [{ label: 'Then cited', className: 'w-24 text-right' }])], rows);
   const foot = el('div', 'px-4 pb-3');
   foot.append(linkButton('All retrieved pages', 'pages'));
-  return cardFrame({ key: 'fo.domains', title: 'Where the searches land', meta: `answers, of ${formatInteger(data.searched)} that searched`, body: rows.length === 0 ? emptyBody('No page retrieved', 'No answer ran a search in this period.') : [table, foot], flush: rows.length > 0 });
+  return overviewCard({ key: 'fo.domains', title: 'Where the searches land', meta: `answers, of ${formatInteger(data.searched)} that ran a search`, body: rows.length === 0 ? emptyBody('No page retrieved', 'No answer ran a search in this period.') : [table, foot], flush: rows.length > 0 });
 }
 
 function platformsCard() {
@@ -517,7 +509,7 @@ function platformsCard() {
   const scroller = el('div', 'overflow-x-auto');
   table.style.minWidth = '52rem';
   scroller.append(table);
-  return cardFrame({ key: 'fo.platforms', title: 'By platform', meta: 'the period, every platform the project asks', body: scroller, flush: true });
+  return overviewCard({ key: 'fo.platforms', title: 'By platform', meta: 'this period, every platform the project asks', body: scroller });
 }
 
 function renderOverview(data) {
@@ -529,9 +521,9 @@ function renderOverview(data) {
   };
   place(trendCard(), '@2xl:col-span-7');
   place(histogramCard(data), '@2xl:col-span-5');
+  place(funnelCard(data), '@2xl:col-span-5');
   place(brandsCard(data), '@2xl:col-span-7');
   place(wordingCard(data), '@2xl:col-span-5');
-  place(funnelCard(data), '@2xl:col-span-5');
   place(domainsCard(data), '@2xl:col-span-7');
   place(platformsCard(), '@2xl:col-span-12');
   wrap.append(grid);
@@ -796,7 +788,6 @@ function header({ title: text, context, platforms }) {
 }
 
 const place = (order, id) => (order.indexOf(id) >= 0 ? ` · ${order.indexOf(id) + 1} of ${order.length}` : '');
-const association = () => el('p', 'px-4 py-3 type-meta', 'These pages were retrieved in answers that issued this fan-out query. The data does not say which fan-out query found which page.');
 
 function fillQuery(id) {
   const row = queryRows(state.platform).find((entry) => entry.id === id);
@@ -804,96 +795,81 @@ function fillQuery(id) {
   const data = summaryOf(state.platform);
   header({ title: row.text, context: `Fan-out query${place(queryOrder, id)} · ${answersText(row.answers)}`, platforms: row.platforms });
 
-  // Summary
-  const facts = el('dl', 'grid grid-cols-3 gap-x-3 gap-y-4');
+  // As the app's drawer: one scroll of sections, no tabs and no Google figures
+  const facts = el('dl', 'grid grid-cols-2 gap-x-3 gap-y-4');
   facts.append(
-    kv('Answers', formatInteger(row.answers), el('span', 'type-meta', pct0(row.answers / data.searched))),
+    kv('Answers', formatInteger(row.answers), el('span', 'type-meta', `of ${answersText(data.answers)} read`)),
     kv('Prompts', formatInteger(row.prompts.length)),
-    kv('Issued again', row.stability === null ? 'n/a' : pct0(row.stability)),
     kv('First seen', WEEKS[row.first]),
     kv('Last seen', WEEKS[row.last]),
-    kv('Intent', row.intent),
   );
-  const added = el('div', 'mt-4 flex flex-wrap items-center gap-1.5 border-t border-border-subtle pt-3');
-  added.append(el('span', 'type-label text-foreground-tertiary mr-1', 'Added to the prompt'));
-  if (row.added.length === 0) added.append(el('span', 'type-meta', 'Nothing'));
-  row.added.forEach((word) => added.append(el('span', NEUTRAL_BADGE, word)));
-  const host = chartHost(168, `Answers that issued it per weekly run. ${detail.weeklyByPlatform.map((entry) => `${entry.platform.label}: ${entry.values.join(', ')}`).join('. ')}.`);
-  const besideRows = detail.beside.slice(0, 6).map((entry) => ({ label: entry.text, value: entry.answers, onClick: (opener) => ui.openInspector(entry.id, opener, 'fo-query') }));
-  panelOf('fo-query-summary').replaceChildren(
-    cardFrame({ key: 'fo.query.facts', title: 'This fan-out query', meta: row.isNew ? 'new this period' : undefined, body: [facts, added] }),
-    cardFrame({ key: 'fo.query.trend', title: 'Answers by run', meta: `${WEEKS[0]} to ${WEEKS.at(-1)}`, body: [host, legendOf(detail.weeklyByPlatform.map((entry) => entry.platform))] }),
-    cardFrame({ key: 'fo.query.beside', title: 'Issued in the same answers', meta: 'answers', body: besideRows.length === 0 ? emptyBody('Issued alone', 'No other fan-out query was issued in these answers.') : rankList(besideRows, { token: 'chart-bar-neutral' }) }),
-  );
-  const top = Math.max(1, ...detail.weeklyByPlatform.flatMap((entry) => entry.values));
-  mountChart(host, () =>
-    richLineOption({
-      labels: WEEKS,
-      lines: detail.weeklyByPlatform.map((entry) => ({ name: entry.platform.label, token: entry.platform.token, values: entry.values })),
-      boundary: PERIOD_START,
-      min: 0,
-      max: Math.ceil((top + 1) / 5) * 5,
-      format: (value) => String(value),
-      tooltipFormat: (value) => (value === null ? 'n/a' : answersText(value)),
-    }),
-  );
+  const more = el('dl', 'mt-4 flex flex-col gap-3 border-t border-border-subtle pt-3');
+  const addedLine = el('span', 'flex flex-wrap gap-1.5');
+  if (row.added.length === 0) addedLine.append(el('span', 'text-foreground-secondary', 'Nothing added'));
+  row.added.forEach((word) => addedLine.append(el('span', NEUTRAL_BADGE, word)));
+  const fact = (label, value) => {
+    const item = el('div', 'flex min-w-0 flex-col');
+    item.append(el('dt', 'type-label text-foreground-tertiary', label));
+    const dd = el('dd', 'text-foreground');
+    dd.append(value);
+    item.append(dd);
+    return item;
+  };
+  more.append(fact('Added to the prompt', addedLine), fact('Brands it mentions', row.brands.length === 0 ? el('span', 'text-foreground-secondary', 'None') : document.createTextNode(row.brands.map((brand) => brand.name).join(', '))));
 
-  // Prompts
-  const promptRowsOf = detail.prompts.map((prompt) => {
+  const weeks = el('ul', 'flex flex-col gap-1.5');
+  WEEKS.forEach((label, week) => {
+    if (week < PERIOD_START) return;
+    const issued = detail.weeklyByPlatform.reduce((sum, entry) => sum + (entry.values[week] ?? 0), 0);
+    const total = detail.weeklyByPlatform.reduce((sum, entry) => sum + summaryOf(entry.platform.id).weekly[week].answers, 0);
+    const item = el('li', 'flex items-center gap-3 type-body');
+    const track = el('span', 'h-1.5 min-w-0 flex-1 rounded-xs bg-surface-subtle');
+    const fill = el('span', 'block h-full rounded-xs bg-chart-1');
+    fill.style.width = `${total === 0 ? 0 : Math.round((issued / total) * 100)}%`;
+    track.append(fill);
+    item.append(el('span', 'w-16 shrink-0 num text-foreground-secondary', label), track, el('span', 'w-20 shrink-0 text-right num text-foreground', total === 0 ? 'No answers' : `${formatInteger(issued)} of ${formatInteger(total)}`));
+    weeks.append(item);
+  });
+
+  const standing = el('dl', 'grid grid-cols-3 gap-3');
+  standing.append(kv('Answers', formatInteger(row.ownAnswers ?? row.answers)), kv('Retrieved', `${formatInteger(row.ownRetrieved)} of ${formatInteger(row.answers)}`), kv('Cited', `${formatInteger(row.ownCited)} of ${formatInteger(row.answers)}`));
+
+  const linkRow = (text, tip, open, value) => {
     const tr = el('tr', 'h-row-compact border-t border-border-subtle hover:bg-surface-hover');
     const name = el('td', 'pl-4 pr-2 min-w-0');
-    const button = el('button', 'w-full min-w-0 text-left truncate text-foreground rounded-sm hover:underline focus-visible:focus-ring', prompt.text);
+    const button = el('button', 'w-full min-w-0 text-left truncate text-link rounded-sm hover:underline focus-visible:focus-ring', text);
     button.type = 'button';
-    button.dataset.tip = `${prompt.text}. Open what its runs searched`;
-    button.addEventListener('click', () => ui.openInspector(prompt.id, button, 'fo-prompt'));
+    button.dataset.tip = tip;
+    button.addEventListener('click', () => open(button));
     name.append(button);
-    tr.append(name, el('td', 'px-2 pr-4 num text-right text-foreground', formatInteger(prompt.answers)));
+    tr.append(name, el('td', 'px-2 pr-4 num text-right text-foreground', formatInteger(value)));
     return tr;
-  });
-  panelOf('fo-query-prompts').replaceChildren(
-    cardFrame({ key: 'fo.query.prompts', title: 'Prompts whose answers issued it', meta: count(promptRowsOf.length, 'prompt', 'prompts'), body: miniTable([{ label: 'Prompt' }, { label: 'Answers', className: 'w-24 text-right' }], promptRowsOf), flush: true }),
-  );
-
-  // Pages
+  };
+  const promptRowsOf = detail.prompts.map((prompt) => linkRow(prompt.text, `Open the prompt ${prompt.text}`, (opener) => ui.openInspector(prompt.id, opener, 'fo-prompt'), prompt.answers));
+  const besideRowsOf = detail.beside.slice(0, 6).map((entry) => linkRow(entry.text, `Open the fan-out query ${entry.text}`, (opener) => ui.openInspector(entry.id, opener, 'fo-query'), entry.answers));
   const pageRowsOf = row.pages.map((page) => {
     const tr = el('tr', 'h-row-compact border-t border-border-subtle');
     const name = el('td', 'pl-4 pr-2 min-w-0');
-    const text = el('span', `block truncate ${page.type === 'own' ? 'type-body-strong text-primary-text' : 'text-foreground'}`);
-    text.append(el('span', page.type === 'own' ? '' : 'text-foreground-tertiary', page.domain), pathOf(page.url));
-    text.dataset.tip = `${page.url} (${typeLabel(page.type)})`;
+    const text = el('span', 'block truncate text-foreground');
+    text.append(el('span', 'text-foreground-tertiary', page.domain), pathOf(page.url));
+    text.dataset.tip = page.url;
     name.append(text);
-    tr.append(name, el('td', 'px-2 num text-right text-foreground', formatInteger(page.retrieved)), el('td', `px-2 pr-4 num text-right ${page.cited === 0 ? 'text-foreground-tertiary' : 'text-foreground'}`, formatInteger(page.cited)));
+    tr.append(name, el('td', 'px-2 text-foreground', typeLabel(page.type)), el('td', 'px-2 num text-right text-foreground', formatInteger(page.retrieved)), el('td', 'px-2 pr-4 num text-right text-foreground', formatInteger(page.cited)));
     return tr;
   });
-  const standing = el('dl', 'grid grid-cols-3 gap-3');
-  standing.append(kv('Your site', OWN_STATE[row.own].label === 'Retrieved, not cited' ? 'Not cited' : OWN_STATE[row.own].label), kv('Retrieved', formatInteger(row.ownRetrieved), el('span', 'type-meta', `of ${formatInteger(row.answers)}`)), kv('Cited', formatInteger(row.ownCited), el('span', 'type-meta', `of ${formatInteger(row.answers)}`)));
-  panelOf('fo-query-pages').replaceChildren(
-    cardFrame({ key: 'fo.query.own', title: 'Your site in these answers', meta: 'answers', body: standing }),
+  panelOf('fo-query-summary').replaceChildren(
+    cardFrame({ key: 'fo.query.facts', title: 'This fan-out query', body: [facts, more] }),
+    cardFrame({ key: 'fo.query.weeks', title: 'Answers by week', body: weeks }),
+    cardFrame({ key: 'fo.query.own', title: 'Your site in these answers', body: standing }),
+    cardFrame({ key: 'fo.query.prompts', title: 'Prompts whose answers issued it', meta: count(promptRowsOf.length, 'prompt', 'prompts'), body: miniTable([{ label: 'Prompt' }, { label: 'Answers', className: 'w-24 text-right' }], promptRowsOf), flush: true }),
+    cardFrame({ key: 'fo.query.beside', title: 'Issued in the same answers', meta: 'answers', body: besideRowsOf.length === 0 ? emptyBody('Issued alone', 'No other fan-out query was issued in these answers.') : miniTable([{ label: 'Fan-out query' }, { label: 'Answers', className: 'w-24 text-right' }], besideRowsOf), flush: besideRowsOf.length > 0 }),
     cardFrame({
       key: 'fo.query.pages',
       title: 'Retrieved in the same answers',
       meta: count(pageRowsOf.length, 'page', 'pages'),
-      body: pageRowsOf.length === 0 ? emptyBody('Nothing retrieved', 'The answers that issued it list no retrieved page.') : [miniTable([{ label: 'Page' }, { label: 'Retrieved', className: 'w-24 text-right' }, { label: 'Cited', className: 'w-20 text-right' }], pageRowsOf), association()],
+      body: pageRowsOf.length === 0 ? emptyBody('Nothing retrieved', 'The answers that issued it list no retrieved page.') : miniTable([{ label: 'Page' }, { label: 'Type', className: 'w-28' }, { label: 'Retrieved', className: 'w-24 text-right' }, { label: 'Cited', className: 'w-20 text-right' }], pageRowsOf),
       flush: pageRowsOf.length > 0,
     }),
-  );
-
-  // Google
-  const google = el('dl', 'grid grid-cols-3 gap-3');
-  google.append(kv('Your rank', row.google.rank === null ? 'Beyond depth' : formatInteger(row.google.rank)), kv('Volume', formatInteger(row.google.volume), el('span', 'type-meta', 'a month')), kv('Keyword', row.google.tracked ? 'Tracked' : 'Not tracked'));
-  const track = el('button', `mt-4 self-start ${SMALL_BUTTON}`);
-  track.type = 'button';
-  track.dataset.previewNote = `Adding "${row.text}" as a keyword`;
-  track.append(icon('plus', 'size-icon-sm'), 'Track as a keyword');
-  const results = row.google.top.map((domain, index) => {
-    const tr = el('tr', 'h-row-compact border-t border-border-subtle');
-    tr.append(el('td', 'pl-4 pr-2 num text-foreground-tertiary', formatInteger(index + 1)), el('td', 'px-2 pr-4 min-w-0 truncate text-foreground', domain));
-    return tr;
-  });
-  const why = el('p', 'px-4 py-3 type-meta', 'Google is a stand-in: a platform does not have to search Google. The pages retrieved in the answers are the direct evidence.');
-  panelOf('fo-query-google').replaceChildren(
-    cardFrame({ key: 'fo.query.google', title: 'The same search on Google', tools: [sampleBadge()], body: [google, ...(row.google.tracked ? [] : [track])] }),
-    cardFrame({ key: 'fo.query.results', title: 'First results', tools: [sampleBadge()], body: [miniTable([{ label: 'Rank', className: 'w-16' }, { label: 'Domain' }], results), why], flush: true }),
   );
 }
 
@@ -917,37 +893,41 @@ function fillPrompt(id) {
   const facts = el('dl', 'grid grid-cols-3 gap-3');
   facts.append(kv('Ran a search', formatInteger(row.searched), el('span', 'type-meta', `of ${formatInteger(row.answers)}`)), kv('Per answer', row.perAnswer === null ? 'n/a' : formatDecimal(row.perAnswer, 1)), kv('Same every run', row.steady === null ? 'n/a' : pct0(row.steady)));
   panelOf('fo-prompt-queries').replaceChildren(
-    cardFrame({ key: 'fo.prompt.facts', title: 'How this prompt fans out', meta: scopeName(), body: facts }),
+    cardFrame({ key: 'fo.prompt.facts', title: 'How this prompt fans out', body: facts }),
     cardFrame({
       key: 'fo.prompt.queries',
       title: 'Fan-out queries its answers issued',
-      meta: 'answers',
+      meta: count(rows.length, 'fan-out query', 'fan-out queries'),
       body: rows.length === 0 ? emptyBody('No search', 'Every answer in the period was written without a search.') : miniTable([{ label: 'Fan-out query' }, ...platforms.map((platform) => ({ label: platform.label, className: 'w-20 text-right' }))], rows),
       flush: rows.length > 0,
     }),
   );
 
-  const runs = promptRuns(id, state.platform).map((run) => {
-    const list = el('div', 'flex flex-col gap-3');
+  const runs = promptRuns(id, state.platform);
+  const answersList = el('div', 'flex flex-col gap-4');
+  runs.forEach((run) => {
+    const group = el('div', 'flex flex-col gap-3');
+    group.append(el('p', 'type-label text-foreground-tertiary', `Run of ${run.label}`));
     run.answers.forEach((answer) => {
       const block = el('div', 'flex min-w-0 gap-2');
       const mark = engineMark(answer.platform.logo);
       mark.classList.add('mt-0.5');
       const lines = el('ul', 'flex min-w-0 flex-1 flex-col gap-1');
-      if (answer.queries.length === 0) lines.append(el('li', 'type-body text-foreground-tertiary', `${answer.platform.label} ran no search`));
+      if (answer.queries.length === 0) lines.append(el('li', 'type-body text-foreground-tertiary', 'Answered without a search'));
       answer.queries.forEach((text) => lines.append(el('li', 'type-body text-foreground wrap-anywhere', text)));
       block.append(mark, lines);
-      list.append(block);
+      group.append(block);
     });
-    return cardFrame({ key: `fo.prompt.run.${run.week}`, title: `Run of ${run.label}`, meta: queriesText(run.answers.reduce((sum, answer) => sum + answer.queries.length, 0)), body: list });
+    answersList.append(group);
   });
-  panelOf('fo-prompt-runs').replaceChildren(...runs);
+  const answerCount = runs.reduce((sum, run) => sum + run.answers.length, 0);
+  ui.$('[data-panel="fo-prompt-queries"]').append(cardFrame({ key: 'fo.prompt.answers', title: 'Answers', meta: count(answerCount, 'answer', 'answers'), body: answersList }));
 }
 
 ui.registerInspectorType('fo-query', {
   noun: 'fan-out query',
   back: 'Fan-out queries',
-  width: 440,
+  width: 640,
   defaultTab: 'fo-query-summary',
   has: (id) => queryRows(state.platform).some((row) => row.id === id),
   fill: fillQuery,
@@ -956,7 +936,7 @@ ui.registerInspectorType('fo-query', {
 ui.registerInspectorType('fo-prompt', {
   noun: 'prompt',
   back: 'Fan-out queries',
-  width: 440,
+  width: 640,
   defaultTab: 'fo-prompt-queries',
   has: (id) => promptRows(state.platform).some((row) => row.id === id),
   fill: fillPrompt,
