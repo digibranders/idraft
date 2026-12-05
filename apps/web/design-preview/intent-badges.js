@@ -29,7 +29,7 @@ export function intentBadges(keys) {
   known.forEach((key) => {
     const { letter, label, tip, tone } = INTENTS[key];
     const badge = document.createElement('span');
-    badge.className = `inline-flex size-5 shrink-0 items-center justify-center rounded-sm border type-label font-medium ${tone}`;
+    badge.className = `inline-flex size-5 shrink-0 items-center justify-center rounded-sm border type-label ${tone}`;
     badge.setAttribute('role', 'listitem');
     badge.setAttribute('aria-label', `${label} intent`);
     badge.dataset.tip = `${label} intent. ${tip}`;

@@ -492,3 +492,6 @@ export function initEngineSelect({ before, choose }) {
     buttons.forEach(({ button, option }) => button.setAttribute('aria-selected', String(option.id === selected)));
   };
 }
+
+// The Keywords table builds the same list in its Brands column
+export { LINK_BUTTON, listRow, markedList, opener, presenceMark };
