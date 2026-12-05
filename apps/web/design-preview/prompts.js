@@ -405,7 +405,9 @@ function renderStrip() {
       tip: `${engine.label}. AI visibility rate (mentioned or cited): ${rate.context}. ${others.join('. ')}.${quiet ? ' Not in the Platform filter, so the table leaves it out.' : ''}`,
     });
   }
-  $('[data-prompt-updated]', view).textContent = 'Updated Sep 28, 02:10';
+  const updatedNode = $('[data-prompt-updated]', view);
+  updatedNode.textContent = 'Updated Sep 28';
+  updatedNode.title = 'Sep 28, 2026, 02:10 UTC';
   strip.replaceChildren(...items.map(stripChip));
 }
 

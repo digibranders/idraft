@@ -11,7 +11,6 @@ import * as sample from './il-data.js';
 const useSample = new URLSearchParams(window.location.search).get('data') === 'sample';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const pad = (n) => String(n).padStart(2, '0');
 
 async function realSet() {
   const [{ REAL }, { REAL_TIERS }] = await Promise.all([import('./il-data-real.js'), import('./il-tiers-real.js')]);
@@ -36,7 +35,7 @@ async function realSet() {
     tagNames: [],
     links,
     crawls: [
-      { id: 'c1', n: 1, when: `${short} ${day.getFullYear()}, ${pad(day.getHours())}:${pad(day.getMinutes())}`, short, trigger: 'Manual', state: 'ready', pages: REAL.crawl.pages, cost: REAL.crawl.cost },
+      { id: 'c1', n: 1, when: `${short} ${day.getFullYear()}`, short, trigger: 'Manual', state: 'ready', pages: REAL.crawl.pages, cost: REAL.crawl.cost },
     ],
     crawlSettings: sample.crawlSettings,
     keywords: [],

@@ -142,9 +142,9 @@ const TOPIC_STRENGTH = {
 };
 
 const PANELS = [
-  { name: 'Core', type: 'Core', locked: true, schedule: 'Weekly', changed: 0.061, lastRun: 'Sep 28, 02:10' },
-  { name: 'Discovery', type: 'Discovery', locked: false, schedule: 'Monthly', changed: 0.35, lastRun: 'Sep 3, 04:40' },
-  { name: 'Brand watch', type: 'Custom', locked: false, schedule: 'Weekly', changed: 0, lastRun: 'Sep 28, 02:10' },
+  { name: 'Core', type: 'Core', locked: true, schedule: 'Weekly', changed: 0.061, lastRun: 'Sep 28' },
+  { name: 'Discovery', type: 'Discovery', locked: false, schedule: 'Monthly', changed: 0.35, lastRun: 'Sep 3' },
+  { name: 'Brand watch', type: 'Custom', locked: false, schedule: 'Weekly', changed: 0, lastRun: 'Sep 28' },
 ];
 const PROMPT_QUOTA = 600;
 

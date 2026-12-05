@@ -576,7 +576,7 @@ function draw() {
   const separator = () => el('span', '', '·');
   if (open.type === 'keyword') {
     const order = shown().map((candidate) => candidate.id);
-    meta.append(el('span', 'num', 'Keyword'), separator(), el('span', 'num', `${order.indexOf(keyword.id) + 1} of ${order.length}`), separator(), el('span', '', `Metrics updated ${derived(keyword).updated}`));
+    meta.append(el('span', 'num', 'Keyword'), separator(), el('span', 'num', `${order.indexOf(keyword.id) + 1} of ${order.length}`), separator(), Object.assign(el('span', '', `Metrics updated ${derived(keyword).updated.replace(/,\s*\d{1,2}:\d{2}.*$/, '')}`), { title: `${derived(keyword).updated.replace(/^(\w+ \d+), (.*)$/, '$1, 2026, $2')} UTC` }));
     const nav = el('div', 'flex shrink-0 items-center gap-1');
     nav.append(ghost('chevron-up', 'Previous keyword', () => step(-1)), ghost('chevron-down', 'Next keyword', () => step(1)));
     metaRow.append(meta, nav);
