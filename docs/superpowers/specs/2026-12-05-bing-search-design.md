@@ -21,6 +21,8 @@ Today the product tracks keywords on Google only. The owner wants Bing beside it
 | The Copilot answer in Bing results | Stored and shown as a SERP feature only. The Google AI Overview pages stay Google only |
 | Bing SERP features and Copilot in the first build | Not parsed. Phase 2 stores organic ranks and Brands only; features and the Copilot answer wait until a real one is captured (phase 0 saw none) |
 | Bing search volume after phase 0 | Still built, for the six countries Bing keyword data covers. Elsewhere the Google figure, labelled |
+| Taxonomy term keyword counts | Keep counting tracked keywords, so a keyword on both engines counts twice, like the limit |
+| Bing 'No Search Results' (status 40102) | Up to 2 retries (3 tries), spaced out, every try counted in the cost ledger. When all fail the keyword keeps its last rank and shows a failed check, never "not ranked". Estimated cost per check: $0.006 with no failures, up to about $0.013 at a 67 percent failure rate with two retries, against $0.0072 on Google; the measured failure rate is quoted to the owner before collection is turned on. Nothing accepts or collects Bing until that switch is on |
 | Side-by-side comparison | Wanted, as a third tab named Compare |
 | When Compare ships | After the two engine tabs, as its own release |
 | Where Bing has no Volume or CPC figure | Show the Google figure, muted, with a "From Google" tooltip. A column with no Bing source at all is hidden on the Bing tab |
