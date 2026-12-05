@@ -90,8 +90,8 @@ function lineCard(title, labels, lines, height = CHART_HEIGHT) {
   return card;
 }
 
-function barCard(title, rows, format) {
-  const host = chartHost(CHART_HEIGHT, title);
+function barCard(title, rows, format, height = CHART_HEIGHT) {
+  const host = chartHost(height, title);
   const card = compCard(title, TIPS.bar, host);
   queueMicrotask(() =>
     mountChart(host, () => {
@@ -150,6 +150,11 @@ const panel = (...nodes) => {
   const grid = el('div', 'flex flex-col gap-3 [&>*]:shrink-0');
   grid.append(...nodes);
   return grid;
+};
+const grid2 = (...cards) => {
+  const g = el('div', 'grid grid-cols-1 gap-3 @4xl:grid-cols-2');
+  g.append(...cards);
+  return g;
 };
 const grid3 = (...cards) => {
   const g = el('div', 'grid grid-cols-1 gap-3 @4xl:grid-cols-3');
@@ -254,11 +259,11 @@ function metricTab({ entities, weeks }, kind) {
       ],
       `${label} summary`,
     ),
-    grid3(
-      barCard(`${label} by brand`, rows.map((e) => ({ name: e.name, value: e.value ?? 0, token: e.token })), (v) => `${Math.round(v * 100)}%`),
-      barCard(`${label} by platform`, per.map((p) => ({ name: p.name, value: kind === 'citations' ? (p.entities[0].mention ?? 0) * 0.6 : (p.entities[0][key === 'citation' ? 'mention' : key] ?? 0), token: 'chart-1' })), (v) => `${Math.round(v * 100)}%`, 'Your brand, one bar per platform'),
-      lineCard(`${label} over time`, WEEK_LABELS, lines),
+    grid2(
+      barCard(`${label} by brand`, rows.map((e) => ({ name: e.name, value: e.value ?? 0, token: e.token })), (v) => `${Math.round(v * 100)}%`, 348),
+      barCard(`${label} by platform`, per.map((p) => ({ name: p.name, value: kind === 'citations' ? (p.entities[0].mention ?? 0) * 0.6 : (p.entities[0][key === 'citation' ? 'mention' : key] ?? 0), token: 'chart-1' })), (v) => `${Math.round(v * 100)}%`, 348),
     ),
+    lineCard(`${label} over time`, WEEK_LABELS, lines, 280),
     table(
       [
         { header: 'Brand', cell: (e) => brand(e) },
