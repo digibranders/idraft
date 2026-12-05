@@ -10,7 +10,7 @@ import { axe } from '@/test/axe';
 import { renderWithProviders, type ProvidedRender } from '@/test/render';
 
 const ENGINES = [projectEngine('chatgpt_web')];
-const WINDOW = { from: '2026-09-18', to: '2026-10-15' };
+const WINDOW = { from: '2026-09-14', to: '2026-10-13' };
 /** The page opens without a comparison: a change is drawn only when the address asks for it. */
 const ON = '?cmp=previous';
 
@@ -110,7 +110,7 @@ describe('PromptsStrip change', () => {
       expect(tooltip()).toHaveTextContent('Up 30.0 pts against the previous period, from 20% to 50%'),
     );
     expect(tooltip()).toHaveTextContent('Previous 20%, 12 of 60 answers, over 2 prompts');
-    expect(tooltip()).toHaveTextContent('Previous period: Sep 18 to Oct 15');
+    expect(tooltip()).toHaveTextContent('Previous period: Sep 14 to Oct 13');
     expect(tooltip()).toHaveTextContent('Detectable change');
     expect(tooltip()).toHaveTextContent('Provisional');
     // The same style as the cell tips: a colon before the window, and no full stop at the end
@@ -119,8 +119,8 @@ describe('PromptsStrip change', () => {
     expect(tooltip()).toHaveTextContent('Mentioned: 30 of 60 answers');
   });
 
-  it('shows no change without comparison, which is how the page opens: the same text and tooltip', async () => {
-    const { user } = render(twice(DETECTABLE), '');
+  it('shows no change with the comparison off: the same text and tooltip', async () => {
+    const { user } = render(twice(DETECTABLE), '?cmp=off');
     const chip = chipOf('ChatGPT');
     expect(chip.textContent).not.toMatch(/pts/);
     await user.hover(chip);

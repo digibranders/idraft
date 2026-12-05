@@ -4,6 +4,7 @@ import { parseAsString, useQueryStates } from 'nuqs';
 import { useCallback, useMemo } from 'react';
 
 import { ENGINE_ORDER } from '@/components/app/engine/order';
+import { CEILING_RANGE_DAYS } from '@/components/app/date-range/range-model';
 import { useDateRangeParams } from '@/components/app/date-range/use-date-range-params';
 import type { RangeProblem } from '@/components/app/date-range/range-model';
 import { cmpParam, compareKindOf, parseCompare } from '@/lib/compare/compare-model';
@@ -20,9 +21,6 @@ import {
   type OverviewScope,
   type ScopePatch,
 } from './scope-model';
-
-/** The longest window the summary and the sources reads accept, in project days. */
-export const MAX_DAYS = 92;
 
 /** The platforms of the product, Google AI Overview included: a link naming another reads as every platform. */
 const KNOWN_ENGINES: readonly string[] = ENGINE_ORDER;
@@ -68,7 +66,7 @@ export function useOverviewScope({
   knownEngines = KNOWN_ENGINES,
 }: UseOverviewScopeOptions): OverviewScopeState {
   const today = useZoneDay(project.timeZone);
-  const picked = useDateRangeParams({ today, maxDays: MAX_DAYS });
+  const picked = useDateRangeParams({ today, maxDays: CEILING_RANGE_DAYS });
   const [raw, setRaw] = useQueryStates(SCOPE_KEYS, { history: 'replace' });
   const { onValueChange } = picked;
 

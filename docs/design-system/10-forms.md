@@ -231,21 +231,22 @@ Base UI has no calendar primitive. Both pickers are a Base UI `Popover` containi
 Used in the filter bar and in forms that take a window. It lives in `components/app/filters/date-range-picker.tsx` (not `components/ui`) because it formats its label with `@/lib/format`; it composes the `Popover` and `Calendar` primitives.
 
 ```
- [(cal) Last 28 days  v]          A preset is applied: presets only
+ [(cal) Last 30 days  v]          A preset is applied: presets only
  +------------------+
  | Presets          |
- | v Last 28 days   |
- |   Last 7 days    |
- |   ...            |
+ | This month       |
+ | Last month       |
+ | v Last 30 days   |
+ |   Last 90 days   |
  |   Custom range > |
  +------------------+
 
  Custom range chosen (or a custom range is applied): the calendar opens beside the list
  +------------------+-----------------------------------------------------+
- | Last 7 days      |  From [2026-09-01]        To [2026-09-28]           |
- | Last 28 days     |  <  August 2026               September 2026     >  |
- | Last 90 days     |  Mo Tu We Th Fr Sa Su     Mo Tu We Th Fr Sa Su     |
- | Last 12 weeks    |   ...                                               |
+ | This month       |  From [2026-09-01]        To [2026-09-28]           |
+ | Last month       |  <  August 2026               September 2026     >  |
+ | Last 30 days     |  Mo Tu We Th Fr Sa Su     Mo Tu We Th Fr Sa Su     |
+ | Last 90 days     |   ...                                               |
  | v Custom range > |  Dates in America/New_York       [Cancel] [Apply]   |
  +------------------+-----------------------------------------------------+
 ```
@@ -253,14 +254,14 @@ Used in the filter bar and in forms that take a window. It lives in `components/
 | Aspect | Spec |
 |---|---|
 | Trigger | `Button` `secondary` (`md`, 36 px, in the filter bar and in forms), leading `Calendar` icon, trailing chevron in the filter bar, label is the preset name or `formatDateRange` output ("Sep 1 to Sep 28, 2026"); tooltip shows the resolved dates and zone for presets |
-| Presets | Last 7 days, Last 28 days (default), Last 90 days, Last 12 weeks, Custom range. Rolling presets end today in the project time zone, inclusive. "Last 12 weeks" is the current ISO week plus the 11 before it, Monday to today |
-| Width | 176 px (`w-44`) with presets only. With the calendar open: 176 px plus the calendar area (12 px padding on each side, two 224 px month grids of 7 x 32 px day cells, 16 px gap between months, about 665 px in all). The open calendar is an exception to the popover width in [16-drawers-dialogs-popovers.md](16-drawers-dialogs-popovers.md) section 5.1. Below 768 px it opens as a bottom sheet ([19-responsive-behavior.md](19-responsive-behavior.md)) |
-| Preset list | 176 px column (`w-44`), 32 px items (`h-control-sm`), selected preset marked with `Check`. Clicking a preset applies it and closes the popover. "Custom range" has a trailing `ChevronRight` and opens the calendar pane beside the list (hairline `border-subtle` between them); the popover is re-placed so it stays inside the viewport |
+| Presets | This month, Last month, Last 30 days (default), Last 90 days, Custom range (owner decision 2026-12-05). This month runs from the 1st to today, Last month is the whole month before, and Last 30 and Last 90 days end today, all in the project time zone, both ends included. Each preset shows its dates beside its name. A page whose data lags the calendar (Search Console) ends Last 30 and Last 90 days on the last final day and cuts the months there. Compare with: a whole month against the month before, a month to date against the same days of the month before, any other range against as many days just before |
+| Width | 288 px (`w-72`) with presets only. With the calendar open: 288 px plus the calendar area (12 px padding on each side, two 224 px month grids of 7 x 32 px day cells, 16 px gap between months, about 665 px in all). The open calendar is an exception to the popover width in [16-drawers-dialogs-popovers.md](16-drawers-dialogs-popovers.md) section 5.1. Below 768 px it opens as a bottom sheet ([19-responsive-behavior.md](19-responsive-behavior.md)) |
+| Preset list | 288 px column (`w-72`), 32 px items, the name left and its dates right in `type-meta` (`h-control-sm`), selected preset marked with `Check`. Clicking a preset applies it and closes the popover. "Custom range" has a trailing `ChevronRight` and opens the calendar pane beside the list (hairline `border-subtle` between them); the popover is re-placed so it stays inside the viewport |
 | Calendar visibility | Hidden while a preset is applied, so the common case is a short list. Shown when "Custom range" is chosen, and on open when the applied window is custom |
 | Custom | Selecting days or typing in From and To (`YYYY-MM-DD`, validated on blur) updates the calendar; nothing applies until "Apply" (`primary sm`, 32 px). "Cancel" (`ghost sm`) or Escape closes without change |
 | Weekly screens | Clicking any day selects its whole Monday to Sunday week; the range snaps to whole weeks |
-| Limits | Day-granularity screens disable end dates more than 400 days after the start and say so under the inputs: "Ranges longer than 400 days are not available for daily data" |
-| URL | The applied window is in the query string (`win=28d` or `from` and `to`) through the `nuqs` parsers |
+| Limits | A range is at most 92 days on every page with the shared picker (the routes' ceiling); the picker says so under the inputs. Keyword rank history keeps its own windows (90, 180 and 365 days, default 90) and does not use this picker |
+| URL | The applied window is in the query string (`win=this_month`, `last_month`, `90d`, or `from` and `to`; Last 30 days is the default and writes nothing) through the `nuqs` parsers. Links from before 2026-12-05 open as the nearest choice with no message: `win=7d` and `win=28d` (and Prompts `window=7|28`, Traffic `days=7|28`) as Last 30 days, `90d` as Last 90 days |
 | Focus | Opening moves focus to the selected preset; closing returns it to the trigger |
 
 ### 10.3 DatePicker (single)

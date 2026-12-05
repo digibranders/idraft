@@ -37,8 +37,8 @@ afterEach(() => {
 
 const SUMMARY_PATH = mswPath('/api/v1/workspaces/:w/projects/:p/ai/prompts-summary');
 const TITLE = 'Prompts to look at';
-/** The window before Oct 16 to Nov 12 ends on this day. */
-const PREVIOUS_TO = '2026-10-15';
+/** The window before Oct 14 to Nov 12 ends on this day. */
+const PREVIOUS_TO = '2026-10-13';
 
 const TERMS: TermSpec[] = [{ id: 't1', name: 'Topic one', parent: null }];
 
@@ -320,7 +320,7 @@ describe('words and forms', () => {
     renderCard();
     const frame = await frameOf();
     await listOf();
-    expect(within(frame).getByText('Oct 16 to Nov 12, 2026, 28 days')).toBeInTheDocument();
+    expect(within(frame).getByText('Oct 14 to Nov 12, 2026, 30 days')).toBeInTheDocument();
   });
 
   it('the footnote says the small sample rule and the weighting of the average', async () => {
@@ -477,7 +477,7 @@ describe('states', () => {
   it('no valid answers names the engines and the days', async () => {
     renderCard({ summary: summaryOf({ prompts: [prompt('e', 'Epsilon', { chatgpt: [0, 0], gemini: [0, 0] })] }) });
     expect(
-      await screen.findByRole('heading', { name: 'No valid answers in these 28 days on ChatGPT and Gemini' }),
+      await screen.findByRole('heading', { name: 'No valid answers in these 30 days on ChatGPT and Gemini' }),
     ).toBeInTheDocument();
   });
 

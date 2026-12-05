@@ -361,7 +361,7 @@ describe('the opportunities card', () => {
   it('says there is no valid answer when no prompt has one in scope', async () => {
     serve(summary([prompt(1, entry('chatgpt_web', { answers: 0 }))]));
     renderCard();
-    expect(await screen.findByText('No valid answers in these 28 days')).toBeInTheDocument();
+    expect(await screen.findByText('No valid answers in these 30 days')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: CAPTION })).not.toBeInTheDocument();
   });
 

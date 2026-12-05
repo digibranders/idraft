@@ -250,7 +250,7 @@ describe('TopicEngineGapCard', () => {
       summary: summaryOf({ topics: [row('t1', 'SEO tools', 4, { chatgpt_web: [0, 0], gemini_web: [0, 0] })] }),
     });
     expect(
-      await screen.findByRole('heading', { name: 'No valid answers in these 28 days on ChatGPT and Gemini' }),
+      await screen.findByRole('heading', { name: 'No valid answers in these 30 days on ChatGPT and Gemini' }),
     ).toBeInTheDocument();
   });
 

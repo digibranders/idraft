@@ -17,7 +17,6 @@ import {
   parseEngines,
   parseMetric,
   parseTopic,
-  previousWindow,
   scopeKey,
   singlePlatform,
   type OverviewScope,
@@ -29,7 +28,7 @@ const TOPIC = '3f2b8c1e-5a47-4d0e-9b6a-1c2d3e4f5a6b';
 function scopeOf(patch: Partial<OverviewScope> = {}): OverviewScope {
   return {
     range: { from: '2026-10-16', to: '2026-11-12', days: 28 },
-    rangeValue: { kind: 'preset', preset: '28d' },
+    rangeValue: { kind: 'preset', preset: '30d' },
     compare: true,
     compareKind: 'previous_period',
     previous: { from: '2026-09-18', to: '2026-10-15' },
@@ -57,29 +56,14 @@ describe('previousYearWindow', () => {
       from: '2025-10-16',
       to: '2025-11-12',
     });
-    expect(comparedWindowOf('previous_period', '2026-10-16', '2026-11-12')).toEqual(
-      previousWindow('2026-10-16', '2026-11-12'),
-    );
-  });
-});
-
-describe('previousWindow', () => {
-  it('is as many days just before from (Oct 16 to Nov 12 gives Sep 18 to Oct 15)', () => {
-    expect(previousWindow('2026-10-16', '2026-11-12')).toEqual({ from: '2026-09-18', to: '2026-10-15' });
-  });
-
-  it('of one day is the day before', () => {
-    expect(previousWindow('2026-11-12', '2026-11-12')).toEqual({ from: '2026-11-11', to: '2026-11-11' });
-  });
-
-  it('crosses a month end and a leap day', () => {
-    expect(previousWindow('2026-03-01', '2026-03-31')).toEqual({ from: '2026-01-29', to: '2026-02-28' });
-    expect(previousWindow('2028-03-01', '2028-03-10')).toEqual({ from: '2028-02-20', to: '2028-02-29' });
-  });
-
-  it('refuses a window that ends before it starts and a date that is not a day', () => {
-    expect(() => previousWindow('2026-11-12', '2026-11-01')).toThrow(RangeError);
-    expect(() => previousWindow('2026-13-01', '2026-11-01')).toThrow(RangeError);
+    expect(comparedWindowOf('previous_period', '2026-10-16', '2026-11-12')).toEqual({
+      from: '2026-09-18',
+      to: '2026-10-15',
+    });
+    expect(comparedWindowOf('previous_period', '2026-12-01', '2026-12-05')).toEqual({
+      from: '2026-11-01',
+      to: '2026-11-05',
+    });
   });
 });
 
@@ -263,7 +247,9 @@ describe('normalizeEngines', () => {
 describe('changedFilterCount', () => {
   it('is zero for the default scope, whatever the window and the country are', () => {
     expect(changedFilterCount(scopeOf())).toBe(0);
-    expect(changedFilterCount(scopeOf({ country: 'DE', rangeValue: { kind: 'preset', preset: '7d' } }))).toBe(0);
+    expect(changedFilterCount(scopeOf({ country: 'DE', rangeValue: { kind: 'preset', preset: 'this_month' } }))).toBe(
+      0,
+    );
   });
 
   it('counts the comparison, the engines, the topic and the branded choice that are not the default', () => {

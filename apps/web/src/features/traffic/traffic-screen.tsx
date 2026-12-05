@@ -5,17 +5,20 @@ import { useTranslations } from 'next-intl';
 import { useMemo, type ReactElement } from 'react';
 
 import { LoadFailed, NoAccess, NotCollected, NotConnected } from './traffic-states';
-import { periodRange, useTrafficState } from './traffic-period';
+import { useTrafficState } from './traffic-period';
 import { TrafficChart } from './traffic-chart';
 import { TrafficNotes } from './traffic-notes';
 import { TrafficTable } from './traffic-table';
 import { TrafficTiles } from './traffic-tiles';
 import { useTraffic } from './traffic-read';
-import { PERIOD_DAYS, ROW_LIMIT, type TrafficProject } from './types';
+import { ROW_LIMIT, type TrafficProject } from './types';
 import { PageToolbar } from '@/components/app/page-toolbar';
 import { PAGE_CLASS } from '@/components/app/shell/page-header';
 import { SyncStatus } from '@/components/app/status/sync-status';
-import { SegmentedControl } from '@/components/ui/segmented-control';
+import { useDateRangeParams } from '@/components/app/date-range/use-date-range-params';
+import { DateRangePicker } from '@/components/app/date-range/date-range-picker';
+import { CEILING_RANGE_DAYS } from '@/components/app/date-range/range-model';
+import { useZoneDay } from '@/lib/dom/use-zone-day';
 import { formatDateRange } from '@/lib/format';
 import { integrationsQuery } from '@/lib/integrations/queries';
 import { useProductSync } from '@/lib/integrations/use-product-sync';
@@ -56,15 +59,12 @@ function TrafficContent({ workspaceId, workspaceSlug, project }: TrafficScreenPr
     (integration) => integration.kind === 'ga4' && integration.status !== 'disabled',
   );
   const sync = useProductSync(scope, 'ga4', project.timeZone);
-  const range = useMemo(() => periodRange(state.days, project.timeZone, new Date()), [state.days, project.timeZone]);
+  const today = useZoneDay(project.timeZone);
+  // The period is the shared one; an old `days=7|28|90` link opens as Last 30 days or Last 90 days
+  const picked = useDateRangeParams({ today, maxDays: CEILING_RANGE_DAYS, legacyWindowKey: 'days' });
+  const range = picked.range;
   const read = useTraffic({ ...scope, ...range, groupBy: state.group, limit: ROW_LIMIT }, linked);
   const answer = read.data;
-
-  const periodLabel = t('period.label');
-  const periods = PERIOD_DAYS.map((days) => ({
-    value: String(days),
-    label: t(`period.days${String(days)}` as 'period.days7'),
-  }));
 
   const loading = (
     <>
@@ -124,13 +124,13 @@ function TrafficContent({ workspaceId, workspaceSlug, project }: TrafficScreenPr
         title={t('title')}
         filters={
           linked ? (
-            <SegmentedControl
-              semantics="radio"
-              label={periodLabel}
+            <DateRangePicker
               size="sm"
-              value={String(state.days)}
-              onValueChange={(value) => state.setDays(PERIOD_DAYS.find((days) => String(days) === value) ?? state.days)}
-              items={periods}
+              value={picked.value}
+              onValueChange={picked.onValueChange}
+              timeZone={project.timeZone}
+              today={today}
+              maxDays={CEILING_RANGE_DAYS}
             />
           ) : undefined
         }

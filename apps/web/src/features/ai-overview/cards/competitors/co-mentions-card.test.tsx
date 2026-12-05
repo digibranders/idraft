@@ -431,7 +431,7 @@ describe('the co-mentions card', () => {
   it('says no valid answers, and draws no zero, when the engine has no co-mention entry', async () => {
     serve(pairsRead(FOUR, [], 100, false));
     renderCard();
-    expect(await screen.findByText('No valid answers on ChatGPT in these 28 days')).toBeInTheDocument();
+    expect(await screen.findByText('No valid answers on ChatGPT in these 30 days')).toBeInTheDocument();
     expect(screen.queryByRole('grid')).not.toBeInTheDocument();
   });
 

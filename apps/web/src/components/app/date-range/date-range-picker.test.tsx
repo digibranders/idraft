@@ -19,11 +19,11 @@ vi.mock('@/lib/a11y/announcer', async (importOriginal) => {
 // Dates are pinned: the picker never reads the clock, so no test depends on the machine's
 const TODAY = '2026-11-13';
 const ZONE = 'Europe/Berlin';
-const PRESET_28: DateRangeValue = { kind: 'preset', preset: '28d' };
+const PRESET_30: DateRangeValue = { kind: 'preset', preset: '30d' };
 const TOO_LONG_105 = '105 days is longer than the 91 day limit. Pick a later start date or an earlier end date.';
 
 function props(extra: Partial<DateRangePickerProps> = {}): DateRangePickerProps {
-  return { value: PRESET_28, onValueChange: vi.fn(), today: TODAY, timeZone: ZONE, ...extra };
+  return { value: PRESET_30, onValueChange: vi.fn(), today: TODAY, timeZone: ZONE, ...extra };
 }
 
 type Rendered = ReturnType<typeof renderWithProviders>;
@@ -31,7 +31,10 @@ type User = Rendered['user'];
 
 const trigger = (name: string | RegExp = /^Date range:/): HTMLElement => screen.getByRole('button', { name });
 const popup = (): HTMLElement | null => document.querySelector('[data-slot="popover"]');
-const button = (name: string): HTMLElement => screen.getByRole('button', { name });
+// A preset's name holds its dates after its words ("Last 30 days Oct 15 to Nov 13, 2026"), so it is found by its start
+const PRESET_NAMES = ['This month', 'Last month', 'Last 30 days', 'Last 90 days'];
+const button = (name: string): HTMLElement =>
+  screen.getByRole('button', { name: PRESET_NAMES.includes(name) ? new RegExp(`^${name}`) : name });
 const field = (name: 'Start date' | 'End date'): HTMLInputElement => {
   const input = screen.getByRole('textbox', { name });
   if (!(input instanceof HTMLInputElement)) throw new Error(`${name} is not an input`);
@@ -94,10 +97,10 @@ afterEach(() => {
 describe('DateRangePicker trigger', () => {
   it('is named with the long form, the short form and the dates, and shows the long and the short form', () => {
     renderWithProviders(<DateRangePicker {...props()} />);
-    const button = trigger('Date range: Last 28 days (28d), Oct 17 to Nov 13, 2026');
+    const button = trigger('Date range: Last 30 days (30d), Oct 15 to Nov 13, 2026');
     // Both are rendered and CSS switches them at 640 px: no difference between server and client
-    const long = within(button).getByText('Last 28 days');
-    const short = within(button).getByText('28d');
+    const long = within(button).getByText('Last 30 days');
+    const short = within(button).getByText('30d');
     expect(long).toHaveClass('hidden', 'sm:inline');
     expect(short).toHaveClass('sm:hidden');
     expect(button).toHaveAttribute('aria-haspopup', 'dialog');
@@ -105,8 +108,8 @@ describe('DateRangePicker trigger', () => {
   });
 
   it.each<[string, DateRangeValue, string]>([
-    ['a preset', PRESET_28, 'Date range: Last 28 days (28d), Oct 17 to Nov 13, 2026'],
-    ['the 7 day preset', { kind: 'preset', preset: '7d' }, 'Date range: Last 7 days (7d), Nov 7 to Nov 13, 2026'],
+    ['a preset', PRESET_30, 'Date range: Last 30 days (30d), Oct 15 to Nov 13, 2026'],
+    ['this month', { kind: 'preset', preset: 'this_month' }, 'Date range: This month (13d), Nov 1 to Nov 13, 2026'],
     [
       'a custom range',
       { kind: 'custom', from: '2026-09-01', to: '2026-10-31' },
@@ -121,11 +124,11 @@ describe('DateRangePicker trigger', () => {
     for (const text of shown) expect(name).toContain(text);
   });
 
-  it('names each preset with its own number of days', () => {
+  it('names each preset with its own words and number of days', () => {
     const { rerender } = renderWithProviders(
-      <DateRangePicker {...props({ value: { kind: 'preset', preset: '7d' } })} />,
+      <DateRangePicker {...props({ value: { kind: 'preset', preset: 'last_month' } })} />,
     );
-    expect(trigger('Date range: Last 7 days (7d), Nov 7 to Nov 13, 2026')).toHaveTextContent('7d');
+    expect(trigger('Date range: Last month (31d), Oct 1 to Oct 31, 2026')).toHaveTextContent('31d');
     rerender(<DateRangePicker {...props({ value: { kind: 'preset', preset: '90d' } })} />);
     expect(trigger('Date range: Last 90 days (90d), Aug 16 to Nov 13, 2026')).toHaveTextContent('90d');
   });
@@ -144,7 +147,7 @@ describe('DateRangePicker trigger', () => {
     await user.hover(trigger());
     await waitFor(() => {
       const tip = document.querySelector('[data-slot="tooltip"]');
-      expect(tip).toHaveTextContent('Oct 17 to Nov 13, 2026');
+      expect(tip).toHaveTextContent('Oct 15 to Nov 13, 2026');
       expect(tip).toHaveTextContent('Dates in Europe/Berlin');
     });
   });
@@ -163,7 +166,7 @@ describe('DateRangePicker presets', () => {
     await user.keyboard('{Enter}');
     const dialog = await screen.findByRole('dialog', { name: 'Date range' });
     expect(trigger()).toHaveAttribute('aria-expanded', 'true');
-    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Last 28 days' })).toHaveFocus());
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: /^Last 30 days/ })).toHaveFocus());
   });
 
   it('lists the presets and marks the applied one, with presets only and no calendar', async () => {
@@ -173,9 +176,15 @@ describe('DateRangePicker presets', () => {
       within(group)
         .getAllByRole('button')
         .map((item) => item.textContent),
-    ).toEqual(['Last 7 days', 'Last 28 days', 'Last 90 days', 'Custom range']);
-    expect(button('Last 28 days')).toHaveAttribute('aria-pressed', 'true');
-    expect(button('Last 7 days')).toHaveAttribute('aria-pressed', 'false');
+    ).toEqual([
+      'This monthNov 1 to Nov 13, 2026',
+      'Last monthOct 1 to Oct 31, 2026',
+      'Last 30 daysOct 15 to Nov 13, 2026',
+      'Last 90 daysAug 16 to Nov 13, 2026',
+      'Custom range',
+    ]);
+    expect(button('Last 30 days')).toHaveAttribute('aria-pressed', 'true');
+    expect(button('This month')).toHaveAttribute('aria-pressed', 'false');
     // "Custom range" opens a pane: it says expanded, and not pressed (it is not a toggle of its own)
     expect(button('Custom range')).toHaveAttribute('aria-expanded', 'false');
     expect(button('Custom range')).not.toHaveAttribute('aria-pressed');
@@ -188,21 +197,21 @@ describe('DateRangePicker presets', () => {
     const ninety = button('Last 90 days');
     expect(ninety).toHaveAttribute('aria-disabled', 'true');
     expect(ninety).toHaveAccessibleDescription('A range is at most 60 days.');
-    expect(button('Last 28 days')).not.toHaveAttribute('aria-disabled', 'true');
-    expect(button('Last 28 days')).not.toHaveAccessibleDescription();
+    expect(button('Last 30 days')).not.toHaveAttribute('aria-disabled', 'true');
+    expect(button('Last 30 days')).not.toHaveAccessibleDescription();
     ninety.focus();
     expect(ninety).toHaveFocus();
     await user.click(ninety);
     await user.keyboard('{Enter}');
     expect(onValueChange).not.toHaveBeenCalled();
     expect(popup()).not.toBeNull();
-    await user.click(button('Last 7 days'));
-    expect(onValueChange).toHaveBeenCalledExactlyOnceWith({ kind: 'preset', preset: '7d' });
+    await user.click(button('This month'));
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith({ kind: 'preset', preset: 'this_month' });
   });
 
   it('disables no preset with the default limit, which holds the widest', async () => {
     await openPicker(<DateRangePicker {...props()} />);
-    for (const name of ['Last 7 days', 'Last 28 days', 'Last 90 days']) {
+    for (const name of ['This month', 'Last month', 'Last 30 days', 'Last 90 days']) {
       expect(button(name)).not.toHaveAttribute('aria-disabled', 'true');
     }
   });
@@ -210,16 +219,16 @@ describe('DateRangePicker presets', () => {
   it('applies a preset and closes, and speaks it', async () => {
     const onValueChange = vi.fn();
     const { user } = await openPicker(<DateRangePicker {...props({ onValueChange })} />);
-    await user.click(button('Last 7 days'));
-    expect(onValueChange).toHaveBeenCalledExactlyOnceWith({ kind: 'preset', preset: '7d' });
+    await user.click(button('This month'));
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith({ kind: 'preset', preset: 'this_month' });
     await waitFor(() => expect(popup()).toBeNull());
-    expect(announce).toHaveBeenCalledWith('Date range: Last 7 days', expect.anything());
+    expect(announce).toHaveBeenCalledWith('Date range: This month', expect.anything());
     expect(trigger()).toHaveFocus();
   });
 
-  it('sizes the presets popover to its content by class, 176 px, and lets it shrink', async () => {
+  it('sizes the presets popover to its content by class, 288 px, and lets it shrink', async () => {
     await openPicker(<DateRangePicker {...props()} />);
-    expect(popup()).toHaveClass('w-44', 'min-w-0');
+    expect(popup()).toHaveClass('w-72', 'min-w-0');
     expect(popup()).not.toHaveClass('w-162');
   });
 
@@ -238,7 +247,7 @@ describe('DateRangePicker custom range', () => {
     await openCustom();
     expect(button('Custom range')).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('group', { name: 'Custom range' })).toBeInTheDocument();
-    expect(field('Start date')).toHaveValue('2026-10-17');
+    expect(field('Start date')).toHaveValue('2026-10-15');
     expect(field('End date')).toHaveValue('2026-11-13');
     expect(field('Start date')).toHaveAttribute('placeholder', 'YYYY-MM-DD');
     expect(field('Start date')).toHaveAttribute('inputmode', 'numeric');
@@ -422,7 +431,7 @@ describe('DateRangePicker custom range', () => {
     const onValueChange = vi.fn();
     const { user } = await openCustom({ onValueChange });
     await user.click(button('Apply'));
-    expect(onValueChange).toHaveBeenCalledExactlyOnceWith({ kind: 'custom', from: '2026-10-17', to: '2026-11-13' });
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith({ kind: 'custom', from: '2026-10-15', to: '2026-11-13' });
   });
 
   it('shows the zone note, and cancels without a change', async () => {
@@ -446,7 +455,7 @@ describe('DateRangePicker custom range', () => {
     // A preset is applied, so the pane is closed again and opens with the resolved dates
     expect(screen.queryByRole('grid')).toBeNull();
     await user.click(button('Custom range'));
-    expect(field('Start date')).toHaveValue('2026-10-17');
+    expect(field('Start date')).toHaveValue('2026-10-15');
   });
 
   it('closes with Escape from a text field, with no change', async () => {
@@ -479,10 +488,10 @@ describe('DateRangePicker calendar', () => {
 
   it('marks the typed range in the calendar', async () => {
     await openCustom();
-    expect(button('Saturday, Oct 17, 2026')).toHaveClass('bg-primary');
+    expect(button('Thursday, Oct 15, 2026')).toHaveClass('bg-primary');
     expect(button('Friday, Nov 13, 2026')).toHaveClass('bg-primary');
     expect(button('Monday, Nov 2, 2026')).toHaveClass('bg-primary-subtle');
-    expect(button('Friday, Oct 16, 2026')).not.toHaveClass('bg-primary', 'bg-primary-subtle');
+    expect(button('Wednesday, Oct 14, 2026')).not.toHaveClass('bg-primary', 'bg-primary-subtle');
   });
 
   it('has one Tab stop in the months, on the end of the range', async () => {
@@ -507,8 +516,8 @@ describe('DateRangePicker calendar', () => {
   it('swaps the two picks when the second is before the first', async () => {
     const { user } = await openCustom();
     await user.click(button('Tuesday, Oct 20, 2026'));
-    await user.click(button('Saturday, Oct 17, 2026'));
-    expect(field('Start date')).toHaveValue('2026-10-17');
+    await user.click(button('Thursday, Oct 15, 2026'));
+    expect(field('Start date')).toHaveValue('2026-10-15');
     expect(field('End date')).toHaveValue('2026-10-20');
   });
 
@@ -652,7 +661,7 @@ describe('DateRangePicker at the first business date (2000-01-01), with no earli
   // A page that does not know its first day of data: the grid must stop at the first business date, not throw
   const EARLY = {
     today: '2000-03-15',
-    value: { kind: 'preset', preset: '7d' },
+    value: { kind: 'preset', preset: 'this_month' },
   } satisfies Partial<DateRangePickerProps>;
 
   it('disables Previous at January 2000 instead of showing December 1999', async () => {

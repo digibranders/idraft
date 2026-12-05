@@ -132,7 +132,7 @@ describe('Prompts', () => {
       http.get(mswPath(`${P}/ai/prompts-summary`), () =>
         HttpResponse.json({
           data: {
-            window: { from: '2026-10-16', to: '2026-11-12', timezone: 'Europe/Berlin' },
+            window: { from: '2026-10-14', to: '2026-11-12', timezone: 'Europe/Berlin' },
             include_branded: false,
             engine_codes: ['chatgpt_web'],
             entities: [],
@@ -247,7 +247,7 @@ const serveVocabulary = (nodes: TermNode[]): void =>
   );
 const EMPTY_SUMMARY = {
   data: {
-    window: { from: '2026-10-16', to: '2026-11-12', timezone: 'Europe/Berlin' },
+    window: { from: '2026-10-14', to: '2026-11-12', timezone: 'Europe/Berlin' },
     include_branded: false,
     engine_codes: ['chatgpt_web'],
     entities: [],
@@ -396,17 +396,17 @@ describe('Prompts: what the list and the counts do while they load or fail', () 
         return HttpResponse.json(EMPTY_SUMMARY);
       }),
     );
-    // The legacy key of the address: a link made before the date range picker keeps its 7 days
+    // The legacy key of the address: a link made before the date range picker (and before the four periods) opens as Last 30 days
     renderOnPrompts(withTopBar(promptsAs('viewer')), { searchParams: '?window=7' });
-    expect(await rangeTrigger()).toHaveAccessibleName(`${RANGE_NAME} Last 7 days (7d), Nov 6 to Nov 12, 2026`);
+    expect(await rangeTrigger()).toHaveAccessibleName(`${RANGE_NAME} Last 30 days (30d), Oct 14 to Nov 12, 2026`);
     await grid();
     expect(asked.map((url) => [url.searchParams.get('from'), url.searchParams.get('to')])).toContainEqual([
-      '2026-11-06',
+      '2026-10-14',
       '2026-11-12',
     ]);
   });
 
-  it('shows the date range picker first in the top bar, on the 28 days of a page opened without a range', async () => {
+  it('shows the date range picker first in the top bar, on Last 30 days for a page opened without a range', async () => {
     const asked: URL[] = [];
     server.use(
       http.get(SUMMARY_PATH, ({ request }) => {
@@ -416,12 +416,12 @@ describe('Prompts: what the list and the counts do while they load or fail', () 
     );
     renderOnPrompts(withTopBar(promptsAs('viewer')));
     const trigger = await rangeTrigger();
-    expect(trigger).toHaveAccessibleName(`${RANGE_NAME} Last 28 days (28d), Oct 16 to Nov 12, 2026`);
+    expect(trigger).toHaveAccessibleName(`${RANGE_NAME} Last 30 days (30d), Oct 14 to Nov 12, 2026`);
     const country = await screen.findByRole('combobox', { name: /^Location:/ });
     expect(trigger.compareDocumentPosition(country) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await grid();
     expect(asked.map((url) => [url.searchParams.get('from'), url.searchParams.get('to')])).toContainEqual([
-      '2026-10-16',
+      '2026-10-14',
       '2026-11-12',
     ]);
   });
@@ -440,7 +440,7 @@ describe('Prompts: what the list and the counts do while they load or fail', () 
     });
     await grid();
     await user.click(await rangeTrigger());
-    await user.click(await screen.findByRole('button', { name: 'Last 90 days' }));
+    await user.click(await screen.findByRole('button', { name: /^Last 90 days/ }));
     await vi.waitFor(() => expect(new URLSearchParams(writes.at(-1)).get('win')).toBe('90d'));
     await vi.waitFor(() =>
       expect(asked.map((url) => [url.searchParams.get('from'), url.searchParams.get('to')])).toContainEqual([
@@ -509,7 +509,7 @@ describe('Prompts: what the list and the counts do while they load or fail', () 
     expect(screen.queryByText(/^The link asked for/)).toBeNull();
   });
 
-  it('shows the 28 days and says why when the link asks for a range that is too long', async () => {
+  it('shows Last 30 days and says why when the link asks for a range that is too long', async () => {
     const asked: URL[] = [];
     server.use(
       http.get(SUMMARY_PATH, ({ request }) => {
@@ -519,12 +519,12 @@ describe('Prompts: what the list and the counts do while they load or fail', () 
     );
     renderOnPrompts(withTopBar(promptsAs('viewer')), { searchParams: '?from=2026-06-01&to=2026-10-31' });
     expect(
-      await screen.findByText('The link asked for more than 91 days, so the last 28 days are shown.'),
+      await screen.findByText('The link asked for more than 91 days, so Last 30 days is shown.'),
     ).toBeInTheDocument();
-    expect(await rangeTrigger()).toHaveAccessibleName(`${RANGE_NAME} Last 28 days (28d), Oct 16 to Nov 12, 2026`);
+    expect(await rangeTrigger()).toHaveAccessibleName(`${RANGE_NAME} Last 30 days (30d), Oct 14 to Nov 12, 2026`);
     await grid();
     expect(asked.map((url) => [url.searchParams.get('from'), url.searchParams.get('to')])).toContainEqual([
-      '2026-10-16',
+      '2026-10-14',
       '2026-11-12',
     ]);
   });
@@ -532,12 +532,12 @@ describe('Prompts: what the list and the counts do while they load or fail', () 
   it('says why when the link has dates that cannot be read, or in the future, and not when it has none', async () => {
     const first = renderOnPrompts(withTopBar(promptsAs('viewer')), { searchParams: '?from=abc&to=2026-10-31' });
     expect(
-      await screen.findByText('The dates in the link could not be read, so the last 28 days are shown.'),
+      await screen.findByText('The dates in the link could not be read, so Last 30 days is shown.'),
     ).toBeInTheDocument();
     first.unmount();
     const second = renderOnPrompts(withTopBar(promptsAs('viewer')), { searchParams: '?from=2026-11-01&to=2026-11-30' });
     expect(
-      await screen.findByText('The link asked for dates after today, so the last 28 days are shown.'),
+      await screen.findByText('The link asked for dates after today, so Last 30 days is shown.'),
     ).toBeInTheDocument();
     second.unmount();
     renderOnPrompts(withTopBar(promptsAs('viewer')));
@@ -574,10 +574,10 @@ describe('Prompts: what the list and the counts do while they load or fail', () 
     const table = await grid();
     await within(table).findByText('Which SEO agency is best for a SaaS startup in Germany?');
     await user.click(await rangeTrigger());
-    await user.click(await screen.findByRole('button', { name: 'Last 7 days' }));
+    await user.click(await screen.findByRole('button', { name: /^This month/ }));
     await vi.waitFor(() =>
       expect(screen.getByRole('button', { name: /^Date range: / })).toHaveAccessibleName(
-        `${RANGE_NAME} Last 7 days (7d), Nov 6 to Nov 12, 2026`,
+        `${RANGE_NAME} This month (12d), Nov 1 to Nov 12, 2026`,
       ),
     );
     await settle();
@@ -667,8 +667,11 @@ const FIRST_TEXT = 'Which SEO agency is best for a SaaS startup in Germany?';
 
 describe('Prompts: Mentioned and Cited per platform, filters and sort', () => {
   it('shows the Mention of each enabled platform as a percent with its count of valid answers, and only for enabled platforms', async () => {
-    // Without a comparison, as the page opens: the change beside the Mention rate has its own tests (rate-columns.test.tsx)
-    renderOnPrompts(promptsAs('viewer'), { searchParams: `?tab=prompts&${PLATFORM_COLUMNS}` });
+    // Without a comparison and on the 28 days of the mock's runs: the change beside the Mention rate has its own tests
+    // (rate-columns.test.tsx)
+    renderOnPrompts(promptsAs('viewer'), {
+      searchParams: `?tab=prompts&cmp=off&from=2026-10-16&to=2026-11-12&${PLATFORM_COLUMNS}`,
+    });
     const table = await grid();
     expect(await within(table).findByRole('columnheader', { name: /^ChatGPT mention/ })).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', { name: /^Gemini mention/ })).toBeInTheDocument();
@@ -1660,10 +1663,10 @@ describe('Prompts: the Groups tab', () => {
     const { user } = renderWithProviders(withTopBar(promptsAs('viewer')));
     await within(await treegrid()).findByText('Paid Search');
     await user.click(await rangeTrigger());
-    await user.click(await screen.findByRole('button', { name: 'Last 7 days' }));
+    await user.click(await screen.findByRole('button', { name: /^This month/ }));
     await vi.waitFor(() =>
       expect(screen.getByRole('button', { name: /^Date range: / })).toHaveAccessibleName(
-        `${RANGE_NAME} Last 7 days (7d), Nov 6 to Nov 12, 2026`,
+        `${RANGE_NAME} This month (12d), Nov 1 to Nov 12, 2026`,
       ),
     );
     await settle();
@@ -2768,7 +2771,7 @@ describe('Prompts: the compact header and the location in the top bar', () => {
     expect(updated).toBeVisible();
     await user.hover(updated);
     expect(
-      await screen.findByText('Answers from Oct 16 to Nov 12, 2026', { selector: '[data-slot="tooltip"] span' }),
+      await screen.findByText('Answers from Oct 14 to Nov 12, 2026', { selector: '[data-slot="tooltip"] span' }),
     ).toBeInTheDocument();
   });
 
@@ -2789,7 +2792,7 @@ describe('Prompts: the compact header and the location in the top bar', () => {
     // The menu keeps the facts the toolbar leaves out on a narrow window
     const menu = await screen.findByRole('menu');
     expect(within(menu).getByText('Updated 2h ago')).toBeInTheDocument();
-    expect(within(menu).getByText('Answers from Oct 16 to Nov 12, 2026')).toBeInTheDocument();
+    expect(within(menu).getByText('Answers from Oct 14 to Nov 12, 2026')).toBeInTheDocument();
     await user.click(within(menu).getByRole('menuitem', { name: 'Copy link' }));
     await vi.waitFor(() => expect(writeText).toHaveBeenCalledExactlyOnceWith(window.location.href));
     expect(await screen.findByText('Link copied')).toBeInTheDocument();
@@ -2806,7 +2809,7 @@ describe('Prompts: the compact header and the location in the top bar', () => {
     expect(add.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('shows the date range of the top bar as 28d below 640 px, with its dates in the name', async () => {
+  it('shows the date range of the top bar as 30d below 640 px, with its dates in the name', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: false,
       media: query,
@@ -2815,8 +2818,8 @@ describe('Prompts: the compact header and the location in the top bar', () => {
     }));
     renderWithProviders(withTopBar(promptsAs('viewer')));
     const trigger = await rangeTrigger();
-    expect(trigger).toHaveTextContent('28d');
-    expect(trigger).toHaveAccessibleName(`${RANGE_NAME} Last 28 days (28d), Oct 16 to Nov 12, 2026`);
+    expect(trigger).toHaveTextContent('30d');
+    expect(trigger).toHaveAccessibleName(`${RANGE_NAME} Last 30 days (30d), Oct 14 to Nov 12, 2026`);
   });
 
   it('ends a long group badge in an ellipsis inside its cell, with the whole name in the cell tooltip and no native title', async () => {
@@ -2887,10 +2890,10 @@ describe('Prompts: the compact header and the location in the top bar', () => {
 describe('Prompts: the Platform filter and the controls row', () => {
   const lastEngine = (writes: string[]): string | null => new URLSearchParams(writes.at(-1)).get('engine');
 
-  it('opens on No comparison, the compare select first in the row, then the filters', async () => {
+  it('opens on vs previous period, the compare select first in the row, then the filters', async () => {
     renderOnPrompts(promptsAs('viewer'));
     const compare = await screen.findByRole('combobox', { name: 'Compare with' });
-    expect(compare).toHaveTextContent('No comparison');
+    expect(compare).toHaveTextContent('vs previous period');
     expect(screen.queryByRole('combobox', { name: /^Platform: / })).toBeNull();
     const filter = screen.getByRole('button', { name: 'Add a filter' });
     expect(compare.compareDocumentPosition(filter) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

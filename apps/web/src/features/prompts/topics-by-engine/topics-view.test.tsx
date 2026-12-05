@@ -211,7 +211,7 @@ describe('the Groups tab: the views', () => {
       http.get(SUMMARY_PATH, () =>
         HttpResponse.json({
           data: {
-            window: { from: '2026-10-16', to: '2026-11-12', timezone: 'Europe/Berlin' },
+            window: { from: '2026-10-14', to: '2026-11-12', timezone: 'Europe/Berlin' },
             include_branded: false,
             engine_codes: ['chatgpt_web', 'gemini_web'],
             entities: [],
@@ -404,7 +404,7 @@ describe('the Groups tab: the heat map, the export and the phone list', () => {
       await user.click(screen.getByRole('button', { name: 'Export by platform' }));
       await user.click(await screen.findByRole('menuitem', { name: 'CSV, table only' }));
       expect(await screen.findByText(/^\d+ groups exported$/)).toBeInTheDocument();
-      expect(names).toEqual(['groups-by-platform-mention-2026-10-16-to-2026-11-12.csv']);
+      expect(names).toEqual(['groups-by-platform-mention-2026-10-14-to-2026-11-12.csv']);
       const [blob] = blobs;
       if (blob === undefined) throw new Error('No file was made');
       const text = await blob.text();
@@ -421,7 +421,7 @@ describe('the Groups tab: the heat map, the export and the phone list', () => {
         http.get(SUMMARY_PATH, () =>
           HttpResponse.json({
             data: {
-              window: { from: '2026-10-16', to: '2026-11-12', timezone: 'Europe/Berlin' },
+              window: { from: '2026-10-14', to: '2026-11-12', timezone: 'Europe/Berlin' },
               include_branded: false,
               engine_codes: ['chatgpt_web'],
               entities: [],

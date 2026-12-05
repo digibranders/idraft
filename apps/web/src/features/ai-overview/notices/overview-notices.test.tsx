@@ -131,7 +131,7 @@ describe('OverviewNotices', () => {
     expect(banners(container)).toHaveLength(1);
     expect(banners(container)[0]).toHaveClass('bg-info-subtle');
     expect(
-      screen.getByText('The link asked for dates before Jan 1, 2000, so the last 28 days are shown.'),
+      screen.getByText('The link asked for dates before Jan 1, 2000, so Last 30 days is shown.'),
     ).toBeInTheDocument();
   });
 });

@@ -230,29 +230,29 @@ describe('The rank history panel', () => {
     expect(within(panel).queryByText(/^Best /)).toBeNull();
   });
 
-  it('asks for 30 days when the window is changed, and keeps the choice in the address', async () => {
+  it('asks for 180 days when the window is changed, and keeps the choice in the address', async () => {
     const record = recordHistory();
     const writes: string[] = [];
     const { panel, user } = await renderPanel(DETAIL_KEYWORDS.ranked, '', (event) => writes.push(event.queryString));
     await chart(panel);
     await user.click(within(panel).getByRole('button', { name: 'Table' }));
     await user.click(within(panel).getByRole('combobox', { name: 'Period' }));
-    await user.click(await screen.findByRole('option', { name: 'Last 30 days' }));
+    await user.click(await screen.findByRole('option', { name: 'Last 180 days' }));
     // The card stays while the new window loads: the Table view is still the view
     expect(within(panel).getByRole('table', { name: 'Rank history' })).toBeInTheDocument();
     await waitFor(() => expect(record.urls).toHaveLength(2));
-    expect(record.urls[1]?.searchParams.get('window')).toBe('last_30d');
-    await waitFor(() => expect(writes.at(-1)).toBe('?win=30d'));
-    expect(await within(panel).findByText(/^Last 30 days · \d+ checks/)).toBeInTheDocument();
-    expect(await within(panel).findByText(/over the last 30 days/, { selector: 'p' })).toBeInTheDocument();
+    expect(record.urls[1]?.searchParams.get('window')).toBe('last_180d');
+    await waitFor(() => expect(writes.at(-1)).toBe('?win=180d'));
+    expect(await within(panel).findByText(/^Last 180 days · \d+ checks/)).toBeInTheDocument();
+    expect(await within(panel).findByText(/over the last 180 days/, { selector: 'p' })).toBeInTheDocument();
     expect(within(panel).getByRole('table', { name: 'Rank history' })).toBeInTheDocument();
   });
 
   it('opens on the window, competitors and layers of the address', async () => {
     const record = recordHistory();
-    const { panel } = await renderPanel(DETAIL_KEYWORDS.ranked, '?win=7d&show=absolute,deep');
+    const { panel } = await renderPanel(DETAIL_KEYWORDS.ranked, '?win=365d&show=absolute,deep');
     await chart(panel);
-    expect(record.urls[0]?.searchParams.get('window')).toBe('last_7d');
+    expect(record.urls[0]?.searchParams.get('window')).toBe('last_365d');
     expect(within(panel).getByRole('button', { name: 'Absolute' })).toHaveAttribute('aria-pressed', 'true');
     expect(within(panel).getByRole('button', { name: 'Deep checks' })).toHaveAttribute('aria-pressed', 'true');
     expect(legend(panel)).toContain('Fynix (you) (absolute)');
@@ -496,10 +496,10 @@ describe('The rank history panel', () => {
       })),
     );
     const record = recordHistory();
-    const { panel, user } = await renderPanel(DETAIL_KEYWORDS.archived, '?win=7d');
+    const { panel, user } = await renderPanel(DETAIL_KEYWORDS.archived, '?win=180d');
     expect(await within(panel).findByRole('heading', { name: 'No checks yet' })).toBeInTheDocument();
     const select = within(panel).getByRole('combobox', { name: 'Period' });
-    expect(select).toHaveTextContent('Last 7 days');
+    expect(select).toHaveTextContent('Last 180 days');
     await user.click(select);
     await user.click(await screen.findByRole('option', { name: 'Last 365 days' }));
     await waitFor(() => expect(record.urls.at(-1)?.searchParams.get('window')).toBe('last_365d'));
@@ -636,7 +636,7 @@ describe('The rank history panel', () => {
     let held = false;
     server.use(
       http.get(mswPath(HISTORY), async ({ request }) => {
-        if (new URL(request.url).searchParams.get('window') === 'last_30d') {
+        if (new URL(request.url).searchParams.get('window') === 'last_180d') {
           held = true;
           await gate;
         }
@@ -647,7 +647,7 @@ describe('The rank history panel', () => {
     await chart(panel);
     expect(within(panel).getByTestId('echart-canvas')).toBeInTheDocument();
     await user.click(within(panel).getByRole('combobox', { name: 'Period' }));
-    await user.click(await screen.findByRole('option', { name: 'Last 30 days' }));
+    await user.click(await screen.findByRole('option', { name: 'Last 180 days' }));
     await waitFor(() => expect(held).toBe(true));
     const card = (await chart(panel)).closest('section');
     expect(card).toHaveAttribute('aria-busy', 'true');

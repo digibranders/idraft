@@ -16,12 +16,12 @@ import { StaleBanner } from '../panel/panel-states';
 import { PeriodControls } from '../panel/period-controls';
 import { PAGE_SEARCH_ENTRY_KEYS, usePanelState } from '../panel/use-panel-state';
 import { HEALTH_KEYS } from '../panel/verdict';
-import { periodParams, periodValue } from '../period';
+import { monthDataStarts, periodParams, periodRange, periodValue } from '../period';
 import { trackedPagesQuery, useUntrackPages } from '../queries';
 import type { PeriodParams, TrackedPageRow } from '../types';
 import { DataTable } from '@/components/app/data-table/data-table';
 import type { RecordAction } from '@/components/app/data-table/types';
-import { readRangeParams } from '@/components/app/date-range/range-model';
+import { CEILING_RANGE_DAYS, readRangeParams } from '@/components/app/date-range/range-model';
 import { useUrlFilters } from '@/components/app/filters/use-url-filters';
 import { useInspector } from '@/components/app/inspector/use-inspector';
 import { InspectorLayout } from '@/components/app/inspector/inspector-layout';
@@ -39,6 +39,7 @@ import { sheetFromTable, sumOf } from '@/lib/export/infer-columns';
 import { saveWorkbook, workbookNameOf } from '@/lib/export/save-workbook';
 import { useExportLabels, useExportWords } from '@/lib/export/use-export-words';
 import { enumValuesOf } from '@/lib/filters/filter-values';
+import { useZoneDay } from '@/lib/dom/use-zone-day';
 import { formatBusinessDate } from '@/lib/format';
 import { useInspectorStepping } from '@/lib/inspector/use-inspector-stepping';
 import { useProductSync } from '@/lib/integrations/use-product-sync';
@@ -51,7 +52,6 @@ const POLL_MS = 10_000;
 const NO_ROWS: readonly TrackedPageRow[] = [];
 /** The context line holds a tooltip, so the keyboard reaches it (20 section 6.2 rule 6). */
 const TAB_STOP = { tabIndex: 0 } as const;
-const MAX_PERIOD_DAYS = 92;
 
 export interface MonitoringProject {
   id: string;
@@ -107,26 +107,34 @@ function MonitoringContent({
   const canAdd = canWrite;
   const [adding, setAdding] = useState(false);
   const period = usePanelState();
+  // This month and Last month follow the project's calendar; the days of the data are Search Console's
+  const calendarDay = useZoneDay(project.timeZone);
 
-  // With a period in the address the read with no dates only tells the last final day, so the comparison does not matter
-  const defaults: PeriodParams = { compare: period.hasPeriod ? 'none' : period.compare };
+  // The read with no dates only tells the last final day, which every period ends on, so the comparison does not matter
+  const defaults: PeriodParams = { compare: 'none' };
   const probe = useQuery(trackedPagesQuery(scope, defaults));
   const finalThrough = probe.data?.data === undefined ? null : probe.data.meta.final_through;
   const range =
-    period.hasPeriod && finalThrough !== null
+    finalThrough !== null
       ? (() => {
-          const { value, dropped } = readRangeParams(period.address, { today: finalThrough, maxDays: MAX_PERIOD_DAYS });
+          const { value, dropped } = readRangeParams(period.address, {
+            today: finalThrough,
+            calendarDay,
+            maxDays: CEILING_RANGE_DAYS,
+          });
           return dropped === null ? value : null;
         })()
       : null;
   const params: PeriodParams =
-    range === null || finalThrough === null
+    finalThrough === null
       ? { compare: period.compare }
-      : periodParams(range, period.compare, finalThrough);
-  const waiting = period.hasPeriod && probe.data === undefined;
+      : periodParams(range, period.compare, finalThrough, calendarDay);
+  // This month on the first days has no final day yet: nothing is read and the page says when data starts
+  const monthNotStarted = finalThrough !== null && periodRange(range, finalThrough, calendarDay).days === 0;
+  const waiting = probe.data === undefined;
   const read = useQuery({
     ...trackedPagesQuery(scope, params),
-    enabled: !waiting,
+    enabled: !waiting && !monthNotStarted,
     placeholderData: keepPreviousData,
     refetchInterval: (query) => {
       const answer = query.state.data;
@@ -287,12 +295,12 @@ function MonitoringContent({
   const periodControls =
     finalThrough === null ? null : (
       <PeriodControls
-        value={periodValue(range, finalThrough)}
+        value={periodValue(range)}
         onValueChange={period.setPeriod}
         compare={period.compare}
         onCompareChange={period.setCompare}
         finalThrough={finalThrough}
-        timeZone={project.timeZone}
+        calendarDay={calendarDay}
       />
     );
 
@@ -394,6 +402,13 @@ function MonitoringContent({
         {banner}
         {state === 'not_connected' ? (
           <NotConnectedState workspaceSlug={workspaceSlug} projectSlug={project.slug} />
+        ) : monthNotStarted && finalThrough !== null ? (
+          <EmptyState
+            variant="region"
+            title={p('monthStarts', { date: formatBusinessDate(monthDataStarts(finalThrough, calendarDay)) })}
+            reason={p('monthStartsReason')}
+            headingLevel={2}
+          />
         ) : (
           <>
             <DataTable<TrackedPageRow>

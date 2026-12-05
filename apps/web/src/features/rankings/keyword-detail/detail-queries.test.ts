@@ -69,17 +69,17 @@ describe('chartCompetitors', () => {
 
 describe('the history queries', () => {
   it('asks for the window, the own site and the competitors, with the absolute rank and the events', () => {
-    const query = pageRankHistoryQuery(scope, '30d', [idOf(1), idOf(2)]);
+    const query = pageRankHistoryQuery(scope, '180d', [idOf(1), idOf(2)]);
     expect(query.queryKey.at(-1)).toEqual({
-      window: 'last_30d',
+      window: 'last_180d',
       entity_ids: ['own', idOf(1), idOf(2)],
       include: ['absolute', 'events'],
     });
   });
 
   it('asks for the own site alone when the keyword has no competitor', () => {
-    expect(pageRankHistoryQuery(scope, '7d', []).queryKey.at(-1)).toEqual({
-      window: 'last_7d',
+    expect(pageRankHistoryQuery(scope, '365d', []).queryKey.at(-1)).toEqual({
+      window: 'last_365d',
       entity_ids: ['own'],
       include: ['absolute', 'events'],
     });

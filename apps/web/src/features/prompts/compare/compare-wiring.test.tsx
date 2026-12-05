@@ -29,7 +29,7 @@ const NOW = new Date('2026-11-12T12:00:00Z');
 const P = '/api/v1/workspaces/{workspace_id}/projects/{project_id}';
 const SUMMARY_PATH = mswPath(`${P}/ai/prompts-summary`);
 const LIST_PATH = mswPath(`${P}/prompts`);
-const PREVIOUS_WINDOW = { from: '2026-09-18', to: '2026-10-15', timezone: 'Europe/Berlin' };
+const PREVIOUS_WINDOW = { from: '2026-09-14', to: '2026-10-13', timezone: 'Europe/Berlin' };
 
 const [fynix, cleanstart] = MOCK_PROJECTS;
 if (fynix === undefined || cleanstart === undefined) throw new Error('The fixture projects are missing');
@@ -183,7 +183,7 @@ function summaryAnswer(compared: boolean, only: readonly number[] = [0, 1, 2]): 
   });
   return {
     data: {
-      window: { from: '2026-10-16', to: '2026-11-12', timezone: 'Europe/Berlin' },
+      window: { from: '2026-10-14', to: '2026-11-12', timezone: 'Europe/Berlin' },
       include_branded: false,
       engine_codes: [ENGINE],
       prompts: only.map(prompt),
@@ -247,10 +247,20 @@ describe('Prompts: compare, the read and the address', () => {
     expect(screen.getByRole('combobox', { name: 'Compare with' })).toHaveTextContent('vs previous period');
   });
 
-  it('asks without compare by default, with no comparison, and the select says No comparison', async () => {
+  it('asks for the previous period by default, and the select says vs previous period', async () => {
     const asked: URL[] = [];
     serve(asked);
     render('?tab=prompts');
+    await grid();
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+    expect(asked.every((url) => url.searchParams.get('compare') === 'previous_period')).toBe(true);
+    expect(screen.getByRole('combobox', { name: 'Compare with' })).toHaveTextContent('vs previous period');
+  });
+
+  it('asks without compare for cmp=off, and the select says No comparison', async () => {
+    const asked: URL[] = [];
+    serve(asked);
+    render('?tab=prompts&cmp=off');
     await grid();
     await waitFor(() => expect(asked.length).toBeGreaterThan(0));
     expect(asked.some((url) => url.searchParams.has('compare'))).toBe(false);
@@ -262,7 +272,7 @@ describe('Prompts: compare, the read and the address', () => {
     render('?tab=prompts&cmp=previous');
     await grid();
     const trigger = screen.getByRole('combobox', { name: 'Compare with' });
-    await waitFor(() => expect(trigger).toHaveAccessibleDescription('Previous period: Sep 18 to Oct 15, 2026'));
+    await waitFor(() => expect(trigger).toHaveAccessibleDescription('Previous period: Sep 14 to Oct 13, 2026'));
   });
 
   it('names the previous window in the strip chip and in a Mention cell tooltip, and not while comparison is off', async () => {
@@ -292,17 +302,17 @@ describe('Prompts: compare, the read and the address', () => {
     const on = render('?cmp=previous');
     await waitFor(() =>
       expect(screen.getByRole('combobox', { name: 'Compare with' })).toHaveAccessibleDescription(
-        'Previous period: Sep 18 to Oct 15, 2026',
+        'Previous period: Sep 14 to Oct 13, 2026',
       ),
     );
     await on.user.hover(await chipOf());
-    await waitFor(() => expect(tooltip()).toHaveTextContent('Previous period: Sep 18 to Oct 15, 2026'));
+    await waitFor(() => expect(tooltip()).toHaveTextContent('Previous period: Sep 14 to Oct 13, 2026'));
     await waitFor(async () =>
-      expect(await mentionOf()).toHaveAccessibleDescription(/Previous period: Sep 18 to Oct 15, 2026/),
+      expect(await mentionOf()).toHaveAccessibleDescription(/Previous period: Sep 14 to Oct 13, 2026/),
     );
     on.unmount();
 
-    const off = render('');
+    const off = render('?cmp=off');
     await off.user.hover(await chipOf());
     await waitFor(() => expect(tooltip()).toHaveTextContent('Mentioned'));
     expect(tooltip()?.textContent).not.toMatch(/Previous period/);
@@ -325,34 +335,34 @@ describe('Prompts: compare, the read and the address', () => {
 
     const on = render('?tab=prompts&cmp=previous');
     await waitFor(async () =>
-      expect(await mentionOf()).toHaveAccessibleDescription(/Previous period: Sep 18 to Oct 15, 2026/),
+      expect(await mentionOf()).toHaveAccessibleDescription(/Previous period: Sep 14 to Oct 13, 2026/),
     );
     on.unmount();
 
-    render('?tab=prompts');
+    render('?tab=prompts&cmp=off');
     expect(await mentionOf()).not.toHaveAccessibleDescription(/Previous period/);
   });
 
-  it('writes cmp=previous for the previous period with history replace, and reads again with compare', async () => {
+  it('drops cmp=off for the previous period with history replace, and reads again with compare', async () => {
+    const asked: URL[] = [];
+    serve(asked);
+    const { user, writes } = render('?tab=prompts&cmp=off');
+    await grid();
+    await user.click(screen.getByRole('combobox', { name: 'Compare with' }));
+    await user.click(await screen.findByRole('option', { name: 'vs previous period' }));
+    await waitFor(() => expect(writes.at(-1)?.queryString).not.toContain('cmp'));
+    expect(writes.at(-1)?.history).toBe('replace');
+    await waitFor(() => expect(asked.some((url) => url.searchParams.get('compare') === 'previous_period')).toBe(true));
+  });
+
+  it('reads again without compare when the comparison is turned off, and writes cmp=off', async () => {
     const asked: URL[] = [];
     serve(asked);
     const { user, writes } = render('?tab=prompts');
     await grid();
     await user.click(screen.getByRole('combobox', { name: 'Compare with' }));
-    await user.click(await screen.findByRole('option', { name: 'vs previous period' }));
-    await waitFor(() => expect(writes.at(-1)?.queryString).toContain('cmp=previous'));
-    expect(writes.at(-1)?.history).toBe('replace');
-    await waitFor(() => expect(asked.some((url) => url.searchParams.get('compare') === 'previous_period')).toBe(true));
-  });
-
-  it('reads again without compare when the comparison is turned off, and drops the key', async () => {
-    const asked: URL[] = [];
-    serve(asked);
-    const { user, writes } = render('?tab=prompts&cmp=previous');
-    await grid();
-    await user.click(screen.getByRole('combobox', { name: 'Compare with' }));
     await user.click(await screen.findByRole('option', { name: 'No comparison' }));
-    await waitFor(() => expect(writes.at(-1)?.queryString).not.toContain('cmp'));
+    await waitFor(() => expect(writes.at(-1)?.queryString).toContain('cmp=off'));
     await waitFor(() => expect(asked.some((url) => !url.searchParams.has('compare'))).toBe(true));
   });
 
@@ -442,14 +452,14 @@ describe('Prompts: the trend icon of the Mention rate cell', () => {
     await waitFor(() => expect(row.querySelector('[data-slot="trend-icon"]')).not.toBeNull());
     const cell = mentionCellOf(row);
     expect(cell).toHaveAccessibleDescription(/Up 30\.0 pts against the previous period, from 20% to 50%/);
-    expect(cell).toHaveAccessibleDescription(/Previous 20%, 12 of 60 answers.*Previous period: Sep 18 to Oct 15, 2026/);
+    expect(cell).toHaveAccessibleDescription(/Previous 20%, 12 of 60 answers.*Previous period: Sep 14 to Oct 13, 2026/);
     expect(cell).toHaveAccessibleDescription(/Detectable change/);
     expect(cell.querySelectorAll('[tabindex]')).toHaveLength(0);
   });
 
-  it('draws no icon without cmp=previous, and the cell says what it said before', async () => {
+  it('draws no icon with cmp=off, and the cell says what it said before', async () => {
     serve();
-    render('?tab=prompts');
+    render('?tab=prompts&cmp=off');
     const row = await firstRow(await grid());
     expect(row.querySelector('[data-slot="trend-icon"]')).toBeNull();
     expect(within(row).queryByText(/pts/)).toBeNull();
@@ -489,11 +499,11 @@ describe('Prompts: the Detectable changes only chip', () => {
 
   it('leaves no row with comparison off, says why, and Compare with previous period brings the rows back', async () => {
     serve();
-    const { user, writes } = render('?tab=prompts&detectable=only');
+    const { user, writes } = render('?tab=prompts&detectable=only&cmp=off');
     expect(await screen.findByRole('heading', { name: 'No comparison to read changes from' })).toBeInTheDocument();
     expect(screen.queryByText('Question number 1?')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Compare with previous period' }));
-    await waitFor(() => expect(writes.at(-1)?.queryString).toContain('cmp=previous'));
+    await waitFor(() => expect(writes.at(-1)?.queryString).not.toContain('cmp'));
     expect(await screen.findByText('Question number 1?')).toBeInTheDocument();
     expect(screen.queryByText('Question number 2?')).toBeNull();
   });
@@ -578,7 +588,7 @@ describe('Prompts: the Detectable changes only chip', () => {
         return HttpResponse.json(summaryAnswer(compared));
       }),
     );
-    const { user } = render('?tab=prompts&detectable=only');
+    const { user } = render('?tab=prompts&detectable=only&cmp=off');
     expect(await screen.findByRole('heading', { name: 'No comparison to read changes from' })).toBeInTheDocument();
     held = true;
     await user.click(screen.getByRole('button', { name: 'Compare with previous period' }));

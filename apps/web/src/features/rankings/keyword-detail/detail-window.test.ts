@@ -4,29 +4,27 @@ import { apiWindow, daysBetween, DEFAULT_WINDOW, windowDates, WINDOW_KEYS, WINDO
 
 describe('detail window', () => {
   it('names the API window of each choice', () => {
-    expect(apiWindow('7d')).toBe('last_7d');
-    expect(apiWindow('30d')).toBe('last_30d');
     expect(apiWindow('90d')).toBe('last_90d');
     expect(apiWindow('180d')).toBe('last_180d');
     expect(apiWindow('365d')).toBe('last_365d');
   });
 
-  it('defaults to 90 days and offers exactly the five windows the API takes', () => {
+  it('defaults to 90 days and offers 90, 180 and 365 days, with no 7 or 30 (ranks are checked monthly)', () => {
     expect(DEFAULT_WINDOW).toBe('90d');
-    expect(Object.keys(WINDOWS)).toEqual(['7d', '30d', '90d', '180d', '365d']);
+    expect(Object.keys(WINDOWS)).toEqual(['90d', '180d', '365d']);
   });
 
-  it('counts both ends: 7 days ending 2026-11-02 start on 2026-10-27', () => {
-    expect(windowDates('7d', '2026-11-02')).toEqual({ from: '2026-10-27', to: '2026-11-02' });
+  it('counts both ends: 180 days ending 2026-11-02 start on 2026-05-07', () => {
+    expect(windowDates('180d', '2026-11-02')).toEqual({ from: '2026-05-07', to: '2026-11-02' });
     expect(windowDates('90d', '2026-11-02')).toEqual({ from: '2026-08-05', to: '2026-11-02' });
   });
 
   it('crosses a month and a year end', () => {
-    expect(windowDates('30d', '2026-01-10')).toEqual({ from: '2025-12-12', to: '2026-01-10' });
+    expect(windowDates('180d', '2026-01-10')).toEqual({ from: '2025-07-15', to: '2026-01-10' });
   });
 
   it('crosses a leap day', () => {
-    expect(windowDates('7d', '2028-03-02')).toEqual({ from: '2028-02-25', to: '2028-03-02' });
+    expect(windowDates('365d', '2028-03-02')).toEqual({ from: '2027-03-04', to: '2028-03-02' });
   });
 
   it('counts the days of a window from its two ends, both included', () => {
@@ -40,6 +38,6 @@ describe('detail window', () => {
       const { from, to } = windowDates(win, '2026-11-02');
       return daysBetween(from, to);
     });
-    expect(counted).toEqual([7, 30, 90, 180, 365]);
+    expect(counted).toEqual([90, 180, 365]);
   });
 });

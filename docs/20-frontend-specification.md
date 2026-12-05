@@ -187,7 +187,7 @@ Endpoint paths follow [19-api-specification.md](19-api-specification.md) section
 
 ### 3.6 URL state
 
-All filters, sort, visible columns (when not default), selected tab, compare mode and window live in the query string through `nuqs` parsers defined once in `lib/filters/parsers.ts`. Defaults are omitted from the URL. Examples: `?loc=2840&dev=desktop&win=28d&cmp=prev&eng=chatgpt_web,gemini_web&topic=t_12&branded=exclude`. Alerts, digests and saved views link to these URLs, so a notification opens the exact filtered view.
+All filters, sort, visible columns (when not default), selected tab, compare mode and window live in the query string through `nuqs` parsers defined once in `lib/filters/parsers.ts`. Defaults are omitted from the URL. Examples: `?loc=2840&dev=desktop&win=90d&cmp=prev&eng=chatgpt_web,gemini_web&topic=t_12&branded=exclude`. Alerts, digests and saved views link to these URLs, so a notification opens the exact filtered view.
 
 ### 3.7 Errors
 
@@ -255,7 +255,7 @@ Flags come from the API in `/api/v1/me` (`features: string[]` per workspace), ba
 
 - Every project has a timezone. Business dates (`observed_date`, rollup dates, week starts) arrive from the API already computed in that timezone ([04-data-model.md](04-data-model.md)); the frontend displays them as plain dates and never converts them.
 - Timestamps (`observed_at`, run times) arrive in UTC and are displayed in the project timezone with its abbreviation ("02:14 CEST"). A tooltip shows the viewer's local time when it differs.
-- Date windows ("Last 28 days", "This week") are resolved in the project timezone with `TZDate`, then sent as `from` and `to` ISO dates plus `tz`. Weeks start on Monday (ISO), matching `week_start` rollups.
+- Date windows ("Last 30 days", "This month") are resolved in the project timezone with `TZDate`, then sent as `from` and `to` ISO dates plus `tz`. Weeks start on Monday (ISO), matching `week_start` rollups.
 - Workspace-level screens (Costs, Ops) use the workspace timezone and say so in the header. Provider cost days that are UTC-based are labeled "UTC day".
 
 ## 4. Global UI patterns

@@ -296,7 +296,7 @@ describe('CitationVsMentionCard', () => {
   it('the meta line says the window', async () => {
     render();
     const frame = await frameOf();
-    expect(within(frame).getByText(/Oct 16.*Nov 12.*28 days/)).toBeInTheDocument();
+    expect(within(frame).getByText(/Oct 14.*Nov 12.*30 days/)).toBeInTheDocument();
   });
 
   it('a platform outside the platform filter is an empty state with Use all platforms', async () => {
@@ -342,7 +342,7 @@ describe('CitationVsMentionCard', () => {
   it('no valid answers names the platform and the days', async () => {
     render({ summary: summaryOf({ topics: [row('t1', 'SEO tools', 4, [0, 0], [0, 0])] }) });
     expect(
-      await screen.findByRole('heading', { name: 'No valid answers in these 28 days on ChatGPT' }),
+      await screen.findByRole('heading', { name: 'No valid answers in these 30 days on ChatGPT' }),
     ).toBeInTheDocument();
   });
 

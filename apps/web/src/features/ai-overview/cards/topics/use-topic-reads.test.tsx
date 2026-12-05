@@ -154,7 +154,7 @@ describe('what the hooks ask', () => {
     expect(asked).toHaveLength(1);
     expect(asked[0]?.searchParams.has('include')).toBe(false);
     expect(asked[0]?.searchParams.has('rows')).toBe(false);
-    expect(asked[0]?.searchParams.get('from')).toBe('2026-10-16');
+    expect(asked[0]?.searchParams.get('from')).toBe('2026-10-14');
     expect(current()).toMatchObject({ paired: true, compared: false, previous: null, previousNodes: null });
   });
 
@@ -187,7 +187,7 @@ describe('what the hooks ask', () => {
       expect(current().compared).toBe(true);
     });
     const froms = summaryRequests(urls).map((url) => url.searchParams.get('from'));
-    expect(froms.sort()).toEqual(['2026-09-18', '2026-10-16']);
+    expect(froms.sort()).toEqual(['2026-09-14', '2026-10-14']);
     expect(current()).toMatchObject({ phase: 'ready', paired: true, settled: true });
     expect(current().previous).not.toBeNull();
     expect(current().previousNodes).not.toBeNull();
@@ -276,7 +276,7 @@ describe('a refetch of the same scope', () => {
     let held = false;
     server.use(
       http.get(SUMMARY, async ({ request }) => {
-        if (new URL(request.url).searchParams.get('to') === '2026-10-15') {
+        if (new URL(request.url).searchParams.get('to') === '2026-10-13') {
           held = true;
           await release.promise;
         }
@@ -351,7 +351,7 @@ describe('a refetch of the same scope', () => {
     let served = false;
     server.use(
       http.get(SUMMARY, async ({ request }) => {
-        const isPrevious = new URL(request.url).searchParams.get('to') === '2026-10-15';
+        const isPrevious = new URL(request.url).searchParams.get('to') === '2026-10-13';
         if (isPrevious === (held === 'previous')) await release.promise;
         else served = true;
         return getResponse([...handlers], new Request(request.url, { headers: request.headers }));

@@ -106,16 +106,9 @@ function promptsAs(role: Role): ReactElement {
   );
 }
 
-/** The page opens without a comparison: these tests read the changes of the drawer, so they ask for it unless `cmp=off`. */
-const withCompare = (search: string): string =>
-  search.includes('cmp=off')
-    ? search.replace('&cmp=off', '')
-    : `${search}${search.includes('?') ? '&' : '?'}cmp=previous`;
-
 const renderOn = (role: Role, search: string, options: ProvidedRenderOptions = {}): ProvidedRender => {
-  const searchParams = withCompare(search);
-  address.search = searchParams;
-  return renderWithProviders(promptsAs(role), { ...options, searchParams });
+  address.search = search;
+  return renderWithProviders(promptsAs(role), { ...options, searchParams: search });
 };
 const inspect = (id: string, tab?: string, extra = ''): string =>
   `?inspect=${encodeURIComponent(`topic:${id}`)}${tab === undefined ? '' : `&itab=${tab}`}${extra}`;

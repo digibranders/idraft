@@ -77,10 +77,12 @@ export function availableMonths() {
 // -------------------------------------------------------------------------------------------------
 // Periods and comparison
 //
-// A period is a string: "m:2026-09" (one month), "d:28" (the last 28 days) or "r:2026-09-03_2026-09-30".
+// A period is a string: "this_month", "last_month", "d:30" or "d:90" (the last 30 or 90 days) or "r:2026-09-03_2026-09-30".
+// "m:2026-09" (one named month) is still read, for an older address. This month and Last month follow the calendar and
+// are cut at the last final day; Last 30 and Last 90 days end on it (as in the app, owner decision 2026-12-05).
 // A comparison is "prev", "year", "none" or "c:2026-08-01_2026-08-31".
 
-export const DEFAULT_PERIOD = `m:${availableMonths()[0]}`;
+export const DEFAULT_PERIOD = 'd:30';
 export const DEFAULT_COMPARE = 'prev';
 
 function span(from, to, label, extra = {}) {
@@ -95,6 +97,14 @@ export function rangeText(range) {
 
 export function resolvePeriod(period, includeProvisional = false) {
   const end = includeProvisional ? addDays(TODAY, -1) : FINAL_THROUGH;
+  if (period === 'this_month') {
+    const from = monthStart(monthKey(TODAY));
+    return span(from, TODAY < end ? TODAY : end, 'This month', { kind: 'month_to_date' });
+  }
+  if (period === 'last_month') {
+    const ym = shiftMonth(monthKey(TODAY), -1);
+    return span(monthStart(ym), monthEnd(ym) < end ? monthEnd(ym) : end, 'Last month', { kind: 'month', ym });
+  }
   if (period.startsWith('m:')) {
     const ym = period.slice(2);
     return span(monthStart(ym), monthEnd(ym) < end ? monthEnd(ym) : end, monthName(ym), { kind: 'month', ym });
@@ -122,6 +132,11 @@ export function resolveCompare(compare, current) {
   } else if (compare.startsWith('c:')) {
     const [from, to] = compare.slice(2).split('_');
     range = span(from, to, `${formatDay(from)} to ${formatDay(to, true)}`, { kind: 'custom' });
+  } else if (current.kind === 'month_to_date') {
+    // The same days of the month before, cut at its last day
+    const ym = shiftMonth(monthKey(current.from), -1);
+    const to = Number(current.to.slice(8)) < Number(monthEnd(ym).slice(8)) ? `${ym}-${current.to.slice(8)}` : monthEnd(ym);
+    range = span(monthStart(ym), to, `${formatDay(monthStart(ym))} to ${formatDay(to, true)}`, { kind: 'custom' });
   } else if (current.kind === 'month') {
     const ym = shiftMonth(current.ym, -1);
     range = span(monthStart(ym), monthEnd(ym), monthName(ym), { kind: 'month', ym });
@@ -137,7 +152,8 @@ export function compareName(compare, current) {
   if (compare === 'none') return 'No comparison';
   if (compare === 'year') return 'Same period last year';
   if (compare.startsWith('c:')) return 'Custom range';
-  return current.kind === 'month' ? 'Previous month' : 'Previous period';
+  if (current.kind === 'month') return 'Previous month';
+  return current.kind === 'month_to_date' ? 'Same days of the previous month' : 'Previous period';
 }
 
 // -------------------------------------------------------------------------------------------------

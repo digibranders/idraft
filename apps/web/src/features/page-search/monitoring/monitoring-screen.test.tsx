@@ -113,14 +113,14 @@ interface Serving {
   meta?: Partial<Answer['meta']>;
 }
 
-/** The list answer, and the queries of each request: a period that is not the default month has none stored. */
+/** The list answer, and the queries of each request: a period that is not the stored month (Last month) has none stored. */
 function serve({ rows = ROWS, meta = {} }: Serving = {}): URL[] {
   const seen: URL[] = [];
   server.use(
     http.get(LIST, ({ request }) => {
       const url = new URL(request.url);
       seen.push(url);
-      const month = !url.searchParams.has('from') || url.searchParams.get('from') === WINDOW.from;
+      const month = url.searchParams.get('from') === WINDOW.from;
       const none = url.searchParams.get('compare') === 'none';
       const data = rows.map((one) => ({
         ...one,
@@ -222,8 +222,15 @@ function renderScreen({
       </PermissionProvider>
     </TopBarSlotProvider>
   );
+  // The stored month is Last month; the page itself opens on Last 30 days, which has no stored queries
+  const address =
+    searchParams === undefined
+      ? 'sp_win=last_month'
+      : searchParams.includes('sp_win')
+        ? searchParams
+        : `${searchParams}&sp_win=last_month`;
   return renderWithProviders(ui, {
-    ...(searchParams === undefined ? {} : { searchParams }),
+    searchParams: address,
     ...(onUrlUpdate === undefined ? {} : { onUrlUpdate }),
   });
 }
@@ -273,11 +280,14 @@ const serveIntegrations = (rows: Integration[]): void =>
   );
 
 beforeEach(() => {
+  // Two days after the last final day, Nov 24: This month and Last month follow the project's calendar
+  vi.setSystemTime(new Date('2026-11-26T12:00:00Z'));
   stubWideScreen();
   vi.mocked(downloadBlob).mockReset();
   serveIntegrations([]);
 });
 afterEach(() => {
+  vi.useRealTimers();
   restoreWideScreen();
 });
 
@@ -431,7 +441,7 @@ describe('MonitoringScreen', () => {
     const { user } = renderScreen();
     await grid();
     await user.click(await screen.findByRole('button', { name: /^Period:/ }));
-    await user.click(await screen.findByRole('button', { name: 'Last 7 days' }));
+    await user.click(await screen.findByRole('button', { name: /^This month/ }));
     await waitFor(async () => {
       expect(within(await cellOf('/declining', 'Queries')).getByText('Not collected yet')).toBeInTheDocument();
     });

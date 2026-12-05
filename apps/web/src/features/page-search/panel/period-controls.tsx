@@ -3,13 +3,11 @@
 import { useTranslations } from 'next-intl';
 import type { ReactElement } from 'react';
 
+import { SEARCH_CONSOLE_ZONE } from '../period';
 import type { CompareParam } from '../types';
 import { DateRangePicker } from '@/components/app/date-range/date-range-picker';
-import type { DateRangeValue } from '@/components/app/date-range/range-model';
+import { CEILING_RANGE_DAYS, type DateRangeValue } from '@/components/app/date-range/range-model';
 import { Select, type SelectOption } from '@/components/ui/select';
-
-/** Search Console keeps 16 months and the API reads at most 92 days at once. */
-export const MAX_PERIOD_DAYS = 92;
 
 const COMPARES: readonly CompareParam[] = ['previous_period', 'previous_year', 'none'];
 const COMPARE_KEYS = { previous_period: 'previousPeriod', previous_year: 'previousYear', none: 'none' } as const;
@@ -19,9 +17,10 @@ export interface PeriodControlsProps {
   onValueChange: (value: DateRangeValue) => void;
   compare: CompareParam;
   onCompareChange: (compare: CompareParam) => void;
-  /** The last final day: the picker's "today". */
+  /** The last final day: the last day the picker allows. */
   finalThrough: string;
-  timeZone: string;
+  /** The project's calendar day, which This month and Last month follow. */
+  calendarDay: string;
 }
 
 /** Period and Compare with, the two controls of the panel and of Monitoring. */
@@ -31,7 +30,7 @@ export function PeriodControls({
   compare,
   onCompareChange,
   finalThrough,
-  timeZone,
+  calendarDay,
 }: PeriodControlsProps): ReactElement {
   const t = useTranslations('pageSearch');
   const options: SelectOption<CompareParam>[] = COMPARES.map((one) => ({
@@ -46,9 +45,10 @@ export function PeriodControls({
         word={t('period')}
         value={value}
         onValueChange={onValueChange}
-        timeZone={timeZone}
+        timeZone={SEARCH_CONSOLE_ZONE}
         today={finalThrough}
-        maxDays={MAX_PERIOD_DAYS}
+        calendarDay={calendarDay}
+        maxDays={CEILING_RANGE_DAYS}
       />
       <Select
         size="sm"

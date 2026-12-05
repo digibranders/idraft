@@ -5,10 +5,11 @@ import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { useMemo, type ReactElement, type ReactNode } from 'react';
 
+import { CEILING_RANGE_DAYS } from '@/components/app/date-range/range-model';
 import { useDrawers } from './drawers/use-drawers';
 import { MeasuresStrip } from './measures-strip';
 import { FanoutNotes } from './notes';
-import { MAX_DAYS, useFanoutScope } from './scope';
+import { useFanoutScope } from './scope';
 import { SORTS } from './sorts';
 import { useFanoutState } from './state';
 import { TabBody } from './tab-body';
@@ -141,7 +142,7 @@ function ScreenContent({ workspaceId, workspaceSlug, project, tab }: FanoutScree
             onValueChange={picked.onValueChange}
             today={today}
             timeZone={project.timeZone}
-            maxDays={MAX_DAYS}
+            maxDays={CEILING_RANGE_DAYS}
           />
         </TopBarPortal>
         {overview.status === 'error' ? null : (

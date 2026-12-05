@@ -42,10 +42,8 @@ export function metricsOf(text: string | null): readonly MetricKey[] {
 }
 
 export interface PanelState {
-  /** `sp_win`, `sp_from` or `sp_to` is in the address: the period is the person's, not the default month. */
-  hasPeriod: boolean;
   address: { win: string | null; from: string | null; to: string | null };
-  /** Writes `sp_win` for a preset (the 28 day one too: the default of this panel is a month, not 28 days) or `sp_from` and `sp_to`. */
+  /** Writes `sp_win` for a preset (Last 30 days too: it is written like the rest, so a link keeps what was seen) or `sp_from` and `sp_to`. */
   setPeriod: (value: DateRangeValue) => void;
   compare: CompareParam;
   setCompare: (compare: CompareParam) => void;
@@ -96,7 +94,6 @@ export function usePanelState(): PanelState {
   );
 
   return {
-    hasPeriod: state.sp_win !== null || state.sp_from !== null || state.sp_to !== null,
     address: { win: state.sp_win, from: state.sp_from, to: state.sp_to },
     setPeriod,
     compare: compareOf(state.sp_cmp),

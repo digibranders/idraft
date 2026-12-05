@@ -204,7 +204,7 @@ describe('EngineDisagreementCard', () => {
       }),
     });
     expect(
-      await screen.findByRole('heading', { name: 'No valid answers in these 28 days on ChatGPT and Gemini' }),
+      await screen.findByRole('heading', { name: 'No valid answers in these 30 days on ChatGPT and Gemini' }),
     ).toBeInTheDocument();
   });
 

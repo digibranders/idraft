@@ -1,5 +1,11 @@
-import { addDays, daysInclusive, type BusinessDate } from '@/components/app/date-range/business-date';
-import { resolveRange, type DateRangeValue } from '@/components/app/date-range/range-model';
+import { addDays, addMonths, monthStart, type BusinessDate } from '@/components/app/date-range/business-date';
+import {
+  compareRange,
+  DEFAULT_PRESET,
+  resolveRange,
+  type DateRangeValue,
+  type ResolvedRange,
+} from '@/components/app/date-range/range-model';
 
 import type { CompareParam, PeriodParams } from './types';
 
@@ -9,58 +15,49 @@ export interface PeriodWindow {
   to: BusinessDate;
 }
 
-const pad = (value: number): string => String(value).padStart(2, '0');
-const iso = (year: number, month: number, day: number): BusinessDate => `${String(year)}-${pad(month)}-${pad(day)}`;
-const parts = (day: string): [number, number, number] => {
-  const [year, month, date] = day.split('-').map(Number);
-  return [year ?? 0, month ?? 1, date ?? 1];
-};
-/** The number of days of a month; `month` is 1 to 12. */
-const monthLength = (year: number, month: number): number => new Date(Date.UTC(year, month, 0)).getUTCDate();
+/** Search Console counts its days in Pacific Time; this is the zone the picker names for them. */
+export const SEARCH_CONSOLE_ZONE = 'America/Los_Angeles';
 
-/** The last calendar month that ends on or before the last final day. */
-export function lastFullMonth(finalThrough: string): PeriodWindow {
-  const [year, month, day] = parts(finalThrough);
-  if (day === monthLength(year, month)) return { from: iso(year, month, 1), to: iso(year, month, day) };
-  const before = month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 };
-  return {
-    from: iso(before.year, before.month, 1),
-    to: iso(before.year, before.month, monthLength(before.year, before.month)),
-  };
+const DEFAULT_VALUE: DateRangeValue = { kind: 'preset', preset: DEFAULT_PRESET };
+
+/** What the picker shows: the address's period, or Last 30 days when the address has none. */
+export function periodValue(fromAddress: DateRangeValue | null): DateRangeValue {
+  return fromAddress ?? DEFAULT_VALUE;
 }
 
-/** What the picker shows: the address's period, or the last full month when the address has none. */
-export function periodValue(fromAddress: DateRangeValue | null, finalThrough: string): DateRangeValue {
-  return fromAddress ?? { kind: 'custom', ...lastFullMonth(finalThrough) };
+/**
+ * The days of the period: Last 30 and Last 90 days end on the last final Search Console day, This month and Last
+ * month follow the project's calendar and are cut at that day. `days` is 0 for a month with no final day yet.
+ */
+export function periodRange(
+  fromAddress: DateRangeValue | null,
+  finalThrough: string,
+  calendarDay: string,
+): ResolvedRange {
+  return resolveRange(periodValue(fromAddress), finalThrough, calendarDay);
 }
 
-/** The query of a read. The default sends no dates, so the server and the browser cannot disagree on the month. */
+/** The query of a read: the dates are always sent, so the page shows exactly the days the read covers. */
 export function periodParams(
   fromAddress: DateRangeValue | null,
   compare: CompareParam,
   finalThrough: string,
+  calendarDay: string,
 ): PeriodParams {
-  if (fromAddress === null) return { compare };
-  const range = resolveRange(fromAddress, finalThrough);
+  const range = periodRange(fromAddress, finalThrough, calendarDay);
   return { from: range.from, to: range.to, compare };
 }
-
-const isCalendarMonth = (from: string, to: string): boolean => {
-  const [fromYear, fromMonth, fromDay] = parts(from);
-  const [toYear, toMonth, toDay] = parts(to);
-  return fromDay === 1 && fromYear === toYear && fromMonth === toMonth && toDay === monthLength(toYear, toMonth);
-};
-
-const yearBefore = (day: string): BusinessDate => {
-  const [year, month, date] = parts(day);
-  return iso(year - 1, month, Math.min(date, monthLength(year - 1, month)));
-};
 
 /** The days compared with, as the API computes them (the response's `compare_window` is the truth; this labels the control). */
 export function compareWindow(from: string, to: string, compare: CompareParam): PeriodWindow | null {
   if (compare === 'none') return null;
-  if (compare === 'previous_year') return { from: yearBefore(from), to: yearBefore(to) };
-  if (isCalendarMonth(from, to)) return lastFullMonth(addDays(from, -1));
-  const days = daysInclusive(from, to);
-  return { from: addDays(from, -days), to: addDays(from, -1) };
+  if (compare === 'previous_year') return { from: addMonths(from, -12), to: addMonths(to, -12) };
+  return compareRange(from, to);
+}
+
+/** The first day of this month that Search Console will have data for, for "Search Console data for this month starts {date}". */
+export function monthDataStarts(finalThrough: string, calendarDay: string): BusinessDate {
+  const first = monthStart(calendarDay);
+  const next = addDays(finalThrough, 1);
+  return next > first ? next : first;
 }

@@ -216,7 +216,7 @@ describe('the scope bar', () => {
   it('puts the window and the location in the top bar', async () => {
     await page();
     const bar = screen.getByRole('banner');
-    expect(await within(bar).findByRole('button', { name: /Last 28 days|28 days/ })).toBeInTheDocument();
+    expect(await within(bar).findByRole('button', { name: /Last 30 days|30 days/ })).toBeInTheDocument();
     expect(await within(bar).findByRole('combobox', { name: 'Location: All locations' })).toBeInTheDocument();
   });
 });
@@ -267,7 +267,7 @@ describe('the location control of the scope bar', () => {
   });
 
   it('clears the location only: the other scope keys stay', async () => {
-    const { user, urls } = await page('?country=DE&engine=gemini_web&branded=only&win=7d&cmp=off');
+    const { user, urls } = await page('?country=DE&engine=gemini_web&branded=only&win=90d&cmp=off');
     const bar = screen.getByRole('banner');
     await user.click(await within(bar).findByRole('combobox', { name: 'Location: Germany' }));
     await user.click(await screen.findByRole('option', { name: 'All locations' }));
@@ -278,20 +278,20 @@ describe('the location control of the scope bar', () => {
     expect(kept.get('engine')).toBe('gemini_web');
     expect(kept.get('branded')).toBe('only');
     expect(kept.get('cmp')).toBe('off');
-    expect(kept.get('win')).toBe('7d');
+    expect(kept.get('win')).toBe('90d');
   });
 });
 
 describe('Reset scope', () => {
   it('is visible while anything differs from the default and puts back the filters, not the window or the location', async () => {
     const { user, urls } = await page(
-      `?win=7d&country=DE&cmp=off&engine=gemini_web&branded=only&topic=${MOCK_TERM_IDS.technicalSeo}`,
+      `?win=90d&country=DE&cmp=off&engine=gemini_web&branded=only&topic=${MOCK_TERM_IDS.technicalSeo}`,
     );
     const reset = screen.getByRole('button', { name: 'Reset scope' });
     expect(reset).not.toHaveClass('invisible');
     await user.click(reset);
     await waitFor(() => {
-      expect(lastUrl(urls)).toBe('win=7d&country=DE');
+      expect(lastUrl(urls)).toBe('win=90d&country=DE');
     });
     expect(screen.getByRole('button', { name: 'Reset scope' })).toHaveClass('invisible');
     expect(await chip('Branded: Excluded. Edit filter')).toBeInTheDocument();
@@ -299,7 +299,7 @@ describe('Reset scope', () => {
   });
 
   it('stays invisible when only the window and the location are not the default', async () => {
-    await page('?win=7d&country=DE');
+    await page('?win=90d&country=DE');
     expect(screen.getByRole('button', { name: 'Reset scope' })).toHaveClass('invisible');
   });
 
@@ -315,7 +315,7 @@ describe('the scope bar below 768 px', () => {
   });
 
   it('is one Filters button with the count of filters that differ, and the controls are in its sheet', async () => {
-    const { user } = renderWithProviders(overviewAs('admin'), { searchParams: '?cmp=off&engine=gemini_web&win=7d' });
+    const { user } = renderWithProviders(overviewAs('admin'), { searchParams: '?cmp=off&engine=gemini_web&win=90d' });
     const button = await screen.findByRole('button', { name: 'Filters, 2 active' });
     expect(within(button).getByText('2')).toBeInTheDocument();
     // Not in the page: the compare menu, the engines and the chips are all behind the button
@@ -329,7 +329,7 @@ describe('the scope bar below 768 px', () => {
     expect(within(sheet).getByRole('button', { name: 'Add a filter' })).toBeInTheDocument();
     expect(within(sheet).getByRole('button', { name: 'Branded: Excluded. Edit filter' })).toBeInTheDocument();
     expect(await within(sheet).findByRole('combobox', { name: 'Location: All locations' })).toBeInTheDocument();
-    expect(within(sheet).getByRole('button', { name: /7 days/ })).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: /90 days/ })).toBeInTheDocument();
     await user.click(within(sheet).getByRole('button', { name: 'Reset scope' }));
     await waitFor(() => {
       expect(within(sheet).getByRole('button', { name: 'Reset scope' })).toHaveClass('invisible');

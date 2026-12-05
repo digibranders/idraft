@@ -81,6 +81,11 @@ export interface NavDestination {
    * not carried.
    */
   carriesQuery?: boolean;
+  /**
+   * The page has the shared period control, so the sidebar link keeps the period of the page it is clicked from
+   * (`carryPeriod`; 11-navigation.md section 4).
+   */
+  carriesPeriod?: boolean;
 }
 
 export const NAVIGATION: readonly NavDestination[] = [
@@ -137,6 +142,7 @@ export const NAVIGATION: readonly NavDestination[] = [
     group: 'seo',
     permission: 'data:read',
     status: 'live',
+    carriesPeriod: true,
   },
   {
     key: 'aiOverview',
@@ -146,6 +152,7 @@ export const NAVIGATION: readonly NavDestination[] = [
     group: 'ai',
     permission: 'data:read',
     status: 'live',
+    carriesPeriod: true,
   },
   {
     key: 'prompts',
@@ -155,6 +162,7 @@ export const NAVIGATION: readonly NavDestination[] = [
     group: 'ai',
     permission: 'data:read',
     status: 'live',
+    carriesPeriod: true,
   },
   {
     key: 'citations',
@@ -184,6 +192,7 @@ export const NAVIGATION: readonly NavDestination[] = [
     group: 'ai',
     permission: 'data:read',
     status: 'live',
+    carriesPeriod: true,
   },
   {
     key: 'insights',
@@ -230,6 +239,7 @@ export const NAVIGATION: readonly NavDestination[] = [
     group: null,
     permission: 'data:read',
     status: 'live',
+    carriesPeriod: true,
   },
   {
     key: 'discover',
@@ -353,4 +363,21 @@ export function destinationOf(
     item.path === '' ? rest === '' || rest === '/' : rest === item.path || rest.startsWith(`${item.path}/`),
   );
   return matches.sort((a, b) => b.path.length - a.path.length)[0] ?? null;
+}
+
+/** The keys of the shared period control (`useDateRangeParams`). */
+const PERIOD_KEYS: readonly string[] = ['win', 'from', 'to'];
+
+/**
+ * `href` with the period of the page the person is on (`search`, as `location.search` reads), so the period carries
+ * across pages. Nothing else of the query is carried; a page without a period in its address opens on the default.
+ */
+export function carryPeriod(href: Route, search: string): Route {
+  const from = new URLSearchParams(search);
+  const query = new URLSearchParams();
+  for (const key of PERIOD_KEYS) {
+    const value = from.get(key);
+    if (value !== null) query.set(key, value);
+  }
+  return withQuery(href, query.toString());
 }

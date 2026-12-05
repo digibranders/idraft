@@ -199,7 +199,7 @@
       "label": "Date range",
       "namePrefix": "Date range:",
       "presets": "Presets",
-      "lastDays": "Last {days, number} days",
+      "preset": "{preset, select, this_month {This month} last_month {Last month} 30d {Last 30 days} other {Last 90 days}}",
       "short": "{days, number}d",
       "custom": "Custom range",
       "from": "Start date",
@@ -218,12 +218,12 @@
       "future": "Dates after today, {date}, are not available.",
       "invalid": "Enter the date as YYYY-MM-DD.",
       "order": "The start date is after the end date.",
-      "droppedTooLong": "The link asked for more than {max, number} days, so the last 28 days are shown.",
-      "droppedInvalid": "The dates in the link could not be read, so the last 28 days are shown.",
-      "droppedOrder": "The link had a start date after its end date, so the last 28 days are shown.",
-      "droppedFuture": "The link asked for dates after today, so the last 28 days are shown.",
-      "droppedBeforeStart": "The link asked for dates before {date}, when the data starts, so the last 28 days are shown.",
-      "droppedBeforeFirst": "The link asked for dates before {date}, so the last 28 days are shown.",
+      "droppedTooLong": "The link asked for more than {max, number} days, so Last 30 days is shown.",
+      "droppedInvalid": "The dates in the link could not be read, so Last 30 days is shown.",
+      "droppedOrder": "The link had a start date after its end date, so Last 30 days is shown.",
+      "droppedFuture": "The link asked for dates after today, so Last 30 days is shown.",
+      "droppedBeforeStart": "The link asked for dates before {date}, when the data starts, so Last 30 days is shown.",
+      "droppedBeforeFirst": "The link asked for dates before {date}, so Last 30 days is shown.",
       "day": "{weekday}, {date}",
       "weekdaysShort": {
         "monday": "Mo",
@@ -3599,8 +3599,6 @@
       "deepCheck": "deep check {weekday}",
       "window": {
         "label": "Period",
-        "last7Days": "Last 7 days",
-        "last30Days": "Last 30 days",
         "last90Days": "Last 90 days",
         "last180Days": "Last 180 days",
         "last365Days": "Last 365 days"
@@ -10168,12 +10166,6 @@
     "notCollectedReason": "Google Analytics is connected, and its first collection has not finished. There are no visits to show yet.",
     "errorTitle": "Traffic did not load",
     "errorReason": "The visits could not be read. Nothing else changed.",
-    "period": {
-      "label": "Period",
-      "days7": "7 days",
-      "days28": "28 days",
-      "days90": "90 days"
-    },
     "tiles": {
       "label": "Traffic of the period",
       "visits": "Visits",
@@ -12374,6 +12366,8 @@
     "chartSummary": "{metric} per day for {period}. For the whole period: {total}.",
     "chartSummaryFresh": "Fresh days to {fresh} may still change.",
     "overTimeEmpty": "There is nothing to draw for this period.",
+    "monthStarts": "Search Console data for this month starts {date}",
+    "monthStartsReason": "Search Console publishes a day a few days after it ends. Choose Last month or Last 30 days to see numbers now.",
     "positionImproved": "improved {places}",
     "positionSlipped": "slipped {places}",
     "health": {
@@ -13223,7 +13217,7 @@
         "how": "Only ChatGPT shows them. A fan-out query is listed when it appears in at least 2 answers."
       },
       "activityKeyChanges": {
-        "what": "The changes in the last 28 days that deserve your attention.",
+        "what": "The changes in the chosen period that deserve your attention.",
         "how": "Only detectable changes are listed, together with collection events."
       },
       "opsAnswerCalendar": {
@@ -13236,7 +13230,7 @@
       },
       "competitorTrend": {
         "what": "How your mention rate and theirs change week by week.",
-        "how": "One point for each weekly run. The 8 weeks are the previous 28 days and the current 28 days."
+        "how": "One point for each weekly run. The weeks are those of the chosen period and of the period it is compared with."
       },
       "competitorPlatforms": {
         "what": "You and this competitor on each platform.",

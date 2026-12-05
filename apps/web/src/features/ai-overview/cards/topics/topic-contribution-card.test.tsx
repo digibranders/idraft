@@ -37,7 +37,7 @@ afterEach(() => {
 
 const SUMMARY_PATH = mswPath('/api/v1/workspaces/:w/projects/:p/ai/prompts-summary');
 const TITLE = 'What each group adds';
-const PREVIOUS_TO = '2026-10-15';
+const PREVIOUS_TO = '2026-10-13';
 
 const TERMS: TermSpec[] = [
   { id: 't1', name: 'SEO tools', parent: null },
@@ -176,7 +176,7 @@ describe('TopicContributionCard level view', () => {
       summary: summaryOf({ topics: [topic('t1', 'SEO tools', 1)], prompts: [prompt('p1', ['t1'], [0, 0])] }),
     });
     expect(
-      await screen.findByRole('heading', { name: 'No valid answers in these 28 days on ChatGPT' }),
+      await screen.findByRole('heading', { name: 'No valid answers in these 30 days on ChatGPT' }),
     ).toBeInTheDocument();
   });
 
@@ -320,7 +320,7 @@ describe('TopicContributionCard change view', () => {
         summaryOf({ topics: [topic('t1', 'SEO tools', 1)], prompts: [prompt('p1', ['t1'], [0, 0])] }),
       ),
     });
-    expect(await screen.findByRole('heading', { name: 'No answers in the previous 28 days' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'No answers in the previous 30 days' })).toBeInTheDocument();
   });
 
   it('not paired shows the loading state and no change', async () => {

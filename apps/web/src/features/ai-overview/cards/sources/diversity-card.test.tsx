@@ -350,7 +350,7 @@ describe('the source diversity card (CH-26)', () => {
       ]),
     );
     renderCard(TYPE, DiversityCard, {});
-    expect(await screen.findByText('No valid answers in these 28 days')).toBeInTheDocument();
+    expect(await screen.findByText('No valid answers in these 30 days')).toBeInTheDocument();
   });
 
   it('shows Retry and an error id for a failed read, and Retry reads again', async () => {

@@ -10,7 +10,7 @@ Every analytical screen filters through one component, `FilterBar`, placed in th
 The date range and location are project-wide scope, not screen filters: they sit in the top bar on every page where they apply ([11-navigation.md](11-navigation.md) section 4) and are hidden where they do not (Settings, Integrations, and the screens without them in section 4). Everything screen-specific stays in the filter bar.
 
 ```
-Top bar:     ... [Search  ⌘K]  [Cal Last 28 days v]  [Pin United States v]  [Bell] [◐] [?] [AB]
+Top bar:     ... [Search  ⌘K]  [Cal Last 30 days v]  [Pin United States v]  [Bell] [◐] [?] [AB]
                                 ^ project-wide scope (top bar, section 4)
 
 Filter bar:  [vs previous period v]  [Desktop v]  [Topic: CRM x] [Rank: 1 to 10 x]  [+ Filter]  Clear all      (o) Cited  ( ) Mentioned  . Not mentioned
@@ -112,7 +112,7 @@ Key table (every query key used by the application):
 | Key | Meaning | History | Owning doc |
 |---|---|---|---|
 | `from`, `to` | Custom date window bounds (`YYYY-MM-DD`), set by the top-bar date range | replace | 13 (this document), [10-forms.md](10-forms.md) section 10 |
-| `win` | Date window preset (`28d`), set by the top-bar date range | replace | 13 |
+| `win` | Date window preset (`this_month`, `last_month`, `90d`; `30d` is the default and writes nothing), set by the top-bar date range | replace | 13 |
 | `cmp` | Comparison period (`CompareSelect`) | replace | 13 |
 | `detectable` | Show only rows with a detectable change (Topics & Prompts: `detectable=only`, chip "Show: Detectable changes only"; an enum field of one option, it keeps the rows whose Mention rate change is larger than normal variation and, with `cmp=off`, no row) | replace | 13 |
 | `dev`, `loc`, `eng` | Scope controls: device (filter bar), location (top bar), engines (filter bar). As built (2026-11-03) Rankings shows both as scope controls beside the filters, not as chips: `dev` is a Both, Desktop, Mobile control (absent means both; it chooses which rank columns show) and `loc` is a country button with a searchable list and an All countries choice (value a country's location id, `0` for all; absent means the project's own country, India when it has none). They are never cleared with the filters. Until the top bar has its location control they stay there; the keys do not change when the location moves | replace | 13 |
@@ -143,7 +143,7 @@ Key table (every query key used by the application):
 | `rule`, `date` | Alerts events screen scoped to one rule and business date (`rule=<rule_id>&date=2026-09-29`) | replace | [18-notifications-alerts.md](18-notifications-alerts.md) section 10 |
 | `next` | Return path after sign-in, on `/login` only | not applicable | [18-notifications-alerts.md](18-notifications-alerts.md) section 10 |
 
-Example (`/<workspace>/<project>` prefix, then the project route from [11-navigation.md](11-navigation.md) section 1.1): `/acme/northwind/seo/rankings?win=28d&dev=desktop&loc=2840&topic=t_12&rank=top3,top10&sort=-volume&inspect=keyword:9f2c&itab=serp`.
+Example (`/<workspace>/<project>` prefix, then the project route from [11-navigation.md](11-navigation.md) section 1.1): `/acme/northwind/seo/rankings?win=90d&dev=desktop&loc=2840&topic=t_12&rank=top3,top10&sort=-volume&inspect=keyword:9f2c&itab=serp`.
 
 ## 6. Search
 

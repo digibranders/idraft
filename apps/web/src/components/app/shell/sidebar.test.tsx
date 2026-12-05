@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import { Calendar } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -54,6 +55,62 @@ describe('SidebarNav collection line', () => {
     renderWithProviders(sidebar(<span>Running now</span>, 'drawer'));
     expect(screen.getByText('Running now')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Collapse sidebar' })).toBeNull();
+  });
+});
+
+describe('SidebarNav period', () => {
+  const items = [
+    {
+      id: 'prompts',
+      href: '/acme/fynix/ai/prompts',
+      label: 'Prompts',
+      fullLabel: 'Prompts',
+      icon: Calendar,
+      current: false,
+    },
+    {
+      id: 'issues',
+      href: '/acme/fynix/seo/issues',
+      label: 'Issues',
+      fullLabel: 'Issues',
+      icon: Calendar,
+      current: false,
+    },
+  ] as const;
+
+  it('keeps the period of the page on the link of a page with the shared picker, once the link is reached', async () => {
+    window.history.replaceState(null, '', '/acme/fynix/ai?win=this_month&country=DE');
+    const { user } = renderWithProviders(
+      <SidebarNav
+        mode="page"
+        rail={false}
+        sections={[
+          {
+            id: 1,
+            groups: [
+              {
+                label: null,
+                items: [
+                  { ...items[0], href: items[0].href as never, carriesPeriod: true },
+                  { ...items[1], href: items[1].href as never },
+                ],
+              },
+            ],
+          },
+        ]}
+        projectSwitcher={<span>Fynix</span>}
+        toggle={null}
+        close={null}
+      />,
+    );
+    await user.hover(screen.getByRole('link', { name: 'Prompts' }));
+    expect(screen.getByRole('link', { name: 'Prompts' })).toHaveAttribute(
+      'href',
+      '/acme/fynix/ai/prompts?win=this_month',
+    );
+    await user.hover(screen.getByRole('link', { name: 'Issues' }));
+    expect(screen.getByRole('link', { name: 'Issues' })).toHaveAttribute('href', '/acme/fynix/seo/issues');
+    window.history.replaceState(null, '', '/');
   });
 });
 

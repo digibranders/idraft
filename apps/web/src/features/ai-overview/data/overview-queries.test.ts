@@ -22,7 +22,7 @@ const TOPIC = '3f2b8c1e-5a47-4d0e-9b6a-1c2d3e4f5a6b';
 function scopeOf(patch: Partial<OverviewScope> = {}): OverviewScope {
   return {
     range: { from: '2026-10-16', to: '2026-11-12', days: 28 },
-    rangeValue: { kind: 'preset', preset: '28d' },
+    rangeValue: { kind: 'preset', preset: '30d' },
     compare: true,
     compareKind: 'previous_period',
     previous: { from: '2026-09-18', to: '2026-10-15' },

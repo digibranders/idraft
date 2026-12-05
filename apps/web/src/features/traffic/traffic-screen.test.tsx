@@ -27,7 +27,7 @@ const NOW = new Date('2026-11-12T12:00:00Z');
 const GA4 = integrationFactory({ kind: 'ga4', external_property: 'properties/398844007' });
 
 /** The page has its tiles and range once the route has answered: the range of the totals is on the page only then. */
-const ready = (): Promise<HTMLElement> => screen.findByText('Oct 16 to Nov 11, 2026');
+const ready = (): Promise<HTMLElement> => screen.findByText('Oct 14 to Nov 11, 2026');
 /** The tiles are one group of the page; table headers and the chart use some of the same words. */
 const tiles = (): HTMLElement => screen.getByRole('group', { name: 'Traffic of the period' });
 
@@ -117,38 +117,54 @@ describe('TrafficScreen', () => {
   it('shows the five tiles and the range of the totals once the route answers', async () => {
     serveTraffic();
     renderScreen();
-    // 28 days ending 12 November, summed to the last final day, the 11th
+    // 30 days ending 12 November, summed to the last final day, the 11th
     await ready();
     for (const label of ['Visits', 'Engaged visits', 'Engagement rate', 'Key events', 'Revenue']) {
       expect(within(tiles()).getByText(label)).toBeInTheDocument();
     }
   });
 
-  it('asks the route for the 28 days that end on the project day, and for 90 when that is chosen', async () => {
+  it('asks the route for the 30 days that end on the project day, and for 90 when that is chosen', async () => {
     const seen = serveTraffic();
     const { user } = renderScreen();
     await ready();
-    expect(seen[0]?.searchParams.get('from')).toBe('2026-10-16');
+    expect(seen[0]?.searchParams.get('from')).toBe('2026-10-14');
     expect(seen[0]?.searchParams.get('to')).toBe('2026-11-12');
-    await user.click(screen.getByRole('radio', { name: '90 days' }));
+    await user.click(screen.getByRole('button', { name: /^Period: Last 30 days|^Date range: Last 30 days/ }));
+    await user.click(screen.getByRole('button', { name: /^Last 90 days/ }));
     await waitFor(() => expect(seen.some((url) => url.searchParams.get('from') === '2026-08-15')).toBe(true));
   });
 
-  it('offers the 7, 28 and 90 day periods, 28 chosen', async () => {
+  it('offers this month, last month, 30 and 90 days in the shared picker, 30 days chosen', async () => {
     serveTraffic();
-    renderScreen();
+    const { user } = renderScreen();
     await ready();
-    expect(screen.getByRole('radio', { name: '7 days' })).not.toBeChecked();
-    expect(screen.getByRole('radio', { name: '28 days' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: '90 days' })).not.toBeChecked();
+    await user.click(screen.getByRole('button', { name: /^Date range: Last 30 days/ }));
+    expect(screen.getByRole('button', { name: /^This month/ })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: /^Last month/ })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: /^Last 30 days/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /^Last 90 days/ })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('reads the period from the address', async () => {
     const seen = serveTraffic();
-    renderScreen({ searchParams: 'days=7' });
-    await screen.findByText('Nov 6 to Nov 11, 2026');
-    expect(seen[0]?.searchParams.get('from')).toBe('2026-11-06');
-    expect(screen.getByRole('radio', { name: '7 days' })).toBeChecked();
+    renderScreen({ searchParams: 'win=this_month' });
+    await screen.findByText('Nov 1 to Nov 11, 2026');
+    expect(seen[0]?.searchParams.get('from')).toBe('2026-11-01');
+    expect(screen.getByRole('button', { name: /^Date range: This month/ })).toBeInTheDocument();
+  });
+
+  it('opens an old link: days=7 and days=28 as Last 30 days, days=90 as Last 90 days', async () => {
+    for (const [query, from] of [
+      ['days=7', '2026-10-14'],
+      ['days=28', '2026-10-14'],
+      ['days=90', '2026-08-15'],
+    ] as const) {
+      const seen = serveTraffic();
+      const { unmount } = renderScreen({ searchParams: query });
+      await waitFor(() => expect(seen[0]?.searchParams.get('from')).toBe(from));
+      unmount();
+    }
   });
 
   it('shows the sync control of GA4 to a member who can run syncs', async () => {
@@ -214,16 +230,17 @@ describe('TrafficScreen', () => {
   it('does not show the numbers of the other period while those of the new period load', async () => {
     let release = (): void => undefined;
     const gate = new Promise<void>((resolve) => (release = resolve));
-    serveTraffic(undefined, (url) => (url.searchParams.get('from') === '2026-11-06' ? gate : undefined));
+    serveTraffic(undefined, (url) => (url.searchParams.get('from') === '2026-11-01' ? gate : undefined));
     const { user } = renderScreen();
     await ready();
     expect(screen.getByRole('rowheader', { name: 'Organic Search' })).toBeInTheDocument();
-    await user.click(screen.getByRole('radio', { name: '7 days' }));
+    await user.click(screen.getByRole('button', { name: /^Date range: Last 30 days/ }));
+    await user.click(screen.getByRole('button', { name: /^This month/ }));
     await waitFor(() => expect(screen.queryByRole('rowheader', { name: 'Organic Search' })).toBeNull());
-    expect(screen.queryByText('Oct 16 to Nov 11, 2026')).toBeNull();
+    expect(screen.queryByText('Oct 14 to Nov 11, 2026')).toBeNull();
     expect(screen.queryByTestId('echart-canvas')).toBeNull();
     release();
-    expect(await screen.findByText('Nov 6 to Nov 11, 2026')).toBeInTheDocument();
+    expect(await screen.findByText('Nov 1 to Nov 11, 2026')).toBeInTheDocument();
     expect(await screen.findByRole('rowheader', { name: 'Organic Search' })).toBeInTheDocument();
   });
 

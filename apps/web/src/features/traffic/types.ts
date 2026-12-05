@@ -10,10 +10,6 @@ export type TrafficMeta = Schemas['TrafficMeta'];
 export const GROUPS = ['channel', 'source', 'landing_page'] as const;
 export type TrafficGroupBy = (typeof GROUPS)[number];
 
-/** The periods the page offers, in days ending today: the first pull stores 90 and the route allows 92. */
-export const PERIOD_DAYS = [7, 28, 90] as const;
-export type PeriodDays = (typeof PERIOD_DAYS)[number];
-export const DEFAULT_DAYS: PeriodDays = 28;
 export const DEFAULT_GROUP: TrafficGroupBy = 'channel';
 
 /**

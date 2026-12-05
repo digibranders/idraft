@@ -843,9 +843,10 @@
   // DateRangePicker (10 sections 10.1 and 10.2). Dates are business dates (YYYY-MM-DD) in the project time zone,
   // handled as UTC midnights so the browser's own zone never shifts a day. "Today" is the fixture's date.
 
-  const TODAY = '2026-09-30';
+  // The same day and the same limit as the app: a range is at most 92 days (`CEILING_RANGE_DAYS`)
+  const TODAY = '2026-12-05';
   const DAY_MS = 86400000;
-  const MAX_RANGE_DAYS = 400;
+  const MAX_RANGE_DAYS = 92;
   const toTime = (iso) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
   const toIso = (time) => new Date(time).toISOString().slice(0, 10);
   const addDays = (iso, n) => toIso(toTime(iso) + n * DAY_MS);
@@ -873,11 +874,11 @@
   }
 
   const PRESETS = {
-    '7d': { label: 'Last 7 days', range: () => [addDays(TODAY, -6), TODAY] },
-    '28d': { label: 'Last 28 days', range: () => [addDays(TODAY, -27), TODAY] },
+    // This month runs from the 1st to today, Last month is the whole month before (owner decision 2026-12-05)
+    this_month: { label: 'This month', range: () => [monthStart(TODAY), TODAY] },
+    last_month: { label: 'Last month', range: () => [addMonths(TODAY, -1), addDays(monthStart(TODAY), -1)] },
+    '30d': { label: 'Last 30 days', range: () => [addDays(TODAY, -29), TODAY] },
     '90d': { label: 'Last 90 days', range: () => [addDays(TODAY, -89), TODAY] },
-    // The current ISO week plus the 11 before it, Monday to today
-    '12w': { label: 'Last 12 weeks', range: () => [addDays(TODAY, -weekday(TODAY) - 77), TODAY] },
   };
 
   const datePicker = $('#pop-date');
@@ -894,7 +895,7 @@
     customPane.hidden = !show;
     if (current?.panel === datePicker) place(datePicker, dateButton);
   }
-  const applied = { preset: '28d', from: PRESETS['28d'].range()[0], to: TODAY };
+  const applied = { preset: '30d', from: PRESETS['30d'].range()[0], to: TODAY };
   const draft = { from: null, to: null, hover: null, focus: TODAY, view: addMonths(TODAY, -1) };
 
   const DAY_BASE = 'size-8 flex items-center justify-center type-body num outline-none focus-visible:focus-ring';
@@ -907,9 +908,9 @@
   };
 
   function maxSelectable() {
-    // While only a start is chosen, ends more than 400 days after it are unavailable (daily data)
+    // While only a start is chosen, a range is at most 92 days: the end is no later than the start plus 91 days
     if (draft.from && !draft.to) {
-      const limit = addDays(draft.from, MAX_RANGE_DAYS);
+      const limit = addDays(draft.from, MAX_RANGE_DAYS - 1);
       return limit < TODAY ? limit : TODAY;
     }
     return TODAY;
@@ -977,14 +978,23 @@
     $('[data-cal-next]', datePicker).disabled = addMonths(draft.view, 1) >= monthStart(TODAY);
     fromInput.value = draft.from ?? '';
     toInput.value = draft.to ?? '';
-    const limitShown = draft.from && !draft.to && addDays(draft.from, MAX_RANGE_DAYS) < TODAY;
+    const limitShown = draft.from && !draft.to && addDays(draft.from, MAX_RANGE_DAYS - 1) < TODAY;
     if (!fromInput.hasAttribute('aria-invalid') && !toInput.hasAttribute('aria-invalid')) {
       dateNote.hidden = !limitShown;
       dateNote.className = 'type-meta';
-      dateNote.textContent = limitShown ? `Ranges longer than ${MAX_RANGE_DAYS} days are not available for daily data` : '';
+      dateNote.textContent = limitShown ? `A range is at most ${MAX_RANGE_DAYS} days.` : '';
     }
     const changed = draft.from !== applied.from || draft.to !== applied.to;
     dateApply.disabled = !(draft.from && draft.to && changed);
+  }
+
+  /** The dates each preset stands for, beside its name, as in the app's picker. */
+  function paintPresetDates() {
+    $$('[data-preset]', datePicker).forEach((el) => {
+      const preset = PRESETS[el.dataset.preset];
+      const slot = $('[data-preset-dates]', el);
+      if (preset && slot) slot.textContent = formatDateRange(...preset.range());
+    });
   }
 
   function markPreset(key) {
@@ -1004,6 +1014,7 @@
     $('[data-date-label]').textContent = label;
     dateButton.setAttribute('aria-label', `Period: ${label}`);
     dateButton.dataset.tip = `${formatDateRange(from, to)} (America/New_York)`;
+    paintPresetDates();
   }
 
   function syncDatePicker() {
@@ -1011,6 +1022,7 @@
     draft.view = addMonths(applied.to, -1);
     [fromInput, toInput].forEach((el) => el.removeAttribute('aria-invalid'));
     markPreset(applied.preset);
+    paintPresetDates();
     customPane.hidden = applied.preset !== 'custom';
     renderCalendar();
   }
@@ -1113,6 +1125,8 @@
     if (value === '') error = '';
     else if (!isValidIso(value)) error = 'Use the format YYYY-MM-DD, for example 2026-09-01';
     else if (value > TODAY) error = `Choose a date on or before ${TODAY}`;
+    else if (key === 'to' && draft.from && addDays(draft.from, MAX_RANGE_DAYS - 1) < value) error = `A range is at most ${MAX_RANGE_DAYS} days.`;
+    else if (key === 'from' && draft.to && addDays(value, MAX_RANGE_DAYS - 1) < draft.to) error = `A range is at most ${MAX_RANGE_DAYS} days.`;
     else if (key === 'from' && draft.to && value > draft.to) error = 'From must be on or before To';
     else if (key === 'to' && draft.from && value < draft.from) error = 'To must be on or after From';
     inputEl.toggleAttribute('aria-invalid', error !== '');

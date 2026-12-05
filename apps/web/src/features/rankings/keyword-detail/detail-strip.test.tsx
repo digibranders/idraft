@@ -367,11 +367,11 @@ describe('The metric strip', () => {
 
     it('follows the window of the page', async () => {
       const seen = record();
-      const { strip } = await renderStrip(DETAIL_KEYWORDS.ranked, 'win=30d');
+      const { strip } = await renderStrip(DETAIL_KEYWORDS.ranked, 'win=180d');
       await waitFor(() => expect(cell(strip, 'Average rank').textContent).toMatch(/^\d/));
-      expect(reads(seen, '/rank-history')[0]?.searchParams.get('window')).toBe('last_30d');
+      expect(reads(seen, '/rank-history')[0]?.searchParams.get('window')).toBe('last_180d');
       const aio = reads(seen, '/aio-history');
-      expect(aio[0]?.searchParams.get('from')).toBe('2026-10-04');
+      expect(aio[0]?.searchParams.get('from')).toBe('2026-05-07');
       expect(aio[0]?.searchParams.get('to')).toBe('2026-11-02');
       const daysChecked = /of (\d+) days checked/.exec(cell(strip, 'Days in top 10').textContent ?? '')?.[1];
       expect(Number(daysChecked)).toBeLessThanOrEqual(30);

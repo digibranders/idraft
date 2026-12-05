@@ -3,7 +3,6 @@
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query';
 
 import { PAGE_MAX, PREVIOUS_LIMIT, fanoutQuery } from './fanout-queries';
-import { previousWindow } from './fanout-model';
 import type { FanoutFilters, FanoutQueryPage } from './types';
 import type { QueryKey } from '@/lib/api/keys';
 import { useErrorId, type ErrorIdWords } from '@/lib/api/use-error-id';
@@ -48,8 +47,8 @@ export interface FanoutReadsOptions {
   minSupport: number;
   /** The rows of the current read, at most `PAGE_MAX`. */
   limit: number;
-  /** Read the period before the window. Default false. */
-  previous?: boolean;
+  /** Read this period, the one before the window (`compareRange`; a lib cannot import it), for the new queries. Default none. */
+  previous?: { from: string; to: string } | null;
   /** Read the topics of each query, with `PAGE_MAX` rows: a cluster needs every row it groups. Default false. */
   topics?: boolean;
   /** `false` reads nothing, while the surface is not the one shown. Default true. */
@@ -92,19 +91,15 @@ function useFanoutRead(options: Options | null): FanoutRead {
 export function useFanoutReads(
   source: SourceScope,
   filters: FanoutFilters | undefined,
-  { minSupport, limit, previous = false, topics = false, enabled = true, retrieval = false }: FanoutReadsOptions,
+  { minSupport, limit, previous = null, topics = false, enabled = true, retrieval = false }: FanoutReadsOptions,
 ): FanoutReads {
   const asked = enabled ? filters : undefined;
   return {
     current: useFanoutRead(asked === undefined ? null : fanoutQuery(source, asked, { minSupport, limit, retrieval })),
     previous: useFanoutRead(
-      asked === undefined || !previous
+      asked === undefined || previous === null
         ? null
-        : fanoutQuery(
-            source,
-            { ...asked, ...previousWindow(asked) },
-            { minSupport: 1, limit: PREVIOUS_LIMIT, retrieval },
-          ),
+        : fanoutQuery(source, { ...asked, ...previous }, { minSupport: 1, limit: PREVIOUS_LIMIT, retrieval }),
     ),
     topics: useFanoutRead(
       asked === undefined || !topics ? null : fanoutQuery(source, asked, { minSupport, limit: PAGE_MAX, topics: true }),
