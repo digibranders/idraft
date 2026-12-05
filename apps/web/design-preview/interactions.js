@@ -191,8 +191,11 @@
       $$('[data-popup="menu-project"]').forEach((el) => {
         // The name has its own marker: the initial beside it uses the same type style
         const name = el.querySelector('[data-project-name]');
-        if (name) name.textContent = value;
-        else el.textContent = value;
+        if (name) {
+          name.textContent = value;
+          const domain = el.querySelector('[data-project-domain]');
+          if (domain) domain.textContent = value;
+        } else el.textContent = value;
         if (el.hasAttribute('aria-label')) el.setAttribute('aria-label', `Switch workspace or project: ${value}`);
         if (el.dataset.tip) el.dataset.tip = value;
       });
@@ -1339,8 +1342,6 @@
     $$('[data-settings-link]').forEach((link) => setNavState(link, link.dataset.settingsLink === key));
     setSelectValue($('#settings-section'), key);
   }
-  // The sticky navigation scrolls inside itself on short windows (72 px top offset plus a 16 px bottom margin)
-  $('[data-settings-nav]').style.maxHeight = 'calc(100dvh - 5.5rem)';
   $('#settings-section')?.addEventListener('change', (event) => {
     location.hash = `#/settings/${event.target.dataset.value}`;
   });

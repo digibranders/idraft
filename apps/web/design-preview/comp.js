@@ -1,4 +1,4 @@
-/* global window, location, queueMicrotask */
+/* global window, location, queueMicrotask, document */
 /**
  * The Competitors page of the static preview (route #/competitors, tabs #/competitors/mentions and so on), laid out as the
  * app's screen (WP-39): a toolbar with the Platform and Group selects, the comparison, saved views and Add competitor; six
@@ -11,9 +11,12 @@ import { DEFAULTS, groupOptions, platformOptions, createSelect } from './aiov-co
 import { WEEK_LABELS, buildModel, entitiesFor, gapFor, headToHead, sovWeeks, PLATFORMS } from './aiov-data.js';
 import { chartHost, mountChart, disposeCharts } from './aiov-charts.js';
 import { richLineOption } from './aiov-rich.js';
-import { NEUTRAL_BADGE, cardFrame, el, icon, sampleBadge } from './aiov-parts.js';
+import { NEUTRAL_BADGE, el, icon } from './aiov-parts.js';
 import { na, table } from './tables.js';
 import { seeded } from './prompts-data.js';
+import { GHOST, SECONDARY, button } from './kw-grouped-cells.js';
+import { popover } from './perf-ui.js';
+import { mountTopBarActions, topBarMenuButton } from './topbar-actions.js';
 
 const ui = window.PreviewUI;
 const charts = window.PreviewCharts;
@@ -53,24 +56,43 @@ function strip(items, label) {
   const dl = el('dl', 'grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-5 gap-px overflow-hidden rounded-lg border border-border bg-border');
   dl.setAttribute('aria-label', label);
   items.forEach(({ label: name, value, context }) => {
-    const item = el('div', 'flex min-h-metric-strip min-w-0 flex-col justify-center gap-0.5 bg-surface px-4 py-2 @xl:[&:last-child:nth-child(odd)]:col-span-2 @4xl:[&:last-child:nth-child(odd)]:col-span-1');
-    item.append(el('dt', 'type-meta text-foreground-secondary truncate', name), el('dd', 'num type-metric text-foreground', value));
-    if (context) item.append(el('span', 'type-meta truncate', context));
+    const item = el('div', 'flex min-w-0 flex-col bg-surface px-5 py-3 @xl:[&:last-child:nth-child(odd)]:col-span-2 @4xl:[&:last-child:nth-child(odd)]:col-span-1');
+    const dt = el('dt', 'flex min-w-0 items-center gap-1 type-meta');
+    dt.append(el('span', 'block min-w-0 truncate text-foreground-tertiary', name));
+    const dd = el('dd', 'flex min-w-0 flex-col');
+    dd.append(el('span', 'num shrink-0 type-metric text-foreground', value));
+    if (context) dd.append(el('span', 'block min-w-0 truncate type-meta text-foreground-tertiary', context));
+    item.append(dt, dd);
     dl.append(item);
   });
   return dl;
 }
 
-function lineCard(title, labels, lines, meta) {
-  const host = chartHost(240, title);
-  const card = cardFrame({ key: `comp-${title}`, title, meta, body: host });
+/** The frame of the app's Competitors charts: a 24 px title row with the info button, then a 288 px body. */
+function compCard(title, tip, body, wide = false) {
+  // The full-width chart's card has a 32 px title row and 16 px of padding above and below
+  const section = el('section', `flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-surface px-4 ${wide ? 'py-4' : 'py-3'}`);
+  section.setAttribute('aria-label', title);
+  const head = el('div', `flex items-start justify-between gap-2 ${wide ? 'min-h-8' : ''}`);
+  const about = button(GHOST, 'size-6 px-0', [icon('info', 'shrink-0 size-icon-sm')], `About ${title}`);
+  about.dataset.tip = tip;
+  head.append(el('h3', 'type-section-title', title), about);
+  section.append(head, body);
+  return section;
+}
+const CHART_HEIGHT = 288;
+const TIPS = { line: 'How the measure moves week by week.', bar: 'One bar for each tracked brand.', donut: 'One slice for each brand.' };
+
+function lineCard(title, labels, lines, height = CHART_HEIGHT) {
+  const host = chartHost(height, title);
+  const card = compCard(title, TIPS.line, host, true);
   queueMicrotask(() => mountChart(host, () => richLineOption({ labels, lines, format: (v) => `${Math.round(v * 100)}%` })));
   return card;
 }
 
-function barCard(title, rows, format, meta) {
-  const host = chartHost(240, title);
-  const card = cardFrame({ key: `comp-${title}`, title, meta, body: host });
+function barCard(title, rows, format) {
+  const host = chartHost(CHART_HEIGHT, title);
+  const card = compCard(title, TIPS.bar, host);
   queueMicrotask(() =>
     mountChart(host, () => {
       const axes = charts.axisTheme();
@@ -87,27 +109,45 @@ function barCard(title, rows, format, meta) {
   return card;
 }
 
+/** A ring of 168 px with its centre text, and the legend under it, as the app's donut. */
 function donutCard(title, rows, center) {
-  const host = chartHost(240, title);
-  const card = cardFrame({ key: `comp-${title}`, title, body: host });
+  const total = rows.reduce((sum, r) => sum + r.value, 0);
+  // Shares of one whole already sum to at most 1; counts are shown as their share of the total
+  const share = (v) => (total > 1.0001 ? v / total : v);
+  const body = el('div', 'flex flex-1 flex-col items-center justify-center gap-3');
+  const ring = el('div', 'relative shrink-0');
+  ring.style.width = ring.style.height = '168px';
+  const host = chartHost(168, title);
+  ring.append(host, el('span', 'pointer-events-none absolute inset-0 flex flex-col items-center justify-center'));
+  ring.lastChild.append(el('span', 'type-metric', center.value), el('span', 'type-meta text-foreground-secondary', center.label));
+  const legend = el('ul', 'flex w-full flex-wrap items-center gap-3');
+  legend.setAttribute('aria-label', `Series in ${title}`);
+  rows.forEach((r) => {
+    const item = el('li', '');
+    const chip = el('span', 'inline-flex items-center gap-1.5 rounded-xs type-label');
+    const dot = el('span', 'size-2 rounded-full');
+    queueMicrotask(() => { dot.style.background = charts.token(r.token); });
+    chip.append(dot, document.createTextNode(`${r.name} `), el('span', 'num', formatPercent(share(r.value), { decimals: 1 })));
+    item.append(chip);
+    legend.append(item);
+  });
+  body.append(ring, legend);
   queueMicrotask(() =>
     mountChart(
       host,
       () => ({
         animation: false,
-        tooltip: charts.tooltipTheme((list) => list.map((p) => ({ color: p.color, name: p.name, value: formatPercent(p.value, { decimals: 1 }) }))),
-        legend: { orient: 'vertical', right: 8, top: 'middle', textStyle: { color: charts.token('chart-label') }, icon: 'roundRect', itemWidth: 8, itemHeight: 8 },
-        title: { text: center.value, subtext: center.label, left: '28%', top: '38%', textAlign: 'center', textStyle: { color: charts.token('foreground'), fontSize: 22, fontWeight: 600 }, subtextStyle: { color: charts.token('chart-label'), fontSize: 12 } },
-        series: [{ type: 'pie', radius: ['52%', '78%'], center: ['28%', '50%'], label: { show: false }, itemStyle: { borderColor: charts.token('surface'), borderWidth: 2 }, data: rows.map((r) => ({ name: r.name, value: r.value, itemStyle: { color: charts.token(r.token) } })) }],
+        tooltip: charts.tooltipTheme((list) => list.map((p) => ({ color: p.color, name: p.name, value: formatPercent(share(p.value), { decimals: 1 }) }))),
+        series: [{ type: 'pie', radius: ['62%', '100%'], center: ['50%', '50%'], label: { show: false }, itemStyle: { borderColor: charts.token('surface'), borderWidth: 2 }, data: rows.map((r) => ({ name: r.name, value: r.value, itemStyle: { color: charts.token(r.token) } })) }],
       }),
       { redrawOnResize: true },
     ),
   );
-  return card;
+  return compCard(title, TIPS.donut, body);
 }
 
 const panel = (...nodes) => {
-  const grid = el('div', 'flex flex-col gap-3');
+  const grid = el('div', 'flex flex-col gap-3 [&>*]:shrink-0');
   grid.append(...nodes);
   return grid;
 };
@@ -152,10 +192,11 @@ function competitorsTab({ entities, weeks }) {
       'Competitor summary',
     ),
     grid3(
-      donutCard('Share of voice', rows.map((e) => ({ name: e.name, value: e.sov ?? 0, token: e.token })), { value: pct(own.sov), label: 'You' }),
+      donutCard('Share of voice split', rows.map((e) => ({ name: e.name, value: e.sov ?? 0, token: e.token })), { value: pct(own.sov), label: 'You' }),
       barCard('Mention rate by brand', rows.map((e) => ({ name: e.name, value: e.mention ?? 0, token: e.token })), (v) => `${Math.round(v * 100)}%`),
-      lineCard('Share of voice over time', WEEK_LABELS, lines),
+      barCard('Share of voice change', rows.map((e) => ({ name: e.name, value: change(e.name, 'sov'), token: e.token })), (v) => `${v >= 0 ? '+' : '-'}${Math.abs(v * 100).toFixed(1)} pts`),
     ),
+    lineCard('Share of voice over time', WEEK_LABELS, lines, 240),
     table(
       [
         { header: 'Brand', cell: (e) => brand(e) },
@@ -300,34 +341,107 @@ function seoTab({ entities }) {
 // -------------------------------------------------------------------------------------------------
 // Page
 
+const MENU_ITEM = 'w-full min-h-9 px-2 rounded-md flex items-center gap-2 type-body text-foreground text-left hover:bg-surface-hover focus-visible:bg-surface-hover';
+function menuRow(panel, label, { checked, run, chevron = false, iconName }) {
+  const node = el('button', MENU_ITEM);
+  node.type = 'button';
+  node.setAttribute('role', checked === undefined ? 'menuitem' : 'menuitemcheckbox');
+  if (checked !== undefined) node.setAttribute('aria-checked', String(checked));
+  node.append(iconName ? icon(iconName, 'size-icon-sm text-foreground-tertiary') : el('span', 'size-4'), el('span', 'flex-1 truncate', label));
+  if (chevron) node.append(icon('chevron-right', 'size-icon-sm text-foreground-tertiary'));
+  else if (checked) node.append(icon('check', 'size-icon-sm text-primary-text'));
+  node.addEventListener('click', run);
+  panel.append(node);
+  return node;
+}
+
+/** The Filter bar of the app's Competitors page: Platform and Group are its Engine and Topic fields, as chips. */
+const FILTER_FIELDS = [
+  { key: 'platform', label: 'Engine', options: platformOptions.filter((o) => o.id !== 'all') },
+  { key: 'group', label: 'Topic', options: groupOptions.filter((o) => o.id !== 'all') },
+];
+function filterBar() {
+  const line = el('div', 'flex min-w-0 flex-1 items-center gap-2 flex-wrap');
+  line.setAttribute('role', 'group');
+  line.setAttribute('aria-label', 'Filters');
+  const add = button(GHOST, 'h-control px-3', [icon('plus', 'shrink-0 size-icon'), document.createTextNode('Filter')], 'Add a filter');
+  popover(
+    add,
+    (panel, api) => {
+      panel.classList.add('p-1', 'flex', 'flex-col');
+      const fields = () => {
+        panel.replaceChildren();
+        FILTER_FIELDS.forEach((field) => menuRow(panel, field.label, { chevron: true, run: () => values(field) }));
+      };
+      const values = (field) => {
+        panel.replaceChildren();
+        const back = el('button', `${MENU_ITEM} text-foreground-secondary`);
+        back.type = 'button';
+        back.append(icon('chevron-left', 'size-icon-sm'), el('span', '', field.label));
+        back.addEventListener('click', fields);
+        panel.append(back);
+        field.options.forEach((option) => menuRow(panel, option.label, { checked: state[field.key] === option.id, run: () => { api.close(); state[field.key] = option.id; render(); } }));
+      };
+      fields();
+    },
+    { label: 'Add a filter' },
+  );
+  const chips = FILTER_FIELDS.filter((field) => state[field.key] !== 'all').map((field) => {
+    const option = field.options.find((o) => o.id === state[field.key]);
+    const chip = button(SECONDARY, 'h-control-sm pl-2 pr-1', [el('span', 'text-foreground-tertiary', field.label), el('span', '', option?.label ?? ''), icon('x', 'shrink-0 size-icon-sm text-foreground-tertiary')], `Remove filter ${field.label}`);
+    chip.addEventListener('click', () => { state[field.key] = 'all'; render(); });
+    return chip;
+  });
+  line.append(add, ...chips);
+  if (chips.length > 0) {
+    const clear = el('button', 'type-body text-link hover:underline', 'Clear filters');
+    clear.type = 'button';
+    clear.addEventListener('click', () => { state.platform = 'all'; state.group = 'all'; render(); });
+    line.append(clear);
+  }
+  return line;
+}
+
+/** The toolbar: filters on the left, then the count, the saved view and More. Add competitor is in the top bar. */
 function toolbar(tab, count) {
-  const wrap = el('div', 'flex flex-col gap-2');
-  wrap.append(el('h1', 'sr-only', 'Competitors'));
-  const row = el('div', 'flex flex-wrap items-center gap-x-3 gap-y-2');
-  const platform = createSelect({ name: 'Platform', options: platformOptions, get: () => state.platform, set: (v) => { state.platform = v; render(); } });
-  const group = createSelect({ name: 'Group', options: groupOptions, get: () => state.group, set: (v) => { state.group = v; render(); }, searchable: true });
-  const compareOptions = [{ id: 'previous', label: 'vs previous period' }, { id: 'off', label: 'No comparison' }];
-  const compare = createSelect({ name: 'Compare with', options: compareOptions, get: () => (state.compare ? 'previous' : 'off'), set: (v) => { state.compare = v === 'previous'; render(); } });
-  row.append(platform.trigger, group.trigger);
-  if (tab !== 'seo') row.append(compare.trigger);
-  else row.append(el('p', 'type-meta', 'Search rankings are not AI answers, so the platform, branded and group filters do not apply here.'));
-  const status = el('span', 'type-meta ml-auto', `${count} tracked ${count === 1 ? 'competitor' : 'competitors'}`);
-  const add = el('button', 'h-control px-3 rounded-md bg-primary text-primary-foreground type-body-strong inline-flex items-center gap-1.5 hover:bg-primary-hover focus-visible:focus-ring', '');
-  add.type = 'button';
-  add.dataset.previewNote = 'Adding a competitor is turned off in this preview';
-  add.append(icon('plus', 'size-icon'), el('span', '', 'Add competitor'));
-  row.append(status, add);
+  const section = el('section', 'bg-background -mx-3 -my-2 px-3 py-2 md:-mx-4 md:px-4 lg:-mx-5 lg:px-5 sticky top-topbar z-(--z-sticky)');
+  section.setAttribute('aria-label', 'Competitors filters and actions');
+  const wrap = el('div', '@container flex min-w-0 flex-col gap-2');
+  wrap.append(el('h1', 'sr-only outline-none', 'Competitors'));
+  const row = el('div', 'flex w-full max-w-full min-w-0 flex-wrap items-center gap-x-4 gap-y-2');
+  const left = el('div', 'relative flex flex-wrap items-center gap-x-3 gap-y-2');
+  if (tab !== 'seo') {
+    const compareOptions = [{ id: 'previous', label: 'vs previous period' }, { id: 'off', label: 'No comparison' }];
+    const compare = createSelect({ name: 'Compare with', options: compareOptions, get: () => (state.compare ? 'previous' : 'off'), set: (v) => { state.compare = v === 'previous'; render(); } });
+    compare.trigger.classList.replace('h-control', 'h-control-sm');
+    compare.trigger.classList.replace('px-3', 'px-2');
+    const cell = el('div', 'w-48 shrink-0');
+    cell.append(compare.trigger);
+    left.append(filterBar(), cell);
+  } else left.append(el('p', 'type-meta', 'Search rankings are not AI answers, so the platform, branded and group filters do not apply here.'));
+  const right = el('div', 'ml-auto flex min-h-control-sm max-w-full flex-wrap items-center gap-3');
+  const view = button(SECONDARY, 'h-control-sm px-2 max-w-full min-w-0 shrink', [el('span', 'text-foreground-tertiary', 'View'), el('span', 'block min-w-0 truncate max-w-48', 'Default'), icon('chevron-down', 'shrink-0 size-icon-sm')], 'Saved view: Default');
+  view.dataset.previewNote = 'Saved views are turned off in this preview';
+  const more = button(SECONDARY, 'size-control-sm px-0', [icon('ellipsis', 'shrink-0 size-icon-sm')], 'More actions');
+  more.dataset.previewNote = 'More actions are turned off in this preview';
+  right.append(document.createTextNode(`${count} tracked ${count === 1 ? 'competitor' : 'competitors'}`), view, more);
+  row.append(left, right);
   wrap.append(row);
-  return wrap;
+  section.append(wrap);
+  return section;
 }
 
 function tabs(active) {
-  const bar = el('div', 'flex gap-5 border-b border-border overflow-x-auto');
+  const bar = el('div', 'relative flex gap-6 scrollbar-none max-w-full overflow-x-auto border-b border-border');
   bar.setAttribute('role', 'tablist');
   bar.setAttribute('aria-label', 'Competitor views');
   TABS.forEach(([id, label]) => {
     const on = id === active;
-    const link = el('a', `h-tab px-0.5 border-b-2 shrink-0 inline-flex items-center focus-visible:focus-ring-inset ${on ? 'border-primary type-body-strong text-primary-text' : 'border-transparent type-body text-foreground-secondary hover:text-foreground'}`, label);
+    const link = el('a', `inline-flex h-tab shrink-0 cursor-pointer items-center gap-1.5 border-b-2 ${on ? 'border-primary type-body-strong text-primary-text' : 'border-transparent type-body text-foreground-secondary hover:text-foreground'} focus-visible:focus-ring-inset`);
+    // The label is laid twice, once in the heavy weight and hidden, so the tab keeps its width when it is chosen
+    const words = el('span', 'grid');
+    words.append(el('span', 'col-start-1 row-start-1', label), el('span', 'invisible col-start-1 row-start-1 type-body-strong', label));
+    link.append(words);
     link.href = id === 'competitors' ? '#/competitors' : `#/competitors/${id}`;
     link.setAttribute('role', 'tab');
     link.setAttribute('aria-selected', String(on));
@@ -342,9 +456,12 @@ function render() {
   const d = data();
   data.cache = d;
   const body = { competitors: () => competitorsTab(d), mentions: () => metricTab(d, 'mentions'), citations: () => metricTab(d, 'citations'), sov: () => metricTab(d, 'sov'), visibility: () => visibilityTab(d), seo: () => seoTab(d) }[tab]();
-  view.replaceChildren(toolbar(tab, d.entities.length - 1), tabs(tab), el('div', 'flex items-center gap-2', ''), body);
-  view.children[2].append(sampleBadge('Sample data'));
+  view.replaceChildren(toolbar(tab, d.entities.length - 1), tabs(tab), body);
 }
+
+mountTopBarActions('competitors', () => [
+  topBarMenuButton('plus', 'Add competitor', [{ iconName: 'plus', label: 'Add competitor', run: () => ui.toast({ title: 'Adding a competitor is turned off in this preview', tone: 'info' }) }], { primary: true }),
+]);
 
 // Only on its own page: render() clears every chart of every page (disposeCharts), so drawing while the scripts load
 // wiped the charts of the page the person opened (AI visibility, Citations)

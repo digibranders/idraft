@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban } from 'lucide-react';
+import { Ban, Plus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 
@@ -27,6 +27,7 @@ import { useUrlFilters } from '@/components/app/filters/use-url-filters';
 import { InspectorLayout } from '@/components/app/inspector/inspector-layout';
 import { CountryScopeControl, type CountryScopeLabels } from '@/components/app/scope/country-scope-control';
 import { PAGE_CLASS, PageHeader } from '@/components/app/shell/page-header';
+import { TopBarActions } from '@/components/app/shell/top-bar-actions';
 import { TopBarPortal } from '@/components/app/shell/top-bar-slot';
 import { Banner } from '@/components/app/status/banner';
 import { EmptyState } from '@/components/app/status/empty-state';
@@ -44,6 +45,8 @@ import { useVocabularies } from '@/lib/keywords/taxonomy-reads';
 import { canWriteEntities, useCan, useMembership } from '@/lib/permissions';
 
 export type { CompetitorsProject } from './competitors-context';
+
+const ADD_COMPETITOR = 'add-competitor';
 
 export interface CompetitorsScreenProps {
   workspaceId: string;
@@ -221,6 +224,7 @@ function CompetitorsContent({
         });
 
   // Search rankings are not AI answers: the platform, branded and topic filters and the comparison do not apply to them
+  const countryShown = countries.isos.length > 0 || scope.country !== null;
   const filtered = scope.tab !== 'seo';
   const refetching = [reads.competitors, reads.lost, reads.sovSeries, reads.mentionSeries, reads.keywords].some(
     (read) => read.status === 'refetching',
@@ -318,6 +322,16 @@ function CompetitorsContent({
               onCountryChange={(iso) => setScope({ country: iso })}
             />
           </TopBarPortal>
+          {addCompetitor === null ? null : (
+            <TopBarActions
+              // The country control draws once the countries are read; the key draws Add again after it, as the slot orders by arrival
+              key={countryShown ? 'with-country' : 'no-country'}
+              add={{
+                label: t('header.addCompetitor'),
+                items: [{ id: ADD_COMPETITOR, label: t('header.addCompetitor'), icon: Plus, onSelect: addCompetitor }],
+              }}
+            />
+          )}
           <div className={PAGE_CLASS}>
             <CompetitorsToolbar
               filters={enginesReady || engines.data === undefined ? filterRow : null}

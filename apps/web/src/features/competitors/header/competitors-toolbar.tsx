@@ -1,15 +1,13 @@
 'use client';
 
-import { Link2, MoreHorizontal, Plus } from 'lucide-react';
+import { Link2, MoreHorizontal } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo, type ReactElement, type ReactNode } from 'react';
 
-import { useCompetitors } from '../competitors-context';
 import { COMPETITOR_VIEW_KEYS, competitorViews } from '../scope/competitors-views';
 import { PageToolbar } from '@/components/app/page-toolbar';
 import { SavedViewMenu } from '@/components/app/views/saved-view-menu';
 import { useSavedView } from '@/components/app/views/use-saved-view';
-import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Menu } from '@/components/ui/menu';
 import { toast } from '@/components/ui/toast';
@@ -33,13 +31,12 @@ export interface CompetitorsToolbarProps {
 }
 
 /**
- * The toolbar of the Competitors page: filters on the left, then the status, saved views, More actions and the primary
- * Add competitor for a member who may add entities.
+ * The toolbar of the Competitors page: filters on the left, then the status, saved views and More actions. Add
+ * competitor is in the top bar (`TopBarActions`).
  */
 export function CompetitorsToolbar({ filters, status }: CompetitorsToolbarProps): ReactElement {
   const t = useTranslations('competitors');
   const common = useTranslations('common');
-  const { addCompetitor } = useCompetitors();
   const views = useMemo(() => competitorViews((key) => t(`views.${key}`)), [t]);
   const savedView = useSavedView({ views, viewKeys: COMPETITOR_VIEW_KEYS });
   const copyLink = (): void => {
@@ -68,11 +65,6 @@ export function CompetitorsToolbar({ filters, status }: CompetitorsToolbarProps)
               trigger={<IconButton icon={MoreHorizontal} variant="secondary" label={t('moreActions')} />}
               items={[{ id: COPY_LINK, label: t('copyLink'), icon: Link2, onSelect: copyLink }]}
             />
-            {addCompetitor === null ? null : (
-              <Button variant="primary" icon={Plus} onClick={addCompetitor}>
-                {t('header.addCompetitor')}
-              </Button>
-            )}
           </>
         }
       />

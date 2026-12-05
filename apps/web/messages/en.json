@@ -9902,6 +9902,7 @@
   },
   "reports": {
     "title": "Reports",
+    "add": "Add",
     "meta": "{project}",
     "links": {
       "title": "Report links",
@@ -9951,6 +9952,7 @@
       "title": "Scheduled emails",
       "description": "Email the report to your client every week or month. Each email holds a new link that works for 30 days.",
       "add": "Add schedule",
+      "full": "A project can have {max} scheduled emails.",
       "columns": {
         "frequency": "How often",
         "recipients": "Recipients",

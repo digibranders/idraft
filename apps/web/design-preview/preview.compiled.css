@@ -274,9 +274,6 @@
   .top-14 {
     top: calc(var(--spacing) * 14);
   }
-  .top-18 {
-    top: calc(var(--spacing) * 18);
-  }
   .top-24 {
     top: calc(var(--spacing) * 24);
   }
@@ -285,6 +282,9 @@
   }
   .top-inspector-top {
     top: var(--size-inspector-top);
+  }
+  .top-topbar {
+    top: var(--size-topbar);
   }
   .right-0 {
     right: 0px;
@@ -507,6 +507,9 @@
   }
   .-mt-2 {
     margin-top: calc(var(--spacing) * -2);
+  }
+  .-mt-5 {
+    margin-top: calc(var(--spacing) * -5);
   }
   .mt-0\.5 {
     margin-top: calc(var(--spacing) * 0.5);
@@ -952,9 +955,6 @@
   }
   .min-h-dvh {
     min-height: 100dvh;
-  }
-  .min-h-metric-strip {
-    min-height: var(--size-metric-strip);
   }
   .min-h-page-body-min {
     min-height: var(--size-page-body-min);
@@ -3179,6 +3179,9 @@
     .sm\:w-60 {
       width: calc(var(--spacing) * 60);
     }
+    .sm\:w-90 {
+      width: calc(var(--spacing) * 90);
+    }
     .sm\:w-auto {
       width: auto;
     }
@@ -3713,6 +3716,36 @@
   @media (width >= 80rem) {
     .rail\:justify-center:where(:root[data-sidebar="collapsed"] *) {
       justify-content: center;
+    }
+  }
+  @media (width >= 64rem) and (width < 80rem) {
+    .rail\:border-transparent:where(:root:not([data-sidebar-peek]) *) {
+      border-color: transparent;
+    }
+  }
+  @media (width >= 80rem) {
+    .rail\:border-transparent:where(:root[data-sidebar="collapsed"] *) {
+      border-color: transparent;
+    }
+  }
+  @media (width >= 64rem) and (width < 80rem) {
+    .rail\:bg-transparent:where(:root:not([data-sidebar-peek]) *) {
+      background-color: transparent;
+    }
+  }
+  @media (width >= 80rem) {
+    .rail\:bg-transparent:where(:root[data-sidebar="collapsed"] *) {
+      background-color: transparent;
+    }
+  }
+  @media (width >= 64rem) and (width < 80rem) {
+    .rail\:px-0:where(:root:not([data-sidebar-peek]) *) {
+      padding-inline: 0px;
+    }
+  }
+  @media (width >= 80rem) {
+    .rail\:px-0:where(:root[data-sidebar="collapsed"] *) {
+      padding-inline: 0px;
     }
   }
   @media (width >= 64rem) and (width < 80rem) {
