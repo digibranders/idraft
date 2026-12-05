@@ -437,9 +437,8 @@ function render() {
     table.append(cols, head, tableBody(grouped, columns, items));
     scroller.append(table);
   }
-  const foot = el('div', 'flex h-12 shrink-0 items-center gap-3 border-t border-border-subtle px-3');
-  foot.append(el('p', 'num type-meta', plural(items.length, 'keyword')));
-  panel.append(scroller, foot);
+  // No footer: the table has no page controls and the count is in the toolbar (DataTable's hideCountOnlyFooter)
+  panel.append(scroller);
   closePages();
   const typing = document.activeElement?.dataset?.search !== undefined;
   const body = el('div', 'flex min-h-0 flex-1 flex-col');
@@ -486,20 +485,36 @@ function chips() {
   });
 }
 
-/** Search Console is connected: when its numbers were synced, and a way to sync them now (components/app/status/sync-status.tsx). */
-let synced = 'Synced 3d ago';
-function syncStatus() {
-  const wrap = el('span', 'inline-flex flex-wrap items-center gap-x-2 gap-y-1 align-middle');
-  const when = el('button', 'cursor-default rounded-sm type-meta focus-visible:focus-ring', synced);
-  when.type = 'button';
-  const now = button(SECONDARY, SIZE_SM, [icon('refresh-cw', 'shrink-0 size-icon-sm'), document.createTextNode('Sync now')]);
-  now.addEventListener('click', () => {
-    synced = 'Synced just now';
-    when.textContent = synced;
+/**
+ * Search Console is connected: the Sync button of the top bar (components/app/status/sync-icon-button.tsx). Its
+ * tooltip says what it syncs and when it last synced; the time is no longer on the page header.
+ */
+let lastSynced = '3d ago';
+const syncTip = () => `Sync Search Console. Last synced ${lastSynced}.`;
+function syncButton() {
+  const sync = topBarButton('refresh-cw', 'Sync Search Console', syncTip());
+  sync.addEventListener('click', () => {
+    lastSynced = 'just now';
+    sync.dataset.tip = syncTip();
   });
-  const note = el('span', 'type-meta text-foreground-tertiary');
-  note.setAttribute('role', 'status');
-  wrap.append(when, now, note);
+  return sync;
+}
+
+/** An icon-only button of the top bar: 36 px, a 18 px icon, the name as its tooltip (components/app/shell/top-bar.tsx). */
+function topBarButton(iconName, label, tip = label, kind = GHOST) {
+  const node = button(kind, 'size-control', [icon(iconName, 'shrink-0 size-icon-md')], label);
+  node.dataset.tip = tip;
+  return node;
+}
+
+/** After the location: Sync, Export and Add, through the top bar's slot. */
+function topBarActions() {
+  const wrap = el('span', 'flex items-center gap-1 sm:gap-3');
+  const exportButton = topBarButton('download', 'Export');
+  exportMenu(exportButton);
+  const add = topBarButton('plus', 'Add keywords', 'Add keywords', PRIMARY);
+  addMenu(add);
+  wrap.append(syncButton(), exportButton, add);
   return wrap;
 }
 
@@ -540,15 +555,7 @@ function pageRow(items) {
   const right = el('div', 'order-2 ml-auto flex h-control-sm max-w-full min-w-0 items-center gap-3');
   const more = button(SECONDARY, ICON_SM, [icon('ellipsis', 'shrink-0 size-icon-sm')], 'More actions');
   moreMenu(more);
-  const exportButton = button(SECONDARY, SIZE_SM, [icon('download', 'shrink-0 size-icon-sm'), document.createTextNode('Export')]);
-  exportMenu(exportButton);
-  const add = button(PRIMARY, `${SIZE_SM} rounded-r-none`, [icon('plus', 'shrink-0 size-icon-sm'), document.createTextNode('Add keywords')]);
-  add.dataset.add = '';
-  const arrow = button(PRIMARY, `${ICON_SM} -ml-px rounded-l-none border-l border-l-primary-hover`, [icon('chevron-down', 'shrink-0 size-icon-sm')], 'More ways to add keywords');
-  addMenu(arrow);
-  const split = el('div', 'inline-flex');
-  split.append(add, arrow);
-  right.append(el('p', 'min-w-0 type-meta md:whitespace-nowrap', updatedText()), syncStatus(), more, exportButton, split);
+  right.append(el('p', 'min-w-0 type-meta md:whitespace-nowrap', updatedText()), more);
   row.append(title, left, right);
   wrap.append(row);
   return wrap;
@@ -592,8 +599,6 @@ view.addEventListener('click', (event) => {
   } else if (data.leaveArchived !== undefined) {
     state.archived = false;
     refresh();
-  } else if (data.add !== undefined) {
-    openAdd({ countries: addScope() });
   } else if (data.toggle) {
     toggleGroup(data.toggle);
   } else if (target.closest('a, [aria-haspopup]')) {
@@ -637,7 +642,7 @@ view.addEventListener('keydown', (event) => {
 });
 
 /**
- * The top bar of the app on the Keywords page: the location of the table and the notifications, then the theme
+ * The top bar of the app on the Keywords page: the location of the table, Sync, Export and Add, and the notifications, then the theme
  * switch, help and the account. The preview's own top bar also has a period button, which the app does not show here;
  * it comes back when the page is left.
  */
@@ -646,6 +651,7 @@ const sidebarName = document.querySelector('[data-project-name]');
 const topbarExtras = [...document.querySelectorAll('#date-button, #location-button')];
 const originalSidebar = sidebarName?.textContent;
 let countryButton = null;
+let barActions = null;
 
 /**
  * The country button of the top bar says the country the table shows, and lists only the countries the project has
@@ -676,10 +682,14 @@ function appChrome(on) {
   if (sidebarName) sidebarName.textContent = on ? PROJECT : originalSidebar;
   countryButton?.remove();
   countryButton = null;
+  barActions?.remove();
+  barActions = null;
   if (on) {
     // The country is a choice of the top bar, as in the preview's own: its button takes the place of the location one
     countryButton = el('span', '');
     topbarExtras[1]?.before(countryButton);
+    barActions = topBarActions();
+    topbarExtras[1]?.before(barActions);
     syncCountry();
   }
 }

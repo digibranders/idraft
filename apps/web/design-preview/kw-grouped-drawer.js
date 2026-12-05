@@ -3,7 +3,7 @@
  * The drawers of the grouped Rankings mock, built as the app builds them (features/rankings/keyword-inspector and
  * grouped/group-inspector, components/app/inspector): a floating card with the title, its scope badges, Check now and
  * the position in the list, then the Overview tab of cards for a keyword (the metrics, the rank history, the volume by
- * month, groups and tags, tracking, competitors, the configuration history) or the figures and the keywords of a group.
+ * month, tracking and competitors) or the figures and the keywords of a group.
  * It opens from a row, closes with Escape and steps through the keywords of the table in its order.
  */
 import { UNGROUPED, archiveKeywords, deleteKeywords, recheck, series, store } from './kw-grouped-data.js';
@@ -353,29 +353,12 @@ function metricStrip(keyword) {
   return group;
 }
 
-const sentence = (words) => words.charAt(0).toUpperCase() + words.slice(1);
 const added = (keyword) => `${derived(keyword).added.replace(',', ', 2026 ·').replace(/(\d{2}:\d{2})/, '$1 GMT+5:30')} by Ana Brandt`;
 
 function keywordPanel(keyword) {
   const panel = el('div', 'min-w-0 rounded-xs outline-none focus-visible:focus-ring flex flex-col gap-3 p-4');
   panel.setAttribute('role', 'tabpanel');
   const intents = intentsOf(keyword);
-  const chips = (names) => {
-    const row = el('dd', 'flex flex-wrap gap-1.5');
-    if (names.length === 0) row.append(el('span', 'type-body text-foreground-tertiary', 'None'));
-    names.forEach((name) => {
-      const chip = el('span', 'inline-flex h-badge max-w-full min-w-0 shrink-0 items-center gap-1 rounded-sm border border-neutral-border bg-neutral-subtle px-2 type-micro text-neutral-text');
-      chip.append(el('span', 'truncate', name));
-      row.append(chip);
-    });
-    return row;
-  };
-  const groups = el('dl', 'flex flex-col gap-3');
-  const groupBlock = el('div', 'flex flex-col gap-1.5');
-  groupBlock.append(el('dt', 'type-label text-foreground-tertiary', 'Groups'), chips(keyword.group ? [keyword.group] : []));
-  const topicBlock = el('div', 'flex flex-col gap-1.5');
-  topicBlock.append(el('dt', 'type-label text-foreground-tertiary', 'Topics'), chips([]));
-  groups.append(groupBlock, topicBlock);
   const rivals = el('div', 'flex flex-col gap-3');
   const names = el('ul', 'flex flex-col gap-2');
   COMPETITOR_NAMES.forEach((name, at) => {
@@ -384,17 +367,10 @@ function keywordPanel(keyword) {
     names.append(row);
   });
   rivals.append(el('p', 'type-meta', 'Rank checks compare this keyword against these competitors.'), names);
-  const history = el('ol', 'flex flex-col divide-y divide-border-subtle');
-  const version = el('li', 'flex flex-col gap-1 py-3 first:pt-0 last:pb-0');
-  const title = el('div', 'flex items-center gap-2');
-  title.append(el('span', 'type-body-strong', 'Version 1'), el('span', 'inline-flex shrink-0 items-center gap-1 type-micro whitespace-nowrap h-badge rounded-sm border border-transparent px-2 bg-positive-subtle text-positive-text', 'Current'));
-  version.append(title, el('p', 'type-body wrap-anywhere text-foreground-secondary', 'Depth: Standard · No target URL'), el('p', 'type-meta', added(keyword)));
-  history.append(version);
   panel.append(
     metricStrip(keyword),
     rankHistory(keyword),
     volumeByMonth(keyword),
-    card('Groups and tags', 'tags', () => openMove(new Set([keyword.id])), groups),
     card('Tracking', 'sliders-horizontal', notYet('Editing tracking'), keyValues([
       ['Target URL', plain('None')],
       ['Priority', plain(String(keyword.priority))],
@@ -406,7 +382,6 @@ function keywordPanel(keyword) {
       ['Added', plain(added(keyword))],
     ])),
     card('Competitors', 'swords', notYet('Editing competitors'), rivals),
-    card('Configuration history', 'history', null, history),
   );
   return panel;
 }
@@ -536,6 +511,18 @@ function draw() {
   if (open.type === 'keyword') {
     badges.append(el('span', BADGE, `${keyword.country} · ${state.device === 'desktop' ? 'Desktop' : 'Mobile'}`), el('span', BADGE, 'Google · English'), el('span', BADGE, 'Depth: Standard'));
     if (keyword.archived) badges.append(el('span', 'inline-flex shrink-0 items-center gap-1 type-micro whitespace-nowrap h-badge rounded-sm border px-2 border-warning-border bg-warning-subtle text-warning-text', 'Archived'));
+    // The keyword's group: the first, and "+N" for the others; a click opens the group picker. None, no chip.
+    const groupNames = keyword.group ? [keyword.group] : [];
+    if (groupNames.length > 0) {
+      const chip = el('button', `${BADGE} max-w-48 cursor-pointer hover:bg-neutral-border focus-visible:focus-ring`);
+      chip.type = 'button';
+      chip.dataset.tip = groupNames.join(', ');
+      chip.setAttribute('aria-label', `Groups: ${groupNames.join(', ')}. Change groups`);
+      chip.append(el('span', 'truncate', groupNames[0]));
+      if (groupNames.length > 1) chip.append(el('span', 'text-foreground-tertiary', `+${groupNames.length - 1}`));
+      chip.addEventListener('click', () => openMove(new Set([keyword.id])));
+      badges.append(chip);
+    }
   }
   const frequent = el('div', 'shrink-0');
   const ids = open.type === 'keyword' ? new Set([keyword.id]) : new Set(shown().filter((candidate) => groupOf(candidate) === open.name).map((candidate) => candidate.id));

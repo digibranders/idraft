@@ -233,7 +233,8 @@ describe('The keyword inspector', () => {
     const { user } = renderWithProviders(as('viewer'));
     const inspector = await openFromRow(user, 'seo audit');
     const chip = await within(inspector).findByLabelText('Groups: Services/SEO audits');
-    expect(chip.tagName).not.toBe('BUTTON');
+    await user.click(chip);
+    expect(screen.queryByRole('dialog', { name: 'Groups' })).toBeNull();
   });
 
   it('files the keyword in another group from the chip, and the chip follows', async () => {

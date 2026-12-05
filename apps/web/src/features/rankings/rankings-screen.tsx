@@ -677,12 +677,6 @@ export function RankingsScreen({
       ]}
     />
   );
-  const importItem: MenuItemDef = {
-    id: 'import',
-    label: t('add.importFile'),
-    icon: Upload,
-    onSelect: () => onImportOpenChange?.(true),
-  };
   // Adding has more than one way: a menu of the ways this member may use, none for a member who may use none
   const addItems = addMenuItemIds({ canWrite, canImport }).map((id): MenuItemDef =>
     id === 'add'

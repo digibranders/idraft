@@ -58,9 +58,13 @@ export function GroupChip({
   if (!canWrite) {
     return (
       <Tooltip content={chip.all} purpose="label">
-        <span tabIndex={0} aria-label={t('label', { groups: chip.all })} className={cn(TAG_CLASS, 'max-w-48')}>
+        <button
+          type="button"
+          aria-label={t('label', { groups: chip.all })}
+          className={cn(TAG_CLASS, 'max-w-48 cursor-default focus-visible:focus-ring')}
+        >
           {text}
-        </span>
+        </button>
       </Tooltip>
     );
   }
