@@ -165,7 +165,6 @@ export function VisibilityTab(): ReactElement {
         status={status}
         errorState={null}
         emptyText={t('states.noDataReason')}
-        scrollHint={t('columns.scrollHint')}
       />
       <div className="grid grid-cols-1 gap-3 @4xl:grid-cols-2">
         <DonutCard

@@ -285,3 +285,30 @@ links, not advice.
   `list-popover.tsx:106`): live meta lines supplied per page; no fixed explanatory text found in the callers read.
 - **Not read line by line**: card bodies in the AI Overview cards beyond the footnote props and the type-meta hits above.
   Phase 2 should grep `description` and `intro` props again feature by feature as it applies each page.
+
+## Phase 2 decisions on the borderline items (owner delegated)
+
+| # | Call | What was done |
+|---|---|---|
+| B1 | Keep | Chart card footnotes stay behind their (i); they feed the PNG export. |
+| B2 | Keep | Traffic state lines stay. |
+| B3 | Remove | Page search panel source note removed; the data date stays in the Monitoring tooltip. |
+| B4 | Keep | "95% interval" stays as a column unit label. |
+| B5 | Keep | "tracked and given this group" stays. |
+| B6 | Split | The fixed overlap sentence of the Groups table is removed; the live overlap and outside counts stay. |
+| B7 | Remove | Changes strip scope note removed. |
+| B8 | Keep | "Reading the map" panel stays: the user opens it, and it is the help itself. |
+| B9 | Split | Page search coverage keeps the percent as "Covers {percent} of this page's clicks."; the second sentence is gone. |
+| B10 | Split | Google card: the fixed sentences moved into the card's (i); "Data starts {since}; Google does not backfill." stays as the live line. The First-party intro moved into both cards' (i). |
+| B11 | Keep | Fan-out "pages retrieved are known for N of M answers" stays: live coverage data. |
+| B12 | Keep | Competitors SEO filters note stays: a state notice. |
+| B13 | Keep | Topic contribution lines stay: live counts. |
+| B14 | Rule 1 | Guest report section notes moved into an (i) next to each section heading (`InfoNote`). |
+| B15 | Done by the Cannibalization work | Not touched here. |
+| B16 | Keep | State notices that name a cause stay. |
+
+Other calls: the Tier suggestions popover intro stays (a popover the user opens, not a card or drawer). The Page history
+site-wide row note stays (it is the detail of an expandable row). The table scroll hint under `PlainTable` was removed
+with its prop and its five callers. `InspectorSection` takes `info`; cards without that frame use `InfoNote`
+(`components/app/chart/card-info.tsx`). The design-system specimen page for `InspectorSection` does not show `info` yet.
+The preview's `notes-samples.js` still carries `empty` and `footer` words that the Notes tab no longer draws.

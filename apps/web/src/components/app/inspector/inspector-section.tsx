@@ -1,9 +1,9 @@
 'use client';
 
 import type { LucideIcon } from 'lucide-react';
-import { useRef, type ReactElement, type ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
-import { CardInfoButton } from '@/components/app/chart/card-info';
+import { InfoNote } from '@/components/app/chart/card-info';
 import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -70,7 +70,6 @@ export function InspectorSection({
   skeleton,
   children,
 }: InspectorSectionProps): ReactElement {
-  const infoRef = useRef<HTMLDivElement>(null);
   return (
     <section
       aria-busy={status === 'loading' ? true : undefined}
@@ -105,14 +104,7 @@ export function InspectorSection({
             {title}
           </h3>
           {meta === undefined ? null : <span className="min-w-0 num type-meta wrap-anywhere">{meta}</span>}
-          {info === undefined ? null : (
-            <>
-              <CardInfoButton title={title} footnote={info} footnoteRef={infoRef} />
-              <div ref={infoRef} className="sr-only">
-                {info}
-              </div>
-            </>
-          )}
+          {info === undefined ? null : <InfoNote title={title}>{info}</InfoNote>}
         </div>
         {action === undefined || action === null ? null : (
           <div className={cn('shrink-0', stackAction && 'basis-full @sm:basis-auto')}>{action}</div>

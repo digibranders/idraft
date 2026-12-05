@@ -242,6 +242,5 @@ export function outlineTab(page, { goToCheck, redraw, muted, pageById }) {
       : `This address answers with ${outline.status}, so there is no page to read.`)];
   }
   const root = [strip(outline), listing(outline, goToCheck), headings(outline, goToCheck, redraw), languages(outline, goToCheck), sharing(outline, goToCheck), structured(outline, goToCheck), contentBlock(outline, page, goToCheck)];
-  const crawl = el('p', 'type-meta', 'Read from the stored HTML of the latest crawl, so it shows the page as the crawler saw it.');
-  return [...root, crawl];
+  return root;
 }

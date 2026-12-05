@@ -456,16 +456,16 @@ describe('the Changes tab (spec 7.10)', () => {
     await waitFor(async () => expect(await toggle()).toBeChecked());
   });
 
-  it('shows the all links counts with the all links scope, and says the tier figure is editorial', async () => {
+  it('shows the all links counts with the all links scope', async () => {
     server.use(http.get(SUMMARY, () => HttpResponse.json({ data: { ...SOME_LOST, all_lost: 7, all_added: 5 } })));
     open('&cs=all');
     const strip = await screen.findByRole('group', { name: 'Changes since the last crawl' });
     expect(within(strip).getByText('Links lost').closest('div')).toHaveTextContent('7');
     expect(within(strip).getByText('Links added').closest('div')).toHaveTextContent('5');
-    expect(screen.getByText(/counts editorial links only/)).toBeInTheDocument();
+    expect(screen.queryByText(/counts editorial links only/)).not.toBeInTheDocument();
   });
 
-  it('shows the editorial counts and no scope note with the editorial scope', async () => {
+  it('shows the editorial counts with the editorial scope', async () => {
     server.use(http.get(SUMMARY, () => HttpResponse.json({ data: { ...SOME_LOST, all_lost: 7 } })));
     open();
     const strip = await screen.findByRole('group', { name: 'Changes since the last crawl' });

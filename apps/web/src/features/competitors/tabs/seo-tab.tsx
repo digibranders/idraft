@@ -203,7 +203,6 @@ export function SeoTab(): ReactElement {
         status={loaded ? 'ready' : 'loading'}
         errorState={null}
         emptyText={t('seo.emptyReason')}
-        scrollHint={t('columns.scrollHint')}
       />
     </div>
   );

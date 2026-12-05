@@ -201,7 +201,6 @@ export function FirstPartyTab({ context }: { context: TabContext }): ReactElemen
   return (
     <div className="flex flex-col gap-3">
       <h2 className="sr-only">{t('tabs.firstParty')}</h2>
-      <p className="type-body text-foreground-secondary">{t('firstParty.intro')}</p>
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         {REPORT_IDS.map((id) => {
           const source = sourceOf(id);
@@ -214,6 +213,7 @@ export function FirstPartyTab({ context }: { context: TabContext }): ReactElemen
               title={t(`firstParty.${id}`)}
               titleSize="section"
               meta={t(id === 'searchConsole' ? 'firstParty.gsc.meta' : 'firstParty.bingReport.meta')}
+              info={id === 'searchConsole' ? t('firstParty.gsc.info') : t('firstParty.bingReport.info')}
               action={
                 sample ? (
                   <Badge tone="warning">{t('firstParty.sample')}</Badge>
