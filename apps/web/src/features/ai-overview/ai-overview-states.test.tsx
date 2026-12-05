@@ -228,7 +228,8 @@ describe('a link from before the Platform select', () => {
     });
     expect(await screen.findByText('The link listed several platforms')).toBeInTheDocument();
     expect(screen.getByText('The page shows one platform at a time, so it shows all platforms.')).toBeInTheDocument();
-    expect(await screen.findByRole('combobox', { name: 'Platform: All platforms' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Add a filter' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Platform: / })).not.toBeInTheDocument();
     await waitFor(() => {
       expect(urls.at(-1)).toBe('?win=7d');
     });
@@ -243,7 +244,8 @@ describe('a link from before the Platform select', () => {
       searchParams: '?engine=gemini_web,chatgpt_web,google_ai_mode,google_ai_overview',
       onUrlUpdate: (event) => urls.push(event.queryString),
     });
-    expect(await screen.findByRole('combobox', { name: 'Platform: All platforms' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Add a filter' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Platform: / })).not.toBeInTheDocument();
     await waitFor(() => {
       expect(urls.at(-1)).toBe('');
     });
@@ -396,8 +398,9 @@ describe('the page while it loads and refetches', () => {
     );
     await user.click(await screen.findByRole('button', { name: 'Compare with: vs previous period' }));
     await user.click(await screen.findByRole('menuitemradio', { name: 'No comparison' }));
-    await user.click(await screen.findByRole('combobox', { name: 'Platform: All platforms' }));
-    await user.click(await screen.findByRole('option', { name: 'Gemini' }));
+    await user.click(await screen.findByRole('button', { name: 'Add a filter' }));
+    await user.click(await screen.findByRole('button', { name: 'Platform' }));
+    await user.click(await screen.findByRole('radio', { name: 'Gemini' }));
     await waitFor(() => {
       expect(container.querySelector('[data-slot="refetch-bar"]')).not.toBeNull();
     });

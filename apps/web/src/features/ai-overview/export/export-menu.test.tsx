@@ -74,6 +74,17 @@ describe('the Export menu of the AI visibility page', () => {
     expect(within(menu).getByRole('menuitem', { name: 'Numbers (CSV)' })).toBeInTheDocument();
   });
 
+  it('comes after the window and the location in the top bar', async () => {
+    renderWithProviders(overviewAs('admin'));
+    const button = await exportButton();
+    const period = await screen.findByRole('button', { name: /^Period: / });
+    const location = await screen.findByRole('combobox', { name: /^Location: / });
+    const follows = (a: HTMLElement, b: HTMLElement): boolean =>
+      (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    expect(follows(period, location)).toBe(true);
+    expect(follows(location, button)).toBe(true);
+  });
+
   it('opens with Enter, closes with Escape and hands focus back to the button', async () => {
     const { user } = renderWithProviders(overviewAs('admin'));
     const button = await exportButton();
