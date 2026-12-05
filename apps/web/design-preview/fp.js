@@ -14,7 +14,8 @@ import { formatCompact, formatInteger, formatPercent, formatRelativeChange } fro
 import { COVERAGE, DEMAND_BANDS, FETCHED, MARKETS, PLATFORM_IDS, PLATFORM_TOKEN, PROJECT_SITE, SEARCH_CONSOLE, SITE, TRACKED, answerOf, coDomains, competitors, dataOf, demandBands, hostOf, lastSeenMonths, monthly, otherPages, ownPages, ownerOf, pathOf, promptsOf, sections, seriesOf, sourceMix, summary, hasRead, useBrand } from './fp-data.js';
 import { chartHost, disposeCharts, mountChart } from './aiov-charts.js';
 import { createSelect, platformOptions } from './aiov-controls.js';
-import { NEUTRAL_BADGE, barList, cardFrame, el, emptyBody, icon, infoButton, plural, sampleBadge } from './aiov-parts.js';
+import { actionButton, filterBar, topBarGroup } from './top-bar-parts.js';
+import { NEUTRAL_BADGE, barList, cardFrame, el, emptyBody, icon, plural, sampleBadge } from './aiov-parts.js';
 import { chartWithTable, richLineOption, ringsOption, ringTable } from './aiov-rich.js';
 import { columnsOption } from './fp-charts.js';
 import { hideTopbarMarket, showTopbarMarket } from './page-market.js';
@@ -161,36 +162,28 @@ const INFO = {
 };
 
 // -------------------------------------------------------------------------------------------------
-// Toolbar: the platform and its market on the left, the source and Export on the right
+// Header: the brand, the market and the Platform filter on the left, the sample note on the right; Export is in the top bar
 
 const title = el('h1', 'sr-only', 'Site footprint');
-// The same list of platforms as Prompts and the AI visibility pages; the choice stands alone, without its name in front
-const platformSelect = createSelect({
-  name: 'Platform',
-  options: platformOptions,
-  get: () => state.platform,
-  set: (id) => set({ platform: id, pageSort: { key: 'answers', dir: 'desc' } }),
-  width: 'min-w-56',
-  triggerWidth: 'sm:w-56',
+// Platform is a filter of the Keywords bar; Export is an icon button of the top bar
+const platformFilter = filterBar({
+  fields: [{ id: 'platform', label: 'Platform', options: platformOptions.filter((option) => option.id !== 'all') }],
+  get: () => (state.platform === 'all' ? undefined : state.platform),
+  set: (id, value) => set({ platform: value ?? 'all', pageSort: { key: 'answers', dir: 'desc' } }),
+  clear: () => set({ platform: 'all', pageSort: { key: 'answers', dir: 'desc' } }),
 });
 // The market is fixed by the data source, so it is a label with its reason, not a control that would offer places with no data
 const marketChip = el('div', 'md:hidden h-control px-3 rounded-md border border-border-subtle bg-surface-subtle flex items-center gap-2 whitespace-nowrap type-body text-foreground-secondary outline-none focus-visible:focus-ring');
 marketChip.tabIndex = 0;
-const sourceText = el('span', 'hidden xl:inline type-meta whitespace-nowrap', `Sample from DataForSEO, read ${FETCHED}`);
-const sourceInfo = infoButton('About this data', {
-  what: 'A modeled sample of real AI answers that cite your site, collected by DataForSEO. It is not limited to the prompts this project tracks.',
-  how: 'It shows how often and where AI cites you, and which pages and prompts lead there. It is a sample: read direction, not exact totals. Monthly counts follow how many answers the sample recorded that month.',
-});
-const exportButton = el('button', BUTTON);
-exportButton.type = 'button';
-exportButton.dataset.previewNote = 'Exporting the footprint';
-exportButton.append(icon('download', 'size-icon-sm'), el('span', '', 'Export'));
+const sourceText = el('span', 'type-meta whitespace-nowrap', `Sample from DataForSEO, read ${FETCHED}`);
+const exportButton = actionButton({ iconName: 'download', label: 'Export', items: [{ label: 'CSV, table only', iconName: 'file-text', run: () => ui.toast({ title: 'The CSV export is not in this preview', description: 'The export is built in the app.', tone: 'info' }) }] });
+const topBar = topBarGroup(exportButton);
 const toolbarRight = el('div', 'flex items-center gap-x-3 min-w-0 xl:ml-auto');
-toolbarRight.append(sourceText, sourceInfo, exportButton);
+toolbarRight.append(sourceText);
 const scopeBar = el('div', 'grid grid-cols-1 gap-2 w-full sm:w-auto sm:flex sm:flex-wrap sm:items-center');
 scopeBar.setAttribute('role', 'group');
 scopeBar.setAttribute('aria-label', 'Scope');
-scopeBar.append(platformSelect.trigger, marketChip);
+scopeBar.append(marketChip);
 let brandSelect = null;
 
 /** Draws the brand list again after a brand is added or removed. */
@@ -234,8 +227,8 @@ function dropBrand(domain) {
 }
 rebuildBrandSelect();
 const toolbar = el('section', 'flex flex-wrap items-center gap-x-4 gap-y-2');
-toolbar.setAttribute('aria-label', 'Scope and actions');
-toolbar.append(title, scopeBar, toolbarRight);
+toolbar.setAttribute('aria-label', 'Scope');
+toolbar.append(title, scopeBar, platformFilter.node, toolbarRight);
 
 function renderMarket() {
   const current = market();
@@ -1280,12 +1273,13 @@ function render() {
   // Every figure below is read from the site in view; a brand that has not been read leaves the last one loaded
   if (hasData()) useBrand(state.brand);
   brandSelect.refresh();
-  platformSelect.refresh();
+  platformFilter.render();
   renderMarket();
   renderStrip(summary(scope()));
   // The reports of Google and Bing are not part of the sample, so the sample's scope and measures step aside
   const firstParty = state.tab === 'first-party';
-  platformSelect.trigger.hidden = firstParty;
+  exportButton.disabled = firstParty;
+  topBar.mount();
   marketChip.hidden = firstParty;
   stripGroup.hidden = firstParty;
   sourceText.textContent = firstParty ? 'Reports from Google and Bing' : hasData() ? `Sample from DataForSEO, read ${FETCHED}` : 'Not read yet';
@@ -1305,6 +1299,7 @@ window.addEventListener('preview-route', (event) => {
 window.addEventListener('preview-leave', (event) => {
   if (event.detail.from !== 'footprint') return;
   hideTopbarMarket();
+  topBar.unmount();
   // This page's query must not follow the person to the next page
   disposeCharts();
   history.replaceState(null, '', location.pathname + location.hash);

@@ -1286,9 +1286,6 @@
   .min-w-56 {
     min-width: calc(var(--spacing) * 56);
   }
-  .min-w-60 {
-    min-width: calc(var(--spacing) * 60);
-  }
   .min-w-64 {
     min-width: calc(var(--spacing) * 64);
   }
@@ -3175,9 +3172,6 @@
     }
     .sm\:table-cell {
       display: table-cell;
-    }
-    .sm\:w-48 {
-      width: calc(var(--spacing) * 48);
     }
     .sm\:w-52 {
       width: calc(var(--spacing) * 52);
