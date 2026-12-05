@@ -93,7 +93,7 @@ export function DrawerLinksTab({
                       <dt>
                         <TierBadge tier={entry.tier} withName />
                       </dt>
-                      <dd className="num type-table">{formatInteger(entry.pages)}</dd>
+                      <dd className="num type-label text-foreground">{formatInteger(entry.pages)}</dd>
                     </div>
                   ))}
               </dl>
@@ -104,8 +104,8 @@ export function DrawerLinksTab({
                 <dl className="flex flex-col gap-1">
                   {detail.linking_by_placement.map((entry) => (
                     <div key={entry.placement} className="flex items-center justify-between gap-2">
-                      <dt className="type-table">{placementLabel(entry.placement)}</dt>
-                      <dd className="num type-table">{formatInteger(entry.pages)}</dd>
+                      <dt className="type-label text-foreground">{placementLabel(entry.placement)}</dt>
+                      <dd className="num type-label text-foreground">{formatInteger(entry.pages)}</dd>
                     </div>
                   ))}
                 </dl>

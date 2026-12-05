@@ -52,8 +52,8 @@ function itemTooltip(rowOf) {
         `<div class="min-w-48 rounded-lg border border-border bg-surface-elevated shadow-popover px-3 py-2">` +
         (title ? `<div class="type-subsection-title text-foreground mb-1">${encode(title)}</div>` : '') +
         `<div class="flex items-center gap-2 h-6"><span class="size-2 rounded-full" style="background:${color}"></span>` +
-        `<span class="type-table text-foreground-secondary">${encode(name)}</span>` +
-        `<span class="ml-auto pl-6 type-table num text-foreground">${encode(value)}</span></div>` +
+        `<span class="type-label text-foreground-secondary">${encode(name)}</span>` +
+        `<span class="ml-auto pl-6 type-label num text-foreground">${encode(value)}</span></div>` +
         (detail ? `<div class="type-meta text-foreground-secondary pl-4 pb-1 whitespace-normal">${encode(detail)}</div>` : '') +
         `</div>`
       );

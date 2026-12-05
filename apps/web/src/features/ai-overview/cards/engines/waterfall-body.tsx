@@ -93,7 +93,7 @@ function WaterfallRowView({
                   style={{ left: percentText(Math.min(from, to)), width: percentText(Math.abs(to - from)) }}
                 />
               </div>
-              <span className="w-20 shrink-0 text-right num type-table text-foreground">{row.valueText}</span>
+              <span className="w-20 shrink-0 text-right num type-label text-foreground">{row.valueText}</span>
             </div>
           </div>
         </div>

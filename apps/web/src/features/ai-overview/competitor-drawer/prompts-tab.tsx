@@ -134,7 +134,9 @@ function GroupStrip({
                   style={{ width: `${String((group.count / top) * 100)}%`, background: fillColor }}
                 />
               </span>
-              <span className="w-8 shrink-0 text-right num type-table">{formatInteger(group.count)}</span>
+              <span className="w-8 shrink-0 text-right num type-label text-foreground">
+                {formatInteger(group.count)}
+              </span>
             </button>
           </li>
         );

@@ -189,7 +189,7 @@ export function treemapOption({ types, total }) {
       confine: true,
       formatter: (param) =>
         `<div class="rounded-lg border border-border bg-surface-elevated shadow-popover px-3 py-2"><div class="type-subsection-title text-foreground">${param.name}</div>` +
-        `<div class="type-table num text-foreground-secondary">${formatInteger(param.value)} of ${formatInteger(total)} citation units (${((param.value / total) * 100).toFixed(1)}%)</div></div>`,
+        `<div class="type-label num text-foreground-secondary">${formatInteger(param.value)} of ${formatInteger(total)} citation units (${((param.value / total) * 100).toFixed(1)}%)</div></div>`,
     },
     series: [
       {

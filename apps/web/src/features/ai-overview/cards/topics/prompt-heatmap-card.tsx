@@ -38,7 +38,7 @@ function PromptLabel({ text, path }: { text: string; path: string | null }): Rea
     <span className="flex min-w-0 flex-col py-1">
       <span className="truncate">{text}</span>
       {path === null ? null : (
-        <span data-slot="prompt-topic-path" className="truncate type-meta text-foreground-tertiary">
+        <span data-slot="prompt-topic-path" className="truncate type-table text-foreground-tertiary">
           {path}
         </span>
       )}

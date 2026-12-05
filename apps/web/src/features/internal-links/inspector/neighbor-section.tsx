@@ -85,7 +85,7 @@ function NeighborRows({
           <TierBadge tier={item.tier} />
           <button
             type="button"
-            className="min-w-0 truncate text-left type-table text-link hover:underline focus-visible:focus-ring"
+            className="min-w-0 truncate text-left type-label text-link hover:underline focus-visible:focus-ring"
             onClick={() => onOpen(item.url_id)}
           >
             {item.path}

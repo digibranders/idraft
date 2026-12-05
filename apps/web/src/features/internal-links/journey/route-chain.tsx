@@ -52,7 +52,7 @@ export function RouteChain({ title, route }: { title: string; route: Route }): R
               aria-current={step.last ? 'step' : undefined}
               className="flex min-w-0 items-center gap-2 rounded-md border border-border bg-surface px-3 py-2"
             >
-              <span className="min-w-0 flex-1 truncate type-table text-foreground">{step.path}</span>
+              <span className="min-w-0 flex-1 truncate type-label text-foreground">{step.path}</span>
               {step.first ? <Badge tone="neutral">{t('home')}</Badge> : null}
               {/* routeSteps keeps the steps in order, so the tier is that of the step at the same place */}
               <TierBadge tier={route.steps[index]?.page.tier ?? null} />

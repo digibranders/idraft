@@ -269,7 +269,7 @@ function fillPrompts(model, index) {
       fill.style.width = `${(count / top) * 100}%`;
       fill.style.setProperty('--bar-color', view.lead === 'you' ? 'var(--chart-1)' : `var(--${COMPETITORS[index].token})`);
       track.append(fill);
-      row.append(label, track, el('span', 'w-8 shrink-0 text-right type-table num', String(count)));
+      row.append(label, track, el('span', 'w-8 shrink-0 text-right type-label num text-foreground', String(count)));
       row.addEventListener('click', () => {
         view.group = view.group === name ? null : name;
         fillPrompts(model, index);

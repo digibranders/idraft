@@ -161,7 +161,7 @@ export function MapSearchBox(props: MapSearchBoxProps): ReactElement {
               index === active && 'bg-surface-hover',
             )}
           >
-            <span className="type-table wrap-anywhere text-foreground">{item.path}</span>
+            <span className="type-label wrap-anywhere text-foreground">{item.path}</span>
             <span className="truncate type-meta text-foreground-secondary">
               {item.title === '' ? t('searchNoTitle') : item.title}
             </span>

@@ -123,7 +123,9 @@ export function pageColumns({ level, t, total, platform }: PageColumnsContext): 
             <span className={row.cited === 0 ? 'text-foreground-tertiary' : 'text-foreground-secondary'}>
               {formatPercent(row.cited / row.retrieved, { decimals: 0 })}
             </span>
-            <span className="type-meta">{t('thenCitedOf', { cited: row.cited, retrieved: row.retrieved })}</span>
+            <span className="type-table text-foreground-tertiary">
+              {t('thenCitedOf', { cited: row.cited, retrieved: row.retrieved })}
+            </span>
           </span>
         ),
     },

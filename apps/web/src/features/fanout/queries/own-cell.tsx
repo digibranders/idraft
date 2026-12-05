@@ -21,7 +21,7 @@ export function OwnCell({ row, meta }: { row: FanoutQueryRow; meta: FanoutMeta }
       <span className={state === 'cited' ? 'truncate type-body-strong text-foreground' : 'truncate text-foreground'}>
         {t(state)}
       </span>
-      <span className="truncate num type-meta text-foreground-secondary">
+      <span className="truncate num type-table text-foreground-secondary">
         {t('count', { count, total: row.observations })}
       </span>
     </span>

@@ -41,7 +41,7 @@ export function treemapOption(tiles: readonly TreemapTile[], tokens: ChartTokens
         return (
           `<div class="rounded-lg border border-border bg-surface-elevated px-3 py-2 shadow-popover">` +
           `<div class="type-subsection-title text-foreground">${escapeHtml(tip.title)}</div>` +
-          `<div class="type-table num text-foreground-secondary">${escapeHtml(tip.detail)}</div></div>`
+          `<div class="type-label num text-foreground-secondary">${escapeHtml(tip.detail)}</div></div>`
         );
       },
     },

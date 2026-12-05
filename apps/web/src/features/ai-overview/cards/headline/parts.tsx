@@ -153,7 +153,7 @@ export function HeroRing({ split, center, centerNote, nameOf, percent, tipOf, la
       </div>
       <dl className="m-0 flex min-w-0 flex-1 flex-col gap-1">
         {SEGMENTS.map((segment) => (
-          <div key={segment} className="flex min-w-0 items-center gap-1.5 type-table">
+          <div key={segment} className="flex min-w-0 items-center gap-1.5 type-label">
             <span aria-hidden="true" className="size-2 shrink-0 rounded-xs" style={FILL[segment]} />
             <dt className="truncate text-foreground-secondary">{nameOf(segment)}</dt>
             <dd className="ml-auto num text-foreground">{percent(split.shares[segment])}</dd>

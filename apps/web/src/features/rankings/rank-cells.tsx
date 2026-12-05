@@ -210,7 +210,7 @@ export function RankChangeView({ display }: { display: ChangeDisplay }): ReactEl
     case 'arrow':
       return (
         <>
-          <span aria-hidden="true" className={cn('num type-table', TONE[display.tone])}>
+          <span aria-hidden="true" className={cn('num type-label', TONE[display.tone])}>
             {ARROWS[display.direction]}
             {formatInteger(display.amount)}
           </span>
@@ -222,7 +222,7 @@ export function RankChangeView({ display }: { display: ChangeDisplay }): ReactEl
     case 'flat':
       return (
         <>
-          <span aria-hidden="true" className={cn('num type-table', TONE.neutral)}>
+          <span aria-hidden="true" className={cn('num type-label', TONE.neutral)}>
             {formatInteger(0)}
           </span>
           <span className="sr-only">{t('speech.noChange')}</span>
@@ -231,7 +231,7 @@ export function RankChangeView({ display }: { display: ChangeDisplay }): ReactEl
     case 'new':
       return (
         <>
-          <span aria-hidden="true" className={cn('type-table', TONE.positive)}>
+          <span aria-hidden="true" className={cn('type-label', TONE.positive)}>
             {t('new')}
           </span>
           <span className="sr-only">{t('speech.entered')}</span>
@@ -240,7 +240,7 @@ export function RankChangeView({ display }: { display: ChangeDisplay }): ReactEl
     case 'lost':
       return (
         <>
-          <span aria-hidden="true" className={cn('type-table', TONE.negative)}>
+          <span aria-hidden="true" className={cn('type-label', TONE.negative)}>
             {t('lost')}
           </span>
           <span className="sr-only">{t('speech.dropped')}</span>

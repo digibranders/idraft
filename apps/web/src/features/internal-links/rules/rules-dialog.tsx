@@ -114,7 +114,7 @@ function ReadOnlyRules({
           <div className="flex flex-wrap items-center gap-2">
             <span className="w-6 num type-label text-foreground-tertiary">{rule.position}</span>
             <span className="type-body text-foreground-secondary">{t(rule.match_type)}</span>
-            <code className="type-table text-foreground">{rule.value}</code>
+            <code className="type-label text-foreground">{rule.value}</code>
             <TierBadge tier={rule.tier} withName />
           </div>
           <div className="pl-8">

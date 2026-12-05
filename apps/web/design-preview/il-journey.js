@@ -1533,7 +1533,7 @@ function pagePicker({ current, onPick, ariaLabel, popoverLabel }) {
   const trigger = el('button', `${APP_BUTTON_SM} max-w-80 ${FOCUS_RING}`);
   trigger.type = 'button';
   trigger.setAttribute('aria-label', `${ariaLabel}: ${page.path}. Change it.`);
-  trigger.append(icon('crosshair', 'size-icon-sm text-foreground-tertiary'), el('span', 'truncate type-table', page.path), icon('chevron-down', 'size-icon-sm text-foreground-tertiary'));
+  trigger.append(icon('crosshair', 'size-icon-sm text-foreground-tertiary'), el('span', 'truncate type-label text-foreground', page.path), icon('chevron-down', 'size-icon-sm text-foreground-tertiary'));
   popover(trigger, (panel, api) => {
     const search = el('input', `${FIELD} w-full`);
     search.type = 'search';

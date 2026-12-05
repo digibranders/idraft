@@ -130,7 +130,7 @@ export function SerpFeatureListView({
           );
         })}
         {display.overflow > 0 && (
-          <span className="num type-table text-foreground-muted">{t('more', { count: display.overflow })}</span>
+          <span className="num type-label text-foreground-muted">{t('more', { count: display.overflow })}</span>
         )}
       </span>
     </span>

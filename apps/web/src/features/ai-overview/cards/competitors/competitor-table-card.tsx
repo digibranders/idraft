@@ -232,7 +232,7 @@ export default function CompetitorTableCard({ item, options, live }: CardProps):
         return (
           <div className="flex flex-col gap-0.5">
             <span className="type-table text-foreground-secondary">{t('tooFew')}</span>
-            <span className="num type-meta text-foreground-tertiary">
+            <span className="num type-table text-foreground-tertiary">
               {t('tooFewLine', { count: cell.n, min: MIN_OBSERVATIONS })}
             </span>
           </div>
@@ -241,7 +241,7 @@ export default function CompetitorTableCard({ item, options, live }: CardProps):
         return (
           <div className="flex flex-col gap-0.5">
             <span className="num type-table-strong text-foreground">{percent(cell.value)}</span>
-            <span className="num type-meta text-foreground-tertiary">{t('averageLine', { count: cell.engines })}</span>
+            <span className="num type-table text-foreground-tertiary">{t('averageLine', { count: cell.engines })}</span>
           </div>
         );
       case 'value':
@@ -251,7 +251,7 @@ export default function CompetitorTableCard({ item, options, live }: CardProps):
               <span className="num type-table-strong text-foreground">{percent(cell.value)}</span>
               {cell.change === null ? null : <DeltaCell input={deltaInput(cell.change)} test="interim" />}
             </div>
-            <span className="type-meta text-foreground-tertiary">
+            <span className="type-table text-foreground-tertiary">
               {metric === 'mention'
                 ? t.rich('namedIn', { count: () => <SampleCount k={cell.k} n={cell.n} noun="answers" /> })
                 : t.rich('shareOf', { count: () => <SampleCount k={cell.k} n={cell.n} noun="brandMentions" /> })}

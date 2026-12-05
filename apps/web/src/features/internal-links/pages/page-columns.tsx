@@ -180,7 +180,7 @@ export function pageColumns(
       marker: (row) => {
         const text = redirectText(row);
         return text === undefined ? null : (
-          <span className="type-meta whitespace-nowrap text-foreground-secondary">{text}</span>
+          <span className="type-table whitespace-nowrap text-foreground-secondary">{text}</span>
         );
       },
       trailing: (row) => (

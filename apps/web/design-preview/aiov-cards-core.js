@@ -115,7 +115,7 @@ function visibilityRing({ shares, counts, visibility, detail, projectLine }) {
   mountChart(host, () => ringsOption({ rows: [{ label: 'AI visibility rate', shares, counts, center: valueText(visibility) }], segments: OUTCOME_SEGMENTS, width: host.clientWidth, height: 132, names: false }), { redrawOnResize: true });
   const legend = el('div', 'flex-1 min-w-0 flex flex-col gap-1');
   OUTCOME_SEGMENTS.forEach((segment, index) => {
-    const item = el('span', 'flex items-center gap-1.5 min-w-0 type-table');
+    const item = el('span', 'flex items-center gap-1.5 min-w-0 type-label');
     const dot = el('span', 'size-2 shrink-0 rounded-2xs');
     dot.style.background = `var(--${segment.token})`;
     dot.setAttribute('aria-hidden', 'true');
