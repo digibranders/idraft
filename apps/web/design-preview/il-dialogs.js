@@ -301,7 +301,7 @@ export function openCrawlSettings() {
   const panel = el('div', 'overflow-x-auto rounded-lg border border-border bg-surface');
   panel.append(recent);
   frame.body.append(
-    field('Schedule', schedule, { hint: "Runs at night in the project's time zone" }),
+    field('Schedule', schedule, { hint: "Runs between 00:00 and 09:00 in the project's time zone. Monthly means on the project's day each month." }),
     checkRow('Render JavaScript', draft.renderJs, (on) => {
       draft.renderJs = on;
     }),

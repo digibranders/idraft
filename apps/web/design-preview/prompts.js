@@ -777,7 +777,7 @@ function runNow(ids) {
   // A run asks the prompt. AI Overview is not asked: it arrives with the next rank check of the linked keyword
   const asked = scopeEngines().filter((engine) => engine.asked);
   if (asked.length === 0) {
-    toast({ title: 'Nothing to run', description: 'Google AI Overview is taken from rank checks, not asked. Add ChatGPT, Gemini or Google AI Mode to the scope to run these prompts.', tone: 'info' });
+    toast({ title: 'Nothing to run', description: 'Google AI Overview is taken from its own check of linked keywords, not asked. Add ChatGPT, Gemini or Google AI Mode to the scope to run these prompts.', tone: 'info' });
     return;
   }
   const runs = ids.length * asked.length;

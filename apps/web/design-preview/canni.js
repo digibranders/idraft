@@ -248,7 +248,7 @@ const empty = el('div', 'hidden flex-col items-center gap-2 px-4 py-12 text-cent
 scroller.append(table, empty);
 const footer = el('div', 'flex h-12 shrink-0 items-center gap-3 border-t border-border-subtle px-3');
 const footText = el('span', 'type-meta num');
-const updated = el('span', 'ml-auto type-meta whitespace-nowrap', `Updated ${dateOf(89)} · daily checks`);
+const updated = el('span', 'ml-auto type-meta whitespace-nowrap', `Updated ${dateOf(89)}`);
 footer.append(footText, updated);
 panel.append(panelBar, scroller, footer);
 view.replaceChildren(toolbar, stripGroup, panel);
@@ -609,7 +609,7 @@ function renderKeywords(rows) {
     sortHeader('URLs', 'urls', sort, onSort, { tip: 'How many of your pages ranked for the keyword in the period. Open it for the list with addresses and numbers' }),
     sortHeader('Impressions', 'impressions', sort, onSort, { tip: 'Times your site showed in Google for this keyword, from Search Console, over all your pages' }),
     sortHeader('Clicks', 'clicks', sort, onSort, { tip: 'Clicks to your site from Google for this keyword, from Search Console' }),
-    sortHeader('Avg position', 'position', sort, onSort, { tip: 'Average position of your site for this keyword, as Search Console reports it. It is not the rank of the daily check' }),
+    sortHeader('Avg position', 'position', sort, onSort, { tip: 'Average position of your site for this keyword, as Search Console reports it. It is not the rank from a rank check' }),
     plainHeader('Ranking page', { tip: `Which page ranked on each check of the last ${state.days} days, one cell per check. A color change is a switch` }),
   );
   thead.replaceChildren(headRow);

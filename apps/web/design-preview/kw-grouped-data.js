@@ -192,7 +192,7 @@ export function addKeywords(text, { group, country, devices }) {
 
 /**
  * Adds keywords typed one to a line in every country chosen: a keyword is tracked once in each country, and each
- * of those is checked on each device chosen, so 12 keywords in 2 countries on 2 devices are 48 checks a day.
+ * of those is checked on each device chosen, so 12 keywords in 2 countries on 2 devices are 48 checks a month.
  * @returns {{keywords: number, added: number, skipped: number, countries: number, checks: number}}
  */
 export function addTracked(text, { group, countries, devices }) {

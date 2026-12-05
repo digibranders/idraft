@@ -342,7 +342,7 @@ function checkRow(result, totals) {
   }
 
   const clicks = el('td', LIST_CELL);
-  if (link) clicks.append(NA('Counted in keywords from the daily rank checks, not in pages'));
+  if (link) clicks.append(NA('Counted in keywords from the rank checks, not in pages'));
   else clicks.append(el('span', `num type-table ${result.clicks > 0 ? 'text-foreground' : 'text-foreground-tertiary'}`, formatInteger(result.clicks)));
 
   const example = el('td', `${LIST_CELL} type-table text-foreground-secondary`);
