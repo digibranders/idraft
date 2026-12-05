@@ -8908,9 +8908,6 @@
       "notes": {
         "addLabel": "Add a note to {keyword}",
         "placeholder": "What you changed for this keyword, what is planned, what to check later.",
-        "empty": "No notes on this keyword yet.",
-        "emptyWhy": "Write down what you changed and when, so the next move in its rank has a reason beside it.",
-        "footer": "Everyone in this workspace can read these notes. They stay with this keyword on this device and location.",
         "loadFailed": "The notes of this keyword could not be loaded",
         "loadFailedReason": "The server returned an error. Nothing else in this drawer changed."
       },
@@ -10600,9 +10597,6 @@
         "editLabel": "Edit your note",
         "delete": "Delete note",
         "showOlder": "Show older notes",
-        "empty": "No notes on this page yet.",
-        "emptyWhy": "Write down what you changed and when, so the next drop or rise in its numbers has a reason beside it.",
-        "footer": "Everyone in this workspace can read these notes. They stay with this address when the site is crawled again.",
         "loadFailed": "The notes of this page could not be loaded",
         "added": "Note added",
         "saved": "Note saved",
