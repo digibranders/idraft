@@ -77,6 +77,9 @@ TENANT_TABLES: dict[str, str] = {
     "core.page_notes": "workspace_id",
     "core.page_note_attachments": "workspace_id",
     "core.keyword_notes": "workspace_id",
+    "core.keyword_note_attachments": "workspace_id",
+    "core.prompt_notes": "workspace_id",
+    "core.prompt_note_attachments": "workspace_id",
     "seo.crawl_runs": "workspace_id",
     "seo.crawl_pages": "workspace_id",
     "seo.crawl_links": "workspace_id",
@@ -323,13 +326,27 @@ async def seed_keywords(
         tracked_id,
         workspace_id,
     )
-    await db.execute(
+    keyword_note_id: uuid.UUID = await db.fetchval(
         "INSERT INTO core.keyword_notes (workspace_id, project_id, tracked_keyword_id, "
-        "author_id, body) VALUES ($1, $2, $3, $4, 'Moved the guide to the product page.')",
+        "author_id, body) VALUES ($1, $2, $3, $4, 'Moved the guide to the product page.') "
+        "RETURNING id",
         workspace_id,
         project_id,
         tracked_id,
         owner_id,
+    )
+    keyword_file_id = uuid.uuid4()
+    await db.execute(
+        "INSERT INTO core.keyword_note_attachments (id, workspace_id, project_id, "
+        "tracked_keyword_id, note_id, uploaded_by, storage_key, original_name, size_bytes, "
+        "content_type) VALUES ($1, $2, $3, $4, $5, $6, $7, 'brief.pdf', 1024, 'application/pdf')",
+        keyword_file_id,
+        workspace_id,
+        project_id,
+        tracked_id,
+        keyword_note_id,
+        owner_id,
+        f"notes/v1/{workspace_id}/{project_id}/{keyword_file_id}.zst",
     )
     group_id: uuid.UUID = await db.fetchval(
         "INSERT INTO seo.keyword_groups (workspace_id, project_id, name, path) "
@@ -1013,6 +1030,27 @@ async def seed_ai(
         prompt_id,
         term_id,
         workspace_id,
+    )
+    prompt_note_id: uuid.UUID = await db.fetchval(
+        "INSERT INTO core.prompt_notes (workspace_id, project_id, prompt_id, author_id, body) "
+        "VALUES ($1, $2, $3, $4, 'Reworded after the answer dropped us.') RETURNING id",
+        workspace_id,
+        project_id,
+        prompt_id,
+        owner_id,
+    )
+    prompt_file_id = uuid.uuid4()
+    await db.execute(
+        "INSERT INTO core.prompt_note_attachments (id, workspace_id, project_id, prompt_id, "
+        "note_id, uploaded_by, storage_key, original_name, size_bytes, content_type) "
+        "VALUES ($1, $2, $3, $4, $5, $6, $7, 'brief.pdf', 1024, 'application/pdf')",
+        prompt_file_id,
+        workspace_id,
+        project_id,
+        prompt_id,
+        prompt_note_id,
+        owner_id,
+        f"notes/v1/{workspace_id}/{project_id}/{prompt_file_id}.zst",
     )
     await db.execute(
         "INSERT INTO core.keyword_prompt_links (workspace_id, project_id, keyword_id, prompt_id, "

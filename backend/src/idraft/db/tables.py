@@ -1954,6 +1954,90 @@ page_note_attachments = Table(
     schema="core",
 )
 
+keyword_note_attachments = Table(
+    "keyword_note_attachments",
+    metadata,
+    _id(),
+    Column("workspace_id", Uuid, nullable=False),
+    Column("project_id", Uuid, nullable=False),
+    Column("tracked_keyword_id", Uuid, nullable=False),
+    Column("note_id", Uuid),
+    Column("uploaded_by", Uuid, ForeignKey(users.c.id), nullable=False),
+    Column("storage_key", Text, nullable=False, unique=True),
+    Column("original_name", Text, nullable=False),
+    Column("size_bytes", BigInteger, nullable=False),
+    Column("content_type", Text, nullable=False),
+    _created_at(),
+    Column("removed_at", DateTime(timezone=True)),
+    ForeignKeyConstraint(
+        ["note_id", "workspace_id"], [keyword_notes.c.id, keyword_notes.c.workspace_id]
+    ),
+    ForeignKeyConstraint(
+        ["project_id", "workspace_id"], [projects.c.id, projects.c.workspace_id], ondelete="CASCADE"
+    ),
+    ForeignKeyConstraint(
+        ["tracked_keyword_id", "project_id", "workspace_id"],
+        [tracked_keywords.c.id, tracked_keywords.c.project_id, tracked_keywords.c.workspace_id],
+        ondelete="CASCADE",
+    ),
+    schema="core",
+)
+
+prompt_notes = Table(
+    "prompt_notes",
+    metadata,
+    _id(),
+    Column("workspace_id", Uuid, nullable=False),
+    Column("project_id", Uuid, nullable=False),
+    Column("prompt_id", Uuid, nullable=False),
+    Column("author_id", Uuid, ForeignKey(users.c.id), nullable=False),
+    Column("body", Text, nullable=False),
+    Column("mentions", JSONB, nullable=False, server_default=FetchedValue()),
+    _created_at(),
+    Column("edited_at", DateTime(timezone=True)),
+    Column("deleted_at", DateTime(timezone=True)),
+    Column("deleted_by", Uuid, ForeignKey(users.c.id)),
+    UniqueConstraint("id", "workspace_id"),
+    ForeignKeyConstraint(
+        ["project_id", "workspace_id"], [projects.c.id, projects.c.workspace_id], ondelete="CASCADE"
+    ),
+    ForeignKeyConstraint(
+        ["prompt_id", "workspace_id"],
+        [ai_prompts.c.id, ai_prompts.c.workspace_id],
+        ondelete="CASCADE",
+    ),
+    schema="core",
+)
+
+prompt_note_attachments = Table(
+    "prompt_note_attachments",
+    metadata,
+    _id(),
+    Column("workspace_id", Uuid, nullable=False),
+    Column("project_id", Uuid, nullable=False),
+    Column("prompt_id", Uuid, nullable=False),
+    Column("note_id", Uuid),
+    Column("uploaded_by", Uuid, ForeignKey(users.c.id), nullable=False),
+    Column("storage_key", Text, nullable=False, unique=True),
+    Column("original_name", Text, nullable=False),
+    Column("size_bytes", BigInteger, nullable=False),
+    Column("content_type", Text, nullable=False),
+    _created_at(),
+    Column("removed_at", DateTime(timezone=True)),
+    ForeignKeyConstraint(
+        ["note_id", "workspace_id"], [prompt_notes.c.id, prompt_notes.c.workspace_id]
+    ),
+    ForeignKeyConstraint(
+        ["project_id", "workspace_id"], [projects.c.id, projects.c.workspace_id], ondelete="CASCADE"
+    ),
+    ForeignKeyConstraint(
+        ["prompt_id", "workspace_id"],
+        [ai_prompts.c.id, ai_prompts.c.workspace_id],
+        ondelete="CASCADE",
+    ),
+    schema="core",
+)
+
 crawl_runs = Table(
     "crawl_runs",
     metadata,
