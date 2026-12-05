@@ -484,7 +484,9 @@ class ProjectEngine(BaseModel):
     )
     estimated_monthly_cost_usd: Usd | None = Field(
         description="Active prompts x 365 / 24 runs a month x the task price, as if the engine "
-        "were on. Null when the price book has no price."
+        "were on. For Google AI Overview: the project's active tracked keywords x a check every "
+        "second day x the price of a page and the overview. Null when the price book has no "
+        "price."
     )
 
 
@@ -1050,7 +1052,8 @@ class LinkedKeyword(BaseModel):
 
 class PromptAiOverview(BaseModel):
     """What Google showed for the keyword a prompt is linked to at its latest rank check
-    (`include=ai_overview`). Read from the rank checks; nothing is asked of Google for it."""
+    (`include=ai_overview`). Read from the keyword's AI Overview check (every second day); nothing
+    is asked of Google for the prompt itself."""
 
     source_state: Literal["no_linked_keyword", "not_tracked", "no_surface", "ok"] = Field(
         description="`no_linked_keyword`: the prompt has no active link. `not_tracked`: none of "

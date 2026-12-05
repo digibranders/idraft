@@ -28,6 +28,7 @@ from idraft.api.projects import repository as projects
 from idraft.api.request_info import RequestInfo
 from idraft.api.schemas.ai import EngineUpdate
 from idraft.api.workspaces.access import WorkspaceAccess
+from idraft.collectors.ai_overview_checks import monthly_cost as overview_monthly_cost
 from idraft.db.engine import workspace_transaction
 from idraft.domain.ai_engines import (
     BASE_PLAN,
@@ -99,13 +100,17 @@ async def _views(
     for code in codes:
         engine = ENGINES[code]
         if engine.keyword_level:
-            # Read from rank checks: every prompt, and nothing of its own to pay.
+            # Read by a check of its own, every second day, for each tracked keyword (spec
+            # 2026-12-05): every prompt shows it, and the cost follows the keywords.
+            keywords = await repository.tracked_keyword_count(db, workspace_id, project_id)
             views.append(
                 EngineView(
                     engine=engine,
                     configured=configured.get(code),
                     active_prompts=len(lengths),
-                    estimated_monthly_cost_usd=Decimal("0.00"),
+                    estimated_monthly_cost_usd=await overview_monthly_cost(
+                        db, keywords, on=datetime.now(UTC).date()
+                    ),
                 )
             )
             continue

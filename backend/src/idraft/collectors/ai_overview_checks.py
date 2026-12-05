@@ -20,7 +20,8 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Mapping, Sequence
-from decimal import Decimal
+from datetime import date
+from decimal import ROUND_DOWN, Decimal
 from typing import Any, Final
 from uuid import UUID
 
@@ -186,6 +187,22 @@ class AiOverviewWorkload:
         self, db: AsyncSession, tasks: Sequence[LedgerTask]
     ) -> Mapping[TaskRef, CanonicalRequest]:
         return await serp_requests(db, tasks, ai_overview=True, resolve_poisoned=False)
+
+
+# A check every second day: 365 / 2 a year over 12 months (about 15.2 a month).
+CHECKS_A_MONTH: Final = Decimal(365) / Decimal(2) / Decimal(12)
+
+
+async def monthly_cost(db: AsyncSession, keywords: int, *, on: date) -> Decimal | None:
+    """What the AI Overview check of this many keywords costs a month by the price book (a page
+    and the AI Overview a check, on the standard queue), rounded down to the cent. None when the
+    book has no price."""
+    per_check = await estimate(
+        db, [Subject(UUID(int=0), 0, DEPTH)], queue="standard", on=on, ai_overview=True
+    )
+    if per_check is None:
+        return None
+    return (per_check * keywords * CHECKS_A_MONTH).quantize(Decimal("0.01"), rounding=ROUND_DOWN)
 
 
 async def _engine_is_on(db: AsyncSession, workspace_id: UUID, project_id: UUID) -> bool:

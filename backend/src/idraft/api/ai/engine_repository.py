@@ -16,7 +16,13 @@ from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import insert as upsert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from idraft.db.tables import ai_project_engines, ai_prompt_versions, ai_prompts, locations
+from idraft.db.tables import (
+    ai_project_engines,
+    ai_prompt_versions,
+    ai_prompts,
+    locations,
+    tracked_keywords,
+)
 from idraft.domain.ai_engines import (
     BASE_PLAN,
     PROMPT_ENGINES,
@@ -183,3 +189,19 @@ async def prompt_lengths(db: AsyncSession, workspace_id: UUID, project_id: UUID)
         )
     )
     return [int(length) for length in rows.scalars()]
+
+
+async def tracked_keyword_count(db: AsyncSession, workspace_id: UUID, project_id: UUID) -> int:
+    """The project's active Google tracked keywords: what the AI Overview check asks about."""
+    count: int = (
+        await db.execute(
+            select(func.count()).where(
+                tracked_keywords.c.workspace_id == workspace_id,
+                tracked_keywords.c.project_id == project_id,
+                tracked_keywords.c.search_engine == "google",
+                tracked_keywords.c.is_active,
+                tracked_keywords.c.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one()
+    return count

@@ -13,7 +13,7 @@ import pytest
 from idraft.api.resources import Resources
 from idraft.domain.ai_engines import BASE_PLAN, EngineCode
 from tests.api.ai.support import ai_project, seed_prompts
-from tests.api.auth.support import execute, fetch, make_workspace
+from tests.api.auth.support import execute, fetch, fetchrow, make_workspace
 from tests.api.entities.support import member, problem
 from tests.api.keywords.support import LOCATION, OTHER_LOCATION, errors, project_url
 from tests.conftest import PostgresServer
@@ -83,7 +83,7 @@ async def test_a_prompt_longer_than_an_engine_takes_is_not_counted_for_it(
     }
 
 
-async def test_google_ai_overview_costs_nothing_whether_it_is_on_or_off(
+async def test_google_ai_overview_costs_by_the_tracked_keywords_whether_it_is_on_or_off(
     api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
 ) -> None:
     workspace = await make_workspace(migrated)
@@ -107,12 +107,48 @@ async def test_google_ai_overview_costs_nothing_whether_it_is_on_or_off(
     on = costs(await api.get(url, headers=editor.headers))
 
     assert put.status_code == 200, put.text
+    # No tracked keyword, no check to pay for.
     assert put.json()["data"]["estimated_monthly_cost_usd"] == "0.00"
     assert off["google_ai_overview"] == on["google_ai_overview"] == "0.00"
     assert off == on
 
 
-async def test_turning_only_google_ai_overview_on_makes_no_schedule(
+async def test_google_ai_overview_costs_a_page_and_the_overview_a_check_every_second_day(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
+) -> None:
+    workspace = await make_workspace(migrated)
+    editor = await member(resources, migrated, workspace, "editor")
+    project = await ai_project(migrated, workspace)
+    for number in range(10):
+        keyword = await fetchrow(
+            migrated,
+            "INSERT INTO seo.keywords (workspace_id, text, normalized_text, language_code) "
+            "VALUES ($1, $2, $2, 'en') RETURNING id",
+            workspace.id,
+            f"crm {number}",
+        )
+        await execute(
+            migrated,
+            "INSERT INTO seo.tracked_keywords (workspace_id, project_id, keyword_id, "
+            "location_id, language_code, device) VALUES ($1, $2, $3, $4, 'en', 'desktop')",
+            workspace.id,
+            project,
+            keyword["id"],
+            LOCATION,
+        )
+
+    response = await api.get(project_url(workspace, project, "engines"), headers=editor.headers)
+
+    costs = {
+        row["engine"]["engine_code"]: row["estimated_monthly_cost_usd"]
+        for row in response.json()["data"]
+    }
+    # 10 keywords x 365 / 24 checks x $0.0012 (a page and the overview, standard queue), rounded
+    # down to the cent.
+    assert costs["google_ai_overview"] == "0.18"
+
+
+async def test_turning_only_google_ai_overview_on_makes_only_its_own_every_second_day_check(
     api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
 ) -> None:
     workspace = await make_workspace(migrated)
@@ -127,8 +163,21 @@ async def test_turning_only_google_ai_overview_on_makes_no_schedule(
 
     assert response.status_code == 200, response.text
     assert response.json()["data"]["is_enabled"] is True
-    assert (
-        await fetch(migrated, "SELECT id FROM ops.schedules WHERE project_id = $1", project) == []
+    (schedule,) = await fetch(
+        migrated,
+        "SELECT workload, name, cadence, window_start_local, window_hours, provider_mode, "
+        "selector, anchor_date IS NOT NULL AS anchored FROM ops.schedules WHERE project_id = $1",
+        project,
+    )
+    assert tuple(schedule) == (
+        "ai_overview",
+        "Google AI Overview checks",
+        "every_two_days",
+        time(1, 0),
+        8,
+        "standard_queue",
+        '{"all": true}',
+        True,
     )
 
 
