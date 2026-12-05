@@ -3,8 +3,8 @@
 import { useTranslations } from 'next-intl';
 import { useState, type ReactElement } from 'react';
 
-import { ListPopover, ListRow } from './list-popover';
-import { MarkedList, PresenceMark } from './presence-mark';
+import { ListPopover, ListRow } from '@/components/app/list-popover/list-popover';
+import { MarkedList, PresenceMark } from '@/components/app/list-popover/presence-mark';
 import type { LinksReading } from '../facts';
 import { Badge } from '@/components/ui/badge';
 import { Truncate } from '@/components/ui/truncate';

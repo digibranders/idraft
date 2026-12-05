@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import en from '../../../messages/en.json';
 import { useKeywordColumns } from './keyword-columns';
+import { EMPTY_VALUE } from '@/lib/format';
 import { makeQueryClient } from '@/lib/api/query-client';
 import type { EntityRef, TrackedKeywordRow } from '@/lib/api/types';
 import type { PairedRow } from './keyword-pairs';
@@ -128,26 +129,34 @@ describe('the keyword columns', () => {
     expect(queryByRole('img')).toBeNull();
   });
 
-  it('list the brands that rank for the keyword, best rank first, four or more as "+N"', () => {
+  it('list the brands that rank for the keyword, best rank first, four or more as "+N", with a mark for the own site', () => {
     const { result } = renderHook(() => useKeywordColumns('UTC'), { wrapper });
     const brands = result.current.find((column) => column.id === 'brands');
     const entry = (name: string, rank: number | null, state = 'ranked'): unknown => ({
       entity: { ...COMPETITOR, entity_id: name, canonical_name: name },
       current: { state, rank },
     });
-    const row = (ranks: unknown[] | undefined): PairedRow =>
-      ({ device: 'desktop', keyword: { text: 'soc' }, competitor_ranks: ranks }) as unknown as PairedRow;
-    const text = (ranks: unknown[] | undefined): string => {
-      const { container } = render(<>{brands?.cell(row(ranks))}</>);
+    const row = (ranks: unknown[] | undefined, own: unknown = { state: 'unranked', rank: null }): PairedRow =>
+      ({
+        device: 'desktop',
+        keyword: { text: 'soc' },
+        competitor_ranks: ranks,
+        state: { current: own },
+      }) as unknown as PairedRow;
+    const text = (ranks: unknown[] | undefined, own?: unknown): string => {
+      const { container } = render(<>{brands?.cell(row(ranks, own))}</>, { wrapper });
       return container.textContent ?? '';
     };
 
     expect(text([entry('Cirrus', 9), entry('Brightwave', 2), entry('Nimbus', null, 'beyond_depth')])).toBe(
       'Brightwave, Cirrus',
     );
-    expect(text([entry('A', 4), entry('B', 3), entry('C', 2), entry('D', 1), entry('E', 5)])).toBe('D, C, B +2');
-    expect(text([])).toBe('None');
-    expect(text(undefined)).toBe('None');
+    expect(text([entry('A', 4), entry('B', 3), entry('C', 2), entry('D', 1), entry('E', 5)])).toBe('D, C, B+2');
+    expect(text([])).toBe(EMPTY_VALUE);
+    expect(text(undefined)).toBe(EMPTY_VALUE);
+
+    const { getByRole } = render(<>{brands?.cell(row([entry('A', 4)], { state: 'ranked', rank: 2 }))}</>, { wrapper });
+    expect(getByRole('img', { name: 'Your site ranks for this keyword' })).toBeInTheDocument();
   });
 
   it('follow the order of the page template: CPC after AI Overview, Brands and the competitors after CPC', () => {

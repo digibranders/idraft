@@ -5,8 +5,8 @@ import type { ReactElement } from 'react';
 
 import { BrandRowView } from './brand-row';
 import { atTrackedLimit } from './competitor-model';
-import { ListPopover } from './list-popover';
-import { MarkedList, PresenceMark } from './presence-mark';
+import { ListPopover } from '@/components/app/list-popover/list-popover';
+import { MarkedList, PresenceMark } from '@/components/app/list-popover/presence-mark';
 import { useAddedBrands } from './use-added-brands';
 import {
   brandsOf,

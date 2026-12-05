@@ -3,7 +3,7 @@ import { useState, type ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { atTrackedLimit, TRACKED_LIMIT } from './competitor-model';
-import { ListPopover, ListRow } from './list-popover';
+import { ListPopover, ListRow } from '@/components/app/list-popover/list-popover';
 import { Button } from '@/components/ui/button';
 import { Tooltip } from '@/components/ui/tooltip';
 import { renderWithProviders } from '@/test/render';

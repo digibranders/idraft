@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, type ReactElement } from 'react';
 
 import type { AddedBrand } from './use-added-brands';
-import { ListRow } from './list-popover';
+import { ListRow } from '@/components/app/list-popover/list-popover';
 import type { BrandRow, PinnedOwnBrand } from '../facts';
 import { EntitySwatch } from '@/components/app/entity/entity-swatch';
 import { Badge } from '@/components/ui/badge';

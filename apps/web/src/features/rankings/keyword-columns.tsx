@@ -9,8 +9,9 @@ import { col, type UnknownValue } from '@/components/app/data-table/columns';
 import type { DataTableColumn } from '@/components/app/data-table/types';
 import { Icon } from '@/components/ui/icon';
 import type { EntityRef, TrackedKeywordRow } from '@/lib/api/types';
-import { formatInteger } from '@/lib/format';
+import { EMPTY_VALUE, formatInteger } from '@/lib/format';
 import { languageName } from '@/lib/format/language';
+import { KeywordBrandsCell, rankedBrands } from './keyword-brands-cell';
 import { TargetMismatchMarker } from './feature-cells';
 import { GSC_CLICKS, GSC_IMPRESSIONS, gscCount, gscStateOf, type GscMetric } from './gsc-counts';
 import { gscTrendOf } from './gsc-trend';
@@ -49,9 +50,6 @@ export const SORT_FIELDS: ReadonlySet<string> = new Set([
   'priority',
   'created_at',
 ]);
-
-/** How many brand names the Brands cell lists before "+N". */
-const BRANDS_SHOWN = 3;
 
 /** The id of the Country column, which the table shows only while more than one country is in view. */
 export const COUNTRY_COLUMN = 'country';
@@ -226,26 +224,21 @@ export function useKeywordColumns(
         },
         { header: t('cpc'), priority: 2, width: 112, unknown: missing },
       ),
-      col.text<TrackedKeywordRow>(
-        'brands',
-        (row) => {
-          const ranked = (row.competitor_ranks ?? [])
-            .filter((entry) => entry.current.state === 'ranked' && entry.current.rank !== null)
-            .sort((a, b) => (a.current.rank ?? 0) - (b.current.rank ?? 0))
-            .map((entry) => entry.entity.canonical_name);
-          if (ranked.length === 0) return null;
-          const more = ranked.length - BRANDS_SHOWN;
-          return ranked.slice(0, BRANDS_SHOWN).join(', ') + (more > 0 ? ` +${more}` : '');
-        },
-        {
-          header: t('brands'),
-          headerTooltip: t('brandsTooltip'),
-          priority: 3,
-          width: 176,
-          sortable: false,
-          unknown: () => ({ label: t('none') }),
-        },
-      ),
+      col.url<TrackedKeywordRow>('brands', () => null, {
+        header: t('brands'),
+        headerTooltip: t('brandsTooltip'),
+        priority: 3,
+        width: 272,
+        minWidth: 272,
+        sortable: false,
+        hasControls: true,
+        cell: (row) =>
+          rankedBrands(row, '').some((brand) => !brand.own) ? (
+            <KeywordBrandsCell row={row} />
+          ) : (
+            <span className="text-foreground-tertiary">{EMPTY_VALUE}</span>
+          ),
+      }),
       ...competitorColumns,
       ranks.trend,
       col.count<TrackedKeywordRow>('priority', (row) => row.priority, {
