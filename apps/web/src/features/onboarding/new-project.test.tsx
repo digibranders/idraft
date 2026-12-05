@@ -57,6 +57,17 @@ describe('New project', () => {
     expect(within(summary).getByText('Ready to create')).toBeInTheDocument();
   });
 
+  it('draws a value not set yet in a colour that is readable, never the muted one that is for icons', async () => {
+    renderWithProviders(form());
+    const summary = await screen.findByRole('complementary', { name: 'Summary' });
+    const unset = within(summary).getAllByText('Not set');
+    expect(unset.length).toBeGreaterThan(0);
+    for (const value of unset) {
+      expect(value).toHaveClass('text-foreground-tertiary');
+      expect(value).not.toHaveClass('text-foreground-muted');
+    }
+  });
+
   it('stops following the name once the address is edited', async () => {
     const { user } = renderWithProviders(form());
     const address = await screen.findByLabelText('Address');

@@ -101,7 +101,7 @@ export function ProjectSummary({
             <dd
               className={
                 row.value === null
-                  ? 'type-body text-foreground-muted'
+                  ? 'type-body text-foreground-tertiary'
                   : row.mono === true
                     ? 'type-mono break-all text-foreground'
                     : 'truncate type-body text-foreground'
