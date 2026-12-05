@@ -676,8 +676,8 @@ export function RankingsScreen({
         trigger={
           <IconButton
             icon={Plus}
-            iconSize="md"
-            size="icon"
+            // 32 px, as the location chip and the avatar beside it: a 36 px fill looks oversized
+            size="icon-sm"
             variant="primary"
             tooltipSide="bottom"
             label={canWrite ? t('add.open') : t('import.open')}
