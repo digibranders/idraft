@@ -12,7 +12,6 @@ import {
   firstDayKnown,
   lastEnd,
   limitDaysOf,
-  PRESET_DAYS,
   RANGE_PRESETS,
   resolveRange,
   type DateRangeValue,
@@ -108,7 +107,7 @@ export function PickerTrigger({
 
 /**
  * The date range of a page, in the top bar (10-forms.md section 10.2): a button that names the range, and a popover
- * with the presets (7, 28 and 90 days) and a custom range. The custom range has a typed start and end and a
+ * with the presets (this month, last month, 30 and 90 days) and a custom range. The custom range has a typed start and end and a
  * calendar; nothing applies until "Apply". Every day is a project day (`today` and `timeZone` come from the
  * project; the component never reads the clock). A range longer than the limit, before the first day with data,
  * after today, or in the wrong order is refused with the reason in words: nothing is clamped silently.
@@ -130,7 +129,7 @@ export function DateRangePicker({
   const limitDays = limitDaysOf(limits);
   const range = resolveRange(value, today);
   const resolvedText = formatDateRange(range.from, range.to);
-  const label = value.kind === 'preset' ? t('lastDays', { days: PRESET_DAYS[value.preset] }) : resolvedText;
+  const label = value.kind === 'preset' ? t('preset', { preset: value.preset }) : resolvedText;
   const shortLabel = t('short', { days: range.days });
   // The button shows the long form from 640 px and the short one below it: the name holds both, so what a person
   // sees (and says to a voice control) is in the name at every width (WCAG 2.5.3)
@@ -299,7 +298,7 @@ export function DateRangePicker({
 
   const choose = (preset: RangePreset): void => {
     onValueChange({ kind: 'preset', preset });
-    announce(`${prefix} ${t('lastDays', { days: PRESET_DAYS[preset] })}`, { key: 'date-range' });
+    announce(`${prefix} ${t('preset', { preset })}`, { key: 'date-range' });
     setOpen(false);
   };
 
@@ -378,10 +377,10 @@ export function DateRangePicker({
       aria-label={word ?? t('label')}
       padding="list"
       align="end"
-      // Presets alone: 176 px. With the calendar the popover is as wide as its content, and the popover's own
+      // Presets alone: 288 px. With the calendar the popover is as wide as its content, and the popover's own
       // cap (the available width) holds it inside a narrow screen
       width={customOpen ? 'date-range' : 'content'}
-      className={customOpen ? 'w-auto' : 'w-44 min-w-0'}
+      className={customOpen ? 'w-auto' : 'w-72 min-w-0'}
       open={open}
       onOpenChange={handleOpenChange}
       initialFocus={appliedRef}
@@ -413,14 +412,15 @@ export function DateRangePicker({
         <div
           role="group"
           aria-labelledby={presetsId}
-          className={cn('flex w-full flex-col gap-1', customOpen && 'md:w-44 md:shrink-0')}
+          className={cn('flex w-full flex-col gap-1', customOpen && 'md:w-72 md:shrink-0')}
         >
           <p id={presetsId} className="px-2 type-meta">
             {t('presets')}
           </p>
           {RANGE_PRESETS.map((preset) => {
             // A preset longer than the page's limit would be refused when the address is read back
-            const tooLong = PRESET_DAYS[preset] > limitDays;
+            const presetRange = resolveRange({ kind: 'preset', preset }, today);
+            const tooLong = presetRange.days > limitDays;
             return (
               <Button
                 key={preset}
@@ -435,12 +435,14 @@ export function DateRangePicker({
                 className="w-full justify-between"
                 onClick={() => choose(preset)}
               >
-                {t('lastDays', { days: PRESET_DAYS[preset] })}
+                {t('preset', { preset })}
+                {/* The dates the choice stands for, so "This month" and "Last 30 days" are not a guess */}
+                <span className="ml-auto pl-3 type-meta">{formatDateRange(presetRange.from, presetRange.to)}</span>
                 {presetApplied(preset) ? <Icon icon={Check} size="sm" /> : null}
               </Button>
             );
           })}
-          {RANGE_PRESETS.some((preset) => PRESET_DAYS[preset] > limitDays) ? (
+          {RANGE_PRESETS.some((preset) => resolveRange({ kind: 'preset', preset }, today).days > limitDays) ? (
             <span id={limitId} hidden>
               {t('limit', { max: limitDays })}
             </span>

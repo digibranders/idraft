@@ -4,13 +4,13 @@ import messages from '../../../../messages/en.json';
 import {
   CEILING_RANGE_DAYS,
   checkRange,
+  compareRange,
   DEFAULT_PRESET,
   droppedMessageKey,
   firstDay,
   lastEnd,
   limitDaysOf,
   MAX_RANGE_DAYS,
-  PRESET_DAYS,
   RANGE_PRESETS,
   readRangeParams,
   resolveRange,
@@ -30,7 +30,9 @@ describe('MAX_RANGE_DAYS', () => {
     // The answers route measures elapsed time and refuses 92 project days across a fall-back clock change
     expect(MAX_RANGE_DAYS).toBe(91);
     // The widest preset fits, so a preset is never refused
-    expect(Math.max(...Object.values(PRESET_DAYS))).toBeLessThanOrEqual(MAX_RANGE_DAYS);
+    for (const preset of RANGE_PRESETS) {
+      expect(resolveRange({ kind: 'preset', preset }, '2026-12-31').days).toBeLessThanOrEqual(MAX_RANGE_DAYS);
+    }
   });
 });
 
@@ -81,7 +83,7 @@ describe('droppedMessageKey', () => {
   it.each(REASONS)('maps %s to a message that exists and says what is shown instead', (reason) => {
     const { problem, key } = PROBLEMS[reason];
     expect(droppedMessageKey(problem)).toBe(key);
-    expect(messages.common.dateRange[key]).toMatch(/last 28 days are shown\.$/);
+    expect(messages.common.dateRange[key]).toMatch(/Last 30 days is shown\.$/);
   });
 
   it('gives each reason its own message, and the problem of a link past maxDays the too long one', () => {
@@ -101,22 +103,46 @@ describe('droppedMessageKey', () => {
 });
 
 describe('presets', () => {
-  it('are 7, 28 and 90 days, with 28 the default', () => {
-    expect(RANGE_PRESETS).toEqual(['7d', '28d', '90d']);
-    expect(PRESET_DAYS).toEqual({ '7d': 7, '28d': 28, '90d': 90 });
-    expect(DEFAULT_PRESET).toBe('28d');
+  it('are this month, last month, 30 and 90 days, with 30 the default', () => {
+    expect(RANGE_PRESETS).toEqual(['this_month', 'last_month', '30d', '90d']);
+    expect(DEFAULT_PRESET).toBe('30d');
   });
 
-  it('resolve to a range that ends on today, both ends included', () => {
-    expect(resolveRange({ kind: 'preset', preset: '7d' }, TODAY)).toEqual({
-      from: '2026-11-07',
+  it('resolve this month from the 1st to today', () => {
+    expect(resolveRange({ kind: 'preset', preset: 'this_month' }, TODAY)).toEqual({
+      from: '2026-11-01',
       to: TODAY,
-      days: 7,
+      days: 13,
     });
-    expect(resolveRange({ kind: 'preset', preset: '28d' }, TODAY)).toEqual({
-      from: '2026-10-17',
+    expect(resolveRange({ kind: 'preset', preset: 'this_month' }, '2026-12-01')).toEqual({
+      from: '2026-12-01',
+      to: '2026-12-01',
+      days: 1,
+    });
+  });
+
+  it('resolve last month to the whole month before, across a year and in a leap February', () => {
+    expect(resolveRange({ kind: 'preset', preset: 'last_month' }, TODAY)).toEqual({
+      from: '2026-10-01',
+      to: '2026-10-31',
+      days: 31,
+    });
+    expect(resolveRange({ kind: 'preset', preset: 'last_month' }, '2027-01-15')).toMatchObject({
+      from: '2026-12-01',
+      to: '2026-12-31',
+    });
+    expect(resolveRange({ kind: 'preset', preset: 'last_month' }, '2028-03-10')).toMatchObject({
+      from: '2028-02-01',
+      to: '2028-02-29',
+      days: 29,
+    });
+  });
+
+  it('resolve 30 and 90 days to a range that ends on today, both ends included', () => {
+    expect(resolveRange({ kind: 'preset', preset: '30d' }, TODAY)).toEqual({
+      from: '2026-10-15',
       to: TODAY,
-      days: 28,
+      days: 30,
     });
     expect(resolveRange({ kind: 'preset', preset: '90d' }, TODAY)).toEqual({
       from: '2026-08-16',
@@ -126,10 +152,10 @@ describe('presets', () => {
   });
 
   it('are project days: a preset across the October clock change still has its number of days', () => {
-    expect(resolveRange({ kind: 'preset', preset: '28d' }, '2026-10-30')).toEqual({
-      from: '2026-10-03',
+    expect(resolveRange({ kind: 'preset', preset: '30d' }, '2026-10-30')).toEqual({
+      from: '2026-10-01',
       to: '2026-10-30',
-      days: 28,
+      days: 30,
     });
   });
 
@@ -139,6 +165,26 @@ describe('presets', () => {
       to: '2026-10-31',
       days: 61,
     });
+  });
+});
+
+describe('compareRange', () => {
+  it('compares a whole month with the whole month before', () => {
+    expect(compareRange('2026-10-01', '2026-10-31')).toEqual({ from: '2026-09-01', to: '2026-09-30' });
+    expect(compareRange('2026-03-01', '2026-03-31')).toEqual({ from: '2026-02-01', to: '2026-02-28' });
+    expect(compareRange('2027-01-01', '2027-01-31')).toEqual({ from: '2026-12-01', to: '2026-12-31' });
+  });
+
+  it('compares a month to date with the same days of the month before, cut at its last day', () => {
+    expect(compareRange('2026-12-01', '2026-12-05')).toEqual({ from: '2026-11-01', to: '2026-11-05' });
+    expect(compareRange('2026-03-01', '2026-03-30')).toEqual({ from: '2026-02-01', to: '2026-02-28' });
+    expect(compareRange('2026-12-01', '2026-12-01')).toEqual({ from: '2026-11-01', to: '2026-11-01' });
+  });
+
+  it('compares any other range with as many days just before it', () => {
+    expect(compareRange('2026-10-15', '2026-11-13')).toEqual({ from: '2026-09-15', to: '2026-10-14' });
+    expect(compareRange('2026-11-02', '2026-11-30')).toEqual({ from: '2026-10-04', to: '2026-11-01' });
+    expect(compareRange('2026-10-01', '2026-11-05')).toEqual({ from: '2026-08-26', to: '2026-09-30' });
   });
 });
 
@@ -253,11 +299,12 @@ describe('lastEnd', () => {
 
 describe('writeRangeParams', () => {
   it('writes nothing for the default preset', () => {
-    expect(writeRangeParams({ kind: 'preset', preset: '28d' })).toEqual(NONE);
+    expect(writeRangeParams({ kind: 'preset', preset: '30d' })).toEqual(NONE);
   });
 
   it('writes win for another preset', () => {
-    expect(writeRangeParams({ kind: 'preset', preset: '7d' })).toEqual({ ...NONE, win: '7d' });
+    expect(writeRangeParams({ kind: 'preset', preset: 'this_month' })).toEqual({ ...NONE, win: 'this_month' });
+    expect(writeRangeParams({ kind: 'preset', preset: 'last_month' })).toEqual({ ...NONE, win: 'last_month' });
     expect(writeRangeParams({ kind: 'preset', preset: '90d' })).toEqual({ ...NONE, win: '90d' });
   });
 
@@ -271,7 +318,7 @@ describe('writeRangeParams', () => {
 });
 
 describe('readRangeParams', () => {
-  const DEFAULT = { kind: 'preset', preset: '28d' } as const;
+  const DEFAULT = { kind: 'preset', preset: '30d' } as const;
 
   it('reads nothing as the default, with no reason', () => {
     expect(readRangeParams(NONE, LIMITS)).toEqual({ value: DEFAULT, dropped: null });
@@ -279,8 +326,9 @@ describe('readRangeParams', () => {
 
   it('reads what writeRangeParams wrote', () => {
     for (const value of [
-      { kind: 'preset', preset: '7d' },
-      { kind: 'preset', preset: '28d' },
+      { kind: 'preset', preset: 'this_month' },
+      { kind: 'preset', preset: 'last_month' },
+      { kind: 'preset', preset: '30d' },
       { kind: 'preset', preset: '90d' },
       { kind: 'custom', from: '2026-09-01', to: '2026-10-31' },
     ] as const) {
@@ -288,14 +336,14 @@ describe('readRangeParams', () => {
     }
   });
 
-  it('falls back to 28 days with too_long for a 120 day link', () => {
+  it('falls back to 30 days with too_long for a 120 day link', () => {
     expect(readRangeParams({ win: null, from: '2026-07-16', to: '2026-11-12' }, LIMITS)).toEqual({
       value: DEFAULT,
       dropped: { code: 'too_long', days: 120, max: 91 },
     });
   });
 
-  it('falls back to 28 days with invalid for dates that are not dates', () => {
+  it('falls back to 30 days with invalid for dates that are not dates', () => {
     expect(readRangeParams({ win: null, from: 'abc', to: '2026-11-12' }, LIMITS)).toEqual({
       value: DEFAULT,
       dropped: { code: 'invalid', field: 'from' },
@@ -339,6 +387,16 @@ describe('readRangeParams', () => {
     });
   });
 
+  it('reads the old presets as the new ones, with no reason: 7d and 28d are last 30 days, 90d is last 90 days', () => {
+    for (const win of ['7d', '28d', '30d']) {
+      expect(readRangeParams({ win, from: null, to: null }, LIMITS)).toEqual({ value: DEFAULT, dropped: null });
+    }
+    expect(readRangeParams({ win: '90d', from: null, to: null }, LIMITS)).toEqual({
+      value: { kind: 'preset', preset: '90d' },
+      dropped: null,
+    });
+  });
+
   it('ignores an unknown preset, with invalid', () => {
     expect(readRangeParams({ win: '12w', from: null, to: null }, LIMITS)).toEqual({
       value: DEFAULT,
@@ -355,7 +413,7 @@ describe('readRangeParams', () => {
   });
 
   it('prefers from and to to win when a link carries both', () => {
-    expect(readRangeParams({ win: '7d', from: '2026-09-01', to: '2026-10-31' }, LIMITS)).toEqual({
+    expect(readRangeParams({ win: '90d', from: '2026-09-01', to: '2026-10-31' }, LIMITS)).toEqual({
       value: { kind: 'custom', from: '2026-09-01', to: '2026-10-31' },
       dropped: null,
     });
