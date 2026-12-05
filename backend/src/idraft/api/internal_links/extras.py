@@ -45,6 +45,7 @@ UNCHANGED: Final = PageChange(
 
 # D8: a tracked keyword belongs to its target page, or, with no target, to the page it ranks
 # with. Several tracked rows of one keyword (devices, locations) count once, the best ranking.
+# Google rows only for now (Bing design 5.5): a Bing rank must not replace the Google one.
 _KEYWORDS = text(
     """
     WITH owned AS (
@@ -60,6 +61,7 @@ _KEYWORDS = text(
              AND m.source = :source AND m.workspace_id = tk.workspace_id
         WHERE tk.workspace_id = CAST(:workspace_id AS uuid)
           AND tk.project_id = CAST(:project_id AS uuid)
+          AND tk.search_engine = 'google'
           AND tk.is_active AND tk.deleted_at IS NULL
     )
     SELECT DISTINCT ON (page_url, keyword_id) page_url, keyword, rank, change, volume, observed_at
