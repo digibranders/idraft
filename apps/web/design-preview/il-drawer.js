@@ -12,7 +12,7 @@
  * It steps through the list it was opened from and closes with Escape. Exports `openInspector`, `closeInspector`,
  * `redrawInspector` and `crawlPageOf`.
  */
-import { BUTTON_SM, copyText, downloadCsv, icon, iconButton, popover, selectField, toast } from './perf-ui.js';
+import { BUTTON_SM, copyText, downloadCsv, icon, popover, selectField, toast } from './perf-ui.js';
 import { el } from './prompts-parts.js';
 import { PLACEMENT_LABEL, activePages, allTags, currentCrawl, anchorStats, avgRank, citationsOf, crawlOrder, depth, flagBadge, flags, ins, isActiveLink, keywordsOf, links, number, outs, pageById, pageDelta, plural, refresh, resetToRule, routeFromHome, setFocus, setTier, sourceText, state, statusBadge, tierBg, tierCode, tierIdOf, tierKeys, tierLabel, tierOf, tiers, suggestedLinks, hasRelatedPages } from './il-model.js';
 import { newTagForm, shownPageIds } from './il-pages.js';
@@ -25,7 +25,8 @@ import { historyOf } from './history-data.js';
 import { listPages, searchPageOf } from './perf-data.js';
 import { createDetail } from './perf-detail.js';
 import { pageModel, rangesOf, readState } from './perf-model.js';
-import { TAB_BAR, tabClass } from './page-tabs.js';
+import { APP_TAB_BAR, appTabClass } from './page-tabs.js';
+import { GHOST, ICON_SM, PRIMARY, SECONDARY } from './kw-grouped-cells.js';
 
 const HOST_URL = 'https://eventussecurity.com';
 const LIST_LIMIT = 8;
@@ -643,29 +644,34 @@ const TAB_BODY = {
   ai: (page) => [citationsSection(page)],
 };
 
+/** A ghost icon button, as the inspector header draws its close and step buttons. */
+function ghost(name, label, onClick) {
+  const node = el('button', `${GHOST} ${ICON_SM}`);
+  node.type = 'button';
+  node.setAttribute('aria-label', label);
+  node.dataset.tip = label;
+  node.append(icon(name, 'size-icon-sm'));
+  node.addEventListener('click', onClick);
+  return node;
+}
+
 function tabStrip(page) {
-  const strip = el('div', TAB_BAR);
+  const strip = el('div', `${APP_TAB_BAR} mt-1 px-4`);
   strip.setAttribute('role', 'tablist');
   strip.setAttribute('aria-label', 'Page sections');
-  const count = issuesOf(page.id).total;
   TABS.forEach(([key, label]) => {
     const on = key === activeTab;
-    const tab = el('button', tabClass(on));
+    const tab = el('button', appTabClass(on));
     tab.type = 'button';
     tab.setAttribute('role', 'tab');
     tab.setAttribute('aria-selected', String(on));
-    tab.append(el('span', '', label));
+    // The label over an unseen bold copy, so a tab is as wide chosen or not (ReservedLabel in components/ui/tabs.tsx)
+    const reserved = el('span', 'grid');
+    reserved.append(el('span', 'col-start-1 row-start-1', label), el('span', 'invisible col-start-1 row-start-1 type-body-strong', label));
+    reserved.lastChild.setAttribute('aria-hidden', 'true');
+    tab.append(reserved);
     const notes = key === 'notes' ? noteCount(page) : 0;
-    if (notes > 0) {
-      const badge = el('span', 'inline-flex h-5 min-w-5 items-center justify-center rounded-sm bg-neutral-subtle px-1 type-label num text-neutral-text', String(notes));
-      badge.setAttribute('aria-hidden', 'true');
-      tab.append(badge, el('span', 'sr-only', `, ${plural(notes, 'note')}`));
-    }
-    if (key === 'issues' && count > 0) {
-      const badge = el('span', 'inline-flex h-5 min-w-5 items-center justify-center rounded-sm bg-neutral-subtle px-1 type-label num text-neutral-text', String(count));
-      badge.setAttribute('aria-hidden', 'true');
-      tab.append(badge, el('span', 'sr-only', `, ${plural(count, 'issue')}`));
-    }
+    if (notes > 0) tab.append(' ', el('span', 'num type-micro text-foreground-tertiary', String(notes)));
     tab.addEventListener('click', () => showTab(key));
     strip.append(tab);
   });
@@ -687,37 +693,66 @@ function draw() {
   host = null;
   const page = state.open ? pageById(state.open) : null;
   if (!page) return;
-  host = el('aside', 'fixed inset-y-0 right-0 z-(--z-drawer) w-full max-w-full bg-surface border-l border-border shadow-popover flex flex-col');
+  host = el('aside', 'flex flex-col rounded-xl border border-border bg-background shadow-inspector fixed top-inspector-top right-3 bottom-3 z-(--z-drawer)');
   host.dataset.page = page.id;
   // Resizable like every drawer: a handle on the left edge, one saved width, 640 px until the person picks one
   globalThis.PreviewUI.attachResizableWidth(host).apply(640);
   host.setAttribute('aria-label', `Page ${page.path}`);
   const ids = (stepOrder ?? shownPageIds)();
   const index = ids.indexOf(page.id);
-  const head = el('header', 'px-4 pt-3 pb-2 flex items-start gap-2');
-  const text = el('div', 'min-w-0 flex-1 flex flex-col');
-  text.append(el('h2', 'type-section-title truncate', page.path), el('span', 'type-meta truncate', page.title));
-  const previous = iconButton('chevron-up', 'Previous page', () => step(-1));
-  const next = iconButton('chevron-down', 'Next page', () => step(1));
+  const frame = el('div', 'flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl');
+  // The header of components/app/inspector/inspector.tsx: the path, then "Page", the title and the step buttons
+  const head = el('div', 'flex flex-col gap-2 px-4 pt-4');
+  const titleRow = el('div', 'flex items-start gap-2');
+  const tools = el('div', 'flex shrink-0 items-center gap-1');
+  tools.append(ghost('x', 'Close', closeInspector));
+  titleRow.append(el('h2', 'line-clamp-2 min-w-0 flex-1 type-inspector-title text-balance text-foreground outline-none', page.path), tools);
+  const metaRow = el('div', 'flex min-h-control-sm items-center gap-2');
+  const meta = el('p', 'flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 type-meta');
+  const aria = el('span', '', '·');
+  aria.setAttribute('aria-hidden', 'true');
+  meta.append(el('span', 'num', 'Page'), aria, el('span', 'type-meta text-foreground-secondary', page.title));
+  const previous = ghost('chevron-up', 'Previous page', () => step(-1));
+  const next = ghost('chevron-down', 'Next page', () => step(1));
   previous.disabled = index <= 0;
   next.disabled = index === -1 || index >= ids.length - 1;
-  const visit = el('a', 'size-control-sm shrink-0 rounded-md border border-border bg-surface flex items-center justify-center text-foreground-secondary hover:bg-surface-hover');
+  const nav = el('div', 'flex shrink-0 items-center gap-1');
+  nav.append(previous, next);
+  metaRow.append(meta);
+  if (index !== -1) metaRow.append(nav);
+  head.append(titleRow, metaRow);
+  const content = el('div', 'min-h-0 flex-1 overflow-y-auto overscroll-contain');
+  const panel = el('div', 'flex flex-col gap-3 p-4');
+  content.dataset.body = '';
+  panel.append(...TAB_BODY[activeTab](page));
+  content.append(panel);
+  // A tab other than Search holds no Monitoring detail: let it go
+  if (activeTab !== 'search') disposeEmbedded();
+  const bodyWrap = el('div', 'flex min-w-0 flex-col min-h-0 flex-1');
+  bodyWrap.append(tabStrip(page), content);
+  // The footer: Copy URL on the left, Visit page and Open in journey on the right
+  const foot = el('div', 'flex shrink-0 items-center gap-2 border-t border-border-subtle bg-surface px-5 py-3');
+  const copy = el('button', `${SECONDARY} h-control-sm px-2`);
+  copy.type = 'button';
+  copy.append(icon('copy', 'size-icon-sm shrink-0'), 'Copy URL');
+  copy.addEventListener('click', () => copyText(`${HOST_URL}${page.path}`, 'URL copied'));
+  const right = el('div', 'ml-auto flex items-center gap-2');
+  const visit = el('a', `${SECONDARY} h-control px-3`);
   visit.href = `${HOST_URL}${page.path}`;
   visit.target = '_blank';
   visit.rel = 'noopener noreferrer';
-  visit.setAttribute('aria-label', 'Visit page');
-  visit.dataset.tip = 'Visit page';
-  visit.append(icon('external-link', 'size-icon'));
-  const copy = iconButton('copy', 'Copy URL', () => copyText(`${HOST_URL}${page.path}`, 'URL copied'));
-  head.append(text, previous, next, copy, visit, iconButton('x', 'Close', closeInspector));
-  const tabsRow = el('div', 'px-4 pb-3 border-b border-border');
-  tabsRow.append(tabStrip(page));
-  const content = el('div', 'flex-1 min-h-0 overflow-auto px-4 py-4 flex flex-col gap-5');
-  content.dataset.body = '';
-  content.append(...TAB_BODY[activeTab](page));
-  // A tab other than Search holds no Monitoring detail: let it go
-  if (activeTab !== 'search') disposeEmbedded();
-  host.append(head, tabsRow, content);
+  visit.append(icon('external-link', 'size-icon shrink-0'), 'Visit page');
+  const journey = el('button', `${PRIMARY} h-control px-3`);
+  journey.type = 'button';
+  journey.append(icon('workflow', 'size-icon shrink-0'), 'Open in journey');
+  journey.addEventListener('click', () => {
+    setFocus(page.id);
+    closeInspector();
+  });
+  right.append(visit, journey);
+  foot.append(copy, right);
+  frame.append(head, bodyWrap, foot);
+  host.append(frame);
   host.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') closeInspector();
   });
