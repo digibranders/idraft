@@ -4,7 +4,7 @@
  * pages competes. Only keywords you already track appear, so the page costs no extra provider call: every daily check
  * already keeps each of your pages in the top 100 (docs/33).
  *
- * Layout (template T2, as Citations): the scope toolbar, then one panel with the filters and a table
+ * Layout (template T2, as Citations): the device toggle and Filter bar, then one panel with the filters and a table
  * that scrolls inside. A row opens the right inspector (canni-inspector.js), whose Timeline lists the switches of the
  * ranking page; the chart that explains a single keyword (rank by page) is in the drawer too.
  *
@@ -13,7 +13,8 @@
 import { formatInteger, formatPercent } from './vendor/format/number.js';
 import { DEVICES, OWN_DOMAIN, PERIODS, VERDICTS, colorsOf, dateOf, isConflict, keywordRows, pageKeys, pageOf } from './canni-data.js';
 import { GROUPS } from './kw-grouped-data.js';
-import { createSelect } from './aiov-controls.js';
+import { GHOST, SECONDARY, button, segmented } from './kw-grouped-cells.js';
+import { popover } from './perf-ui.js';
 import { NEUTRAL_BADGE, el, icon } from './aiov-parts.js';
 import { initCannibalizationInspector, openCannibalizationKeyword, refreshCannibalizationInspector } from './canni-inspector.js';
 
@@ -130,35 +131,99 @@ export function historyStrip(now, { height = 16, label } = {}) {
 }
 
 // -------------------------------------------------------------------------------------------------
-// Toolbar: the scope on the left, Export on the right
+// Header, as Keywords: the device toggle and the Filter bar on the page; the period and Export in the top bar
 
 const title = el('h1', 'sr-only', 'Cannibalization');
-const deviceSelect = createSelect({ name: 'Device', options: DEVICES.map((device) => ({ id: device.id, label: device.label })), get: () => state.device, set: (id) => set({ device: id }), width: 'min-w-44', triggerWidth: 'sm:w-36' });
-const groupSelect = createSelect({ name: 'Group', options: [{ id: 'all', label: 'All groups' }, ...GROUPS.map((group) => ({ id: group.name, label: group.name }))], get: () => state.group, set: (id) => set({ group: id }), width: 'min-w-60', triggerWidth: 'sm:w-56' });
-const periodSelect = createSelect({ name: 'Period', options: PERIODS.map((period) => ({ id: String(period.id), label: period.label, note: `${dateOf(90 - period.id)} to ${dateOf(89)}` })), get: () => String(state.days), set: (id) => set({ days: Number(id) }), width: 'min-w-56', triggerWidth: 'sm:w-44' });
-
-const reset = el('button', 'size-control shrink-0 rounded-md flex items-center justify-center text-foreground-secondary hover:bg-surface-hover hover:text-foreground');
-reset.type = 'button';
-reset.dataset.tip = 'Reset scope';
-reset.setAttribute('aria-label', 'Reset scope');
-reset.append(icon('undo-2', 'size-icon'));
-reset.addEventListener('click', () => set({ device: DEFAULTS.device, group: DEFAULTS.group, days: DEFAULTS.days }));
-const isDefaultScope = () => state.device === DEFAULTS.device && state.group === DEFAULTS.group && state.days === DEFAULTS.days;
-
-const scopeBar = el('div', 'grid grid-cols-2 gap-2 w-full lg:w-auto lg:flex lg:flex-wrap lg:items-center');
-scopeBar.setAttribute('role', 'group');
-scopeBar.setAttribute('aria-label', 'Scope');
-scopeBar.append(deviceSelect.trigger, groupSelect.trigger, periodSelect.trigger, reset);
-
-const exportButton = el('button', 'h-control-sm px-2 rounded-md border border-border bg-surface flex items-center gap-2 whitespace-nowrap type-body-strong text-foreground hover:bg-surface-hover focus-visible:focus-ring');
-exportButton.type = 'button';
-exportButton.dataset.previewNote = 'Exporting this table';
-exportButton.append(icon('download', 'size-icon-sm'), el('span', '', 'Export'));
+const DEVICE_OPTIONS = DEVICES.map((device) => [device.id, device.label, device.id === 'desktop' ? 'monitor' : 'smartphone']);
+const deviceHost = el('div', 'flex shrink-0');
+const filterLine = el('div', 'flex min-w-0 flex-1 basis-24 flex-wrap items-center gap-2');
 const toolbar = el('section', 'flex flex-wrap items-center gap-x-4 gap-y-2');
-toolbar.setAttribute('aria-label', 'Scope and actions');
-const right = el('div', 'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 xl:ml-auto');
-right.append(exportButton, el('p', 'min-w-0 type-meta'));
-toolbar.append(title, scopeBar, right);
+toolbar.setAttribute('aria-label', 'Scope');
+toolbar.append(title, deviceHost, filterLine);
+
+const MENU_ITEM = 'w-full min-h-9 px-2 rounded-md flex items-center gap-2 type-body text-foreground text-left hover:bg-surface-hover focus-visible:bg-surface-hover';
+
+/** A menu row; `checked` shows a check, `detail` is a short fact at its end. */
+function menuItem(panel, api, label, { iconName, detail, checked, run }) {
+  const node = el('button', MENU_ITEM);
+  node.type = 'button';
+  node.setAttribute('role', checked === undefined ? 'menuitem' : 'menuitemcheckbox');
+  if (checked !== undefined) node.setAttribute('aria-checked', String(checked));
+  node.append(iconName ? icon(iconName, 'size-icon-sm text-foreground-tertiary') : el('span', 'size-4'), el('span', 'flex-1 truncate', label));
+  if (detail) node.append(el('span', 'type-label text-foreground-tertiary whitespace-nowrap', detail));
+  if (checked) node.append(icon('check', 'size-icon-sm text-primary-text'));
+  node.addEventListener('click', () => {
+    api.close();
+    run();
+  });
+  panel.append(node);
+  return node;
+}
+
+/** The Filter button of Keywords: pick a field, then a value. Group is the only field here, so it is the one chip. */
+const filterButton = button(GHOST, 'h-control px-3', [icon('plus', 'shrink-0 size-icon'), document.createTextNode('Filter')], 'Add a filter');
+popover(filterButton, (panel, api) => {
+  const fields = () => {
+    panel.replaceChildren();
+    panel.classList.add('p-1', 'flex', 'flex-col');
+    const row = menuItem(panel, { close: () => {} }, 'Group', { run: values });
+    row.append(icon('chevron-right', 'size-icon-sm text-foreground-tertiary'));
+  };
+  const values = () => {
+    panel.replaceChildren();
+    const back = el('button', `${MENU_ITEM} text-foreground-secondary`);
+    back.type = 'button';
+    back.append(icon('chevron-left', 'size-icon-sm'), el('span', '', 'Group'));
+    back.addEventListener('click', fields);
+    panel.append(back);
+    GROUPS.forEach((group) => menuItem(panel, api, group.name, { checked: state.group === group.name, run: () => set({ group: state.group === group.name ? 'all' : group.name }) }));
+  };
+  fields();
+}, { label: 'Add a filter' });
+
+function renderScope() {
+  deviceHost.replaceChildren(segmented(DEVICE_OPTIONS, state.device, 'Device', (id) => set({ device: id })));
+  const chips = state.group === 'all' ? [] : [button(SECONDARY, 'h-control-sm pl-2 pr-1', [el('span', '', state.group), icon('x', 'shrink-0 size-icon-sm text-foreground-tertiary')], `Remove filter ${state.group}`)];
+  chips.forEach((chip) => chip.addEventListener('click', () => set({ group: 'all' })));
+  filterLine.replaceChildren(filterButton, ...chips);
+  if (chips.length > 0) {
+    const clear = el('button', 'type-body text-link hover:underline', 'Clear filters');
+    clear.type = 'button';
+    clear.addEventListener('click', () => set({ group: 'all' }));
+    filterLine.append(clear);
+  }
+}
+
+// The top bar, after the period and before the notifications: the period button of the other pages and Export as an icon button
+const PERIOD_BUTTON = 'relative hidden md:inline-flex h-control shrink-0 whitespace-nowrap px-3 rounded-md border border-border bg-surface items-center justify-center gap-2 type-body-strong text-foreground hover:bg-surface-hover aria-expanded:bg-surface-selected';
+const periodLabel = el('span', '');
+const periodButton = el('button', PERIOD_BUTTON);
+periodButton.type = 'button';
+periodButton.append(icon('calendar', 'size-icon text-foreground-tertiary'), periodLabel, icon('chevron-down', 'size-icon-sm text-foreground-tertiary'));
+popover(periodButton, (panel, api) => {
+  panel.classList.add('p-1', 'flex', 'flex-col');
+  PERIODS.forEach((period) => menuItem(panel, api, period.label, { detail: `${dateOf(90 - period.id)} to ${dateOf(89)}`, checked: state.days === period.id, run: () => set({ days: period.id }) }));
+}, { label: 'Period' });
+
+const exportButton = button(GHOST, 'size-control', [icon('download', 'shrink-0 size-icon-md')], 'Export');
+exportButton.dataset.tip = 'Export';
+popover(exportButton, (panel, api) => {
+  panel.classList.add('p-1', 'flex', 'flex-col');
+  const note = (name) => () => ui.toast({ title: `${name} is not in this preview`, description: 'The export is built in the app.', tone: 'info' });
+  menuItem(panel, api, 'Excel workbook with summary', { iconName: 'file-chart-column', run: note('The Excel export') });
+  menuItem(panel, api, 'CSV, table only', { iconName: 'file-text', run: note('The CSV export') });
+}, { label: 'Export' });
+
+const barActions = el('span', 'flex items-center gap-1 sm:gap-3');
+barActions.append(periodButton, exportButton);
+
+function renderBar() {
+  const label = PERIODS.find((period) => period.id === state.days)?.label ?? '';
+  periodLabel.textContent = label;
+  periodButton.setAttribute('aria-label', `Period: ${label}`);
+  periodButton.dataset.tip = `${dateOf(90 - state.days)} to ${dateOf(89)}`;
+  if (!barActions.isConnected) ui.$('[data-popup="pop-notifications"]')?.before(barActions);
+}
 
 // -------------------------------------------------------------------------------------------------
 // The panel: toolbar, table, empty state
@@ -601,9 +666,8 @@ export const rowsOf = () => keywordRows({ device: state.device, group: state.gro
 
 function render() {
   if (ui.currentRoute().view !== 'cannibalization') return;
-  [deviceSelect, groupSelect, periodSelect].forEach((select) => select.refresh());
-  reset.classList.toggle('invisible', isDefaultScope());
-  reset.classList.toggle('max-lg:hidden', isDefaultScope());
+  renderScope();
+  renderBar();
   if (search.value !== state.search) search.value = state.search;
 
   const rows = rowsOf();
@@ -622,6 +686,7 @@ window.addEventListener('preview-route', (event) => {
 });
 window.addEventListener('preview-leave', (event) => {
   if (event.detail.from !== 'cannibalization') return;
+  barActions.remove();
   history.replaceState(null, '', location.pathname + location.hash);
 });
 
