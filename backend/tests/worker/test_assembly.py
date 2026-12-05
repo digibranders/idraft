@@ -271,7 +271,12 @@ async def test_rank_checks_are_registered_only_where_their_answers_can_be_kept(
         )
         registry = production_registry(with_storage)
         assert registry.workloads == frozenset(
-            {TaskWorkload.KEYWORD_METRICS, TaskWorkload.SEO_RANK, TaskWorkload.AI_PROMPT}
+            {
+                TaskWorkload.KEYWORD_METRICS,
+                TaskWorkload.SEO_RANK,
+                TaskWorkload.AI_PROMPT,
+                TaskWorkload.AI_OVERVIEW,
+            }
         )
         ticks = ticks_of(with_storage, registry)
 

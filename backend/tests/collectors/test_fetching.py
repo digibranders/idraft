@@ -643,6 +643,7 @@ async def test_a_result_that_does_not_parse_fails_the_task(
 def test_each_workload_keeps_its_raw_results_as_long_as_its_class_says() -> None:
     assert dict(RETENTION_CLASS) == {
         TaskWorkload.SEO_RANK: "serp_raw",
+        TaskWorkload.AI_OVERVIEW: "serp_raw",
         TaskWorkload.KEYWORD_METRICS: "serp_raw",
         TaskWorkload.DISCOVERY: "serp_raw",
         TaskWorkload.AI_PROMPT: "ai_raw",

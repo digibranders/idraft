@@ -100,7 +100,8 @@ async def _ingested_rank_task(
     run = await db.fetchval(
         "INSERT INTO ops.collection_runs (workspace_id, project_id, workload, window_start, "
         "window_end, trigger, status, config_snapshot) "
-        "VALUES ($1, $2, 'seo_rank', $3::timestamptz, $3::timestamptz + interval '1 hour', 'manual', 'completed', '{}') "
+        "VALUES ($1, $2, 'seo_rank', $3::timestamptz, $3::timestamptz + interval '1 hour', "
+        "'manual', 'completed', '{}') "
         "RETURNING id",
         workspace,
         project,
