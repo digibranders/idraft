@@ -13,6 +13,7 @@ import { usePageShortcuts } from '@/components/app/shell/page-shortcuts';
 import { TopBarActions } from '@/components/app/shell/top-bar-actions';
 import { toast } from '@/components/ui/toast';
 import { useShortcut } from '@/lib/a11y/use-shortcut';
+import { sheetNameOf } from '@/lib/export/csv-workbook';
 import { sheetFromTable } from '@/lib/export/infer-columns';
 import { saveWorkbook, workbookNameOf } from '@/lib/export/save-workbook';
 import { useExportLabels, useExportWords } from '@/lib/export/use-export-words';
@@ -139,7 +140,7 @@ export function ExportMenu(): ReactElement {
           },
           sheets: [
             sheetFromTable(t('sheet'), numbers, { kinds: NUMBERS_KINDS }),
-            ...blocks.map((block) => sheetFromTable(block.title ?? block.id, block)),
+            ...blocks.map((block) => sheetFromTable(block.title ?? sheetNameOf(block.id), block)),
           ],
         },
         workbookNameOf(exportFileName(project, scope)),
@@ -159,16 +160,16 @@ export function ExportMenu(): ReactElement {
         onOpenChange: setOpen,
         items: [
           {
-            id: NUMBERS_ITEM,
-            label: t('numbers'),
-            ...(unavailable === null ? {} : { disabledReason: t(unavailable) }),
-            onSelect: exportNumbers,
-          },
-          {
             id: WORKBOOK_ITEM,
             label: exportLabels.xlsx,
             ...(unavailable === null ? {} : { disabledReason: t(unavailable) }),
             onSelect: () => void exportWorkbook(),
+          },
+          {
+            id: NUMBERS_ITEM,
+            label: t('numbers'),
+            ...(unavailable === null ? {} : { disabledReason: t(unavailable) }),
+            onSelect: exportNumbers,
           },
         ],
       }}
