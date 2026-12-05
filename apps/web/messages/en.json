@@ -7941,6 +7941,7 @@
       "platform": "Platform",
       "trigger": "{name}: {value}",
       "export": "Export",
+      "exportXlsx": "Excel workbook",
       "exportCsv": "CSV, table only",
       "exportFailed": "Could not export the table",
       "exportDone": "{count, plural, one {# row exported} other {# rows exported}}",
@@ -8949,6 +8950,7 @@
     },
     "export": {
       "done": "Exported {rows, plural, one {# row} other {# rows}} as {file}.",
+      "sheet": "Keywords",
       "truncatedKeywords": "The page read the first {read} of {total} keywords, so the file does not hold the rest.",
       "failedTitle": "Could not export the table",
       "failedDescription": "Nothing was saved. Try again.",
@@ -10082,6 +10084,9 @@
   },
   "notes": {},
   "exports": {
+    "xlsx": "Excel workbook",
+    "csv": "CSV, table only",
+    "failed": "The export did not finish",
     "about": "About",
     "sheet": "Sheet",
     "rows": "Rows",

@@ -180,6 +180,10 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
       fileName: exportFileName(state, meta.date_to),
       rows: visible.length,
       truncated: cut,
+      context: [
+        [t('toolbar.device'), t(`toolbar.${state.device}`)],
+        [t('toolbar.period'), t(`toolbar.days${state.days}`)],
+      ],
       build: () =>
         keywordTable(visible, {
           header: headerWords(KEYWORD_COLUMNS, (key) => t(`export.keywordColumns.${key}`)),
