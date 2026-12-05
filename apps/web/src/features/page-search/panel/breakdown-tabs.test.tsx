@@ -197,7 +197,7 @@ describe('BreakdownTabs', () => {
       dimension === 'country' ? answer(QUERIES, {}, 'country') : answer(QUERIES, { coverage: 0.88 }),
     );
     const { user } = render();
-    const sentence = "The queries shown cover 88% of this page's clicks. Google does not report the rest.";
+    const sentence = "Covers 88% of this page's clicks.";
     expect(await screen.findByText(sentence)).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Locations' }));
     await waitFor(() => expect(screen.queryByText(sentence)).not.toBeInTheDocument());

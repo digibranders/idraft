@@ -129,7 +129,8 @@ describe('the prompt inspector reads the tab seam', () => {
   it('lists an entry after the tab it names, and shows its panel when chosen', async () => {
     const { user } = renderOn('viewer', inspect(`prompt:${first.prompt_id}`));
     const panel = await screen.findByRole('complementary', { name: first.text });
-    expect(tabPlaces(panel, ['Latest', 'History', 'Fake tab', 'Competitors', 'Stats'])).toEqual([5, 0, 1, 2, 3, 4]);
+    // Six tabs: Notes joined the drawer; the fake tab still comes right after History
+    expect(tabPlaces(panel, ['Latest', 'History', 'Fake tab', 'Competitors', 'Stats'])).toEqual([6, 0, 1, 2, 3, 4]);
     await user.click(within(panel).getByRole('tab', { name: 'Fake tab' }));
     expect(await within(panel).findByText('Fake panel')).toBeInTheDocument();
   });
@@ -162,7 +163,7 @@ describe('the menus read the action seam', () => {
   it('adds the entry to the row menu of a topic', async () => {
     const { user } = renderOn('viewer', '');
     await openMenu(user, await topics(), 'Technical SEO');
-    expect(itemNames()).toEqual(['Open', 'Show in Prompts', 'Export CSV', 'Fake action']);
+    expect(itemNames()).toEqual(['Open', 'Show in Prompts', 'Export CSV', 'Export Excel workbook', 'Fake action']);
   });
 
   it('adds the entry to the bulk bar', async () => {

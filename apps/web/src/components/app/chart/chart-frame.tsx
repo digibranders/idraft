@@ -742,7 +742,7 @@ function ChartTable({
               {series.map((entry) => {
                 const value = valueAt(entry, index);
                 return (
-                  <td key={entry.id} className="h-row-compact px-4 text-left whitespace-nowrap num">
+                  <td key={entry.id} className="h-row-compact px-4 text-left num whitespace-nowrap">
                     {value === 'failed' ? (
                       <span className="text-foreground-secondary">{t('failed')}</span>
                     ) : value === null || value === undefined ? (

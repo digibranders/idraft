@@ -140,13 +140,20 @@ describe('the row menu of a group', () => {
   it('has Open, Show in Prompts and Export CSV for a viewer', async () => {
     const { user } = renderOn('viewer', '');
     await openMenu(user, await topics(), 'Technical SEO');
-    expect(itemNames()).toEqual(['Open', 'Show in Prompts', 'Export CSV']);
+    expect(itemNames()).toEqual(['Open', 'Show in Prompts', 'Export CSV', 'Export Excel workbook']);
   });
 
   it('has Add prompt for a writer and Run now for someone who may run, in the order of the table menus', async () => {
     const { user } = renderOn('editor', '');
     await openMenu(user, await topics(), 'Technical SEO');
-    expect(itemNames()).toEqual(['Open', 'Show in Prompts', 'Run now', 'Add prompt', 'Export CSV']);
+    expect(itemNames()).toEqual([
+      'Open',
+      'Show in Prompts',
+      'Run now',
+      'Add prompt',
+      'Export CSV',
+      'Export Excel workbook',
+    ]);
   });
 
   it('opens the group drawer', async () => {
