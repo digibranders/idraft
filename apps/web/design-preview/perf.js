@@ -22,6 +22,9 @@ import { closeInspector, crawlPageOf, openInspector, redrawInspector } from './i
 import * as inventoryTab from './il-pages.js';
 import * as overviewTab from './pages-overview.js';
 
+// The app's small primary button (Button primary, size sm): 32 px high, 8 px sides
+const PRIMARY_SM = 'h-control-sm px-2 rounded-md bg-primary text-primary-foreground type-body-strong flex items-center gap-2 whitespace-nowrap hover:bg-primary-hover';
+
 /**
  * A row of Monitoring opens the same page drawer as All pages, on its Search tab, and steps through the rows of this
  * list. The old drawer of its own is gone (docs/32 D-PP-2: one detail component); the full-page shell remains.
@@ -481,9 +484,9 @@ function frame() {
   refs.review.dataset.tip = 'Preview state';
   review.append(refs.review);
   refs.reviewWrap = review;
-  refs.export = button('Export CSV', { className: `${BUTTON} hidden lg:flex`, iconName: 'download', onClick: () => exportRows(visibleRows().rows) });
-  refs.add = button('Add pages', { className: BUTTON_PRIMARY, iconName: 'plus', onClick: openAdd });
-  refs.add.querySelector('svg').setAttribute('class', 'size-icon');
+  // The app's two buttons are small and carry no icon
+  refs.export = button('Export CSV', { className: `${BUTTON_SM} hidden lg:flex`, onClick: () => exportRows(visibleRows().rows) });
+  refs.add = button('Add pages', { className: PRIMARY_SM, onClick: openAdd });
   const actions = el('div', 'flex items-center gap-2 md:ml-auto');
   actions.append(review, refs.crawlReview, refs.export, refs.add, refs.crawlActions);
   toolbar.append(navHolder, context, actions);
@@ -578,7 +581,7 @@ function render() {
     refs.body.append(emptyState({
       heading: 'Add the pages that matter',
       text: `Paste URLs, pick the pages that get the most clicks, or read a sitemap. You can track up to ${WATCH_LIMIT} pages per project.`,
-      actions: [button('Add pages', { className: BUTTON_PRIMARY, iconName: 'plus', onClick: openAdd })],
+      actions: [button('Add pages', { className: PRIMARY_SM, onClick: openAdd })],
     }));
     return;
   }
