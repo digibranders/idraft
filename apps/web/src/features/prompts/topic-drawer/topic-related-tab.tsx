@@ -122,6 +122,7 @@ export function RelatedTab(): ReactElement {
       <InspectorSection
         title={groupsText('relatedTitle')}
         icon={Network}
+        info={groupsText('relatedNote')}
         status={status}
         error={
           <InlineError
@@ -143,7 +144,6 @@ export function RelatedTab(): ReactElement {
         }
       >
         <div className="flex flex-col gap-3">
-          <p className="type-meta text-foreground-tertiary">{groupsText('relatedNote')}</p>
           <PlainTable<Sibling>
             caption={groupsText('relatedTitle')}
             columns={columns}

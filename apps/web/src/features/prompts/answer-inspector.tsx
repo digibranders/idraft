@@ -340,7 +340,6 @@ function AnswerInspectorBody({
         ) : (
           rawView()
         )}
-        {shownView === 'raw' ? null : <p className="type-meta">{t('adsNote')}</p>}
       </div>
     );
   };

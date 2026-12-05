@@ -70,7 +70,6 @@ function Excerpt({ text }: { text: string }): ReactElement {
           {full ? t('showLess') : t('showFull')}
         </Button>
       ) : null}
-      <p className="type-meta">{t('excerptNote')}</p>
     </div>
   );
 }

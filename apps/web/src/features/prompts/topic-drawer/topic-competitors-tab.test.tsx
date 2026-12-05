@@ -119,7 +119,6 @@ describe('CompetitorsTab: the tracked entities by engine', () => {
     expect(within(beta ?? document.body).queryByText('leads on Gemini')).toBeNull();
     expect(within(gamma ?? document.body).getByText('leads on Gemini')).toBeInTheDocument();
     expect(screen.queryAllByText(/^leads on /)).toHaveLength(2);
-    expect(screen.getByText(/The leading competitor on each platform is in bold\./)).toBeInTheDocument();
   });
 
   it('switches between Mentioned and Share of voice', async () => {
@@ -213,16 +212,6 @@ describe('CompetitorsTab: the tracked entities by engine', () => {
     await screen.findByRole('table', { name: 'Competitors by platform' });
     const [acme] = rowsOf();
     expect(acme).toHaveTextContent('too few brand mentions (3)');
-  });
-
-  it('states the 20 entity cap in the footnote', async () => {
-    renderTab();
-    await screen.findByRole('table', { name: 'Competitors by platform' });
-    expect(
-      screen.getByText(
-        'The tracked set of the answers read, at most 20 brands, your brand first. The leading competitor on each platform is in bold.',
-      ),
-    ).toBeInTheDocument();
   });
 
   it('reads the prompts without a topic from the row of no topic', async () => {

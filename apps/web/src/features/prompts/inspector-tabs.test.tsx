@@ -357,7 +357,6 @@ describe('the tabs of the prompt inspector', () => {
     lists.length = 0;
     const stats = renderOn('viewer', openedOn('stats'));
     await within(await panel()).findByRole('heading', { name: 'Mention rate' });
-    await screen.findByText(/^A rate is successes over valid answers in the period/);
     expect(lists).toEqual([]);
     stats.unmount();
     // History: the window's list, once, and nothing of Latest
@@ -691,9 +690,7 @@ describe('the Stats tab', () => {
     expect(within(chatgpt).getByRole('img', { name: /^95% interval \d+% to \d+%$/ })).toBeInTheDocument();
     expect(chatgpt).toHaveTextContent('3 of 6 answers');
     expect(within(citation).getByRole('row', { name: /ChatGPT/ })).toHaveTextContent('4 of 6 answers');
-    expect(
-      within(inspector).getByText(/Intervals are Wilson score intervals on a shared scale of 0% to 100%/),
-    ).toBeInTheDocument();
+    expect(within(inspector).queryByText(/Wilson score intervals/)).toBeNull();
     expect(within(inspector).queryByText(/server provides it/)).toBeNull();
   });
 

@@ -163,7 +163,6 @@ export function CompetitorsTab(): ReactElement {
           errorState={null}
           emptyText={t('emptyTitle')}
         />
-        <p className="type-meta text-foreground-tertiary">{t('footnote')}</p>
       </div>
     </InspectorSection>
   );

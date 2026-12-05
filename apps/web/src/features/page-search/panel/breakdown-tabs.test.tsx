@@ -175,19 +175,6 @@ describe('BreakdownTabs', () => {
     expect(within(table).queryByRole('columnheader', { name: 'Clicks change' })).not.toBeInTheDocument();
   });
 
-  it('says the change compares totals when the two periods differ in length, for counts only', async () => {
-    const note = 'The two periods differ in length, so the change is the difference of the totals.';
-    serve(() => answer(QUERIES));
-    const first = render();
-    await loaded();
-    expect(screen.getByText(note)).toBeInTheDocument();
-    first.unmount();
-    serve(() => answer(QUERIES, { compare_window: { ...COMPARE, days: 31 } }));
-    render();
-    await loaded();
-    expect(screen.queryByText(note)).not.toBeInTheDocument();
-  });
-
   it('does not say it for a ratio metric', async () => {
     serve(() => answer(QUERIES));
     render('ctr');

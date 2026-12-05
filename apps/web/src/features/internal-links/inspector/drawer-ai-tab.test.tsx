@@ -82,11 +82,7 @@ describe('DrawerAiTab', () => {
     expect(screen.getByRole('heading', { name: 'Citations over time' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Cited with this page' })).toBeInTheDocument();
     expect(screen.getByText(/against Sep 24, 2026 to Oct 21, 2026/)).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'These cards count answers of the prompts you track now (not paused or archived) on ChatGPT, Gemini and Google AI Mode. The number above counts every answer of the last 28 days, including Google AI Overview and paused or archived prompts, so it can be higher.',
-      ),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/These cards count answers/)).toBeNull();
 
     const headings = screen.getAllByRole('heading', { level: 3 }).map((node) => node.textContent);
     expect(headings).toEqual(['Prompts that cited this page', 'Citations over time', 'Cited with this page']);

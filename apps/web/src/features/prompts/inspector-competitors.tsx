@@ -177,6 +177,7 @@ export function InspectorCompetitors({
       <InspectorSection
         title={drawer('title')}
         icon={Users}
+        info={kind === 'mention' ? words('explain') : drawer('explainRecommendation')}
         status={status}
         action={
           <SegmentedControl<RateKind>
@@ -203,7 +204,6 @@ export function InspectorCompetitors({
         }
       >
         <div className="flex flex-col gap-3">
-          <p className="type-meta">{kind === 'mention' ? words('explain') : drawer('explainRecommendation')}</p>
           {answers.hasMore ? <p className="type-meta">{words('basedOn', { count: answers.rows.length })}</p> : null}
           {nothing ? empty : null}
           {/* With no answer there is nothing to count; the own brand stays in view when no competitor is named */}

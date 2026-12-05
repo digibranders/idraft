@@ -114,9 +114,9 @@ describe('the two rate tables of the Stats tab', () => {
     expect(within(line).queryByRole('img')).toBeNull();
   });
 
-  it('says how a rate is made once, under the tables', () => {
+  it('prints no method note under the tables', () => {
     renderStats([engine('chatgpt_web')], [summary('chatgpt_web', cell(3, 6), cell(4, 6))]);
-    expect(screen.getAllByText(/^A rate is successes over valid answers in the period/)).toHaveLength(1);
+    expect(screen.queryByText(/^A rate is successes over valid answers in the period/)).toBeNull();
   });
 
   it('has no accessibility violation', async () => {
