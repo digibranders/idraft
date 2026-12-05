@@ -213,7 +213,8 @@ def build_rows(
         "organic_domain_ids": _by_rank(organic, lambda r: urls[r.url.url_hash].domain_id),
         "organic_abs_positions": _by_rank(organic, lambda r: smallint(r.absolute_rank)),
         "has_ai_overview": resolved.has_ai_overview,
-        "ai_overview_state": serp.ai_overview.state,
+        # Google's AI Overview only: null on a Bing snapshot.
+        "ai_overview_state": serp.ai_overview.state if serp.engine == "google" else None,
         "raw_payload_id": task.raw_payload_id,
         "parser_version": PARSER_VERSION,
         "canonicalizer_version": CANONICALIZER_VERSION,

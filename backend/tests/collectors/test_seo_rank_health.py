@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from idraft.collectors.seo_rank_health import HealthReport, refresh_health
-from tests.api.auth.support import execute, fetch
+from tests.api.auth.support import execute, fetch, fetchrow
 from tests.collectors.rank_support import Ledger, World, answer, fetched_task, make_world, track
 from tests.collectors.support import NOW
 from tests.collectors.test_fetching import MemoryStore
@@ -212,3 +212,35 @@ async def test_running_it_twice_changes_nothing(
 async def test_a_naive_clock_is_refused(worker_db: Ledger) -> None:
     with pytest.raises(ValueError, match="aware"):
         await refresh_health(worker_db, now=datetime(2026, 10, 6, 12, 0))
+
+
+async def test_a_bing_keyword_whose_tries_all_failed_keeps_its_rank_and_counts_a_failure(
+    worker_db: Ledger, migrated: PostgresServer, world: World
+) -> None:
+    keyword = await track(migrated, world.project, "crm on bing", engine="bing")
+    await execute(
+        migrated,
+        "INSERT INTO seo.tracked_keyword_state (tracked_keyword_id, workspace_id, project_id, "
+        "last_observed_at, current_rank) VALUES ($1, $2, $3, $4, 7)",
+        keyword,
+        world.project.workspace_id,
+        world.project.id,
+        CLOCK - timedelta(hours=10),
+    )
+    await _failed_task(worker_db, migrated, world, keyword, ended=CLOCK - timedelta(hours=1))
+    await execute(
+        migrated,
+        "UPDATE ops.collection_tasks SET last_error_code = 'no_search_results', attempts = 3 "
+        "WHERE split_part(subject_id, ':', 1) = $1",
+        str(keyword),
+    )
+
+    await refresh_health(worker_db, now=CLOCK)
+
+    row = await fetchrow(
+        migrated,
+        "SELECT current_rank, consecutive_failures FROM seo.tracked_keyword_state "
+        "WHERE tracked_keyword_id = $1",
+        keyword,
+    )
+    assert (row["current_rank"], row["consecutive_failures"]) == (7, 1)
