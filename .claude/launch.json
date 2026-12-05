@@ -47,6 +47,12 @@
       "port": 4178
     },
     {
+      "name": "design-preview-develop",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [".claude/design-preview-server.py"],
+      "port": 4190
+    },
+    {
       "name": "pricing-report",
       "runtimeExecutable": "python3",
       "runtimeArgs": ["-m", "http.server", "4391", "--bind", "localhost", "--directory", "research/11-seo-tools-pricing"],
