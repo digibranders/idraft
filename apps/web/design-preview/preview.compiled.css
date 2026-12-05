@@ -3745,6 +3745,36 @@
     }
   }
   @media (width >= 64rem) and (width < 80rem) {
+    .rail\:border-transparent:where(:root:not([data-sidebar-peek]) *) {
+      border-color: transparent;
+    }
+  }
+  @media (width >= 80rem) {
+    .rail\:border-transparent:where(:root[data-sidebar="collapsed"] *) {
+      border-color: transparent;
+    }
+  }
+  @media (width >= 64rem) and (width < 80rem) {
+    .rail\:bg-transparent:where(:root:not([data-sidebar-peek]) *) {
+      background-color: transparent;
+    }
+  }
+  @media (width >= 80rem) {
+    .rail\:bg-transparent:where(:root[data-sidebar="collapsed"] *) {
+      background-color: transparent;
+    }
+  }
+  @media (width >= 64rem) and (width < 80rem) {
+    .rail\:px-0:where(:root:not([data-sidebar-peek]) *) {
+      padding-inline: 0px;
+    }
+  }
+  @media (width >= 80rem) {
+    .rail\:px-0:where(:root[data-sidebar="collapsed"] *) {
+      padding-inline: 0px;
+    }
+  }
+  @media (width >= 64rem) and (width < 80rem) {
     .narrow\:w-14 {
       width: calc(var(--spacing) * 14);
     }
