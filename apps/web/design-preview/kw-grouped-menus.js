@@ -58,22 +58,44 @@ export function exportItems(items, scope) {
   };
 }
 
+/** The location select of the top bar: a searchable list of the countries, as the app's select draws it. */
 export function countryMenu(trigger) {
   popover(trigger, (panel, api) => {
-    pad(panel);
-    // Only the countries that have keywords, and all of them when there is more than one
-    const used = usedCountries();
-    [...used, ...(used.length > 1 ? [ALL_COUNTRIES] : [])].forEach((name) =>
-      item(panel, api, name, {
-        iconName: 'map-pin',
-        checked: state.country === name,
-        run: () => {
-          state.country = name;
-          state.selected.clear();
-          refresh();
-        },
-      }),
-    );
+    panel.className = 'fixed z-(--z-dialog) flex max-h-(--size-popover-max-h) flex-col w-popover-min rounded-lg border border-border bg-surface-elevated shadow-popover outline-none';
+    const search = el('div', 'shrink-0 border-b border-border-subtle p-1');
+    const field = el('input', 'min-w-0 type-body text-foreground placeholder:text-foreground-tertiary w-full rounded-md border border-border bg-surface h-control-sm px-2 focus-visible:focus-ring');
+    field.type = 'text';
+    field.placeholder = 'Search countries';
+    field.setAttribute('aria-label', 'Search countries');
+    search.append(field);
+    const list = el('div', 'min-h-0 flex-1 overflow-y-auto overscroll-contain p-1 outline-none');
+    list.setAttribute('role', 'listbox');
+    const names = [ALL_COUNTRIES, ...usedCountries()];
+    const draw = () => {
+      const text = field.value.trim().toLowerCase();
+      list.replaceChildren(
+        ...names
+          .filter((name) => name.toLowerCase().includes(text))
+          .map((name) => {
+            const row = el('div', 'flex cursor-default items-center gap-2 rounded-md px-2 type-body text-foreground select-none hover:bg-surface-elevated-hover h-auto min-h-8 py-1.5');
+            row.setAttribute('role', 'option');
+            row.setAttribute('aria-selected', String(state.country === name));
+            const mark = el('span', 'flex size-4 shrink-0 items-center justify-center');
+            if (state.country === name) mark.append(icon('check', 'shrink-0 size-icon-sm'));
+            row.append(mark, el('span', 'min-w-0 flex-1', name));
+            row.addEventListener('click', () => {
+              api.close();
+              state.country = name;
+              state.selected.clear();
+              refresh();
+            });
+            return row;
+          }),
+      );
+    };
+    field.addEventListener('input', draw);
+    draw();
+    panel.append(search, list);
   }, { label: 'Location' });
 }
 

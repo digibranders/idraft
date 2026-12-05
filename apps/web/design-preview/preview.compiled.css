@@ -249,6 +249,9 @@
   .-top-0\.5 {
     top: calc(var(--spacing) * -0.5);
   }
+  .-top-1\.25 {
+    top: calc(var(--spacing) * -1.25);
+  }
   .top-0 {
     top: 0px;
   }
@@ -278,6 +281,9 @@
   }
   .top-full {
     top: 100%;
+  }
+  .-right-1\.25 {
+    right: calc(var(--spacing) * -1.25);
   }
   .right-0 {
     right: 0px;
@@ -963,6 +969,9 @@
   .w-1 {
     width: var(--spacing);
   }
+  .w-1\.5 {
+    width: calc(var(--spacing) * 1.5);
+  }
   .w-1\/2 {
     width: calc(1 / 2 * 100%);
   }
@@ -1125,6 +1134,9 @@
   .w-max {
     width: max-content;
   }
+  .w-popover-min {
+    width: var(--size-popover-min);
+  }
   .w-px {
     width: 1px;
   }
@@ -1151,9 +1163,6 @@
   }
   .max-w-44 {
     max-width: calc(var(--spacing) * 44);
-  }
-  .max-w-45 {
-    max-width: calc(var(--spacing) * 45);
   }
   .max-w-48 {
     max-width: calc(var(--spacing) * 48);
@@ -1220,6 +1229,9 @@
   }
   .min-w-1 {
     min-width: var(--spacing);
+  }
+  .min-w-4 {
+    min-width: calc(var(--spacing) * 4);
   }
   .min-w-5 {
     min-width: calc(var(--spacing) * 5);
@@ -2554,9 +2566,6 @@
   .ring-primary-border {
     --tw-ring-color: var(--primary-border);
   }
-  .ring-surface {
-    --tw-ring-color: var(--surface);
-  }
   .inset-ring-border {
     --tw-inset-ring-color: var(--border);
   }
@@ -2804,6 +2813,9 @@
     }
     .hover\:bg-primary-subtle:hover {
       background-color: var(--primary-subtle);
+    }
+    .hover\:bg-surface-elevated-hover:hover {
+      background-color: var(--surface-elevated-hover);
     }
     .hover\:bg-surface-hover:hover {
       background-color: var(--surface-hover);
@@ -3294,17 +3306,8 @@
     .xl\:block {
       display: block;
     }
-    .xl\:flex {
-      display: flex;
-    }
-    .xl\:hidden {
-      display: none;
-    }
     .xl\:inline {
       display: inline;
-    }
-    .xl\:w-60 {
-      width: calc(var(--spacing) * 60);
     }
     .xl\:grid-cols-2 {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3323,16 +3326,10 @@
     .\32 xl\:table-cell {
       display: table-cell;
     }
-    .\32 xl\:w-90 {
-      width: calc(var(--spacing) * 90);
-    }
   }
   @media (width >= 105rem) {
     .\33 xl\:flex {
       display: flex;
-    }
-    .\33 xl\:w-110 {
-      width: calc(var(--spacing) * 110);
     }
   }
   @container (width >= 24rem) {

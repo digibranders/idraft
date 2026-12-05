@@ -231,24 +231,47 @@ function renderEditor() {
 // -------------------------------------------------------------------------------------------------
 // Notification popover rows
 
+/** "Today, 04:40" as the app writes a time: a date and the hour. */
+const stamp = (when) => when.replace('Today,', 'Nov 4,').replace('Yesterday,', 'Nov 3,');
+
 function renderBell() {
   const list = document.querySelector('#pop-notifications .overflow-y-auto');
   if (!list) return;
-  const ICON = { info: ['info', 'text-info-text'], warning: ['triangle-alert', 'text-warning-text'], critical: ['triangle-alert', 'text-negative-text'] };
+  const ICON = { info: ['info', 'text-info-text'], warning: ['triangle-alert', 'text-warning-text'], critical: ['octagon-alert', 'text-negative-text'] };
   list.replaceChildren(
-    ...events.map((event) => {
-      const row = el('a', 'flex gap-3 px-3 py-2 hover:bg-surface-hover');
+    ...events.slice(0, 3).map((event) => {
+      const item = el('li', '');
+      const row = el('a', 'flex items-start gap-2 px-3 py-2 hover:bg-surface-hover focus-visible:focus-ring-inset');
       row.href = '#/settings/alert-rules';
       if (event.unread) row.setAttribute('data-unread', '');
       const [iconName, tone] = ICON[event.severity];
-      row.append(el('span', `mt-1.5 size-1.5 shrink-0 ${event.unread ? 'rounded-full bg-primary' : ''}`));
-      row.lastChild.setAttribute('aria-hidden', 'true');
-      const text = el('span', 'min-w-0 flex flex-col');
-      text.append(el('span', 'type-body-strong truncate', event.subject), el('span', 'type-meta', event.detail), el('span', 'type-meta', `${event.when}, ${event.run}`));
-      row.append(icon(iconName, `mt-0.5 size-icon shrink-0 ${tone}`), text);
-      return row;
+      const dot = el('span', 'mt-2 flex w-1.5 shrink-0 justify-center');
+      dot.setAttribute('aria-hidden', 'true');
+      if (event.unread) {
+        const mark = el('span', 'size-1.5 rounded-full bg-primary');
+        mark.setAttribute('data-dot', '');
+        dot.append(mark);
+      }
+      const text = el('span', 'flex min-w-0 flex-1 flex-col');
+      const top = el('span', 'flex items-baseline justify-between gap-2');
+      const title = el('span', `min-w-0 truncate ${event.unread ? 'type-body-strong' : 'type-body'}`);
+      title.setAttribute('data-title', '');
+      if (event.unread) title.append(el('span', 'sr-only', 'Unread.'));
+      title.append(event.subject);
+      top.append(title, el('span', 'shrink-0 num type-meta', stamp(event.when)));
+      text.append(top, el('span', 'type-meta', event.detail));
+      row.append(dot, icon(iconName, `mt-0.5 size-icon-sm shrink-0 ${tone}`), text);
+      item.append(row);
+      return item;
     }),
   );
+  const unread = events.filter((event) => event.unread).length;
+  const bell = document.querySelector('[data-popup="pop-notifications"]');
+  if (bell && unread > 0) {
+    bell.setAttribute('aria-label', `Notifications, ${unread} unread`);
+    const badge = bell.querySelector('span[aria-hidden]');
+    if (badge) badge.textContent = String(unread);
+  }
 }
 
 function render() {

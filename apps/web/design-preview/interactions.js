@@ -421,7 +421,8 @@
 
   // Notifications: mark all read, unread filter
   $('[data-mark-read]')?.addEventListener('click', () => {
-    $$('[data-unread] > span:first-child').forEach((dot) => dot.classList.remove('bg-primary'));
+    $$('[data-unread] [data-dot]').forEach((dot) => dot.classList.remove('bg-primary'));
+    $$('[data-unread] [data-title]').forEach((title) => title.classList.replace('type-body-strong', 'type-body'));
     $$('[data-unread]').forEach((el) => el.removeAttribute('data-unread'));
     const bell = $('[data-popup="pop-notifications"]');
     bell.setAttribute('aria-label', 'Notifications');

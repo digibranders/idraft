@@ -620,19 +620,14 @@ view.addEventListener('keydown', (event) => {
 });
 
 /**
- * The top bar of the app, as the real Rankings page has it: a breadcrumb of the workspace, the project and the page,
- * then the theme switch, help and the account. The preview's own top bar also has a search, a date range, a location
- * and notifications, which the app does not show here; they come back when the page is left.
+ * The top bar of the app on the Keywords page: the location of the table and the notifications, then the theme
+ * switch, help and the account. The preview's own top bar also has a period button, which the app does not show here;
+ * it comes back when the page is left.
  */
-const WORKSPACE = 'Digibranders';
 const PROJECT = 'Eventus Security';
-const crumb = document.querySelector('button.truncate[data-popup="menu-project"]');
 const sidebarName = document.querySelector('[data-project-name]');
-const theme = document.querySelector('[data-theme-toggle]');
-const account = document.querySelector('[data-popup="menu-user"]');
-const topbarExtras = [...document.querySelectorAll('#date-button, #location-button, [data-popup="pop-notifications"]')];
-const original = { crumb: crumb?.firstChild?.textContent, sidebar: sidebarName?.textContent, account: account?.textContent };
-let workspaceCrumb = null;
+const topbarExtras = [...document.querySelectorAll('#date-button, #location-button')];
+const originalSidebar = sidebarName?.textContent;
 let countryButton = null;
 
 /**
@@ -641,7 +636,7 @@ let countryButton = null;
  */
 function syncCountry() {
   if (!countryButton) return;
-  countryButton.replaceChildren(icon('map-pin', 'shrink-0 size-icon-sm text-foreground-tertiary'), el('span', '', state.country), icon('chevron-down', 'shrink-0 size-icon-sm text-foreground-tertiary'));
+  countryButton.replaceChildren(icon('map-pin', 'shrink-0 size-icon-sm text-foreground-tertiary'), el('span', 'hidden lg:inline max-w-40 truncate', state.country), icon('chevron-down', 'shrink-0 size-icon-sm text-foreground-tertiary'));
   countryButton.setAttribute('aria-label', `Location: ${state.country}`);
 }
 
@@ -649,12 +644,7 @@ function appChrome(on) {
   topbarExtras.forEach((node) => {
     node.hidden = on;
   });
-  if (theme) theme.style.display = on ? 'flex' : '';
-  if (crumb?.firstChild) crumb.firstChild.textContent = on ? PROJECT : original.crumb;
-  if (sidebarName) sidebarName.textContent = on ? PROJECT : original.sidebar;
-  if (account) account.textContent = on ? 'G' : original.account;
-  workspaceCrumb?.remove();
-  workspaceCrumb = null;
+  if (sidebarName) sidebarName.textContent = on ? PROJECT : originalSidebar;
   countryButton?.remove();
   countryButton = null;
   if (on) {
@@ -665,12 +655,6 @@ function appChrome(on) {
     topbarExtras[1]?.before(countryButton);
     countryMenu(countryButton);
     syncCountry();
-  }
-  const projectItem = crumb?.closest('li');
-  if (on && projectItem) {
-    workspaceCrumb = el('li', 'hidden lg:flex shrink-0 items-center gap-2');
-    workspaceCrumb.append(el('span', 'type-body text-foreground-tertiary', WORKSPACE));
-    projectItem.before(workspaceCrumb);
   }
 }
 
