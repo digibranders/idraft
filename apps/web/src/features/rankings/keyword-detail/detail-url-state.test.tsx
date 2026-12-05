@@ -49,16 +49,21 @@ describe('useDetailUrlState', () => {
 
   it('reads the window, defaulting to 90 days, and falls back for one it does not know', () => {
     expect(setup().result.current.win).toBe('90d');
-    expect(setup('?win=30d').result.current.win).toBe('30d');
+    expect(setup('?win=180d').result.current.win).toBe('180d');
     expect(setup('?win=365d').result.current.win).toBe('365d');
     expect(setup('?win=14d').result.current.win).toBe('90d');
+    // 7 and 30 days are no longer offered: an older link opens on 90
+    expect(setup('?win=7d').result.current.win).toBe('90d');
+    expect(setup('?win=30d').result.current.win).toBe('90d');
+    expect(setup('?win=7d').result.current.win).toBe('90d');
+    expect(setup('?win=30d').result.current.win).toBe('90d');
   });
 
   it('writes a window by replacing the history entry, and leaves the default out of the URL', async () => {
     const { result, updates } = setup();
-    act(() => void result.current.setWin('7d'));
+    act(() => void result.current.setWin('365d'));
     await waitFor(() => expect(updates.length).toBe(1));
-    expect(updates[0]?.queryString).toBe('?win=7d');
+    expect(updates[0]?.queryString).toBe('?win=365d');
     expect(updates[0]?.options.history).toBe('replace');
     act(() => void result.current.setWin('90d'));
     await waitFor(() => expect(updates.length).toBe(2));
