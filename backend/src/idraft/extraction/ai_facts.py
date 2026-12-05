@@ -53,7 +53,7 @@ from idraft.extraction.urls import CanonicalUrl
 # 3: stage 8 (the brand names no tracked entity claims).
 # 4: stage 9 for every brand of the answer, not only the own one (`is_recommended` on both facts).
 # 5: brand discovery skips places, terms of the field and an agency (`_NOT_BRANDS`).
-# 6: brand discovery drops backslash escapes and common words (discovery version 3).
+# 6: brand discovery drops escapes, common words, criteria phrases and image alt text (version 3).
 EXTRACTOR_VERSION: Final = 6
 # `[text](target "title")`: a markdown link or image. The text may hold one level of brackets
 # (AI Mode's `[[1]](url)`), the target may be `<...>`, the title may use either kind of quote.

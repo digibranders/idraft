@@ -296,13 +296,81 @@ def test_a_single_word_brand_the_answer_never_writes_in_lower_case_is_still_foun
     ]
 
 
-def test_a_single_word_rule_does_not_touch_a_list_lead_or_a_name_of_several_words() -> None:
+def test_a_single_word_rule_does_not_touch_a_name_of_several_words() -> None:
+    text = "Teams like Cyber Defence Group because every cyber budget is tight.\n"
+
+    assert _keys(text) == ["cyber defence group"]
+
+
+def test_a_list_lead_that_is_a_word_of_the_field_is_a_label_and_a_brand_is_not() -> None:
+    # The criteria of a comparison, written like a list of vendors: the same answer also says
+    # "compliance", "recovery" and "technology" in lower case
     text = (
-        "1. **Notion**: a workspace, a notion that works.\n"
-        "Teams like Cyber Defence Group because every cyber budget is tight.\n"
+        "- **Compliance\\:** needs a clear compliance story.\n"
+        "- **Recovery\\:** and recovery times.\n"
+        "- **Technology\\:** technology stack.\n"
+        "- **Splunk\\:** a SIEM.\n"
     )
 
-    assert _keys(text) == ["notion", "cyber defence group"]
+    assert _keys(text) == ["splunk"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "- **CrowdStrike\\:** Strong choice for continuous monitoring\n",
+        "decision\\:\n\n- **CrowdStrike\\:** First provider I would invite\n",
+    ],
+)
+def test_the_escaped_colon_of_a_bold_lead_leaves_a_clean_name(text: str) -> None:
+    (fact,) = discover_brands(text, [])
+
+    assert (fact.brand_key, fact.display_name, fact.rule) == (
+        "crowdstrike",
+        "CrowdStrike",
+        "list_lead",
+    )
+
+
+def test_an_escaped_number_in_front_of_a_bold_lead_is_not_part_of_the_name() -> None:
+    (fact,) = discover_brands("- **3\\. Deloitte Cyber** - consulting\n", [])
+
+    assert (fact.brand_key, fact.display_name) == ("deloitte cyber", "Deloitte Cyber")
+
+
+def test_a_bold_phrase_with_a_lower_case_word_is_a_criterion_not_a_name() -> None:
+    text = (
+        "- **Incident response\\:** retainer.\n"
+        "- **24\u00d77 emergency response\\:** hotline.\n"
+        "- **CERT-In compliance\\:** audit.\n"
+        "- **Palo Alto Networks\\:** a vendor.\n"
+        "- **Bank of America\\:** a bank.\n"
+        "- **Booz Allen Hamilton\\:** a firm.\n"
+    )
+
+    assert _keys(text) == ["palo alto networks", "bank of america", "booz allen hamilton"]
+
+
+def test_a_dotted_name_keeps_its_own_key_and_does_not_absorb_the_bare_word() -> None:
+    text = "* **Managed.sa:** Focuses on fintechs.\nWe offer managed services. Managed is a word.\n"
+
+    (fact,) = discover_brands(text, [])
+
+    assert (fact.brand_key, fact.display_name) == ("managed.sa", "Managed.sa")
+
+
+@pytest.mark.parametrize(
+    ("name", "key"),
+    [("Managed.sa", "managed.sa"), ("Salesforce, Inc.", "salesforce"), ("Tata Comm.", "tata comm")],
+)
+def test_a_dot_inside_a_name_stays_and_a_dot_at_its_end_goes(name: str, key: str) -> None:
+    assert brand_key(name) == key
+
+
+def test_the_alt_text_of_an_image_is_not_searched_for_names() -> None:
+    text = "![Trustwave - Australian Cyber Conference 2024](   ) We use Zoho CRM."
+
+    assert _keys(text) == ["zoho crm"]
 
 
 def test_the_bare_group_name_tata_is_not_a_brand_but_its_companies_are() -> None:

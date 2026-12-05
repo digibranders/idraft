@@ -30,7 +30,8 @@ from dataclasses import dataclass
 from typing import Final, Literal, NamedTuple
 
 # 1: list lead and proper noun rules. 2: `_NOT_BRANDS` (places, terms of the field, an agency).
-# 3: no backslash escape in a name; a single word the answer also writes in lower case is a word.
+# 3: no backslash escape or number in a name; a word the answer also writes in lower case, a phrase
+# with a lower case word and the alt text of an image are not brands; `managed.sa` keeps its dot.
 DISCOVERY_VERSION: Final = 3
 MAX_BRANDS_PER_ANSWER: Final = 40
 _MIN_KEY: Final = 2
@@ -115,6 +116,12 @@ _PROPER = re.compile(rf"\b{_WORD}(?:[ ]{_WORD}){{0,3}}")
 _BOUNDARY = r"[.!?:;|*_>#\u2013\u2014\u2190-\u2bff\U0001f000-\U0001faff-]"
 _SENTENCE_END = re.compile(rf"{_BOUNDARY}[\"')\]]*\s+$|\n\s*(?:[-*\u2022+]|\d{{1,2}}[.)])?\s*$")
 _PAREN = re.compile(r"\s*[(\[].*$")
+# A number the bold text carries in front of the name (`**3\. Deloitte Cyber**`)
+_NUMBER = re.compile(r"^\d{1,2}\\?[.)]\s+")
+# The alt text of an image says what the picture shows, not a brand
+_IMAGE_ALT = re.compile(r"!\[[^\]\n]*\]")
+# Lower case words inside a name (`Bank of America`)
+_LINKING: Final = frozenset("of and the for de du la le van von der".split())  # noqa: SIM905
 
 
 @dataclass(frozen=True, slots=True)
@@ -148,7 +155,14 @@ def brand_key(name: str) -> str | None:
     domain_form = re.search(_DOMAIN, folded) is not None
     if domain_form:
         folded = folded.split("/")[0]
-    tokens = [token for token in re.split(r"[^\w&+]+|_+", re.sub(_DOMAIN, "", folded)) if token]
+    # A dot inside a token stays (`managed.sa` is a name of its own, its `sa` no legal suffix)
+    tokens = [
+        token
+        for token in (
+            raw.strip(".") for raw in re.split(r"[^\w&+.]+|_+", re.sub(_DOMAIN, "", folded))
+        )
+        if token
+    ]
     while tokens and tokens[0] == "the":
         tokens.pop(0)
     while tokens and tokens[-1] in _LEGAL:
@@ -164,8 +178,15 @@ def brand_key(name: str) -> str | None:
 
 
 def _clean(name: str) -> str:
-    # A backslash is a markdown escape the model left in bold or link text (`**Wipro\**`)
-    return _PAREN.sub("", name).strip(" \t:.-\u2013\u2014*_`\"'\\")
+    # A backslash is a markdown escape the model left in bold or link text (`**Wipro\:**`)
+    return _NUMBER.sub("", _PAREN.sub("", name)).strip(" \t:.-\u2013\u2014*_`\"'\\")
+
+
+def _is_phrase(name: str) -> bool:
+    """`Incident response`, `24x7 emergency response`: a lower case word after the first is a
+    phrase of the answer, a criterion or a label, not a name (`Bank of America` has its linking
+    word)."""
+    return any(word[0].islower() and word not in _LINKING for word in name.split()[1:])
 
 
 def _usable(name: str) -> bool:
@@ -259,7 +280,7 @@ def discover_brands(shown: str, claimed: Sequence[tuple[int, int]]) -> tuple[Bra
     so noise in the running text cannot push a listed brand out."""
     leads = _list_leads(shown)
     lead_spans = _Spans([(lead.start, lead.end) for lead in leads])
-    claimed_spans = _Spans(claimed)
+    claimed_spans = _Spans([*claimed, *(m.span() for m in _IMAGE_ALT.finditer(shown))])
     lowercase = _lowercase_words(shown)
     # A name the list rule found is not counted again by the proper noun rule
     candidates = leads + [
@@ -273,9 +294,9 @@ def discover_brands(shown: str, claimed: Sequence[tuple[int, int]]) -> tuple[Bra
         # at least `_MIN_KEY` characters, so a shorter one is never a brand
         if key is None or len(name) < _MIN_KEY:
             continue
-        # `Cyber` or `Incident` in running text, when the same answer also says "cyber" and
-        # "incident", is a word of the field; a list lead is presented as an item, so it stays
-        if candidate.rule == "proper_noun" and name.isalpha() and name.casefold() in lowercase:
+        # `Cyber`, `Incident` or `Compliance`, when the same answer also says "cyber", "incident"
+        # or "compliance" in lower case, is a word of the field or a label, not a brand
+        if _is_phrase(name) or (name.isalpha() and name.casefold() in lowercase):
             continue
         # The offset is where the name shown starts, after anything `_clean` trimmed
         start = candidate.start + candidate.raw.index(name)
