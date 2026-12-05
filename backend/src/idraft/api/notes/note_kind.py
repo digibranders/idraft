@@ -48,6 +48,9 @@ class NoteKind:
     # How a refusal names the note (`keyword note`).
     noun: str
     require_owner: RequireOwner
+    # The check before a write (create, change, delete, restore, upload): a kind whose owner can be
+    # deleted keeps its notes readable and refuses writes. Else the same as `require_owner`.
+    require_writable: RequireOwner
     file_path: FilePath
     # `None`: every mention type is allowed.
     allowed_mentions: frozenset[str] | None

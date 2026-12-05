@@ -1,7 +1,7 @@
 """Files for a note on a prompt (spec 9.8.5). What they share with the files of every other kind of
 note is in `api/notes/note_files.py`; this module is what a prompt adds: the check that the project
 holds the prompt (archived or deleted included: its notes are kept and readable, as a keyword's
-are), and the path its files are served at."""
+are; a deleted prompt takes no write), and the path its files are served at."""
 
 from __future__ import annotations
 
@@ -40,6 +40,29 @@ async def require_prompt(
         raise NotFoundError
 
 
+async def require_live_prompt(
+    db: AsyncSession, access: WorkspaceAccess, project_id: UUID, prompt_id: OwnerId
+) -> None:
+    """Before a write: the prompt is not deleted. A deleted prompt keeps its notes readable and
+    takes no new write, as every other write to a deleted prompt is `404 not_found`. An archived
+    prompt (`is_active` false) still takes them."""
+    await require_prompt(db, access, project_id, prompt_id)
+    live: bool = (
+        await db.execute(
+            select(
+                exists().where(
+                    ai_prompts.c.workspace_id == access.workspace_id,
+                    ai_prompts.c.project_id == project_id,
+                    ai_prompts.c.id == prompt_id,
+                    ai_prompts.c.deleted_at.is_(None),
+                )
+            )
+        )
+    ).scalar_one()
+    if not live:
+        raise NotFoundError
+
+
 def file_path(workspace_id: UUID, project_id: UUID, prompt_id: OwnerId, attachment_id: UUID) -> str:
     """The API path of a prompt note's file, as every answer that names a file gives it."""
     return (
@@ -64,6 +87,7 @@ PROMPT_NOTES = NoteKind(
     list_name="prompt-notes",
     noun="prompt note",
     require_owner=require_prompt,
+    require_writable=require_live_prompt,
     file_path=file_path,
     # An issue belongs to a page. `prompt` is not a mention type (the page schema shares the list).
     allowed_mentions=frozenset({"user", "page", "keyword"}),

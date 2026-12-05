@@ -10,8 +10,8 @@ rows, attaches files and marks files and notes removed; no role may delete a row
 reads none of these tables. The workspace's cap on note files (`max_note_file_bytes`) counts the
 files of all three kinds of note.
 
-Revision ID: 0061
-Revises: 0060
+Revision ID: 0062
+Revises: 0061
 """
 
 from __future__ import annotations
@@ -20,8 +20,8 @@ from alembic import op
 
 from idraft.db.ddl import column_grant, grants, statements, tenant_isolation
 
-revision: str = "0061"
-down_revision: str | None = "0060"
+revision: str = "0062"
+down_revision: str | None = "0061"
 branch_labels: str | tuple[str, ...] | None = None
 depends_on: str | tuple[str, ...] | None = None
 

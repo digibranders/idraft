@@ -305,7 +305,7 @@ class NoteFileService:
             ) from None
         name = display_name(filename)
         async with self._transaction(access) as db:
-            await kind.require_owner(db, access, project_id, owner_id)
+            await kind.require_writable(db, access, project_id, owner_id)
             await self._within_the_quota(db, access, len(data))
             attachment_id = uuid4()
             try:

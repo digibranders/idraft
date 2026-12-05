@@ -70,6 +70,7 @@ KEYWORD_NOTES = NoteKind(
     list_name="keyword-notes",
     noun="keyword note",
     require_owner=require_keyword,
+    require_writable=require_keyword,
     file_path=file_path,
     # An issue belongs to a page, and a keyword note has no use for a keyword.
     allowed_mentions=frozenset({"user", "page"}),

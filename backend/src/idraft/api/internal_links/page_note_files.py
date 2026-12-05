@@ -84,6 +84,7 @@ PAGE_NOTES = NoteKind(
     list_name="page-notes",
     noun="page note",
     require_owner=_require_owner,
+    require_writable=_require_owner,
     file_path=_file_path,
     allowed_mentions=None,
     audit_body=True,

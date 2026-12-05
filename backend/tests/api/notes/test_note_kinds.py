@@ -510,6 +510,54 @@ async def test_prompt_notes_of_an_archived_prompt_stay_readable_and_a_missing_pr
     assert problem(await _send(api, missing, subject.editor)) == (404, "not_found")
 
 
+async def test_a_deleted_prompt_takes_no_write_but_an_archived_one_does(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
+) -> None:
+    subject = await _subject(api, migrated, resources, "prompt")
+    file = await _upload(api, subject, subject.editor, PNG, "shot.png")
+    note_id = await _note(api, subject, subject.editor, "before", file)
+    spare = await _upload(api, subject, subject.editor)
+    gone = await _note(api, subject, subject.editor, "gone")
+    await api.delete(subject.notes(gone), headers=subject.editor.headers)
+    prompt = uuid.UUID(subject.owner)
+    # Archived (`is_active` false): the notes still take writes.
+    await execute(migrated, "UPDATE ai.prompts SET is_active = false WHERE id = $1", prompt)
+    assert (await _write(api, subject, subject.editor, "archived", [])).status_code == 201
+    await execute(migrated, "UPDATE ai.prompts SET deleted_at = now() WHERE id = $1", prompt)
+
+    writes = [
+        await _write(api, subject, subject.editor, "x", []),
+        await _write(api, subject, subject.editor, "y", None, note_id),
+        await api.delete(subject.notes(note_id), headers=subject.editor.headers),
+        await api.post(subject.notes(gone, "restore"), headers=subject.editor.headers),
+        await _send(api, subject, subject.editor),
+    ]
+    listed = await api.get(subject.notes(), headers=subject.editor.headers)
+    shown = await api.get(subject.file(file["id"]), headers=subject.editor.headers)
+
+    assert [problem(r) for r in writes] == [(404, "not_found")] * 5
+    assert [n["body"] for n in listed.json()["data"]] == ["archived", "before"]
+    assert (shown.status_code, shown.content) == (200, PNG)
+    assert [str(row["id"]) for row in await _rows(migrated, subject)] == [file["id"], spare["id"]]
+
+
+async def test_an_archived_keyword_keeps_taking_notes_and_files(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
+) -> None:
+    subject = await _subject(api, migrated, resources, "keyword")
+    await execute(
+        migrated,
+        "UPDATE seo.tracked_keywords SET is_active = false, deleted_at = now() WHERE id = $1",
+        uuid.UUID(subject.owner),
+    )
+
+    file = await _send(api, subject, subject.editor)
+    written = await _write(api, subject, subject.editor, "after the archive", [])
+
+    assert file.status_code == 201, file.text
+    assert written.status_code == 201, written.text
+
+
 async def test_a_prompt_of_another_project_is_not_found_under_this_one(
     api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
 ) -> None:

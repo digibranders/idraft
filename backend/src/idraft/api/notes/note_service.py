@@ -325,7 +325,7 @@ class NoteService[N: PageNote, L]:
     ) -> N:
         kind = self._kind
         async with self._transaction(access) as db:
-            await kind.require_owner(db, access, project_id, owner_id)
+            await kind.require_writable(db, access, project_id, owner_id)
             _refuse_other_types(kind, body.mentions or [])
             mentions = await check_mentions(
                 db, access, project_id, body.body, body.mentions or [], self._issues
@@ -379,7 +379,7 @@ class NoteService[N: PageNote, L]:
     ) -> N:
         kind = self._kind
         async with self._transaction(access) as db:
-            await kind.require_owner(db, access, project_id, owner_id)
+            await kind.require_writable(db, access, project_id, owner_id)
             note = await self._locked(db, access, project_id, owner_id, note_id, deleted=False)
             if note.author_id != access.user_id:
                 raise ForbiddenError("Only the one who wrote a note can change it.")
@@ -428,7 +428,7 @@ class NoteService[N: PageNote, L]:
         """Soft: the row stays, so the one who deleted can bring the note back."""
         kind = self._kind
         async with self._transaction(access) as db:
-            await kind.require_owner(db, access, project_id, owner_id)
+            await kind.require_writable(db, access, project_id, owner_id)
             note = await self._locked(db, access, project_id, owner_id, note_id, deleted=False)
             if not _may_delete(access, note.author_id):
                 raise ForbiddenError(
@@ -453,7 +453,7 @@ class NoteService[N: PageNote, L]:
     ) -> N:
         kind = self._kind
         async with self._transaction(access) as db:
-            await kind.require_owner(db, access, project_id, owner_id)
+            await kind.require_writable(db, access, project_id, owner_id)
             note = await self._locked(db, access, project_id, owner_id, note_id, deleted=True)
             if note.deleted_by != access.user_id:
                 raise ForbiddenError("Only the one who deleted a note can bring it back.")

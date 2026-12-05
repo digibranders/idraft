@@ -550,7 +550,7 @@ MATRIX: dict[str, tuple[Access, Access]] = {
         ),
         NONE,
     ),
-    # Migration 0061: files on keyword notes, and notes on a prompt with their files; the same
+    # Migration 0062: files on keyword notes, and notes on a prompt with their files; the same
     # grants as the page notes, and nobody deletes.
     "core.keyword_note_attachments": (
         access("SELECT, INSERT", UPDATE=("note_id", "removed_at")),

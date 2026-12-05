@@ -257,6 +257,10 @@ EXPECTED: dict[tuple[str, str], str] = {
         "/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords",
     ): "keywords:write",
     (
+        "POST",
+        "/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/bulk-track-on",
+    ): "keywords:write",
+    (
         "GET",
         "/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords",
     ): "data:read",
