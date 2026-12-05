@@ -1,4 +1,4 @@
-/* global document, window, location, history, URLSearchParams, navigator */
+/* global document, window, location, history, URLSearchParams */
 /**
  * The Site footprint page of the static preview (route #/footprint, tabs #/footprint/pages, /prompts, /competition,
  * /first-party): where AI answers cite the whole site, wherever it appears, not only for the prompts the project tracks.
@@ -11,7 +11,7 @@
  * so the page says so wherever a figure could be taken for a total. Every control writes the address.
  */
 import { formatCompact, formatInteger, formatPercent, formatRelativeChange } from './vendor/format/number.js';
-import { COVERAGE, DEMAND_BANDS, FETCHED, MARKETS, PLATFORM_IDS, PLATFORM_TOKEN, PROJECT_SITE, SEARCH_CONSOLE, SITE, TRACKED, answerOf, coDomains, competitors, dataOf, demandBands, hostOf, lastSeenMonths, monthly, otherPages, ownPages, ownerOf, pathOf, promptsOf, sections, seriesOf, sourceMix, summary, hasRead, useBrand } from './fp-data.js';
+import { COVERAGE, DEMAND_BANDS, FETCHED, MARKETS, PLATFORM_IDS, PLATFORM_TOKEN, PROJECT_SITE, SEARCH_CONSOLE, SITE, TRACKED, answerOf, coDomains, competitors, dataOf, demandBands, hostOf, lastSeenMonths, monthly, otherPages, ownPages, pathOf, promptsOf, sections, seriesOf, sourceMix, summary, hasRead, useBrand } from './fp-data.js';
 import { chartHost, disposeCharts, mountChart } from './aiov-charts.js';
 import { createSelect, platformOptions } from './aiov-controls.js';
 import { actionButton, filterBar, topBarGroup } from './top-bar-parts.js';
@@ -202,20 +202,8 @@ export function fpCard({ key, title, meta, info, legend = [], tools = [], body, 
 
 /** Modeled demand is never added across platforms, so a row of All platforms has none. */
 const volumeText = (value) => (value === null ? 'Not known' : formatInteger(value));
-const dot = (token) => {
-  const mark = el('span', 'size-2 shrink-0 rounded-full');
-  mark.style.background = `var(--${token})`;
-  mark.setAttribute('aria-hidden', 'true');
-  return mark;
-};
 const OWNER_TEXT = { own: 'You', competitor: 'Competitor', third: 'Third-party' };
 const OWNER_TOKEN = { own: 'chart-1', competitor: 'chart-2', third: 'chart-3' };
-function ownerLabel(owner) {
-  const wrap = el('span', 'inline-flex items-center gap-2 min-w-0');
-  wrap.append(dot(OWNER_TOKEN[owner]), el('span', 'truncate', owner === 'own' ? self('You') : OWNER_TEXT[owner]));
-  return wrap;
-}
-
 /** The marks of the platforms that have no entry in the shared engine logos. */
 export function engineMark(name) {
   const files = { Perplexity: 'perplexity', Copilot: 'copilot', Gemini: 'gemini', ChatGPT: 'chatgpt', 'AI Mode': 'google', 'AI Overview': 'google' };
@@ -1164,35 +1152,11 @@ function header({ title: text, context, platform }) {
   ui.$('[data-inspector-context]', inspector).textContent = context;
 }
 
-function addressRow(url) {
-  const address = el('div', 'flex items-center gap-2 min-w-0 rounded-md border border-border-subtle bg-surface-subtle px-2 h-control-sm');
-  address.append(icon('link', 'size-icon-sm shrink-0 text-foreground-tertiary'), el('span', 'min-w-0 flex-1 truncate type-body text-foreground', url.replace(/^https?:\/\//, '')));
-  const copy = el('button', 'size-6 shrink-0 rounded-md flex items-center justify-center text-foreground-tertiary hover:bg-surface-hover hover:text-foreground focus-visible:focus-ring');
-  copy.type = 'button';
-  copy.dataset.tip = 'Copy address';
-  copy.setAttribute('aria-label', 'Copy address');
-  copy.append(icon('copy', 'size-icon-sm'));
-  copy.addEventListener('click', () => {
-    navigator.clipboard?.writeText(url).then(
-      () => ui.toast({ title: 'Address copied', tone: 'success' }),
-      () => ui.toast({ title: 'Could not copy the address', description: 'Copy it from the field instead.', tone: 'error' }),
-    );
-  });
-  const open = el('button', 'size-6 shrink-0 rounded-md flex items-center justify-center text-foreground-tertiary hover:bg-surface-hover hover:text-foreground focus-visible:focus-ring');
-  open.type = 'button';
-  open.dataset.tip = 'Open the page';
-  open.dataset.previewNote = 'Opening the cited page';
-  open.setAttribute('aria-label', 'Open the page in a new tab');
-  open.append(icon('external-link', 'size-icon-sm'));
-  address.append(copy, open);
-  return address;
-}
-
 function fillPage(url) {
   const page = [...ownPages(scope()), ...otherPages(scope())].find((entry) => entry.id === url);
   const order = state.tab === 'pages' ? pageOrder : [];
   const at = order.indexOf(url);
-  header({ title: page.title || page.path, context: `${page.owner ? 'Cited page' : 'Your page'}${at >= 0 ? ` · ${at + 1} of ${order.length}` : ''} · ${plural(page.answers, 'answer')}`, platform: page.platforms.length === 1 ? page.platforms[0] : 'all' });
+  header({ title: page.title || page.path, context: `Page${at >= 0 ? ` · ${at + 1} of ${order.length}` : ''}`, platform: page.platforms.length === 1 ? page.platforms[0] : 'all' });
   const ids = page.ids;
   const rows = ids.map((id) => {
     const prompt = promptsOf(scope()).find((entry) => entry.id === id);
@@ -1209,29 +1173,39 @@ function fillPage(url) {
   panelOf('fp-page-prompts').replaceChildren(
     card({
       key: 'fp.page.prompts',
-      title: 'Prompts whose answer cites this page',
+      title: 'Prompts that cite this page',
       meta: plural(rows.length, 'prompt'),
       body: miniTable([{ label: 'Prompt' }, { label: 'AI search volume', className: 'w-40 text-right' }], rows),
       flush: true,
     }),
   );
-  const summaryList = el('dl', 'grid grid-cols-3 gap-3');
-  summaryList.append(kv('Answers', formatInteger(page.answers)), kv('AI search volume', volumeText(page.volume)), kv('Last seen', dateText(page.last)));
-  const together = new Map();
-  ids.forEach((id) => {
-    const answer = answerOf(promptsOf(scope()).find((entry) => entry.id === id));
-    new Set(answer.sources.map((source) => source.domain)).forEach((domain) => together.set(domain, (together.get(domain) ?? 0) + 1));
-  });
-  const pageDomain = page.domain ?? SITE;
-  const list = [...together.entries()]
-    .filter(([domain]) => domain !== pageDomain)
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, 6)
-    .map(([domain, count]) => ({ label: domain, value: count, barToken: OWNER_TOKEN[ownerOf(domain)] }));
-  panelOf('fp-page-about').replaceChildren(
-    card({ key: 'fp.page.about', title: 'This page', body: [summaryList, el('div', 'pt-3', ''), addressRow(url)] }),
-    card({ key: 'fp.page.with', title: 'Cited beside it', meta: 'answers', body: list.length === 0 ? emptyBody('Cited alone', 'No other domain appears in these answers.') : rankList(list) }),
+  // The app's Details tab: one card with a label and its value on each line
+  const line = (label, value) => {
+    const row = el('div', 'flex gap-4');
+    const dd = el('dd', 'min-w-0 break-all');
+    dd.append(value);
+    row.append(el('dt', 'w-30 shrink-0 text-foreground-secondary', label), dd);
+    return row;
+  };
+  const text = (value, className = '') => el('span', className, value);
+  const addressLink = el('a', 'text-link hover:underline');
+  addressLink.href = url;
+  addressLink.target = '_blank';
+  addressLink.rel = 'noopener noreferrer';
+  addressLink.setAttribute('aria-label', `Open the page: ${url}`);
+  addressLink.append(`${url} `, icon('external-link', 'inline size-icon-sm align-text-bottom'));
+  const details = el('dl', 'flex flex-col gap-2 type-body');
+  details.append(
+    line('Address', addressLink),
+    line('Title', text(page.title || page.path)),
+    line('Site', text(page.domain ?? SITE)),
+    line('Answers', text(formatInteger(page.answers), 'num')),
+    line('AI search volume', text(volumeText(page.volume), 'num')),
+    line('Platforms', platformMarks(page.platforms)),
+    line('First seen', text(dateText(page.first), 'num')),
+    line('Last seen', text(dateText(page.last), 'num')),
   );
+  panelOf('fp-page-about').replaceChildren(card({ key: 'fp.page.about', title: 'Details', body: details }));
 }
 
 function fillPrompt(id) {
@@ -1239,37 +1213,26 @@ function fillPrompt(id) {
   const answer = answerOf(prompt);
   const order = state.tab === 'prompts' ? promptOrder : [];
   const at = order.indexOf(id);
-  header({ title: prompt.q, context: `Prompt${at >= 0 ? ` · ${at + 1} of ${order.length}` : ''} · ${formatInteger(prompt.v)} modeled searches`, platform: prompt.p });
-  const summaryList = el('dl', 'grid grid-cols-3 gap-3');
-  summaryList.append(kv('First seen', dateText(prompt.f)), kv('Last seen', dateText(prompt.l)), kv(self('Your pages'), formatInteger(answer.own.length)));
-  const text = el('p', 'type-prose text-foreground pt-3', prompt.a);
-  const parts = [summaryList, text];
-  if (prompt.fo.length > 0) {
-    const queries = el('ul', 'flex flex-col gap-1 pt-3');
-    prompt.fo.forEach((query) => {
-      const item = el('li', 'flex items-start gap-2 type-body text-foreground-secondary');
-      item.append(icon('search', 'size-icon-sm mt-0.5 shrink-0 text-foreground-tertiary'), el('span', 'min-w-0 wrap-anywhere', query));
-      queries.append(item);
-    });
-    parts.push(el('h3', 'type-subsection-title pt-4', 'Searches ChatGPT ran'), queries);
-  }
-  panelOf('fp-prompt-answer').replaceChildren(card({ key: 'fp.prompt.answer', title: 'Answer', body: parts }));
-  const rows = answer.sources.map((source, index) => {
-    const tr = el('tr', `h-row-compact border-t border-border-subtle ${source.owner === 'own' ? 'bg-primary-subtle' : ''}`);
-    const rank = el('td', 'pl-4 pr-2 num text-foreground-tertiary', String(index + 1));
-    const page = el('td', 'px-2 min-w-0');
-    const link = el('span', 'block min-w-0 truncate text-foreground');
-    link.append(el('span', 'text-foreground-tertiary', source.domain), pathOf(source.url));
-    link.dataset.tip = source.title ? `${source.title} (${source.url})` : source.url;
+  header({ title: prompt.q, context: `Prompt${at >= 0 ? ` · ${at + 1} of ${order.length}` : ''} · ${formatInteger(prompt.v)} AI search volume`, platform: prompt.p });
+  const answerBody = el('div', 'flex flex-col gap-3');
+  answerBody.append(platformMarks([prompt.p]), el('p', 'type-prose whitespace-pre-line text-foreground', prompt.a));
+  panelOf('fp-prompt-answer').replaceChildren(card({ key: 'fp.prompt.answer', title: 'Answer', meta: `First seen ${dateText(prompt.f)}, Last seen ${dateText(prompt.l)}`, body: answerBody }));
+  const rows = answer.sources.map((source) => {
+    const tr = el('tr', 'h-10 border-t border-border-subtle');
+    const page = el('td', 'pl-4 pr-2 min-w-0');
+    const link = el('span', 'block min-w-0 truncate text-foreground', source.title || pathOf(source.url));
+    link.dataset.tip = source.url;
     page.append(link);
-    const owner = el('td', 'px-2 pr-4');
-    owner.append(source.owner === 'own' ? el('span', 'type-body-strong text-primary-text', self('You')) : ownerLabel(source.owner));
-    tr.append(rank, page, owner);
+    const site = el('td', 'px-2 min-w-0');
+    site.append(el('span', 'block truncate text-foreground', source.domain));
+    const yours = el('td', 'px-2 pr-4');
+    if (source.owner === 'own') yours.append(icon('check', 'size-icon text-positive-text'));
+    tr.append(page, site, yours);
     return tr;
   });
-  panelOf('fp-prompt-sources').replaceChildren(
-    card({ key: 'fp.prompt.sources', title: 'Sources in the answer', meta: plural(rows.length, 'page'), body: miniTable([{ label: '#', className: 'w-10' }, { label: 'Page' }, { label: 'Type', className: 'w-28' }], rows), flush: true }),
-  );
+  const sources = miniTable([{ label: 'Page' }, { label: 'Site', className: 'w-40' }, { label: 'Yours', className: 'w-20' }], rows);
+  sources.querySelector('thead tr').classList.replace('h-row-compact', 'h-10');
+  panelOf('fp-prompt-sources').replaceChildren(card({ key: 'fp.prompt.sources', title: 'Links in the answer', meta: plural(rows.length, 'link'), body: sources, flush: true }));
 }
 
 ui.registerInspectorType('fp-page', {
