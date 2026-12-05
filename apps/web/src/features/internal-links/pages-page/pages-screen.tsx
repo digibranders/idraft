@@ -225,6 +225,7 @@ function PagesContent({ workspaceId, workspaceSlug, project, tab, promptDrawer }
           summaryPreparing={summary.preparing}
           onShare={summaryReady ? () => actions.setDialog('share') : null}
           extraItems={actions.items}
+          lastCrawlAt={view.kind === 'ready' ? view.latest.created_at : null}
           settingsHref={shell.hrefs.settings}
           tiersHref={shell.hrefs.tiers}
         />

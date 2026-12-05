@@ -213,7 +213,7 @@ describe('the tab badges', () => {
 });
 
 describe('the actions', () => {
-  it('stand in the order Crawl now, Export, More actions, with Export in its own button from md up', async () => {
+  it('stand in the order Crawl now, Export, More actions, the first two in the top bar', async () => {
     const { user } = renderWithProviders(internalLinksAs('editor', EVENTUS_LINKS));
     await screen.findByRole('region', { name: 'Crawl in scope' });
     const names = screen
@@ -225,7 +225,7 @@ describe('the actions', () => {
     expect(screen.queryByRole('menuitem', { name: 'Export this tab (CSV)' })).toBeNull();
   });
 
-  it('move Export into More below md', async () => {
+  it('keep Export out of More below md as well: it is a top bar button at every width', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: false,
       media: query,
@@ -235,7 +235,8 @@ describe('the actions', () => {
     const { user } = renderWithProviders(internalLinksAs('editor', EVENTUS_LINKS));
     await screen.findByRole('region', { name: 'Crawl in scope' });
     await user.click(screen.getByRole('button', { name: 'More actions' }));
-    expect(await screen.findByRole('menuitem', { name: 'Export this tab (CSV)' })).toBeInTheDocument();
+    expect(await screen.findByRole('menuitem', { name: 'Crawl settings' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Export this tab (CSV)' })).toBeNull();
   });
 });
 
@@ -282,14 +283,14 @@ describe('the context line as a scroll container', () => {
   });
 });
 
-describe('Export keeps its own class list', () => {
-  it('is hidden below md without a competing inline-flex', async () => {
+describe('the top bar buttons', () => {
+  it('are icon-only, named, and tell the last crawl in the tooltip of Crawl now', async () => {
     renderWithProviders(internalLinksAs('editor', EVENTUS_LINKS));
     const exportButton = await screen.findByRole('button', { name: 'Export' });
-    const classes = exportButton.className.split(/\s+/);
-    expect(classes).toContain('hidden');
-    expect(classes).toContain('md:inline-flex');
-    expect(classes).not.toContain('inline-flex');
+    expect(exportButton).toHaveTextContent('');
+    const crawl = screen.getByRole('button', { name: 'Crawl now' });
+    expect(crawl).toHaveTextContent('');
+    expect(crawl).toHaveAccessibleDescription(/^Crawl now\. Last crawl [A-Z][a-z]{2} \d{1,2}(, \d{4})?$/);
   });
 });
 
@@ -429,8 +430,8 @@ describe('the one-line layout', () => {
     ...over,
   });
   const actionsOf = (): HTMLElement => {
-    const group = screen.getByRole('button', { name: 'Crawl now' }).parentElement;
-    if (group === null) throw new Error('Crawl now has no parent');
+    const group = screen.getByRole('button', { name: 'More actions' }).parentElement;
+    if (group === null) throw new Error('More actions has no parent');
     return group;
   };
 
