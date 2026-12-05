@@ -27,6 +27,7 @@ const DEVICES = [
   ['desktop', 'Desktop', 'monitor'],
   ['mobile', 'Mobile', 'smartphone'],
 ];
+const KEYWORD_COLUMN = 340;
 const CELL = 'border-b border-border-subtle px-3 align-middle bg-inherit';
 /** A cell that has no padding of its own: the checkbox and the actions. */
 const BARE = 'border-b border-border-subtle align-middle bg-inherit';
@@ -411,7 +412,8 @@ function render() {
   } else {
     const table = el('table', 'table-fixed border-separate border-spacing-0 type-body');
     table.dataset.appType = '';
-    const widths = [40, 200, ...columns.map((column) => column.width), ...(grouped ? [40] : [])];
+    // The Keyword column: 14 px names, the link count and a child row's indent show in full for nearly every Eventus name
+    const widths = [40, KEYWORD_COLUMN, ...columns.map((column) => column.width), ...(grouped ? [40] : [])];
     table.style.width = `${widths.reduce((total, width) => total + width, 0)}px`;
     table.setAttribute('aria-label', grouped ? 'Keyword groups' : 'Keywords');
     const cols = el('colgroup', '');
