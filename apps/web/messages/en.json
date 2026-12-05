@@ -7937,6 +7937,7 @@
       "platform": "Platform",
       "trigger": "{name}: {value}",
       "export": "Export",
+      "exportCsv": "CSV, table only",
       "exportFailed": "Could not export the table",
       "exportDone": "{count, plural, one {# row exported} other {# rows exported}}",
       "kind": {

@@ -1,16 +1,15 @@
 'use client';
 
-import { Download } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
 
 import { AddBrandDialog } from './add-brand-dialog';
 import { MarketChip } from './market-chip';
 import { sampleText } from './text';
-import { EngineLogo } from '@/components/app/engine/engine-logo';
-import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icon';
+import { FilterBar } from '@/components/app/filters/filter-bar';
+import type { FilterField, FilterValues } from '@/components/app/filters/types';
 import { Select, type SelectOption } from '@/components/ui/select';
+import { enumValuesOf } from '@/lib/filters/filter-values';
 import { cn } from '@/lib/utils';
 import type { FootprintProject } from '@/lib/site-footprint/queries';
 import {
@@ -35,8 +34,6 @@ export interface ToolbarProps {
   canAddBrand: boolean;
   /** The First-party tab has no location and no sample: the toolbar shows the brand and platform only. */
   firstParty: boolean;
-  onExport: () => void;
-  exporting: boolean;
   /** The paid-read button (`RefreshControl`), or nothing when the page has no read to refresh. */
   refresh?: ReactNode;
 }
@@ -45,12 +42,21 @@ export interface ToolbarProps {
 const ADD = '+add';
 const TRIGGER_STATES = cn('whitespace-nowrap hover:bg-surface-hover aria-expanded:bg-surface-hover');
 const BRAND_TRIGGER = cn(TRIGGER_STATES, 'w-full min-w-0 sm:w-56');
-const PLATFORM_TRIGGER = cn(TRIGGER_STATES, 'w-full min-w-0 sm:w-56');
 const POPUP = cn('min-w-56');
 
+/** The Platform filter's chip: none while every platform reads. */
+export const platformFilterValues = (platform: PlatformChoice): FilterValues =>
+  platform === 'all' ? {} : { platform: { kind: 'enum', values: [platform] } };
+
+/** The platform a filter bar's values name; a value that is not a platform reads all of them. */
+export function platformFromFilterValues(values: FilterValues): PlatformChoice {
+  const chosen = enumValuesOf(values['platform'])[0];
+  return PLATFORM_CHOICES.find((choice) => choice === chosen) ?? 'all';
+}
+
 /**
- * The toolbar (WP-79 D-8, D-9): the brand and the platform, each showing only its value; the location chip below md (from
- * md up it sits in the top bar); the sample note and Export at the right. The page title is for screen readers only.
+ * The toolbar (WP-79 D-8, D-9): the brand select, showing only its value, and the platform filter; the location chip below md (from
+ * md up it sits in the top bar); the sample note and the paid read at the right. Export is in the top bar. The page title is for screen readers only.
  */
 export function Toolbar(props: ToolbarProps): ReactElement {
   const t = useTranslations('siteFootprint');
@@ -67,15 +73,19 @@ export function Toolbar(props: ToolbarProps): ReactElement {
     return props.canAddBrand ? [...rows, { value: ADD, label: t('toolbar.addBrand') }] : rows;
   }, [brands, props.canAddBrand, t]);
 
-  const platformOptions = useMemo(
-    (): readonly SelectOption<PlatformChoice>[] =>
-      PLATFORM_CHOICES.map((choice) => ({
-        value: choice,
-        label: t(`platforms.${messageKey(choice)}`),
-        ...(choice === 'all'
-          ? {}
-          : { display: <EngineLogo engine={choice} name={t(`platforms.${messageKey(choice)}`)} truncate /> }),
-      })),
+  const fields = useMemo(
+    (): readonly FilterField[] => [
+      {
+        kind: 'enum',
+        id: 'platform',
+        label: t('toolbar.platform'),
+        multi: false,
+        options: PLATFORM_CHOICES.filter((choice) => choice !== 'all').map((choice) => ({
+          value: choice,
+          label: t(`platforms.${messageKey(choice)}`),
+        })),
+      },
+    ],
     [t],
   );
 
@@ -98,31 +108,23 @@ export function Toolbar(props: ToolbarProps): ReactElement {
           popupClassName={POPUP}
           className={BRAND_TRIGGER}
         />
-        <Select<PlatformChoice>
-          aria-label={t('toolbar.trigger', {
-            name: t('toolbar.platform'),
-            value: t(`platforms.${messageKey(platform)}`),
-          })}
-          placeholder={t('toolbar.platform')}
-          value={platform}
-          onValueChange={props.onPlatformChange}
-          options={platformOptions}
-          popupClassName={POPUP}
-          className={PLATFORM_TRIGGER}
-        />
         {!props.firstParty && overview !== undefined ? (
           <MarketChip market={overview.market} placement="toolbar" />
         ) : null}
+      </div>
+      <div className="min-w-0 flex-1 basis-24">
+        <FilterBar
+          fields={fields}
+          values={platformFilterValues(platform)}
+          onChange={(values) => props.onPlatformChange(platformFromFilterValues(values))}
+          hideAddWhenFull
+        />
       </div>
       <div className="flex min-w-0 items-center gap-x-4 xl:ml-auto">
         {!props.firstParty && overview?.sample != null ? (
           <p className="num type-meta text-foreground-secondary">{sampleText(overview.sample, t)}</p>
         ) : null}
         {props.refresh}
-        <Button variant="secondary" loading={props.exporting} disabled={props.firstParty} onClick={props.onExport}>
-          <Icon icon={Download} size="sm" />
-          {t('toolbar.export')}
-        </Button>
       </div>
       {props.canAddBrand && brands !== undefined && ownSite !== null ? (
         <AddBrandDialog
