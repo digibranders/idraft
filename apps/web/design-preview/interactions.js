@@ -1322,6 +1322,17 @@
   });
 
   // ---------------------------------------------------------------------------------------------
+  document.addEventListener('click', (event) => {
+    const seg = event.target.closest('[data-device-seg]');
+    if (!seg) return;
+    $$('[data-device-seg]', seg.parentElement).forEach((node) => {
+      const on = node === seg;
+      node.setAttribute('aria-checked', String(on));
+      node.classList.toggle('bg-surface-selected', on);
+      node.classList.toggle('type-body-strong', on);
+    });
+  });
+
   // Settings (24 section 6): sections, the dirty form with its SaveBar and cost notice, and project deletion
 
   const SETTINGS_LABELS = Object.fromEntries($$('[data-settings-link]').map((a) => [a.dataset.settingsLink, a.textContent.trim()]));

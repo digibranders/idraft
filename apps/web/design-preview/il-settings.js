@@ -25,6 +25,14 @@ const heading = (id, title, meta) => {
   wrap.append(h2, el('p', 'mt-1 type-meta', meta));
   return wrap;
 };
+/** The heading of the app's workspace and crawl pages: the introduction is body text, one line gap under the title. */
+const plainHeading = (id, title, text) => {
+  const wrap = el('div', 'flex flex-col gap-1');
+  const h2 = el('h2', 'type-section-title', title);
+  h2.id = id;
+  wrap.append(h2, el('p', 'type-body text-foreground-secondary', text));
+  return wrap;
+};
 const headCell = (label, align = 'text-left') => {
   const th = el('th', `${TH} ${align}`, label);
   th.scope = 'col';
@@ -178,10 +186,10 @@ function renderTiers() {
   } });
   add.disabled = full;
   if (full) add.title = `A workspace can have up to ${MAX_TIERS} tiers`;
-  const bar = el('div', 'flex flex-wrap items-center gap-3');
-  bar.append(add, el('p', 'type-meta', 'Changes apply as soon as you make them.'));
+  const bar = el('div', 'flex flex-col items-start gap-1');
+  bar.append(add);
   host.replaceChildren(
-    heading('set-page-tiers-title', 'Page tiers', 'Every project in this workspace uses these tiers. T1 is the most important. Names and descriptions show wherever a tier is chosen.'),
+    plainHeading('set-page-tiers-title', 'Page tiers', 'Every project in this workspace uses these tiers. T1 is the most important. Names and descriptions show wherever a tier is chosen.'),
     table([['Tier'], ['Name'], ['Description'], ['Pages', 'text-right'], ['', 'text-right']], [...tiers.map(tierRow), untieredRow()]),
     bar,
   );
@@ -191,8 +199,8 @@ function renderTiers() {
 // -------------------------------------------------------------------------------------------------
 // Internal links (project settings)
 
-const fieldWrap = (control, label, hint) => {
-  const wrap = el('div', 'flex flex-col gap-1.5 max-w-90');
+const fieldWrap = (control, label, hint, width = 'sm:w-60') => {
+  const wrap = el('div', `flex min-w-0 flex-col gap-1.5 w-full ${width}`);
   const id = `set-il-${label.toLowerCase().replace(/[^a-z]+/g, '-')}`;
   control.id = id;
   const labelNode = el('label', 'type-label', label);
@@ -201,6 +209,35 @@ const fieldWrap = (control, label, hint) => {
   if (hint) wrap.append(el('p', 'type-meta', hint));
   return wrap;
 };
+/** The app's switch row: the name and its note on the left, the switch on the right. */
+function switchRow(label, note, on, apply) {
+  const row = el('div', 'flex flex-col gap-1.5 py-3');
+  const line = el('div', 'flex items-start justify-between gap-4');
+  const text = el('div', 'flex min-w-0 flex-col');
+  text.append(el('span', 'type-body text-foreground', label));
+  if (note) text.append(el('p', 'type-meta', note));
+  const knob = el('span', 'size-4 rounded-full bg-surface transition-transform');
+  const sw = el('button', 'relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-border-strong p-0.5 transition-colors focus-visible:focus-ring');
+  sw.type = 'button';
+  sw.setAttribute('role', 'switch');
+  sw.setAttribute('aria-label', label);
+  sw.append(knob);
+  const paint = (state) => {
+    sw.setAttribute('aria-checked', String(state));
+    sw.classList.toggle('bg-primary', state);
+    sw.classList.toggle('bg-border-strong', !state);
+    sw.classList.toggle('justify-end', state);
+  };
+  paint(on);
+  sw.addEventListener('click', () => {
+    const next = sw.getAttribute('aria-checked') !== 'true';
+    paint(next);
+    apply(next);
+  });
+  line.append(text, sw);
+  row.append(line);
+  return row;
+}
 const saved = () => toast({ title: 'Saved', tone: 'success' });
 
 function renderInternalLinks() {
@@ -225,14 +262,13 @@ function renderInternalLinks() {
     crawlSettings.subdomains = subdomains.value.trim();
     saved();
   });
-  const toggles = el('div', 'flex flex-col max-w-90');
+  const toggles = el('div', 'flex flex-col gap-2');
   toggles.append(
-    checkRow('Render JavaScript', crawlSettings.renderJs, (on) => {
+    switchRow('Render JavaScript', 'For sites that build their pages in the browser. Costs 10 times as much per page.', crawlSettings.renderJs, (on) => {
       crawlSettings.renderJs = on;
       saved();
     }),
-    el('p', 'type-meta pl-8 pb-2', 'For sites that build their pages in the browser. Costs 10 times as much per page.'),
-    checkRow('Map internal links when a website is added', crawlSettings.mapOnAdd, (on) => {
+    switchRow('Map internal links when a website is added', '', crawlSettings.mapOnAdd, (on) => {
       crawlSettings.mapOnAdd = on;
       saved();
     }),
@@ -264,7 +300,7 @@ function renderInternalLinks() {
   threshold.max = '50';
   threshold.step = '1';
   threshold.value = String(alerts.threshold);
-  const thresholdWrap = fieldWrap(threshold, 'Alert when at least N links are lost', 'From 1 to 50');
+  const thresholdWrap = fieldWrap(threshold, 'Alert when at least N links are lost', 'From 1 to 50', 'sm:w-30');
   threshold.addEventListener('change', () => {
     thresholdWrap.querySelector('[role="alert"]')?.remove();
     const valid = validThreshold(threshold.value);
@@ -280,14 +316,19 @@ function renderInternalLinks() {
     alerts.threshold = Number(threshold.value);
     saved();
   });
-  const alertToggle = el('div', 'flex flex-col max-w-90');
-  alertToggle.append(checkRow('Alert me when links to important pages are lost', alerts.lostTop, (on) => {
-    alerts.lostTop = on;
-    saved();
-  }));
-  const alertSection = el('div', 'flex flex-col gap-4');
-  alertSection.append(el('h3', 'type-subsection-title', 'Alerts'), alertToggle, fieldWrap(importance, 'Important pages'), thresholdWrap, fieldWrap(channel, 'Send the alert'));
-  const recent = el('div', 'flex flex-col gap-2');
+  const alertSection = el('div', 'flex flex-col gap-3');
+  const alertFields = el('div', 'flex flex-col gap-4');
+  alertFields.append(
+    switchRow('Alert me when links to important pages are lost', 'The alert shows at the top of the Changes tab.', alerts.lostTop, (on) => {
+      alerts.lostTop = on;
+      saved();
+    }),
+    fieldWrap(importance, 'Important pages'),
+    thresholdWrap,
+    fieldWrap(channel, 'Send the alert'),
+  );
+  alertSection.append(el('h3', 'type-subsection-title', 'Alerts'), alertFields);
+  const recent = el('div', 'contents');
   recent.append(
     el('h3', 'type-subsection-title', 'Recent crawls'),
     table(
@@ -304,14 +345,20 @@ function renderInternalLinks() {
       }),
     ),
   );
+  const form = el('form', 'flex flex-col gap-4');
+  form.noValidate = true;
+  form.addEventListener('submit', (event) => event.preventDefault());
+  form.append(
+    fieldWrap(schedule, 'Schedule', "Runs between 00:00 and 09:00 in the project's time zone. Monthly means on the project's day each month."),
+    toggles,
+    fieldWrap(subdomains, 'Allowed subdomains', 'Comma separated, up to 10, for example blog.eventussecurity.com. Leave empty to crawl only eventussecurity.com.', 'sm:w-90'),
+    alertSection,
+  );
   const open = el('a', `${BUTTON_SM} w-fit`, 'Open Internal links');
   open.href = '#/internal-links';
   host.replaceChildren(
-    heading('set-internal-links-title', 'Internal links', 'How this project\'s website is crawled to map the links between its pages. Changes apply as soon as you make them.'),
-    fieldWrap(schedule, 'Schedule', "Runs between 00:00 and 09:00 in the project's time zone. Monthly means on the project's day each month."),
-    toggles,
-    fieldWrap(subdomains, 'Allowed subdomains', 'Comma separated, for example blog.eventussecurity.com. Leave empty to crawl only eventussecurity.com.'),
-    alertSection,
+    plainHeading('set-internal-links-title', 'Internal links', 'How this project\'s website is crawled to map the links between its pages. Changes apply as soon as you make them.'),
+    form,
     recent,
     open,
   );
