@@ -1008,11 +1008,7 @@ describe('DataTable rank, change and URL columns', () => {
     const cells = within(grid())
       .getAllByRole('gridcell')
       .filter((cell) => /Oct 6|Check failed/.test(cell.textContent));
-    expect(cells.map((cell) => cell.textContent)).toEqual([
-      'StaleOct 6',
-      'StaleCheck failed',
-      'StaleOct 6',
-    ]);
+    expect(cells.map((cell) => cell.textContent)).toEqual(['StaleOct 6', 'StaleCheck failed', 'StaleOct 6']);
   });
 
   it('keeps a date and its marker in the cell: the marker wraps under the date, and the date is never broken', () => {
