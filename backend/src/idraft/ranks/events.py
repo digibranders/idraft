@@ -45,7 +45,6 @@ def own_events(
     drafts.extend(_ranking_events(previous, check, transition))
     drafts.extend(_movement_events(previous, check, transition))
     drafts.extend(_feature_events(previous, check))
-    drafts.extend(_aio_events(previous, check))
     return tuple(drafts)
 
 
@@ -168,15 +167,3 @@ def _feature_events(previous: KeywordState, check: Check) -> list[EventDraft]:
     return [EventDraft("feature_gained", feature_type=name) for name in gained] + [
         EventDraft("feature_lost", feature_type=name) for name in lost
     ]
-
-
-def _aio_events(previous: KeywordState, check: Check) -> list[EventDraft]:
-    drafts: list[EventDraft] = []
-    was, now = previous.has_ai_overview, check.has_ai_overview
-    if was is not None and now is not None and was != now:
-        drafts.append(EventDraft("aio_appeared" if now else "aio_disappeared"))
-    # A citation is compared only where the block was there and loaded in both checks.
-    cited_was, cited_now = previous.cited_in_ai_overview, check.cited_in_ai_overview
-    if cited_was is not None and cited_now is not None and cited_was != cited_now:
-        drafts.append(EventDraft("aio_citation_gained" if cited_now else "aio_citation_lost"))
-    return drafts

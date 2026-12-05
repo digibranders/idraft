@@ -400,14 +400,20 @@ def queue_of(provider_mode: str, selector: Mapping[str, Any] | None = None) -> s
 
 
 async def estimate(
-    db: AsyncSession, subjects: Sequence[Subject], *, queue: str, on: date
+    db: AsyncSession,
+    subjects: Sequence[Subject],
+    *,
+    queue: str,
+    on: date,
+    ai_overview: bool = False,
 ) -> Decimal | None:
     """What the subjects cost by the price book: the pages of each depth at the queue's price,
-    and what each queued task adds: the asynchronous AI Overview (its own price row, else the
-    queue's price of a page: the additive reading of doc 06 section 6.2) and the pass that
-    resolves poisoned results (one more page at the queue's price, whatever the depth, measured
-    2026-11-23). None, and an error in the log, when the book has no page price: a run is never
-    planned on a guess of zero."""
+    and what each queued task adds. A rank check adds the pass that resolves poisoned results
+    (one more page at the queue's price, whatever the depth, measured 2026-11-23). An AI Overview
+    check (`ai_overview`) adds the asynchronous AI Overview instead (its own price row, else the
+    queue's price of a page: the additive reading of doc 06 section 6.2) and no resolving pass.
+    None, and an error in the log, when the book has no page price: a run is never planned on a
+    guess of zero."""
     if not subjects:
         return Decimal(0)
     p = provider_price_book.c
@@ -437,7 +443,9 @@ async def estimate(
     total = sum((pages(s.depth) for s in subjects), 0) * page
     if queue == "live":
         return total  # a live answer carries the AI Overview with it, and sends no resolving pass
-    return total + len(subjects) * ((page if surcharge is None else surcharge) + page)
+    if ai_overview:
+        return total + len(subjects) * (page if surcharge is None else surcharge)
+    return total + len(subjects) * page
 
 
 def _due(window: ScheduleWindow, subject: Subject) -> datetime:

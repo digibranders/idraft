@@ -516,7 +516,7 @@ async def test_a_check_now_selector_the_api_would_not_write_is_refused(
 # The estimate.
 
 
-async def test_the_estimate_is_pages_plus_the_ai_overview_and_the_resolving_pass(
+async def test_the_estimate_is_pages_plus_the_resolving_pass_and_no_ai_overview(
     worker_db: Ledger, migrated: PostgresServer, world: World
 ) -> None:
     project = world.project
@@ -526,13 +526,11 @@ async def test_the_estimate_is_pages_plus_the_ai_overview_and_the_resolving_pass
     standard = await _plan(worker_db, _window(project, mode="standard_queue"))
     priority = await _plan(worker_db, _window(project, mode="priority_queue"))
 
-    # Standard: (10 + 10) pages at $0.0006, two tasks at $0.0006 for the AI Overview and two
-    # at $0.0006 for the resolving pass of poisoned results.
-    assert standard.estimated_cost_usd == Decimal("0.0144")
-    # Priority: 20 pages at $0.0012 and, with no price row of its own, each surcharge at the
-    # queue's page price (the additive reading of doc 06 section 6.2): two for the AI Overview
-    # and two for the resolving pass.
-    assert priority.estimated_cost_usd == Decimal("0.0288")
+    # Standard: (10 + 10) pages at $0.0006 and two tasks at $0.0006 for the resolving pass of
+    # poisoned results; the AI Overview has a check of its own.
+    assert standard.estimated_cost_usd == Decimal("0.0132")
+    # Priority: 20 pages at $0.0012 and two resolving passes at the queue's page price.
+    assert priority.estimated_cost_usd == Decimal("0.0264")
     assert standard.config_snapshot["queue"] == "standard"
     assert priority.config_snapshot["queue"] == "priority"
     assert standard.config_snapshot["selector"] == {"all": True}
