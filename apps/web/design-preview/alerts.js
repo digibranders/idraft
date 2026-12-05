@@ -105,12 +105,13 @@ function eventRow(event) {
 
 function renderList() {
   const add = button('Add alert rule', {
-    className: BUTTON_PRIMARY,
+    className: `${BUTTON_PRIMARY} border border-transparent`,
     onClick: () => {
       state.editing = { id: `r${rules.length + 1}`, name: '', type: 'ai_mention_lost', group: GROUPS[0], platform: PLATFORMS[0], positions: 5, active: true, fired: 0, isNew: true };
       render();
     },
   });
+  add.prepend(icon('plus', 'size-icon'));
   const top = el('div', 'flex items-start gap-3 flex-wrap');
   top.append(heading('Alert rules', 'An alert shows here after a run or a check finds a change. Each alert says what changed since the one before.'), el('span', 'ml-auto'));
   top.lastChild.append(add);

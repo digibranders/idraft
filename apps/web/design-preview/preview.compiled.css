@@ -2723,11 +2723,24 @@
   .peer-checked\:block:is(:where(.peer):checked ~ *) {
     display: block;
   }
+  .peer-checked\:justify-end:is(:where(.peer):checked ~ *) {
+    justify-content: flex-end;
+  }
+  .peer-checked\:bg-primary:is(:where(.peer):checked ~ *) {
+    background-color: var(--primary);
+  }
   .peer-indeterminate\:block:is(:where(.peer):indeterminate ~ *) {
     display: block;
   }
   .peer-indeterminate\:hidden:is(:where(.peer):indeterminate ~ *) {
     display: none;
+  }
+  .peer-focus-visible\:focus-ring:is(:where(.peer):focus-visible ~ *) {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .peer-disabled\:opacity-50:is(:where(.peer):disabled ~ *) {
+    opacity: 50%;
   }
   .placeholder\:text-foreground-tertiary::placeholder {
     color: var(--foreground-tertiary);
@@ -3176,6 +3189,9 @@
     .sm\:table-cell {
       display: table-cell;
     }
+    .sm\:w-30 {
+      width: calc(var(--spacing) * 30);
+    }
     .sm\:w-52 {
       width: calc(var(--spacing) * 52);
     }
@@ -3594,6 +3610,9 @@
     }
     .\@4xl\:grid-cols-3 {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .\@4xl\:grid-cols-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
     .\@4xl\:grid-cols-5 {
       grid-template-columns: repeat(5, minmax(0, 1fr));
