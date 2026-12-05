@@ -332,7 +332,10 @@ strip.parentElement.classList.remove('overflow-x-auto');
 strip.parentElement.classList.add('flex');
 strip.classList.add('min-w-0', 'flex-1', 'overflow-x-auto', 'scrollbar-none');
 const stripInfo = el('div', 'flex shrink-0 items-center border-l border-border-subtle px-1');
-stripInfo.append(infoButton('AI visibility rate', STRIP_INFO));
+const stripInfoButton = infoButton('AI visibility rate', STRIP_INFO);
+// The app's card info button here is the 24 px icon-xs size, not the 32 px the cards use
+stripInfoButton.classList.replace('size-control-sm', 'size-6');
+stripInfo.append(stripInfoButton);
 strip.parentElement.append(stripInfo);
 
 /** One rate of the filtered scope on one engine: prompt-weighted, with the pooled counts as its context. */
