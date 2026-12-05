@@ -6,11 +6,14 @@ import type { ReactElement, ReactNode } from 'react';
 
 import { ExportMenu } from '../export/export-menu';
 import { useOverview } from '../overview-context';
+import { CountryControl } from '../scope/country-control';
 import { BrandedFilter, PAGE_CONTROLS } from '../scope/branded-filter';
+import { OverviewRange } from '../scope/overview-range';
 import { CustomizeShortcut } from './customize-shortcut';
 import { OverviewFreshness } from './overview-freshness';
 import { PageToolbar } from '@/components/app/page-toolbar';
 import { IconButton } from '@/components/ui/icon-button';
+import { TopBarPortal } from '@/components/app/shell/top-bar-slot';
 import { Menu } from '@/components/ui/menu';
 import { toast } from '@/components/ui/toast';
 import { CustomizeButton, CustomizingBadge, useLayoutScreen } from '@/features/layouts';
@@ -65,6 +68,18 @@ export function OverviewHeader({ stats, filters, noticeChip, setupSlot }: Overvi
 
   return (
     <>
+      {/* The window and the location, ahead of Export (the toolbar's actions draw it into the top bar after them). The
+          wrapper is always there, so the location that arrives later does not land behind Export */}
+      <TopBarPortal>
+        <span className="contents">
+          {onPage ? (
+            <>
+              <OverviewRange />
+              <CountryControl />
+            </>
+          ) : null}
+        </span>
+      </TopBarPortal>
       <section aria-label={tShell('toolbar')} className={TOOLBAR_CLASS}>
         <PageToolbar
           title={t('title')}

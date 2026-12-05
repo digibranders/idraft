@@ -9,20 +9,17 @@ import { BrandedFilter, PAGE_CONTROLS } from './branded-filter';
 import { CompareSelect } from './compare-select';
 import { CountryControl } from './country-control';
 import { FiltersSheet, SheetRow } from './filters-sheet';
+import { OverviewRange } from './overview-range';
 import { canResetScope, changedFilterCount, RESET_PATCH, singlePlatform } from './scope-model';
 import { topicField } from './topic-options';
-import { MAX_DAYS } from './use-overview-scope';
 import { useTopicTree } from './use-topic-tree';
-import { DateRangePicker } from '@/components/app/date-range/date-range-picker';
 import { byEngineOrder } from '@/components/app/engine/order';
 import { FilterBar } from '@/components/app/filters/filter-bar';
 import type { FilterField, FilterValues } from '@/components/app/filters/types';
 import { useUrlFilters } from '@/components/app/filters/use-url-filters';
-import { TopBarPortal } from '@/components/app/shell/top-bar-slot';
 import { IconButton } from '@/components/ui/icon-button';
 import { toast } from '@/components/ui/toast';
 import { useMediaQuery } from '@/lib/dom/use-media-query';
-import { useZoneDay } from '@/lib/dom/use-zone-day';
 import { formatList } from '@/lib/format';
 import { enumValuesOf } from '@/lib/filters/filter-values';
 
@@ -39,9 +36,8 @@ export function ScopeBar(): ReactElement {
   const t = useTranslations('aiOverview.scope');
   const tShell = useTranslations('aiOverview.shell');
   const locale = useLocale();
-  const { project, scope, setScope, engines } = useOverview();
+  const { scope, setScope, engines } = useOverview();
   const onPage = useMediaQuery(PAGE_CONTROLS);
-  const today = useZoneDay(project.timeZone);
   const { tree, pending } = useTopicTree();
   const barRef = useRef<HTMLDivElement>(null);
 
@@ -145,22 +141,13 @@ export function ScopeBar(): ReactElement {
     </div>
   );
 
-  const rangeControl = (
-    <DateRangePicker
-      value={scope.rangeValue}
-      onValueChange={(range) => setScope({ range })}
-      today={today}
-      timeZone={project.timeZone}
-      maxDays={MAX_DAYS}
-      word={t('window')}
-    />
-  );
-
   if (!onPage) {
     return (
       <section aria-label={t('bar')} className="flex flex-col">
         <FiltersSheet count={changed}>
-          <SheetRow label={t('window')}>{rangeControl}</SheetRow>
+          <SheetRow label={t('window')}>
+            <OverviewRange />
+          </SheetRow>
           <SheetRow label={t('location')}>
             <CountryControl showName />
           </SheetRow>
@@ -170,13 +157,7 @@ export function ScopeBar(): ReactElement {
       </section>
     );
   }
-  return (
-    <>
-      <TopBarPortal>
-        {rangeControl}
-        <CountryControl />
-      </TopBarPortal>
-      <section aria-label={t('bar')}>{controls}</section>
-    </>
-  );
+  // The window and the location are in the top bar from 768 px, drawn by the page header ahead of Export, so the
+  // top bar keeps its order of location, period, Export
+  return <section aria-label={t('bar')}>{controls}</section>;
 }
