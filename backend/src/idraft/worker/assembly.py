@@ -49,7 +49,7 @@ from idraft.collectors.keyword_metrics import (
     queue_new_keywords,
 )
 from idraft.collectors.ledger import database_time
-from idraft.collectors.locations import LocationSyncReport, sync_locations
+from idraft.collectors.locations import LocationSyncReport, mark_bing_locations, sync_locations
 from idraft.collectors.planner import plan_due, plan_manual_runs
 from idraft.collectors.provider_accounts import AccountSource, check_balance, reconcile_costs
 from idraft.collectors.reconciler import ensure_partitions, reconcile
@@ -63,9 +63,14 @@ from idraft.collectors.submission import submit_batch
 from idraft.config.settings import Settings
 from idraft.db.engine import workspace_transaction
 from idraft.domain.search_engines import collected
+from idraft.providers.contract import ProviderCallError
 from idraft.providers.dataforseo.client import ALL_CALLS, FAMILY_LIMITS, DataForSeoClient
 from idraft.providers.dataforseo.llm_mentions import LlmMentions
-from idraft.providers.dataforseo.locations import fetch_locations
+from idraft.providers.dataforseo.locations import (
+    BING_LOCATIONS_PATH,
+    LocationListError,
+    fetch_locations,
+)
 from idraft.providers.dataforseo.on_page import OnPage, OnPageApi
 from idraft.providers.dataforseo.provider import CODE as DATAFORSEO
 from idraft.providers.dataforseo.provider import DataForSeo
@@ -270,13 +275,22 @@ def production_registry(context: WorkerContext) -> Registry:
 async def sync_dataforseo_locations(
     sessions: async_sessionmaker[AsyncSession], client: DataForSeoClient | None
 ) -> LocationSyncReport | None:
-    """DataForSEO's free location list into `core.locations`. None without credentials:
-    there is nothing to sync, and the list stays as it is."""
+    """DataForSEO's free Google location list into `core.locations`, then Bing's into the
+    serp_bing mark. None without credentials: there is nothing to sync, and the list stays as it
+    is."""
     if client is None:
         _log.info("location sync skipped", reason="no DataForSEO credentials")
         return None
     report = await sync_locations(sessions, await fetch_locations(client))
     _log.info("locations synced", **asdict(report))
+    try:
+        listed = await fetch_locations(client, BING_LOCATIONS_PATH)
+    except (ProviderCallError, LocationListError) as error:
+        # The Google list is written; Bing's mark is an addition that the next sync retries.
+        _log.warning("bing location list not read", error=str(error)[:200])
+        return report
+    bing = await mark_bing_locations(sessions, listed)
+    _log.info("bing locations marked", **asdict(bing))
     return report
 
 

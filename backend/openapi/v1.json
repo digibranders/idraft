@@ -38511,6 +38511,7 @@
                 {
                   "enum": [
                     "serp",
+                    "serp_bing",
                     "ai_mode",
                     "llm_scraper"
                   ],

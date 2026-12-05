@@ -1,5 +1,5 @@
-"""DataForSEO's list of Google locations (`GET /v3/serp/google/locations`, free; docs/06
-section 4, plan decision D8).
+"""DataForSEO's lists of Google and Bing SERP locations (free; docs/06 section 4, plan
+decision D8).
 
 Each location's code is the Google Ads geo target id, which is also our location id (doc 04
 section 5.2). The list is read entry by entry: one entry that cannot be read is skipped and
@@ -25,6 +25,7 @@ from pydantic import (
 from idraft.providers.dataforseo.client import DataForSeoClient, Envelope, TaskAnswer
 
 LOCATIONS_PATH: Final = "/v3/serp/google/locations"
+BING_LOCATIONS_PATH: Final = "/v3/serp/bing/locations"
 _OK: Final = 20000
 
 
@@ -70,10 +71,10 @@ class _Entry(BaseModel):
     location_type: Annotated[StorableText, StringConstraints(min_length=1, max_length=64)]
 
 
-async def fetch_locations(client: DataForSeoClient) -> LocationList:
+async def fetch_locations(client: DataForSeoClient, path: str = LOCATIONS_PATH) -> LocationList:
     """Raises `ProviderCallError` when the call fails, `LocationListError` when the answer is
     not a list. Reads the answer the client has already parsed."""
-    answered = await client.call("GET", LOCATIONS_PATH)
+    answered = await client.call("GET", path)
     return _read(answered.envelope, answered.tasks[0] if answered.tasks else None)
 
 

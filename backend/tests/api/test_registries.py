@@ -122,6 +122,20 @@ async def test_locations_filter_by_text_country_type_and_surface(
 
 
 @pytest.mark.usefixtures("located")
+async def test_locations_filter_by_the_bing_surface(
+    api: httpx.AsyncClient, headers: dict[str, str], migrated: PostgresServer
+) -> None:
+    await execute(
+        migrated,
+        "UPDATE core.provider_location_map SET supports = supports || '{serp_bing}' "
+        "WHERE provider_code = 'dataforseo' AND location_id = 2840",
+    )
+
+    assert await _names(api, headers, {"filter[supports]": "serp_bing"}) == ["United States"]
+    assert "India" in await _names(api, headers, {"filter[supports]": "serp"})
+
+
+@pytest.mark.usefixtures("located")
 async def test_locations_with_the_same_name_page_by_id(
     api: httpx.AsyncClient, headers: dict[str, str], migrated: PostgresServer
 ) -> None:

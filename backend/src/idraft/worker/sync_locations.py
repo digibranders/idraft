@@ -59,7 +59,10 @@ def main(argv: list[str] | None = None) -> int:
         "--from-file",
         type=Path,
         metavar="PATH",
-        help="a saved answer of GET /v3/serp/google/locations, read instead of calling DataForSEO",
+        help=(
+            "a saved answer of GET /v3/serp/google/locations, read instead of calling "
+            "DataForSEO; Bing's list is read only from DataForSEO"
+        ),
     )
     arguments = parser.parse_args(argv)
     settings = load_settings()

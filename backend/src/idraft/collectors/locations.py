@@ -28,6 +28,8 @@ _LOCK_KEY: Final = "location_sync"
 _BATCH: Final = 2_000
 # A new list shorter than this share of the active locations is taken to be broken.
 _DEACTIVATE_FROM_SHARE: Final = 0.5
+# The surface a location has when Bing's SERP list holds it.
+BING_SERP: Final = "serp_bing"
 
 
 @dataclass(frozen=True, slots=True)
@@ -210,3 +212,62 @@ async def _deactivate_unlisted(
         .returning(locations.c.id)
     )
     return len(result.all()), False
+
+
+@dataclass(frozen=True, slots=True)
+class BingSupportReport:
+    marked: int
+    unmarked: int
+    # The list had unreadable entries, or was far shorter than what is marked: nothing unmarked.
+    unmark_skipped: bool
+
+
+async def mark_bing_locations(
+    sessions: async_sessionmaker[AsyncSession],
+    listed: LocationList,
+    *,
+    provider_code: str = DATAFORSEO,
+) -> BingSupportReport:
+    """Mark the provider's locations that Bing's SERP list holds with `serp_bing`, and take the
+    mark from those it no longer holds. `core.locations` is not written: the Google list owns
+    it, and 965 of its locations have no Bing entry (phase 0). Bing's codes equal Google's, so a
+    Bing code is a location id. A list with unreadable entries, or far shorter than what is
+    marked, unmarks nothing."""
+    codes = sorted({location.code for location in listed.locations})
+    m = provider_location_map.c
+    listed_codes = literal(codes, ARRAY(Integer))
+    async with sessions() as db, db.begin():
+        await db.execute(
+            select(func.pg_advisory_xact_lock(func.hashtextextended(literal(_LOCK_KEY), 0)))
+        )
+        added = await db.execute(
+            update(provider_location_map)
+            .where(
+                m.provider_code == provider_code,
+                m.location_id == func.any(listed_codes),
+                ~m.supports.contains([BING_SERP]),
+            )
+            .values(supports=func.array_append(m.supports, BING_SERP))
+            .returning(m.location_id)
+        )
+        marked = len(added.all())
+        already: int = (
+            await db.execute(
+                select(func.count())
+                .select_from(provider_location_map)
+                .where(m.provider_code == provider_code, m.supports.contains([BING_SERP]))
+            )
+        ).scalar_one()
+        if listed.skipped or len(codes) < already * _DEACTIVATE_FROM_SHARE:
+            return BingSupportReport(marked=marked, unmarked=0, unmark_skipped=True)
+        removed = await db.execute(
+            update(provider_location_map)
+            .where(
+                m.provider_code == provider_code,
+                m.supports.contains([BING_SERP]),
+                m.location_id != func.all(listed_codes),
+            )
+            .values(supports=func.array_remove(m.supports, BING_SERP))
+            .returning(m.location_id)
+        )
+    return BingSupportReport(marked=marked, unmarked=len(removed.all()), unmark_skipped=False)

@@ -34,7 +34,7 @@ from idraft.db.tables import domain_categories, locations, provider_location_map
 
 router = APIRouter(prefix="/api/v1", tags=["registries"])
 
-Surface = Literal["serp", "ai_mode", "llm_scraper"]
+Surface = Literal["serp", "serp_bing", "ai_mode", "llm_scraper"]
 # Location ids are an `integer` column.
 LOCATION_ID_MAX = 2_147_483_647
 
