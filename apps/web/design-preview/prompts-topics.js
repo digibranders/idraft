@@ -153,7 +153,7 @@ export function promptsByMention(topic) {
 // -------------------------------------------------------------------------------------------------
 // Columns of the three views
 
-const WIDTH = { select: 40, topic: 260, country: 120, volume: 132, position: 120, mention: 168, citation: 136, recommendation: 196, sov: 140, sentiment: 168, brands: 272, engine: 140, count: 152, e: 176, gap: 120, actions: 40 };
+const WIDTH = { select: 40, topic: 260, country: 120, volume: 132, position: 120, mention: 168, citation: 136, recommendation: 196, sov: 140, sentiment: 168, brands: 360, engine: 140, count: 152, e: 176, gap: 120, actions: 40 };
 
 /** The Mention rate column also holds the trend line (64 px) when the person compares, so it is wider then. */
 const mentionWidth = () => (state.compare ? 204 : WIDTH.mention);

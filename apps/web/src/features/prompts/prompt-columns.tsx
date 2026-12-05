@@ -208,9 +208,9 @@ export function usePromptColumns(
           {
             header: t('columns.topic'),
             priority: 2,
-            // The preview's 160 px, which the table never narrows (it scrolls instead); a long name ends in an ellipsis
-            width: 160,
-            minWidth: 160,
+            // The preview's 176 px, which the table never narrows (it scrolls instead); a long name ends in an ellipsis
+            width: 176,
+            minWidth: 176,
             unknown: () => ({ label: t('columns.noTopic') }),
           },
         ),

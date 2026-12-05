@@ -82,7 +82,7 @@ const tipText = (): string => screen.getByTestId('tip').textContent;
 describe('the Brands column', () => {
   it('is a plain, wide column that its cells open from with the keyboard, and takes any row type', () => {
     const column = brands(true);
-    expect(column).toMatchObject({ id: 'brands', header: 'Brands', width: 272, hasControls: true });
+    expect(column).toMatchObject({ id: 'brands', header: 'Brands', width: 360, hasControls: true });
     expect(column.sortValue).toBeUndefined();
     expect(column.headerTooltip).toBe('The brands the answers mention, most mentioned first. Opens the list.');
   });
