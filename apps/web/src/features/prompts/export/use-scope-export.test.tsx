@@ -3,11 +3,11 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PromptRow } from '../prompt-columns';
-import * as workbook from './prompts-workbook';
 import { useScopeExport } from './use-scope-export';
 import type { ProjectEngine } from '@/lib/api/types';
 import { parseCsv } from '@/lib/csv/csv';
 import * as csv from '@/lib/csv/csv-write';
+import * as workbook from '@/lib/export/build-workbook';
 import { renderWithProviders } from '@/test/render';
 
 // The file is not written: the call is what the test reads
@@ -15,9 +15,9 @@ vi.mock('@/lib/csv/csv-write', async (importOriginal) => ({
   ...(await importOriginal<typeof csv>()),
   downloadBlob: vi.fn(),
 }));
-vi.mock('./prompts-workbook', async (importOriginal) => {
+vi.mock('@/lib/export/build-workbook', async (importOriginal) => {
   const actual = await importOriginal<typeof workbook>();
-  return { ...actual, buildPromptWorkbook: vi.fn(actual.buildPromptWorkbook) };
+  return { ...actual, buildWorkbook: vi.fn(actual.buildWorkbook) };
 });
 
 const RANGE = { from: '2026-10-16', to: '2026-11-12' };
@@ -56,7 +56,7 @@ function Probe({ rows, waiting = null }: ProbeProps): ReactNode {
 
 beforeEach(() => {
   vi.mocked(csv.downloadBlob).mockReset();
-  vi.mocked(workbook.buildPromptWorkbook).mockClear();
+  vi.mocked(workbook.buildWorkbook).mockClear();
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -101,17 +101,17 @@ describe('the export of the prompts in scope', () => {
     expect(await screen.findByText('3 prompts exported')).toBeInTheDocument();
     const { blob, name } = downloaded();
     expect(name).toBe('prompts-2026-10-16-to-2026-11-12.xlsx');
-    expect(blob.type).toBe(workbook.XLSX_FILE_TYPE);
-    expect(workbook.buildPromptWorkbook).toHaveBeenCalledWith(expect.anything(), 'Prompts');
-    // Every prompt in scope reaches the workbook: the header and one row each
-    const [table] = vi.mocked(workbook.buildPromptWorkbook).mock.calls[0] ?? [];
-    expect(table?.rows.map((cells) => cells[0])).toEqual(['First prompt', 'Second prompt', 'Third prompt']);
+    expect(blob.type).toBe(workbook.XLSX_TYPE);
+    // Every prompt in scope reaches the one sheet of the workbook, named for the page
+    const [book] = vi.mocked(workbook.buildWorkbook).mock.calls[0] ?? [];
+    expect(book?.sheets.map((sheet) => sheet.name)).toEqual(['Prompts']);
+    expect(book?.sheets[0]?.rows.map((cells) => cells[0])).toEqual(['First prompt', 'Second prompt', 'Third prompt']);
   });
 
   it('does not load the writer for the CSV', async () => {
     const { user } = renderWithProviders(<Probe rows={THREE} />);
     await user.click(screen.getByRole('button', { name: 'Export CSV' }));
-    expect(workbook.buildPromptWorkbook).not.toHaveBeenCalled();
+    expect(workbook.buildWorkbook).not.toHaveBeenCalled();
   });
 
   it('no rows disables both items with the reason, and no file is written', async () => {
@@ -140,11 +140,11 @@ describe('the export of the prompts in scope', () => {
     await user.click(screen.getByRole('button', { name: 'Export XLSX' }));
     expect(await screen.findAllByText('No prompt to export')).not.toHaveLength(0);
     expect(csv.downloadBlob).not.toHaveBeenCalled();
-    expect(workbook.buildPromptWorkbook).not.toHaveBeenCalled();
+    expect(workbook.buildWorkbook).not.toHaveBeenCalled();
   });
 
   it('a failure of the writer says the export failed and writes nothing', async () => {
-    vi.mocked(workbook.buildPromptWorkbook).mockRejectedValueOnce(new Error('writer'));
+    vi.mocked(workbook.buildWorkbook).mockRejectedValueOnce(new Error('writer'));
     const { user } = renderWithProviders(<Probe rows={THREE} />);
     await user.click(screen.getByRole('button', { name: 'Export XLSX' }));
     expect(await screen.findAllByText('The file could not be made. Try again in a moment.')).not.toHaveLength(0);

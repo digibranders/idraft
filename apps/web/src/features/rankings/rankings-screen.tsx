@@ -78,8 +78,10 @@ import { buildExport } from './export/export-model';
 import { toast } from '@/components/ui/toast';
 import { announce } from '@/lib/a11y/announcer';
 import { downloadBlob } from '@/lib/csv/csv-write';
+import { buildCsv, buildWorkbook, exportFileName } from '@/lib/export/build-workbook';
 import { readWorkbookColors } from '@/lib/export/export-colors';
-import { buildCsv, buildWorkbook, fileName, type ExportFormat } from '@/lib/export/export-file';
+import { useExportWords } from '@/lib/export/use-export-words';
+import type { ExportFormat, ExportSheet } from '@/lib/export/workbook-types';
 import { useErrorId } from '@/lib/api/use-error-id';
 import type { EntityRef, TrackedKeywordRow } from '@/lib/api/types';
 import { useDebouncedValue } from '@/lib/dom/use-debounced-value';
@@ -580,39 +582,43 @@ export function RankingsScreen({
     </Button>
   );
   const [exporting, setExporting] = useState(false);
+  const exportWords = useExportWords();
   // The table as it is filtered, read whole whatever its mode, with the counts of the strip above it
   const exportKeywords = async (format: ExportFormat): Promise<void> => {
     setExporting(true);
     try {
       const device = keywordScope.device;
       const rows = pairRows(await readAllKeywords(scope, filters, view.q, new AbortController().signal), device);
-      const table = buildExport(rows, device, {
-        keyword: exportColumnsT('keyword'),
-        rank: rankT('rank'),
-        desktop: columnsT('desktop'),
-        mobile: columnsT('mobile'),
-        url: exportColumnsT('url'),
-        volume: exportColumnsT('volume'),
-        clicks: exportColumnsT('clicks'),
-        impressions: exportColumnsT('impressions'),
-        difficulty: exportColumnsT('difficulty'),
-        cpc: exportColumnsT('cpc'),
-        intent: exportColumnsT('intent'),
-        priority: exportColumnsT('priority'),
-        groups: exportColumnsT('groups'),
-        checked: exportColumnsT('checked'),
-        keywords: stripT('tracked'),
-        top3: stripT('top3'),
-        top10: stripT('top10'),
-        top20: stripT('top20'),
-        intents: {
-          informational: columnsT('intents.informational'),
-          navigational: columnsT('intents.navigational'),
-          commercial: columnsT('intents.commercial'),
-          transactional: columnsT('intents.transactional'),
-          local: columnsT('intents.local'),
-        },
-      });
+      const sheet: ExportSheet = {
+        name: t('export.sheet'),
+        ...buildExport(rows, device, {
+          keyword: exportColumnsT('keyword'),
+          rank: rankT('rank'),
+          desktop: columnsT('desktop'),
+          mobile: columnsT('mobile'),
+          url: exportColumnsT('url'),
+          volume: exportColumnsT('volume'),
+          clicks: exportColumnsT('clicks'),
+          impressions: exportColumnsT('impressions'),
+          difficulty: exportColumnsT('difficulty'),
+          cpc: exportColumnsT('cpc'),
+          intent: exportColumnsT('intent'),
+          priority: exportColumnsT('priority'),
+          groups: exportColumnsT('groups'),
+          checked: exportColumnsT('checked'),
+          keywords: stripT('tracked'),
+          top3: stripT('top3'),
+          top10: stripT('top10'),
+          top20: stripT('top20'),
+          intents: {
+            informational: columnsT('intents.informational'),
+            navigational: columnsT('intents.navigational'),
+            commercial: columnsT('intents.commercial'),
+            transactional: columnsT('intents.transactional'),
+            local: columnsT('intents.local'),
+          },
+        }),
+      };
       const now = new Date();
       const country =
         keywordScope.countryId === ALL_COUNTRIES
@@ -631,9 +637,9 @@ export function RankingsScreen({
       ] as const;
       const blob =
         format === 'xlsx'
-          ? await buildWorkbook(t('export.sheet'), context, table, readWorkbookColors())
-          : buildCsv(table);
-      downloadBlob(blob, fileName(format, now));
+          ? await buildWorkbook({ context, sheets: [sheet], words: exportWords }, readWorkbookColors())
+          : buildCsv(sheet);
+      downloadBlob(blob, exportFileName('keywords', format, now));
     } catch {
       toast({
         type: 'error',

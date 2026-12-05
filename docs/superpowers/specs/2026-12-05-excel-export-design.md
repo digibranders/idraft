@@ -543,6 +543,13 @@ date, zebra fills). Node stands in for the browser; no modest laptop and no real
 | 6. Internal links and Issues | Client parse of server CSV with column specs (E12 to E14, E16 to E20); row cap fallback | Internal links, Issues | Styled workbook for every list |
 | 7. Preview and chart menus | Add the "Excel workbook" item to each preview Export. `core-modules.mjs` gets an `export` set, `vendor.mjs` copies the writer's browser bundle; chart menu gains Excel (E15) | Preview, chart menus | Preview mirrors the app |
 
+Progress, 2026-12-05: phases 0 and 1 are done on the branch `claude/youthful-khorana-5d0780`. Phase 1 as built
+differs from the table in four ways. `Last checked` on Keywords is already a real date, and Keywords already gets the
+About sheet, filter buttons and links. Prompts has the shared style through `sheetFromTable` (kinds inferred, rates
+still 0 to 100 until phase 2 types them). The shared `ExportMenu` and `useExport` are not built: the two pages keep
+their own menus until a third page needs one. Bands, tag tones and the change line of a tile wait for the phase that
+first uses them (2 and 4).
+
 Each phase lands on `develop` through a short-lived branch, with its preview change in the same phase except phase 7,
 which is the preview parity sweep. Phase 1 is the only one with risk to a working feature (Keywords). It ships behind the
 same menu item (no new control) and the Keywords tests must pass unchanged. A release goes out only when the owner says so.

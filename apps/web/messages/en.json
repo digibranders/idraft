@@ -2737,7 +2737,7 @@
     },
     "export": {
       "open": "Export",
-      "xlsx": "Excel workbook with summary",
+      "xlsx": "Excel workbook",
       "csv": "CSV, table only",
       "failed": {
         "title": "The export did not finish",
@@ -2763,7 +2763,7 @@
         "intent": "Intent",
         "priority": "Priority",
         "groups": "Groups",
-        "checked": "Last checked"
+        "checked": "Last checked (UTC)"
       }
     },
     "add": {
@@ -10213,7 +10213,14 @@
   "promptDetail": {},
   "sources": {},
   "notes": {},
-  "exports": {},
+  "exports": {
+    "about": "About",
+    "sheet": "Sheet",
+    "rows": "Rows",
+    "notKnown": "An empty cell means not known, never zero.",
+    "times": "Times are in UTC.",
+    "capped": "First {shown, number} of {total, number} rows. The CSV file holds every row."
+  },
   "savedViews": {},
   "commandPalette": {},
   "matrix": {},

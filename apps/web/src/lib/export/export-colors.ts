@@ -24,6 +24,9 @@ export interface WorkbookColors {
   positiveSubtle: string;
   warning: string;
   warningSubtle: string;
+  /** A change for the worse. */
+  negative: string;
+  negativeSubtle: string;
 }
 
 /**
@@ -49,6 +52,8 @@ export function readWorkbookColors(root: HTMLElement = document.documentElement)
       positiveSubtle: read('positive-subtle'),
       warning: read('warning-text'),
       warningSubtle: read('warning-subtle'),
+      negative: read('negative-text'),
+      negativeSubtle: read('negative-subtle'),
     };
   } finally {
     if (wasDark) root.classList.add('dark');
