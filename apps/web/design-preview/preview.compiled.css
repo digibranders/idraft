@@ -266,6 +266,9 @@
   .top-3 {
     top: calc(var(--spacing) * 3);
   }
+  .top-6 {
+    top: calc(var(--spacing) * 6);
+  }
   .top-13 {
     top: calc(var(--spacing) * 13);
   }
@@ -1123,6 +1126,9 @@
   }
   .w-\[30\%\] {
     width: 30%;
+  }
+  .w-\[124px\] {
+    width: 124px;
   }
   .w-auto {
     width: auto;

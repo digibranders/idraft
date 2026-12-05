@@ -18,7 +18,7 @@ export const state = {
   search: '',
   filters: [],
   worklist: null,
-  sort: { key: 'tier', dir: 'asc' },
+  sort: { key: 'page', dir: 'asc' },
   selected: new Set(),
   hidden: new Set(['tags', 'reason', 'sitemap', 'toT1', 'broken', 'redirects', 'topAnchor', 'impressions']),
   review: 'ready',
@@ -644,7 +644,7 @@ globalThis.addEventListener?.('popstate', () => {
   const { location } = globalThis;
   if (!location.hash.startsWith('#/internal-links')) return;
   // The address is the view: start from the defaults so a query that is gone from this entry is gone from the view
-  Object.assign(state, { worklist: null, scope: 'editorial', sort: { key: 'tier', dir: 'asc' }, search: '', filters: [] });
+  Object.assign(state, { worklist: null, scope: 'editorial', sort: { key: 'page', dir: 'asc' }, search: '', filters: [] });
   Object.assign(state.links, { search: '', placement: '', pair: null, limit: 200 });
   try {
     readQuery();

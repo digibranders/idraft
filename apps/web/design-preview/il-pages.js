@@ -27,40 +27,44 @@ import { WATCH_LIMIT } from './perf-add.js';
 export const fills = true;
 
 const HOST_URL = 'https://eventussecurity.com';
-const CELL = 'border-b border-border-subtle px-3 align-middle';
+// A body cell of the app's table: bg-inherit takes the row's colour (hover and selected) the way group-hover does there
+const CELL = 'border-b border-border-subtle bg-inherit px-3 align-middle text-left';
 const PAGE_MIN = 300;
-const PAGE_STEP = 25;
+const PAGE_SIZES = [100, 200];
 
-// id, label, width, sort key, header tooltip, and the group the Columns menu lists it under
+// id, label, width, sort key, header tooltip and the group the column belongs to. The order is the app's (LAYOUT of
+// page-columns.tsx): the Page group, Indexing, Issues (only Flags: the Issues column waits for its seam), Search, AI, Links.
 const COLUMNS = [
-  { id: 'tier', group: 'Page', label: 'Tier', width: 88, sort: 'tier' },
-  { id: 'status', group: 'Page', label: 'Status', width: 80, sort: 'status' },
-  { id: 'tags', group: 'Page', label: 'Tags', width: 180 },
-  { id: 'indexable', group: 'Indexing', label: 'Indexable', width: 168, sort: 'indexable', tip: 'Whether Google may index the page, and the reason when it may not' },
-  { id: 'canonical', group: 'Indexing', label: 'Canonical', width: 220, tip: 'The page the canonical tag names; "This page" when it names itself' },
-  { id: 'sitemap', group: 'Indexing', label: 'In sitemap', width: 96 },
-  { id: 'issues', group: 'Issues', label: 'Issues', width: 140, sort: 'issues', tip: 'Problems the crawl found on this page. The most severe first; the tooltip names them' },
-  { id: 'clicks', group: 'Search', label: 'Clicks', width: 96, sort: 'clicks', tip: 'Google Search clicks on this page in the last full month, from Search Console. The page opens on its Search tab for any other period' },
-  { id: 'impressions', group: 'Search', label: 'Impressions', width: 128, tip: 'Google Search impressions of this page in the last full month, from Search Console' },
-  { id: 'keywords', group: 'Search', label: 'Tracked keywords', width: 128, sort: 'keywords', tip: 'Keywords tracked for this page in checknext rank tracking' },
-  { id: 'avgRank', group: 'Search', label: 'Average rank', width: 120, sort: 'avgRank', tip: 'Average rank of the tracked keywords that rank, from checknext rank tracking' },
-  { id: 'tracked', group: 'Search', label: 'Tracked', width: 96, sort: 'tracked', tip: 'Whether you track this page month by month under Monitoring' },
-  { id: 'citations', group: 'AI', label: 'AI citations', width: 112, sort: 'citations', tip: 'Answers from ChatGPT, Gemini and AI Mode that cited this page, last 28 days' },
+  { id: 'tier', group: 'Page', label: 'Tier', width: 96, sort: 'tier' },
+  { id: 'status', group: 'Page', label: 'Status', width: 96, sort: 'status' },
+  { id: 'tags', group: 'Page', label: 'Tags', width: 160 },
+  { id: 'indexable', group: 'Indexing', label: 'Indexable', width: 160, sort: 'indexable' },
+  { id: 'canonical', group: 'Indexing', label: 'Canonical', width: 160 },
+  { id: 'sitemap', group: 'Indexing', label: 'In sitemap', width: 160 },
+  { id: 'flags', group: 'Issues', label: 'Flags', width: 240 },
+  { id: 'clicks', group: 'Search', label: 'Clicks', width: 120, sort: 'clicks', tip: 'Google Search clicks on this page in the last 28 days, from Search Console' },
+  { id: 'impressions', group: 'Search', label: 'Impressions', width: 120, sort: 'impressions', tip: 'Google Search impressions of this page in the last 28 days, from Search Console' },
+  { id: 'keywords', group: 'Search', label: 'Tracked keywords', width: 120, tip: 'Keywords tracked for this page in checknext rank tracking' },
+  { id: 'avgRank', group: 'Search', label: 'Average rank today', width: 120, sort: 'avgRank', tip: 'Average rank of the tracked keywords that rank, from checknext rank tracking. Today’s numbers, whichever crawl is in view.' },
+  { id: 'tracked', group: 'Search', label: 'Tracked', width: 120 },
+  { id: 'citations', group: 'AI', label: 'AI citations today', width: 120, sort: 'citations', tip: 'Answers from ChatGPT, Gemini and Google AI Mode that cited this page, last 28 days. Today’s numbers, whichever crawl is in view.' },
   { id: 'depth', group: 'Links', label: 'Depth', width: 120, sort: 'depth', tip: 'Fewest clicks from the home page over every followed link' },
   { id: 'linking', group: 'Links', label: 'Linking pages', width: 120, sort: 'linking', tip: 'Unique pages that link here, in the link scope chosen' },
   { id: 'fromTiers', group: 'Links', label: 'Linked from tiers', width: 128, tip: 'Linking pages by tier, in the link scope chosen' },
   { id: 'outlinks', group: 'Links', label: 'Outlinks', width: 96, sort: 'outlinks', tip: 'Unique pages this page links to, in the link scope chosen' },
-  { id: 'change', group: 'Links', label: 'Change', width: 96, sort: 'change', tip: 'Editorial links in, compared with the previous crawl' },
+  { id: 'change', group: 'Links', label: 'Change', width: 120, sort: 'change', tip: 'Editorial links in, compared with the previous crawl' },
   { id: 'toT1', group: 'Links', label: 'Outlinks to T1', width: 120 },
   { id: 'broken', group: 'Links', label: 'Broken outlinks', width: 120 },
-  { id: 'redirects', group: 'Links', label: 'Links to redirects', width: 130 },
-  { id: 'topAnchor', group: 'Links', label: 'Top anchor', width: 200 },
-  { id: 'anchors', group: 'Links', label: 'Anchors', width: 190, sort: 'anchors', tip: 'Distinct anchor texts of the editorial links in, and how many of them are generic' },
+  { id: 'redirects', group: 'Links', label: 'Links to redirects', width: 120 },
+  { id: 'nonIndexable', group: 'Links', label: 'Links to non-indexable pages', width: 120 },
+  { id: 'topAnchor', group: 'Links', label: 'Top anchor', width: 160 },
+  { id: 'anchors', group: 'Links', label: 'Anchors', width: 160, sort: 'anchors', tip: 'Distinct anchor texts of the editorial links in, and how many of them are generic' },
   { id: 'anchorMatch', group: 'Links', label: 'Anchor matches keyword', width: 160, tip: 'Whether an editorial anchor contains one of the tracked keywords' },
 ];
 const COLUMN_GROUPS = ['Page', 'Indexing', 'Issues', 'Search', 'AI', 'Links'];
-// What the table starts with: the four questions of the header comment. Everything else is in the Columns menu.
-const DEFAULT_COLUMNS = ['tier', 'status', 'indexable', 'issues', 'clicks', 'tracked'];
+// What the table starts with (DEFAULT_SHOWN of page-columns.tsx): Page, Tier, Status, Indexable, Flags and Clicks. Eventus has
+// Search Console connected, so the Monitoring seam is filled and Tracked joins them; the Issues column is not available yet.
+const DEFAULT_COLUMNS = ['tier', 'status', 'indexable', 'flags', 'clicks', 'tracked'];
 state.hidden = new Set(COLUMNS.filter((column) => !DEFAULT_COLUMNS.includes(column.id)).map((column) => column.id));
 
 const EMPTY_WORKLIST = {
@@ -90,6 +94,44 @@ const EMPTY_WORKLIST = {
   weakOutlinks: ['No T1 pages linking out to weak pages', 'Every T1 page sends most of its links to pages that can rank.'],
 };
 
+const PAGER_BUTTON = 'inline-flex size-control-sm shrink-0 items-center justify-center rounded-md border border-border bg-surface text-foreground hover:bg-surface-hover disabled:text-foreground-disabled disabled:hover:bg-surface';
+
+function pagerButton(iconName, label, direction, disabled) {
+  const node = el('button', PAGER_BUTTON);
+  node.type = 'button';
+  node.setAttribute('aria-label', label);
+  node.disabled = disabled;
+  node.dataset.pager = direction;
+  node.append(icon(iconName, 'size-icon-sm'));
+  return node;
+}
+
+/** "100 per page", the app's footer select. */
+function pageSizeSelect() {
+  const node = el('button', 'flex h-control-sm w-[124px] cursor-default items-center justify-between gap-2 rounded-md border border-border bg-surface px-2 text-left type-body text-foreground hover:bg-surface-hover aria-expanded:bg-surface-selected');
+  node.type = 'button';
+  node.setAttribute('aria-label', 'Rows per page');
+  node.append(el('span', 'min-w-0 truncate', `${pageSize} per page`), icon('chevron-down', 'size-icon-sm shrink-0 text-foreground-muted'));
+  popover(node, (panel, api) => {
+    panel.classList.add('p-1', 'flex', 'flex-col');
+    PAGE_SIZES.forEach((size) => {
+      const item = el('button', ITEM);
+      item.type = 'button';
+      item.setAttribute('role', 'menuitemradio');
+      item.setAttribute('aria-checked', String(size === pageSize));
+      item.append(el('span', 'flex-1 truncate', `${size} per page`), size === pageSize ? icon('check', 'size-icon-sm text-primary-text') : el('span', 'size-4'));
+      item.addEventListener('click', () => {
+        api.close();
+        pageSize = size;
+        pageIndex = 0;
+        refresh();
+      });
+      panel.append(item);
+    });
+  }, { label: 'Rows per page' });
+  return node;
+}
+
 let typing = false;
 // Focus after a re-render: set before refresh(), used by the tab's render. A data-restore value, or `more:<index>`
 // for the first row a "Show more" button added.
@@ -107,7 +149,10 @@ export function applyRestore(root) {
 let lastPicked = null;
 let currentList = [];
 let shownList = [];
-let limit = PAGE_STEP;
+let pageSize = PAGE_SIZES[0];
+let pageIndex = 0;
+// The table's density (the Density menu): compact is the app's default
+let density = 'compact';
 let viewKey = '';
 
 // -------------------------------------------------------------------------------------------------
@@ -160,10 +205,7 @@ const SORT = {
   linking: (page) => ins(page.id, state.scope).length,
   outlinks: (page) => outs(page.id, state.scope).length,
   clicks: (page) => (page.status === 200 ? monthTotals(searchPageOf(page.path).id).clicks : -1),
-  issues: (page) => {
-    const { error, warning, notice } = issuesOf(page.id);
-    return error * 1e6 + warning * 1e3 + notice;
-  },
+  impressions: (page) => (page.status === 200 ? monthTotals(searchPageOf(page.path).id).impressions : -1),
   indexable: (page) => (indexability(page).ok ? 0 : 1),
   tracked: (page) => (isTracked(page) ? 1 : 0),
   change: (page) => pageDelta(page.id).editorialIn ?? 0,
@@ -273,16 +315,28 @@ const INVENTORY_VIEWS = [
 // A link in the address to one of these views is read back by il-model.js readQuery from its own list of keys
 if (INVENTORY_VIEWS.some((view) => !viewKeys.has(view.key))) throw new Error('il-model.js viewKeys must name every inventory view of il-pages.js');
 
-/** The worst severity of the page's issues with the total, and the checks in the tooltip. */
-function issuesCell(page) {
-  const found = issuesOf(page.id);
-  if (found.total === 0) return muted('None');
-  const worst = found.error > 0 ? ['error', found.error, 'negative'] : found.warning > 0 ? ['warning', found.warning, 'warning'] : ['notice', found.notice, 'neutral'];
-  const wrap = el('span', 'flex items-center gap-1.5');
-  wrap.append(flagBadge({ label: `${worst[1]} ${worst[0]}${worst[1] === 1 ? '' : 's'}`, tone: worst[2] }));
-  if (found.total > worst[1]) wrap.append(el('span', 'type-label num text-foreground-tertiary', `+${found.total - worst[1]}`));
-  wrap.title = found.items.slice(0, 8).map((item) => `${item.severity === 'error' ? 'Error' : item.severity === 'warning' ? 'Warning' : 'Notice'}: ${item.name}`).join('\n') + (found.items.length > 8 ? `\nand ${found.items.length - 8} more` : '');
+const FLAGS_SHOWN = 2;
+// The app's words for the flags (internalLinks.flags): a page that errors is an "Error page"
+const FLAG_WORDS = { notfound: 'Error page' };
+
+/** The first two flags as badges and the rest as "+N" (page-columns.tsx); the full list is the cell's tooltip. */
+function flagsCell(page) {
+  const list = flags(page).map((flag) => ({ ...flag, label: FLAG_WORDS[flag.key] ?? flag.label }));
+  if (list.length === 0) return muted('None');
+  const wrap = el('span', 'flex flex-wrap items-center gap-1 py-1');
+  list.slice(0, FLAGS_SHOWN).forEach((flag) => wrap.append(flagBadge(flag)));
+  if (list.length > FLAGS_SHOWN) {
+    wrap.append(el('span', 'num type-label text-foreground-tertiary', `+${list.length - FLAGS_SHOWN}`));
+    wrap.title = list.map((flag) => flag.label).join(', ');
+  }
   return wrap;
+}
+
+/** What the Indexable column says: "Indexable", or why not. A redirect has no answer of its own. */
+function indexableText(page) {
+  if (page.status === 200) return page.indexable ? 'Indexable' : ({ canonical: 'Canonical points elsewhere', noindex: 'noindex meta tag', blocked: 'Blocked by robots.txt' }[page.reason] ?? 'Not indexable');
+  if (page.status === 404) return 'Not found (404)';
+  return page.status >= 400 ? `Error (${page.status})` : null;
 }
 
 function topAnchor(page) {
@@ -338,15 +392,16 @@ function cellFor(column, page) {
     fromTiers: () => fromTiers(page),
     outlinks: () => numeric(String(outs(page.id, state.scope).length)),
     clicks: () => (page.status === 200 ? numeric(number(monthTotals(searchPageOf(page.path).id).clicks)) : na('Only a page that returns 200 has search data')),
-    issues: () => issuesCell(page),
+    flags: () => flagsCell(page),
+    nonIndexable: () => numeric(String(out.filter((link) => pageById(link.to).status === 200 && !pageById(link.to).indexable).length)),
     tags: () => chips(page),
     indexable: () => {
-      const { ok, text } = indexability(page);
-      return el('span', `type-table truncate ${ok ? 'text-foreground' : 'text-foreground-secondary'}`, text);
+      const text = indexableText(page);
+      return text === null ? muted('Not known') : el('span', 'block min-w-0 truncate', text);
     },
-    canonical: () => (canonicalText(page) === 'This page' ? muted('This page') : el('span', 'type-table text-foreground truncate', canonicalText(page))),
-    tracked: () => (isTracked(page) ? el('span', 'inline-flex h-badge items-center rounded-sm border border-border px-1.5 type-label text-foreground-secondary', 'Tracked') : muted('No')),
-    sitemap: () => el('span', 'type-table text-foreground', page.inSitemap ? 'Yes' : 'No'),
+    canonical: () => el('span', 'block min-w-0 truncate', canonicalText(page)),
+    tracked: () => (isTracked(page) ? el('span', 'type-table', 'Tracked') : muted('Not tracked')),
+    sitemap: () => el('span', 'block min-w-0 truncate', page.inSitemap ? 'Yes' : 'No'),
     toT1: () => numeric(String(out.filter((link) => tierPosition(tierIdOf(pageById(link.to))) === 1).length)),
     broken: () => numeric(String(out.filter((link) => statusOf(link.to) >= 400).length)),
     redirects: () => numeric(String(out.filter((link) => statusOf(link.to) === 301).length)),
@@ -381,29 +436,30 @@ function rowButton(iconName, label) {
 
 function pageRow(page, columns) {
   const chosen = state.selected.has(page.id);
-  const row = el('tr', `group h-row cursor-default ${chosen ? 'bg-surface-selected' : 'bg-surface'} hover:bg-surface-hover`);
+  const row = el('tr', `group cursor-default ${density === 'compact' ? 'h-row-compact' : 'h-row'} ${chosen ? 'bg-surface-selected' : 'bg-surface'} hover:bg-surface-hover`);
   row.dataset.page = page.id;
-  const select = el('td', `${CELL} sticky left-0 z-(--z-pinned-cell) w-10 bg-inherit px-0 text-center`);
+  const select = el('td', `${CELL} sticky left-0 z-(--z-pinned-cell) w-10 px-0 text-center`);
   const box = checkbox(`Select ${page.path}`, chosen);
   box.dataset.pick = page.id;
   select.append(box);
-  const name = el('th', `${CELL} sticky left-10 z-(--z-pinned-cell) bg-inherit pr-2 text-left font-normal border-r border-r-border-subtle`);
+  // The page's title is the cell's tooltip, as in the app
+  const name = el('th', `${CELL} sticky left-10 z-(--z-pinned-cell) font-normal`);
   name.scope = 'row';
-  const line = el('span', 'flex items-center gap-1 min-w-0');
-  const text = el('span', 'flex min-w-0 flex-1 flex-col leading-tight');
-  // A redirect shares its path with the page it leads to, so it says where it points
+  const line = el('span', 'relative flex min-w-0 items-center justify-between gap-1.5 bg-inherit');
+  const lead = el('span', 'flex min-w-0 items-center gap-1.5');
+  lead.append(el('span', 'block min-w-0 truncate text-foreground', page.path));
+  // A redirect shares its path with the page it leads to, so it says where it points, muted, on the path's line
   const redirectsTo = page.status >= 300 && page.status < 400 && page.redirect ? pageById(page.redirect) : null;
-  text.append(el('span', 'truncate type-table text-foreground', page.path), el('span', 'truncate type-label text-foreground-tertiary', redirectsTo ? `Redirects to ${redirectsTo.path}` : page.title));
-  const journey = rowButton('workflow', `Open ${page.path} in journey`);
+  if (redirectsTo) lead.append(el('span', 'type-meta whitespace-nowrap text-foreground-secondary', `Redirects to ${redirectsTo.path}`));
+  name.title = redirectsTo ? `Redirects to ${redirectsTo.path}` : page.title;
+  const journey = el('button', 'inline-flex size-6 shrink-0 items-center justify-center rounded-md text-foreground-secondary hover:bg-surface-hover hover:text-foreground');
+  journey.type = 'button';
+  journey.setAttribute('aria-label', `Open ${page.path} in journey`);
   journey.dataset.journey = page.id;
-  journey.title = 'Open in journey';
-  const visit = el('a', 'size-control-sm shrink-0 rounded-md flex items-center justify-center text-foreground-tertiary opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-surface-hover hover:text-foreground');
-  visit.href = `${HOST_URL}${page.path}`;
-  visit.target = '_blank';
-  visit.rel = 'noopener noreferrer';
-  visit.setAttribute('aria-label', `Visit ${page.path}`);
-  visit.append(icon('external-link', 'size-icon-sm'));
-  line.append(text, journey, visit);
+  journey.append(icon('workflow', 'size-icon-sm'));
+  const trailing = el('span', 'shrink-0');
+  trailing.append(journey);
+  line.append(lead, trailing);
   name.append(line);
   row.append(select, name, ...columns.map((column) => cellFor(column, page)));
   return row;
@@ -412,23 +468,73 @@ function pageRow(page, columns) {
 // -------------------------------------------------------------------------------------------------
 // Header, empty states
 
-function headerCell(column) {
-  const th = el('th', 'sticky top-0 z-(--z-table-header) border-b border-border bg-surface-subtle px-3 align-middle font-normal text-left not-last:border-r not-last:border-r-border-subtle');
+/** One header cell of the grouped header: `top` is where it sticks (top-0, or top-6 under a group label) and `rowSpan` 2 when it has no group label above it. */
+function headerCell(column, { top = 'top-0', rowSpan = 1, last = false } = {}) {
+  const th = el('th', `sticky ${top} z-(--z-table-header) border-b border-border bg-surface-subtle px-3 align-middle font-normal text-left ${last ? '' : 'border-r border-r-border-subtle'}`);
   th.scope = 'col';
+  if (rowSpan > 1) th.rowSpan = rowSpan;
   if (column.tip) th.title = column.tip;
-  const label = el('span', 'truncate type-table-header text-foreground-tertiary', column.label);
+  const wrap = el('span', 'relative flex min-w-0 items-center gap-1');
+  const active = column.sort && state.sort.key === column.sort;
+  const label = el('span', `truncate type-table-header ${active ? 'text-foreground' : ''}`, column.label);
   if (!column.sort) {
-    th.append(label);
-    return th;
+    wrap.append(label);
+  } else {
+    th.setAttribute('aria-sort', active ? (state.sort.dir === 'asc' ? 'ascending' : 'descending') : 'none');
+    const button = el('button', 'flex min-w-0 items-center gap-1 rounded-sm');
+    button.type = 'button';
+    button.dataset.sort = column.sort;
+    button.append(label);
+    if (active) button.append(icon(state.sort.dir === 'asc' ? 'arrow-up' : 'arrow-down', 'size-icon-sm shrink-0 text-foreground'));
+    wrap.append(button);
   }
-  const active = state.sort.key === column.sort;
-  th.setAttribute('aria-sort', active ? (state.sort.dir === 'asc' ? 'ascending' : 'descending') : 'none');
-  const button = el('button', `flex items-center gap-1 min-w-0 w-full rounded-sm text-left ${active ? 'text-foreground' : ''}`);
-  button.type = 'button';
-  button.dataset.sort = column.sort;
-  button.append(label);
-  if (active) button.append(icon(state.sort.dir === 'asc' ? 'arrow-up' : 'arrow-down', 'size-icon-sm shrink-0 text-foreground'));
-  th.append(button);
+  th.append(wrap);
+  return th;
+}
+
+/** The two header rows of the app's grouped table: a group of two or more shown columns gets its label over them, a lone column spans both rows. */
+function headerRows(columns) {
+  const everything = [{ id: 'page', group: 'Page', label: 'Page', sort: 'page', width: null }, ...columns];
+  const runs = [];
+  everything.forEach((column) => {
+    const run = runs[runs.length - 1];
+    if (run && run.group === column.group) run.columns.push(column);
+    else runs.push({ group: column.group, columns: [column] });
+  });
+  const lastId = everything[everything.length - 1].id;
+  const top = el('tr', '');
+  const sub = el('tr', 'h-row-header');
+  const all = el('th', 'sticky top-0 left-0 z-(--z-sticky) border-b border-border border-r border-r-border-subtle bg-surface-subtle px-0 text-center align-middle font-normal');
+  all.rowSpan = 2;
+  top.append(all);
+  runs.forEach((run) => {
+    const spans = run.columns.length > 1;
+    if (spans) {
+      const group = el('th', 'sticky top-0 z-(--z-table-header) h-6 border-b border-border-subtle bg-surface-subtle px-3 text-left align-middle font-normal border-r border-r-border-subtle');
+      group.colSpan = run.columns.length;
+      group.scope = 'colgroup';
+      group.append(el('span', 'block truncate type-table-header', run.group));
+      top.append(group);
+    }
+    run.columns.forEach((column) => {
+      const cell = column.id === 'page' ? pageHeaderCell(spans) : headerCell(column, { top: spans ? 'top-6' : 'top-0', rowSpan: spans ? 1 : 2, last: column.id === lastId });
+      (spans ? sub : top).append(cell);
+    });
+  });
+  return { top, sub, all };
+}
+
+function pageHeaderCell(spans) {
+  const th = el('th', `sticky ${spans ? 'top-6' : 'top-0'} left-10 z-(--z-sticky) border-b border-border border-r border-r-border-subtle bg-surface-subtle px-3 align-middle font-normal text-left`);
+  th.scope = 'col';
+  if (!spans) th.rowSpan = 2;
+  th.setAttribute('aria-sort', state.sort.key === 'page' ? (state.sort.dir === 'asc' ? 'ascending' : 'descending') : 'none');
+  const sortPage = el('button', 'flex min-w-0 items-center gap-1 rounded-sm');
+  sortPage.type = 'button';
+  sortPage.dataset.sort = 'page';
+  sortPage.append(el('span', `truncate type-table-header ${state.sort.key === 'page' ? 'text-foreground' : ''}`, 'Page'));
+  if (state.sort.key === 'page') sortPage.append(icon(state.sort.dir === 'asc' ? 'arrow-up' : 'arrow-down', 'size-icon-sm shrink-0 text-foreground'));
+  th.append(sortPage);
   return th;
 }
 
@@ -470,13 +576,13 @@ function menuItem(panel, api, label, run, { checked, detail } = {}) {
 
 /** A compact toolbar button that opens a menu of radio items, instead of a native select. */
 export function menuSelect(prefix, options, value, onChange, label) {
-  const node = el('button', 'h-control-sm px-2 rounded-md border border-border bg-surface flex items-center gap-1.5 whitespace-nowrap type-body text-foreground-secondary hover:bg-surface-hover aria-expanded:bg-surface-selected');
+  const node = el('button', 'inline-flex h-control-sm shrink-0 items-center justify-center gap-2 rounded-md border border-border bg-surface px-2 whitespace-nowrap type-body-strong text-foreground hover:bg-surface-hover aria-expanded:bg-surface-selected');
   node.type = 'button';
   const current = options.find(([key]) => key === value)?.[1] ?? '';
   // The name is the visible text (WCAG label in name); `label` only names the popover
   node.setAttribute('aria-label', `${prefix}: ${current}`);
   node.dataset.restore = `menu:${prefix}`;
-  node.append(el('span', '', `${prefix}: `), el('span', 'type-body-strong text-foreground -ml-1', current), icon('chevron-down', 'size-icon-sm text-foreground-tertiary'));
+  node.append(el('span', '', `${prefix}: ${current}`), icon('chevron-down', 'size-icon-sm shrink-0 text-foreground-tertiary'));
   popover(node, (panel, api) => {
     panel.classList.add('p-1', 'flex', 'flex-col');
     options.forEach(([key, text]) => {
@@ -590,22 +696,44 @@ function columnsMenu(trigger) {
 }
 
 function toolButton(label, iconName, attach) {
-  const node = el('button', 'size-control-sm rounded-md flex items-center justify-center text-foreground-secondary hover:bg-surface-hover hover:text-foreground aria-expanded:bg-surface-selected');
+  const node = el('button', 'inline-flex size-control-sm shrink-0 items-center justify-center rounded-md text-foreground-secondary hover:bg-surface-hover hover:text-foreground aria-expanded:bg-surface-selected');
   node.type = 'button';
   node.setAttribute('aria-label', label);
   node.title = label;
-  node.append(icon(iconName, 'size-icon'));
+  node.append(icon(iconName, 'size-icon-sm'));
   attach(node);
   return node;
 }
 
+/** The Density menu of the table toolbar: Comfortable, or Compact (the default). */
+function densityMenu(trigger) {
+  popover(trigger, (panel, api) => {
+    panel.classList.add('p-1', 'flex', 'flex-col');
+    panel.append(el('p', 'px-2 pt-2 pb-1 type-label text-foreground-tertiary', 'Density'));
+    [['default', 'Comfortable'], ['compact', 'Compact (default)']].forEach(([key, text]) => {
+      const item = el('button', ITEM);
+      item.type = 'button';
+      item.setAttribute('role', 'menuitemradio');
+      item.setAttribute('aria-checked', String(key === density));
+      item.append(el('span', 'flex-1 truncate', text), key === density ? icon('check', 'size-icon-sm text-primary-text') : el('span', 'size-4'));
+      item.addEventListener('click', () => {
+        api.close();
+        density = key;
+        refresh();
+      });
+      panel.append(item);
+    });
+  }, { label: 'Density' });
+}
+
 function filterRow() {
-  const row = el('div', 'flex flex-wrap items-center gap-2');
-  const add = el('button', 'h-control-sm px-2 rounded-md flex items-center gap-1.5 whitespace-nowrap type-body text-foreground-secondary hover:bg-surface-hover aria-expanded:bg-surface-selected');
+  const row = el('div', 'flex items-start gap-4');
+  const inner = el('div', 'flex min-w-0 flex-1 items-center gap-2 flex-wrap');
+  const add = el('button', 'inline-flex h-control-sm shrink-0 items-center justify-center gap-2 rounded-md border border-transparent bg-transparent px-2 type-body-strong text-foreground-secondary hover:bg-surface-hover aria-expanded:bg-surface-selected');
   add.type = 'button';
   add.append(icon('plus', 'size-icon-sm'), el('span', '', 'Filter'));
   filterMenu(add);
-  row.append(add);
+  inner.append(add);
   state.filters.forEach((filter) => {
     const chip = el('button', 'h-control-sm pl-2 pr-1 rounded-md border border-border bg-surface flex items-center gap-1 whitespace-nowrap type-body text-foreground hover:bg-surface-hover');
     chip.type = 'button';
@@ -614,40 +742,45 @@ function filterRow() {
     const label = `${FILTER_FIELDS[filter.field].label}: ${FILTER_FIELDS[filter.field].values().find(([value]) => value === filter.value)?.[1] ?? filter.value}`;
     chip.setAttribute('aria-label', `Remove filter ${label}`);
     chip.append(el('span', '', label), icon('x', 'size-icon-sm text-foreground-tertiary'));
-    row.append(chip);
+    inner.append(chip);
   });
   if (state.filters.length > 0) {
     const clear = el('button', 'type-body text-link hover:underline');
     clear.type = 'button';
     clear.dataset.clearFilters = '';
     clear.textContent = 'Clear filters';
-    row.append(clear);
+    inner.append(clear);
   }
+  row.append(inner);
   return row;
 }
 
 function toolbar(items) {
-  const bar = el('div', 'flex flex-wrap items-center gap-3 px-3 py-2 border-b border-border-subtle');
-  const search = el('label', 'relative flex items-center');
-  const field = el('input', 'h-control-sm w-64 max-w-full pl-8 pr-2 rounded-md border border-border bg-surface type-body text-foreground placeholder:text-foreground-tertiary');
+  const bar = el('div', 'flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border-subtle px-3 py-2');
+  const search = el('label', 'flex h-control-sm w-64 items-center gap-2 rounded-md border border-border bg-surface px-2 has-[input:focus-visible]:focus-ring');
+  const field = el('input', 'h-full min-w-0 flex-1 bg-transparent type-body text-foreground placeholder:text-foreground-tertiary outline-none');
   field.type = 'search';
   field.placeholder = 'Search pages';
   field.setAttribute('aria-label', 'Search pages');
   field.value = state.search;
   field.dataset.search = '';
-  search.append(icon('search', 'size-icon-sm absolute left-2.5 text-foreground-tertiary pointer-events-none'), field);
-  const count = el('span', 'type-meta num', plural(items.length, 'page'));
+  search.append(icon('search', 'size-icon shrink-0 text-foreground-tertiary'), field);
+  const count = el('p', 'shrink-0 num type-meta whitespace-nowrap', plural(items.length, 'page'));
   const scope = menuSelect('Links', SCOPE_MENU, state.scope, (value) => {
     state.scope = value;
     refresh();
   }, 'Link scope');
-  const right = el('div', 'ml-auto flex flex-wrap items-center gap-2');
+  const right = el('div', 'ml-auto flex items-center gap-1');
   const suggestions = suggestionsButton();
   if (suggestions) right.append(suggestions);
-  right.append(toolButton('Columns', 'columns-3', columnsMenu));
+  right.append(filterRow());
   // The link scope only changes the link columns, so it shows while one of them is on
   const linkColumnShown = ['linking', 'fromTiers', 'outlinks'].some((id) => !state.hidden.has(id));
-  bar.append(viewMenu(), search, count, ...(linkColumnShown ? [scope] : []), filterRow(), right);
+  if (linkColumnShown) right.append(scope);
+  const tools = el('div', 'flex items-center gap-1');
+  tools.append(toolButton('Density', 'rows-3', densityMenu), toolButton('Columns', 'columns-3', columnsMenu));
+  right.append(tools);
+  bar.append(viewMenu(), search, count, right);
   return bar;
 }
 
@@ -676,10 +809,10 @@ function viewMenu() {
 function suggestionsButton() {
   const suggested = tierSuggestions().length;
   if (suggested === 0) return null;
-  const node = el('button', 'h-control-sm shrink-0 px-2 rounded-md border border-border bg-surface flex items-center gap-1.5 whitespace-nowrap type-body text-foreground-secondary hover:bg-surface-hover');
+  const node = el('button', 'inline-flex h-control-sm shrink-0 items-center justify-center gap-2 rounded-md border border-border bg-surface px-2 whitespace-nowrap type-body-strong text-foreground hover:bg-surface-hover');
   node.type = 'button';
   node.dataset.restore = 'chip:tiers';
-  node.append(icon('sparkles', 'size-icon-sm text-foreground-tertiary'), el('span', '', 'Tier suggestions'), el('span', 'num', number(suggested)));
+  node.append(icon('sparkles', 'size-icon-sm shrink-0'), el('span', '', 'Suggested tiers'), el('span', 'num type-body-strong', number(suggested)));
   node.addEventListener('click', openSuggestions);
   return node;
 }
@@ -885,13 +1018,15 @@ function allMatchingNote(items, chosen) {
 export function render(host) {
   const items = visiblePages();
   currentList = items.map((page) => page.id);
-  // A new search, view, filter or link scope starts again at the first 25 rows
+  // A new search, view or filter starts again at the first page of rows
   const key = JSON.stringify([state.search, state.worklist, state.filters]);
   if (key !== viewKey) {
     viewKey = key;
-    limit = PAGE_STEP;
+    pageIndex = 0;
   }
-  shownList = currentList.slice(0, limit);
+  pageIndex = Math.min(pageIndex, Math.max(0, Math.ceil(items.length / pageSize) - 1));
+  const offset = pageIndex * pageSize;
+  shownList = currentList.slice(offset, offset + pageSize);
   // Selection only keeps pages that are still in the table
   state.selected.forEach((id) => {
     if (!currentList.includes(id)) state.selected.delete(id);
@@ -918,8 +1053,12 @@ export function render(host) {
           refresh();
         })));
   } else {
-    const table = el('table', 'table-fixed border-separate border-spacing-0 type-table w-full');
-    table.style.minWidth = `${40 + PAGE_MIN + columns.reduce((total, column) => total + column.width, 0)}px`;
+    const table = el('table', 'table-fixed border-separate border-spacing-0 type-table');
+    table.dataset.appType = '';
+    // The Page column takes what the others leave, as in the app; the table is as wide as the panel or wider
+    const fixed = 40 + columns.reduce((total, column) => total + column.width, 0);
+    table.style.minWidth = `${fixed + PAGE_MIN}px`;
+    table.style.width = '100%';
     table.setAttribute('aria-label', 'Pages');
     const widths = el('colgroup', '');
     [40, null, ...columns.map((column) => column.width)].forEach((width) => {
@@ -928,43 +1067,26 @@ export function render(host) {
       widths.append(col);
     });
     const head = el('thead', '');
-    const row = el('tr', 'h-row-header');
-    const all = el('th', 'sticky top-0 left-0 z-(--z-sticky) border-b border-border bg-surface-subtle px-0 text-center font-normal');
+    const { top, sub, all } = headerRows(columns);
     const shownChosen = shownList.filter((id) => state.selected.has(id)).length;
-    const box = checkbox('Select all shown pages', shownChosen === shownList.length, shownChosen > 0 && shownChosen < shownList.length);
+    const box = checkbox('Select all shown pages', shownList.length > 0 && shownChosen === shownList.length, shownChosen > 0 && shownChosen < shownList.length);
     box.dataset.pick = 'all';
     all.append(box);
-    const identity = el('th', 'sticky top-0 left-10 z-(--z-sticky) border-b border-border border-r border-r-border-subtle bg-surface-subtle px-3 text-left font-normal');
-    identity.scope = 'col';
-    identity.setAttribute('aria-sort', state.sort.key === 'page' ? (state.sort.dir === 'asc' ? 'ascending' : 'descending') : 'none');
-    const sortPage = el('button', 'flex items-center gap-1 w-full rounded-sm text-left');
-    sortPage.type = 'button';
-    sortPage.dataset.sort = 'page';
-    sortPage.append(el('span', 'truncate type-table-header text-foreground-tertiary', 'Page'));
-    if (state.sort.key === 'page') sortPage.append(icon(state.sort.dir === 'asc' ? 'arrow-up' : 'arrow-down', 'size-icon-sm shrink-0 text-foreground'));
-    identity.append(sortPage);
-    row.append(all, identity, ...columns.map(headerCell));
-    head.append(row);
+    head.append(top);
+    if (sub.childElementCount > 0) head.append(sub);
     const body = el('tbody', '');
-    items.slice(0, limit).forEach((page) => body.append(pageRow(page, columns)));
-    if (items.length > limit) {
-      const more = el('tr', 'bg-surface');
-      const cell = el('td', `${CELL} h-row`);
-      cell.colSpan = columns.length + 2;
-      const button = el('button', 'type-table text-link hover:underline', `Show ${Math.min(PAGE_STEP, items.length - limit)} more`);
-      button.type = 'button';
-      button.dataset.more = '';
-      cell.append(button);
-      more.append(cell);
-      body.append(more);
-    }
+    shownList.forEach((id) => body.append(pageRow(pageById(id), columns)));
     table.append(widths, head, body);
     scroller.append(table);
   }
-  const foot = el('div', 'shrink-0 px-4 py-2 border-t border-border-subtle type-meta');
-  const countText = items.length > limit ? `Showing ${number(limit)} of ${plural(items.length, 'page')}` : plural(items.length, 'page');
-  foot.textContent = `${countText}. Link counts use ${state.scope === 'all' ? 'every link' : `${SCOPES.find(([key]) => key === state.scope)[1].toLowerCase()}`}; depth uses every link.`;
-  panel.append(scroller, foot);
+  panel.append(scroller);
+  const foot = el('div', 'flex h-12 shrink-0 items-center gap-3 border-t border-border-subtle px-3');
+  const range = items.length === 0 ? 'No pages' : `Showing ${number(offset + 1)} to ${number(offset + shownList.length)} of ${number(items.length)}`;
+  foot.append(el('p', 'num type-meta', range));
+  const pager = el('div', 'ml-auto flex items-center gap-2');
+  pager.append(pageSizeSelect(), pagerButton('chevron-left', 'Previous page', 'prev', pageIndex === 0), pagerButton('chevron-right', 'Next page', 'next', offset + pageSize >= items.length));
+  foot.append(pager);
+  panel.append(foot);
   panel.addEventListener('click', onClick);
   panel.addEventListener('input', onInput);
   panel.addEventListener('keydown', onKey);
@@ -1005,9 +1127,8 @@ function onClick(event) {
   if (!target) return;
   if (target.matches('input[data-pick]')) return pick(target, event.shiftKey);
   const data = target.dataset;
-  if (data.more !== undefined) {
-    setRestore(`more:${limit}`);
-    limit += PAGE_STEP;
+  if (data.pager) {
+    pageIndex += data.pager === 'next' ? 1 : -1;
     refresh();
   } else if (data.sort) {
     const same = state.sort.key === data.sort;
