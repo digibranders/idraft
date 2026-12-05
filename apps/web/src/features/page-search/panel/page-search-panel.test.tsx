@@ -150,12 +150,9 @@ describe('PageSearchPanel', () => {
     renderPanel();
 
     await strip();
-    // The note names the last day of the series, not the first fresh day or the end of the period
-    expect(
-      screen.getByText(
-        `Search Console, web search. Days are Pacific Time. Final data to ${formatBusinessDate('2026-11-24')}. Fresh days to ${formatBusinessDate('2026-10-04')} may still change.`,
-      ),
-    ).toBeInTheDocument();
+    // The source note under the chart is gone (cards and drawers carry no footnotes); the legend and the
+    // chart summary still say which days may change
+    expect(screen.queryByText(/^Search Console, web search\./)).not.toBeInTheDocument();
     // The legend names the dotted line, and the screen reader text mentions it too
     const legend = screen.getByRole('list', { name: 'Series in Clicks' });
     expect(within(legend).getByRole('button', { name: 'Fresh, may still change' })).toBeInTheDocument();

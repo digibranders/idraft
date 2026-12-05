@@ -414,7 +414,8 @@ describe('TopicCardFrame', () => {
     it('registers the block under the item id while the card is ready', async () => {
       const read = renderExporting({});
       await heading();
-      expect(read()).toEqual({ blocks: [BLOCK], loading: 0 });
+      // The card's title rides along, so the workbook can name the block's sheet after it
+      expect(read()).toEqual({ blocks: [{ ...BLOCK, title: 'Topic heat map' }], loading: 0 });
     });
 
     it('gives no block while the card loads, and the registry counts it as loading', async () => {
