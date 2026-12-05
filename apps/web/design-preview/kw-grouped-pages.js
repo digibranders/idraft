@@ -1,6 +1,6 @@
-/* global document, window, setTimeout, clearTimeout */
+/* global document, window */
 /**
- * The pages of the project that rank for a keyword, on the hover of the arrow beside its name (a mock: the app gets
+ * The pages of the project that rank for a keyword, in the popover of the link icon beside its name (a mock: the app gets
  * them from `state.ranking_urls`, docs/19 section 3.6). One keyword can rank with more than one page, on a device or
  * across the two, and the popup lists each page with its rank on the devices the table shows, best first. A page
  * that shares a rank with another is a sub-result of it (a sitelink under the same result).
@@ -38,12 +38,12 @@ export function pagesOf(keyword) {
 }
 
 let panel = null;
-let timer = null;
 let anchor = null;
 
-export function closePages() {
-  clearTimeout(timer);
+export function closePages(restoreFocus = false) {
   panel?.remove();
+  anchor?.setAttribute('aria-expanded', 'false');
+  if (restoreFocus && anchor?.isConnected) anchor.focus();
   panel = null;
   anchor = null;
 }
@@ -70,8 +70,8 @@ function open(target, keyword) {
   anchor = target;
   const devices = devicesIn();
   panel = el('div', 'fixed z-(--z-dialog) w-max min-w-72 max-w-(--size-popover-max) rounded-lg border border-border bg-surface-elevated shadow-popover p-3 flex flex-col gap-2');
-  panel.setAttribute('role', 'tooltip');
-  panel.append(el('p', 'type-label text-foreground-tertiary uppercase', pages.length === 1 ? 'Ranking page' : `${pages.length} pages rank for this keyword`));
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-label', `Pages ranking for ${keyword.keyword}`);
   const table = el('table', 'border-collapse');
   const head = el('tr', '');
   head.append(el('th', 'pb-1 text-left type-micro text-foreground-tertiary font-normal', 'Page'));
@@ -80,43 +80,41 @@ function open(target, keyword) {
   body.append(head, ...pages.map((page, index) => row(page, devices, index === 0 && pages.length > 1)));
   table.append(body);
   panel.append(table);
-  const info = derived(keyword);
-  panel.append(el('p', 'type-label text-foreground-tertiary', `At the last check, ${info.updated}${pages.length > 1 ? '. Pages competing for one keyword can hold each other back.' : ''}`));
-  panel.addEventListener('mouseenter', () => clearTimeout(timer));
-  panel.addEventListener('mouseleave', () => {
-    timer = setTimeout(closePages, 150);
-  });
   document.body.append(panel);
+  target.setAttribute('aria-expanded', 'true');
   const rect = target.getBoundingClientRect();
   panel.style.top = `${rect.bottom + 6}px`;
   panel.style.left = `${Math.max(8, Math.min(rect.left - 8, window.innerWidth - panel.offsetWidth - 8))}px`;
   if (rect.bottom + 6 + panel.offsetHeight > window.innerHeight) panel.style.top = `${Math.max(8, rect.top - panel.offsetHeight - 6)}px`;
 }
 
-/** Opens the popup from the arrow on hover and on focus, and closes it on leave, blur and Escape. */
+/**
+ * Opens the popover from the link icon on a click, Enter or Space, and closes it on a second press, a click outside
+ * and Escape, which returns focus to the icon. The icon never opens the row's drawer.
+ */
 export function bindPages(view, find) {
-  const arrow = (event) => event.target.closest?.('[data-pages]');
-  const show = (event) => {
-    const target = arrow(event);
-    if (!target || target === anchor) {
-      if (target) clearTimeout(timer);
+  view.addEventListener('click', (event) => {
+    const target = event.target.closest?.('[data-pages]');
+    if (!target) return;
+    event.stopPropagation();
+    if (target === anchor) {
+      closePages(true);
       return;
     }
-    clearTimeout(timer);
-    timer = setTimeout(() => open(target, find(target.dataset.pages)), 120);
-  };
-  const hide = (event) => {
-    if (!arrow(event)) return;
-    clearTimeout(timer);
-    timer = setTimeout(closePages, 150);
-  };
-  view.addEventListener('mouseover', show);
-  view.addEventListener('focusin', show);
-  view.addEventListener('mouseout', hide);
-  view.addEventListener('focusout', hide);
+    open(target, find(target.dataset.pages));
+    panel?.querySelector('a')?.focus();
+  }, true);
+  document.addEventListener('pointerdown', (event) => {
+    if (panel && !panel.contains(event.target) && !event.target.closest?.('[data-pages]')) closePages();
+  }, true);
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') closePages();
-  });
-  window.addEventListener('scroll', closePages, true);
+    if (event.key === 'Escape' && panel) {
+      event.stopPropagation();
+      closePages(true);
+    }
+  }, true);
+  window.addEventListener('scroll', (event) => {
+    if (!panel?.contains(event.target)) closePages();
+  }, true);
   void state;
 }

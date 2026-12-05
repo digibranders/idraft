@@ -97,12 +97,12 @@ function keywordRow(keyword, columns, grouped) {
   line.append(text);
   if (info.url) {
     const total = pagesOf(keyword).length;
-    const link = el('a', 'flex h-7 min-w-7 shrink-0 items-center justify-center gap-0.5 rounded-md px-1 text-foreground-muted hover:bg-surface-hover hover:text-foreground');
-    link.href = info.url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
+    const link = el('button', 'flex h-7 min-w-7 shrink-0 items-center justify-center gap-0.5 rounded-md px-1 text-foreground-muted hover:bg-surface-hover hover:text-foreground focus-visible:focus-ring');
+    link.type = 'button';
     link.dataset.pages = keyword.id;
-    link.setAttribute('aria-label', `Open the ranking page of ${keyword.keyword}: ${info.url}${total > 1 ? `. ${total} pages rank for this keyword` : ''}`);
+    link.setAttribute('aria-haspopup', 'dialog');
+    link.setAttribute('aria-expanded', 'false');
+    link.setAttribute('aria-label', `Pages ranking for ${keyword.keyword}${total > 1 ? `: ${total} pages` : ''}`);
     link.append(icon('link', 'shrink-0 size-icon'));
     if (total > 1) link.append(el('span', 'num type-micro text-warning-text', String(total)));
     const trailing = el('span', 'shrink-0');
