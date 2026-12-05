@@ -16,7 +16,13 @@ describe('the Citations runs control of the top bar', () => {
   it('is named after its choice, notes the choices with their dates and picks one (C 116)', async () => {
     const onChange = vi.fn();
     const { user } = renderWithProviders(
-      <RunsControl runs={4} trend={TREND} timeZone="Europe/Berlin" latest="2026-09-28T00:15:00.000Z" onChange={onChange} />,
+      <RunsControl
+        runs={4}
+        trend={TREND}
+        timeZone="Europe/Berlin"
+        latest="2026-09-28T00:15:00.000Z"
+        onChange={onChange}
+      />,
     );
     await user.click(screen.getByRole('button', { name: 'Runs: Last 4 runs' }));
     expect(await screen.findByRole('menuitemradio', { name: /Last 4 runs/ })).toHaveTextContent('28 days');
