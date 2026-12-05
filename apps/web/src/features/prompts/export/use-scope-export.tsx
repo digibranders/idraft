@@ -78,7 +78,13 @@ export function useScopeExport({ rows, engines, range, waiting }: ScopeExportInp
             blob: await buildWorkbook(
               {
                 context: [[t('facets.export.window'), `${range.from} to ${range.to}`]],
-                sheets: [sheetFromTable(t('facets.export.sheet'), buildPromptExport(rows, engines, labels))],
+                sheets: [
+                  sheetFromTable(t('facets.export.sheet'), buildPromptExport(rows, engines, labels), {
+                    // Branded, and the two rates the file writes as 0 to 100 (`buildPromptExport`)
+                    kinds: { 3: 'tag', 4: 'percent', 6: 'percent' },
+                    kpis: [{ label: t('facets.export.sheet'), value: rows.length }],
+                  }),
+                ],
                 words,
               },
               readWorkbookColors(),
