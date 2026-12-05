@@ -57,6 +57,8 @@ export type NumbersNotes = Readonly<Record<NumbersNoteKey, string>>;
 /** A table of a card, as the card hands it over (`useExportBlock`): its own columns, under the id of the card. */
 export interface ExportBlock {
   id: string;
+  /** The title of the card, for the name of its sheet in a workbook; the id stands in where a card gives none. */
+  title?: string;
   header: readonly string[];
   rows: readonly (readonly CsvCell[])[];
 }
