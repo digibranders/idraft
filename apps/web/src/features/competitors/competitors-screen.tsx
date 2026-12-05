@@ -224,6 +224,7 @@ function CompetitorsContent({
         });
 
   // Search rankings are not AI answers: the platform, branded and topic filters and the comparison do not apply to them
+  const countryShown = countries.isos.length > 0 || scope.country !== null;
   const filtered = scope.tab !== 'seo';
   const refetching = [reads.competitors, reads.lost, reads.sovSeries, reads.mentionSeries, reads.keywords].some(
     (read) => read.status === 'refetching',
@@ -323,6 +324,8 @@ function CompetitorsContent({
           </TopBarPortal>
           {addCompetitor === null ? null : (
             <TopBarActions
+              // The country control draws once the countries are read; the key draws Add again after it, as the slot orders by arrival
+              key={countryShown ? 'with-country' : 'no-country'}
               add={{
                 label: t('header.addCompetitor'),
                 items: [{ id: ADD_COMPETITOR, label: t('header.addCompetitor'), icon: Plus, onSelect: addCompetitor }],
