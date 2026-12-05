@@ -47,6 +47,7 @@ describe('Keyword defaults and Add keywords', () => {
 
     // Before the change the project's default is the desktop
     await user.click(screen.getByRole('button', { name: 'Add keywords' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Add keywords' }));
     let dialog = await screen.findByRole('dialog', { name: 'Add keywords' });
     await waitFor(() => expect(within(dialog).getByRole('radio', { name: 'Desktop' })).toBeChecked());
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
@@ -60,6 +61,8 @@ describe('Keyword defaults and Add keywords', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Add keywords' }));
+
+    await user.click(await screen.findByRole('menuitem', { name: 'Add keywords' }));
     dialog = await screen.findByRole('dialog', { name: 'Add keywords' });
     await waitFor(() => expect(within(dialog).getByRole('radio', { name: 'Desktop and mobile' })).toBeChecked());
   }, 20_000);

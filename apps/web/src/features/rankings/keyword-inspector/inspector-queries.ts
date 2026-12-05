@@ -15,8 +15,6 @@ import type { ProjectEntity } from '@/lib/api/types';
 export const DETAIL = '/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/{tracked_keyword_id}';
 const RANK_HISTORY =
   '/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/{tracked_keyword_id}/rank-history';
-export const COMPETITORS =
-  '/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/{tracked_keyword_id}/competitors';
 const METRICS_HISTORY = '/api/v1/workspaces/{workspace_id}/keywords/{keyword_id}/metrics-history';
 export const GROUP_MEMBERS =
   '/api/v1/workspaces/{workspace_id}/projects/{project_id}/keyword-groups/{group_id}/members';
@@ -104,12 +102,6 @@ export const metricsHistoryQuery = (
 export const isProjectCompetitor = (entity: ProjectEntity): boolean =>
   entity.role === 'competitor' && entity.track_seo && entity.removed_at === null;
 
-/** The entities a keyword's competitor set can hold: the project's competitors and watched entities. */
-export const competitorCandidates = (entities: readonly ProjectEntity[]): ProjectEntity[] =>
-  entities
-    .filter((entity) => entity.removed_at === null && (entity.role === 'competitor' || entity.role === 'watch'))
-    .sort((a, b) => a.entity.canonical_name.localeCompare(b.entity.canonical_name));
-
 /**
  * The keyword's competitors: the project's SEO competitors, less the excluded, plus the included, as the
  * API computes them (the `PUT .../competitors` description).
@@ -124,16 +116,4 @@ export function effectiveCompetitorIds(
     else ids.add(override.entity.entity_id);
   }
   return ids;
-}
-
-/** The overrides that make `chosen` the keyword's set: whatever differs from the project's default. */
-export function overridesFor(
-  entities: readonly ProjectEntity[],
-  chosen: ReadonlySet<string>,
-): { include: string[]; exclude: string[] } {
-  const defaults = new Set(entities.filter(isProjectCompetitor).map((entity) => entity.entity.entity_id));
-  return {
-    include: [...chosen].filter((id) => !defaults.has(id)).sort(),
-    exclude: [...defaults].filter((id) => !chosen.has(id)).sort(),
-  };
 }

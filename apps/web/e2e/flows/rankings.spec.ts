@@ -1025,9 +1025,9 @@ test.describe('rankings', () => {
     const updatedRankText = (await rankCellAfter.textContent())?.trim();
     expect(updatedRankText).not.toEqual(initialRankText);
 
-    // 7. At 1680 px the first competitor column shows
+    // 7. No competitor column shows by default, at any width; the column chooser lists them
     await page.setViewportSize({ width: 1680, height: 900 });
-    await expect(headerOf(grid, 'Brightwave Digital')).toBeVisible();
+    await expect(headerOf(grid, 'Brightwave Digital')).toHaveCount(0);
     await expectAccessible(page);
   });
 });

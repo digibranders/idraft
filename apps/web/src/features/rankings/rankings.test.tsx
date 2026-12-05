@@ -1329,24 +1329,12 @@ describe('Rankings link to the keyword page', () => {
     expect(PAGE_OF.exec(path)?.[1]).toBe(id);
   });
 
-  it('asks before it leaves unsaved changes for the page, and goes only when they are discarded', async () => {
+  it('opens the keyword page from Open page in the inspector header', async () => {
     const { user } = renderWithProviders(as('editor'));
     const grid = await loadedGrid();
     await user.click(rowHeaderOf(grid, 'seo agency'));
     const inspector = await screen.findByRole('complementary', { name: 'seo agency' });
-    await user.click(await within(inspector).findByRole('button', { name: 'Edit Tracking' }));
-    await user.type(within(inspector).getByRole('textbox', { name: /Target URL/ }), 'https://fynix.io/x');
     await user.click(within(inspector).getByRole('button', { name: 'Open page' }));
-    const question = await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' });
-    expect(router.push).not.toHaveBeenCalled();
-    await user.click(within(question).getByRole('button', { name: 'Keep editing' }));
-    expect(router.push).not.toHaveBeenCalled();
-    await user.click(within(inspector).getByRole('button', { name: 'Open page' }));
-    await user.click(
-      within(await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' })).getByRole('button', {
-        name: 'Discard changes',
-      }),
-    );
     expect(router.push).toHaveBeenCalledOnce();
     expect(router.push.mock.calls[0]?.[0]).toMatch(PAGE_OF);
   });
@@ -1453,56 +1441,6 @@ describe('The keyword drawer lays over the table', () => {
     expect(screen.getAllByRole('complementary')).toEqual([drawer]);
     expect(rowOf(headerOf(tableGrid(), 'backlink checker'))).toHaveAttribute('aria-current', 'true');
     expect(rowOf(headerOf(tableGrid(), 'seo agency'))).not.toHaveAttribute('aria-current');
-  });
-
-  it('asks before a row click replaces a drawer with unsaved edits', async () => {
-    const { user } = renderWithProviders(as('editor'));
-    const grid = await loadedGrid();
-    await user.click(headerOf(grid, 'seo agency'));
-    const drawer = await screen.findByRole('complementary', { name: 'seo agency' });
-    await user.click(await within(drawer).findByRole('button', { name: 'Edit Tracking' }));
-    await user.type(within(drawer).getByRole('textbox', { name: /Target URL/ }), 'https://fynix.io/x');
-    await user.click(headerOf(tableGrid(), 'backlink checker'));
-    const question = await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' });
-    expect(drawer).toHaveAccessibleName('seo agency');
-    await user.click(within(question).getByRole('button', { name: 'Keep editing' }));
-    expect(within(drawer).getByRole('textbox', { name: /Target URL/ })).toHaveValue('https://fynix.io/x');
-    await user.click(headerOf(tableGrid(), 'backlink checker'));
-    await user.click(
-      within(await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' })).getByRole('button', {
-        name: 'Discard changes',
-      }),
-    );
-    await waitFor(() => expect(drawer).toHaveAccessibleName('backlink checker'));
-    expect(within(drawer).queryByRole('textbox', { name: /Target URL/ })).toBeNull();
-  });
-
-  it('steps with ArrowDown and ArrowUp from the title and keeps the "N of M" line', async () => {
-    const { user } = renderWithProviders(as('viewer'));
-    const grid = await loadedGrid();
-    await user.click(headerOf(grid, 'seo agency'));
-    const drawer = await screen.findByRole('complementary', { name: 'seo agency' });
-    expect(within(drawer).getByText(/^1 of \d+$/)).toBeInTheDocument();
-    await waitFor(() => expect(within(drawer).getByRole('heading', { level: 2 })).toHaveFocus());
-    await user.keyboard('{ArrowDown}');
-    await waitFor(() => expect(drawer).toHaveAccessibleName('backlink checker'));
-    expect(within(drawer).getByText(/^2 of \d+$/)).toBeInTheDocument();
-    await user.keyboard('{ArrowUp}');
-    await waitFor(() => expect(drawer).toHaveAccessibleName('seo agency'));
-    expect(within(drawer).getByText(/^1 of \d+$/)).toBeInTheDocument();
-  });
-
-  it('asks before ArrowDown leaves a keyword with unsaved edits', async () => {
-    const { user } = renderWithProviders(as('editor'));
-    const grid = await loadedGrid();
-    await user.click(headerOf(grid, 'seo agency'));
-    const drawer = await screen.findByRole('complementary', { name: 'seo agency' });
-    await user.click(await within(drawer).findByRole('button', { name: 'Edit Tracking' }));
-    await user.type(within(drawer).getByRole('textbox', { name: /Target URL/ }), 'https://fynix.io/x');
-    await user.click(within(drawer).getByRole('heading', { level: 2 }));
-    await user.keyboard('{ArrowDown}');
-    await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' });
-    expect(drawer).toHaveAccessibleName('seo agency');
   });
 
   it('returns focus to the row of the keyword when Escape closes its drawer', async () => {

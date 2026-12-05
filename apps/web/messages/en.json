@@ -3499,25 +3499,15 @@
         "infoHow": "The data provider’s estimate for each month, for the keyword’s location and language. A month the provider has no value for is not drawn as zero."
       },
       "tracking": {
-        "title": "Tracking",
         "targetUrl": "Target URL",
         "targetUrlHint": "The page you want to rank for this keyword",
         "targetUrlInvalid": "Enter a full address that starts with http:// or https://",
         "targetUrlTooLong": "Use at most {max} characters",
-        "none": "None",
         "priority": "Priority",
         "priorityValue": "{priority, select, 1 {1, highest} 5 {5, lowest} other {{priority}}}",
         "intent": "Intent",
-        "intentManual": "{intent}, set by hand",
         "intentHint": "Setting it by hand keeps it when Labs sends a different one",
-        "stage": "Funnel stage",
-        "depth": "Depth profile",
-        "schedule": "Schedule",
-        "scheduleValue": "{name}, next {time}",
-        "noSchedule": "The project's default",
-        "source": "Added through",
-        "added": "Added",
-        "addedBy": "{date} by {name}"
+        "stage": "Funnel stage"
       },
       "competitors": {
         "title": "Competitors",

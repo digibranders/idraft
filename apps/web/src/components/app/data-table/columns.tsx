@@ -5,7 +5,14 @@ import { CopyButton } from '@/components/app/cells/copy-button';
 import { CollectionStatusIcon, type CollectionStatus } from '@/components/app/status/collection-progress';
 import { Badge } from '@/components/ui/badge';
 import { Truncate } from '@/components/ui/truncate';
-import { EMPTY_VALUE, formatCurrency, formatDuration, formatInteger, formatTableDate, formatTableDateTime } from '@/lib/format';
+import {
+  EMPTY_VALUE,
+  formatCurrency,
+  formatDuration,
+  formatInteger,
+  formatTableDate,
+  formatTableDateTime,
+} from '@/lib/format';
 import { COLUMN_TYPES, type ColumnType } from '@/lib/tables/column-types';
 import { cn } from '@/lib/utils';
 

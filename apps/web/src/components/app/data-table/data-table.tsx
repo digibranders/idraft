@@ -1281,7 +1281,10 @@ export function DataTable<TRow extends RowData>({
             setControlCell(controlCellOf(event.target));
           }}
           onBlur={onGridBlur}
-          className={cn('table-fixed border-separate border-spacing-0', bodyType === 'body' ? 'type-body' : 'type-table')}
+          className={cn(
+            'table-fixed border-separate border-spacing-0',
+            bodyType === 'body' ? 'type-body' : 'type-table',
+          )}
           style={{ width: tableWidth }}
         >
           <colgroup>
