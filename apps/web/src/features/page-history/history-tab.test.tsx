@@ -88,7 +88,7 @@ describe('the History tab', () => {
     expect(await screen.findByRole('button', { name: /Nov 6, 2026/ })).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('folds the note on how the dates are read, and states the limits in the footer', async () => {
+  it('folds the note on how the dates are read, and says where the history starts', async () => {
     answer();
     const { user } = tab();
     const note = await screen.findByRole('button', { name: 'How these dates are read' });
@@ -97,7 +97,7 @@ describe('the History tab', () => {
     expect(note).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText(/Last-Modified header/)).toBeVisible();
     expect(screen.getByText(/History starts on Oct 30, 2026/)).toBeInTheDocument();
-    expect(screen.getByText('Pages behind a login are not covered.')).toBeInTheDocument();
+    expect(screen.queryByText('Pages behind a login are not covered.')).not.toBeInTheDocument();
   });
 
   it('shows None with its reason for a page without dates and no Google data', async () => {

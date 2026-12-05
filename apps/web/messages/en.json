@@ -5331,7 +5331,6 @@
     },
     "groupsTab": {
       "selected": "{groups, plural, one {# group} other {# groups}} selected · {prompts, plural, one {# prompt} other {# prompts}}",
-      "overlap": "Groups overlap: a prompt in two groups counts in both, so the rows do not add up to the prompts in view.",
       "overlapCount": "{count, plural, one {# prompt is} other {# prompts are}} in more than one group.",
       "outsideCount": "{count, plural, one {# prompt is} other {# prompts are}} in no group listed here.",
       "locationCount": "{count, number} locations",
@@ -6286,7 +6285,6 @@
         "noteOrderOne": "Brands after you are ordered by the value in the column.",
         "noEnginesTitle": "No platform is asked in this scope",
         "noEnginesReason": "Turn on a platform or widen the platform filter to compare brands.",
-        "scrollHint": "Scroll sideways for more platforms.",
         "infoName": "{metric, select, share_of_voice {Share of voice} other {Mention rate}}",
         "infoDefinition": "{metric, select, share_of_voice {How the answers of each platform divide mentions between the brands you track.} other {How often the answers of each platform mention a brand.}}",
         "infoFormula": "{metric, select, share_of_voice {Your brand's mentions divided by all tracked-brand mentions, yours and your competitors', on each platform. An answer that names three tracked brands adds three mentions.} other {Each prompt gives the answers that mention the brand divided by its valid answers. The rate is the mean of the prompts, each counted once.}}"
@@ -8331,7 +8329,6 @@
     "firstParty": {
       "ownSiteOnlyTitle": "First-party reports cover your site only",
       "ownSiteOnlyReason": "Search Console and Bing report on the site of your project, so there is nothing to show for {domain}.",
-      "intro": "What your own reports from Search Console and Bing say about AI answers. Only figures the data provider returns are shown.",
       "searchConsole": "Search Console",
       "bing": "Bing",
       "states": {
@@ -8351,8 +8348,9 @@
         "change": "{change} on the 28 days before",
         "countries": "Countries",
         "devices": "Devices",
-        "note": "Google AI Overview and Google AI Mode together, by page, country, device and day. No queries and no split between the two. Data starts {since}; Google does not backfill.",
-        "share": "{label}: {share} of the impressions"
+        "note": "Data starts {since}; Google does not backfill.",
+        "share": "{label}: {share} of the impressions",
+        "info": "Google AI Overview and Google AI Mode together, by page, country, device and day. No queries and no split between the two. Only figures the data provider returns are shown."
       },
       "bingReport": {
         "meta": "citations in Copilot and Bing AI answers",
@@ -8364,7 +8362,8 @@
         "pages": "Pages cited",
         "pagesCaption": "The pages of your site cited most in Copilot and Bing AI answers",
         "page": "Page",
-        "citedIn": "Citations"
+        "citedIn": "Citations",
+        "info": "Bing reports citations for about 3 months and has no clicks. Only figures the data provider returns are shown."
       }
     },
     "read": {
@@ -9567,7 +9566,6 @@
       "change": "Change",
       "platforms": "Platforms with data",
       "platformAverage": "Platform average",
-      "scrollHint": "Scroll for more platforms",
       "overviewCaption": "Brands with share of voice, mention rate and citation share",
       "promptsLost": "Prompts lost",
       "ofPrompts": "Prompts checked",
@@ -11954,7 +11952,6 @@
         "added": "Editorial links added",
         "lostAll": "Links lost",
         "addedAll": "Links added",
-        "scopeNote": "The count lost to {tiers} pages counts editorial links only.",
         "lostTop": "Lost to {tiers} pages",
         "pagesAdded": "Pages added",
         "pagesLost": "Pages lost",
@@ -12359,9 +12356,7 @@
       "locations": "Location",
       "devices": "Device"
     },
-    "coverage": "The queries shown cover {percent} of this page's clicks. Google does not report the rest.",
-    "note": "Search Console, web search. Days are Pacific Time. Final data to {date}.",
-    "noteFresh": "Search Console, web search. Days are Pacific Time. Final data to {date}. Fresh days to {fresh} may still change.",
+    "coverage": "Covers {percent} of this page's clicks.",
     "fresh": "Fresh, may still change",
     "notLive": "Only a page that answers 200 has search data.",
     "summaryLabel": "Search numbers for the period",
@@ -12601,13 +12596,7 @@
     },
     "footer": {
       "starts": "History starts on {date}, the first crawl checknext kept a copy of the page. Older changes cannot be known.",
-      "startsNone": "checknext has not kept a copy of this page yet.",
-      "limitsTitle": "What this history cannot show",
-      "exact": "A change is dated to the crawl that saw it, so it is only as exact as the crawl schedule.",
-      "scripts": "A site that draws its text with JavaScript needs the rendering option of the crawl. Without it the page holds no text to compare.",
-      "login": "Pages behind a login are not covered.",
-      "rotating": "A test that shows visitors different versions, or a block that rotates (related posts, a date in the sidebar), can show a change that is not an edit.",
-      "sitemapDate": "The date in the sitemap comes from your site's provider and is not verified."
+      "startsNone": "checknext has not kept a copy of this page yet."
     },
     "state": {
       "loading": "Loading the history of this page",

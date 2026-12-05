@@ -10,6 +10,7 @@ import { SkeletonRows } from '../crawl-states';
 import { UNTIERED_VALUE } from '../pages/page-filters';
 import { ScopeMenu } from '../scope-menu';
 import type { LinksTabContext } from '../tabs';
+import { InfoNote } from '@/components/app/chart/card-info';
 import { SEQUENTIAL_BINS } from '@/components/app/chart/heat-bins';
 import { Banner } from '@/components/app/status/banner';
 import { EmptyState } from '@/components/app/status/empty-state';
@@ -191,7 +192,7 @@ export function FlowTab({ context }: { context: LinksTabContext }): ReactElement
             scope={state.scope}
             onChange={(next) => setSearch({ scope: next === 'editorial' ? null : next })}
           />
-          <span className="type-meta text-foreground-tertiary">{t('rowsToColumns')}</span>
+          <InfoNote title={t('caption')}>{t('rowsToColumns')}</InfoNote>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse">

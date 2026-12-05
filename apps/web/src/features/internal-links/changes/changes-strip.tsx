@@ -57,10 +57,5 @@ export function ChangesStrip({
       ],
     },
   ];
-  return (
-    <div className="flex flex-col gap-1">
-      <MetricStrip size="md" label={t('label')} status="ready" groups={groups} />
-      {all ? <p className="type-meta text-foreground-secondary">{t('scopeNote', { tiers })}</p> : null}
-    </div>
-  );
+  return <MetricStrip size="md" label={t('label')} status="ready" groups={groups} />;
 }

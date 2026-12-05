@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useState, type ReactElement, type ReactNode } from 'react';
 
+import { InfoNote } from '@/components/app/chart/card-info';
 import { EmptyState } from '@/components/app/status/empty-state';
 import { PlainTable, type PlainColumn } from '@/components/app/table/plain-table';
 import { Button } from '@/components/ui/button';
@@ -82,8 +83,8 @@ export function InsightCard<Row>({
               </span>
             </>
           )}
+          <InfoNote title={t(`sections.${section}.title`)}>{t(`sections.${section}.explain`)}</InfoNote>
         </div>
-        <p className="type-meta text-foreground-secondary">{t(`sections.${section}.explain`)}</p>
       </>
     );
 

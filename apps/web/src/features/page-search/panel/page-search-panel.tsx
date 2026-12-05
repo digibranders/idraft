@@ -18,7 +18,6 @@ import { InspectorSection } from '@/components/app/inspector/inspector-section';
 import { readRangeParams, type DateRangeValue } from '@/components/app/date-range/range-model';
 import { EmptyState } from '@/components/app/status/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatBusinessDate } from '@/lib/format';
 
 export interface PageSearchPanelProps {
   workspaceId: string;
@@ -205,16 +204,6 @@ function LivePanel({
         tab={state.tab}
         onTabChange={state.setTab}
       />
-      {meta.final_through === null ? null : (
-        <p className="type-meta text-foreground-tertiary">
-          {meta.first_provisional_date === null
-            ? t('note', { date: formatBusinessDate(meta.final_through) })
-            : t('noteFresh', {
-                date: formatBusinessDate(meta.final_through),
-                fresh: formatBusinessDate(detail.series.at(-1)?.date ?? meta.first_provisional_date),
-              })}
-        </p>
-      )}
     </div>
   );
 }

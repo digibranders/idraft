@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import type { Route } from 'next';
 import { http, HttpResponse, delay } from 'msw';
 import { useEffect, type ReactElement } from 'react';
@@ -619,33 +619,6 @@ describe('the competitor table card', () => {
     expect(info.closest('div.type-meta')).toHaveTextContent('Each cell is one platform');
     // Nothing sits between the card's header and the table's own region
     expect(grid.closest('[class*="overflow-x-auto"]')?.previousElementSibling).toBeNull();
-  });
-
-  it('says there is more to scroll to only while the table is wider than its region', async () => {
-    serve(summary());
-    renderCard();
-    await table();
-    expect(screen.queryByText('Scroll sideways for more platforms.')).not.toBeInTheDocument();
-    cleanup();
-
-    class Observer {
-      constructor(private readonly callback: ResizeObserverCallback) {}
-      observe(target: Element): void {
-        this.callback([{ target } as ResizeObserverEntry], this as unknown as ResizeObserver);
-      }
-      unobserve(): void {}
-      disconnect(): void {}
-    }
-    vi.stubGlobal('ResizeObserver', Observer);
-    const scroll = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(1200);
-    const client = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(500);
-    try {
-      renderCard();
-      expect(await screen.findByText('Scroll sideways for more platforms.')).toBeInTheDocument();
-    } finally {
-      scroll.mockRestore();
-      client.mockRestore();
-    }
   });
 
   it('shows Retry for a failed read, and Retry reads again', async () => {

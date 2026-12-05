@@ -12,6 +12,7 @@ import { DAY_COLUMNS, columnOf, dayAnswers } from './day-compare-model';
 import { PlatformMark } from './platform-mark';
 import { WIDEST_WINDOW, windowRange } from './prompt-model';
 import { engineAnswersQuery, enginesQuery, observationQuery, promptQuery, type PromptScope } from './prompt-queries';
+import { InfoNote } from '@/components/app/chart/card-info';
 import { byEngineOrder } from '@/components/app/engine/order';
 import { DetailPageHeader } from '@/components/app/shell/detail-page-header';
 import { PAGE_CLASS } from '@/components/app/shell/page-header';
@@ -197,6 +198,7 @@ function DayCompareContent({
           <h2 id="day-compare-title" className="type-section-title">
             {t('title')}
           </h2>
+          <InfoNote title={t('title')}>{t('note')}</InfoNote>
           {options.length === 0 || engineCode === null ? null : (
             <div className="ml-auto">
               <Select<string>
@@ -211,7 +213,6 @@ function DayCompareContent({
             </div>
           )}
         </div>
-        <p className="type-meta">{t('note')}</p>
         {body}
       </section>
     </div>
