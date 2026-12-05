@@ -13,9 +13,15 @@ import { usePageShortcuts } from '@/components/app/shell/page-shortcuts';
 import { TopBarActions } from '@/components/app/shell/top-bar-actions';
 import { toast } from '@/components/ui/toast';
 import { useShortcut } from '@/lib/a11y/use-shortcut';
+import { sheetFromTable } from '@/lib/export/infer-columns';
+import { saveWorkbook, workbookNameOf } from '@/lib/export/save-workbook';
+import { useExportLabels, useExportWords } from '@/lib/export/use-export-words';
 import { csvBlob, downloadBlob } from '@/lib/csv/csv-write';
 
 const NUMBERS_ITEM = 'numbers';
+const WORKBOOK_ITEM = 'workbook';
+/** The kinds of the Numbers columns a workbook cannot read from their values (`NUMBERS_HEADER`): the windows. */
+const NUMBERS_KINDS = { 0: 'text', 4: 'decimal', 11: 'date', 12: 'date', 13: 'date', 14: 'date' } as const;
 /** The key of the Export menu in the shortcuts dialog. */
 const EXPORT_SHORTCUT = 'ai-overview-export';
 
@@ -87,6 +93,8 @@ export function ExportMenu(): ReactElement {
   const shortcuts = useTranslations('aiOverview.shortcuts');
   const { project, scope } = useOverview();
   const readBlocks = useExportBlocks();
+  const exportWords = useExportWords();
+  const exportLabels = useExportLabels();
   const [open, setOpen] = useState(false);
   const { aggregates, unavailable, failed } = useExportAggregates(open);
   useShortcut('e', () => setOpen(true), { kind: 'single-key' });
@@ -115,6 +123,34 @@ export function ExportMenu(): ReactElement {
     }
   };
 
+  /** The workbook: the Numbers as its first sheet, then a sheet for the table of each card that is ready. */
+  const exportWorkbook = async (): Promise<void> => {
+    if (aggregates === null) return;
+    try {
+      const { blocks, loading } = readBlocks();
+      const numbers = buildNumbersTable(aggregates, scope, project);
+      const extra = [...failed.map((key) => t(key)), ...(loading > 0 ? [t('partial', { count: loading })] : [])];
+      await saveWorkbook(
+        {
+          context: [[t('period'), `${scope.range.from} to ${scope.range.to}`]],
+          words: {
+            ...exportWords,
+            notes: [t('notes.unknownIsEmpty'), t('notes.pooledCounts'), ...extra],
+          },
+          sheets: [
+            sheetFromTable(t('sheet'), numbers, { kinds: NUMBERS_KINDS }),
+            ...blocks.map((block) => sheetFromTable(block.title ?? block.id, block)),
+          ],
+        },
+        workbookNameOf(exportFileName(project, scope)),
+      );
+      const rows = numbers.rows.length + blocks.reduce((total, block) => total + block.rows.length, 0);
+      toast({ type: 'success', title: t('exported', { count: rows }) });
+    } catch {
+      toast({ type: 'error', title: t('exportFailed') });
+    }
+  };
+
   return (
     <TopBarActions
       export={{
@@ -127,6 +163,12 @@ export function ExportMenu(): ReactElement {
             label: t('numbers'),
             ...(unavailable === null ? {} : { disabledReason: t(unavailable) }),
             onSelect: exportNumbers,
+          },
+          {
+            id: WORKBOOK_ITEM,
+            label: exportLabels.xlsx,
+            ...(unavailable === null ? {} : { disabledReason: t(unavailable) }),
+            onSelect: () => void exportWorkbook(),
           },
         ],
       }}

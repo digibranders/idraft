@@ -8,6 +8,8 @@ import { useEffect, useRef, type ReactElement, type ReactNode } from 'react';
 
 import { isActive } from './crawl-reads';
 import { useCrawlSync } from './use-crawl-sync';
+import { useExportLabels } from '@/lib/export/use-export-words';
+import type { ExportFormat } from '@/lib/export/workbook-types';
 import { TopBarActions } from '@/components/app/shell/top-bar-actions';
 import { IconButton } from '@/components/ui/icon-button';
 import { Menu, type MenuItemDef } from '@/components/ui/menu';
@@ -32,7 +34,7 @@ export interface CrawlHeaderProps {
   /** The API said crawls are not switched on yet: Crawl now waits, with that reason. */
   crawlsOff?: boolean | undefined;
   onCrawlNow: () => void;
-  onExport: (() => void) | null;
+  onExport: ((format?: ExportFormat) => void) | null;
   /** A download is being made: Export waits for it, and says so. */
   exporting?: boolean | undefined;
   /** Builds the client summary of the crawl in view; `null` while there is no crawl to summarise. */
@@ -82,6 +84,7 @@ export function CrawlHeader({
   tiersHref,
 }: CrawlHeaderProps): ReactElement {
   const t = useTranslations('internalLinks.header');
+  const exportLabels = useExportLabels();
   const tabsRef = useRef<HTMLDivElement>(null);
   const running = active !== null && isActive(active);
   const oneLine = layout === 'one-line';
@@ -101,7 +104,17 @@ export function CrawlHeader({
       ? { disabledReason: t('exportNone') }
       : exporting
         ? { disabledReason: t('exportRunning') }
-        : { onSelect: onExport }),
+        : { onSelect: () => onExport('csv') }),
+  };
+  const workbookItem: MenuItemDef = {
+    id: 'export-tab-xlsx',
+    label: exportLabels.xlsx,
+    icon: Download,
+    ...(onExport === null
+      ? { disabledReason: t('exportNone') }
+      : exporting
+        ? { disabledReason: t('exportRunning') }
+        : { onSelect: () => onExport('xlsx') }),
   };
   const summaryItem: MenuItemDef = {
     id: 'export-summary',
@@ -163,7 +176,10 @@ export function CrawlHeader({
   });
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <TopBarActions sync={crawlSync} export={{ label: t('export'), items: [exportItem, summaryItem, shareItem] }} />
+      <TopBarActions
+        sync={crawlSync}
+        export={{ label: t('export'), items: [workbookItem, exportItem, summaryItem, shareItem] }}
+      />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 md:flex-nowrap">
         {tabs === undefined ? null : (
           <div ref={tabsRef} className="max-w-full min-w-0 basis-full md:basis-auto">

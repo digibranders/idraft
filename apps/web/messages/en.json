@@ -5558,6 +5558,8 @@
     "export": {
       "menu": "Export",
       "numbers": "Numbers (CSV)",
+      "sheet": "Numbers",
+      "period": "Period",
       "exported": "{count, plural, one {# row exported} other {# rows exported}}",
       "exportFailed": "The file could not be made. Try again.",
       "waiting": "Available once the numbers have loaded",
@@ -8022,6 +8024,7 @@
       "na": "Not known"
     },
     "export": {
+      "workbookFile": "site-footprint",
       "pagesFile": "site-footprint-pages",
       "promptsFile": "site-footprint-prompts",
       "competitionFile": "site-footprint-competitors",
@@ -8948,6 +8951,7 @@
     },
     "export": {
       "done": "Exported {rows, plural, one {# row} other {# rows}} as {file}.",
+      "sheet": "Keywords",
       "truncatedKeywords": "The page read the first {read} of {total} keywords, so the file does not hold the rest.",
       "failedTitle": "Could not export the table",
       "failedDescription": "Nothing was saved. Try again.",
@@ -10080,6 +10084,9 @@
   },
   "notes": {},
   "exports": {
+    "xlsx": "Excel workbook",
+    "csv": "CSV, table only",
+    "failed": "The export did not finish",
     "about": "About",
     "sheet": "Sheet",
     "rows": "Rows",

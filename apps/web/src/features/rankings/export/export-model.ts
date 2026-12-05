@@ -110,3 +110,28 @@ export function buildExport(rows: readonly PairedRow[], device: Device, labels: 
   });
   return { kpis, columns: columns.map(([kind, header]) => ({ kind, header })), rows: body };
 }
+
+/** The group sheets of a workbook at most; the keywords of a group after them are on the first sheet only. */
+export const GROUP_SHEETS_MAX = 25;
+
+/** The name of the top level group a path starts with: a path joins names with `/`. */
+const topGroup = (path: string): string => path.split('/')[0]?.trim() ?? '';
+
+/**
+ * One table for each top level group, in the order the groups first appear in the list, with the counts of that
+ * group alone. A keyword in two groups is in both tables; a keyword in no group is in none.
+ */
+export function buildGroupExports(rows: readonly PairedRow[], device: Device, labels: ExportLabels): ExportSheet[] {
+  const byGroup = new Map<string, PairedRow[]>();
+  for (const row of rows) {
+    for (const name of new Set((row.groups ?? []).map((group) => topGroup(group.path)))) {
+      if (name === '') continue;
+      const list = byGroup.get(name);
+      if (list === undefined) byGroup.set(name, [row]);
+      else list.push(row);
+    }
+  }
+  return [...byGroup]
+    .slice(0, GROUP_SHEETS_MAX)
+    .map(([name, list]) => ({ name, ...buildExport(list, device, labels) }));
+}

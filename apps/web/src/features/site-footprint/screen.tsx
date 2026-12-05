@@ -29,6 +29,7 @@ import { TopBarPortal } from '@/components/app/shell/top-bar-slot';
 import { EmptyState } from '@/components/app/status/empty-state';
 import { InlineError } from '@/components/app/status/inline-error';
 import { RefetchBar } from '@/components/app/status/refetch-bar';
+import { useExportLabels } from '@/lib/export/use-export-words';
 import { useCan } from '@/lib/permissions';
 import { projectPath } from '@/lib/routes/paths';
 import { brandsQuery, overviewQuery } from '@/lib/site-footprint/queries';
@@ -53,6 +54,7 @@ const SORTS: Readonly<Record<FootprintTab, readonly string[]>> = {
 const SETTINGS_PATH = '/settings';
 // A constant, not a literal in the JSX: the i18n rule reads strings there as visible text
 const EXPORT_CSV = 'csv';
+const EXPORT_XLSX = 'xlsx';
 /** The tabs of the page, in order: each is a route. */
 const TAB_ORDER: readonly FootprintTab[] = ['overview', 'pages', 'prompts', 'competition', 'first-party'];
 const TAB_LABEL = {
@@ -104,6 +106,7 @@ function ScreenContent({ workspaceId, workspaceSlug, project, tab }: SiteFootpri
     ),
   });
   const exported = useFootprintExport(source, scope, state, tab);
+  const exportLabels = useExportLabels();
   const firstParty = tab === 'first-party';
 
   // The tabs are routes; the brand and the platform go with them, the search, sort and drawer do not
@@ -203,7 +206,10 @@ function ScreenContent({ workspaceId, workspaceSlug, project, tab }: SiteFootpri
           export={{
             label: t('toolbar.export'),
             disabled: firstParty || exported.exporting,
-            items: [{ id: EXPORT_CSV, label: t('toolbar.exportCsv'), onSelect: exported.run }],
+            items: [
+              { id: EXPORT_XLSX, label: exportLabels.xlsx, onSelect: exported.runWorkbook },
+              { id: EXPORT_CSV, label: t('toolbar.exportCsv'), onSelect: exported.run },
+            ],
           }}
         />
         <Toolbar

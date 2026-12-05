@@ -537,6 +537,24 @@ still 0 to 100 until phase 2 types them). The shared `ExportMenu` and `useExport
 their own menus until a third page needs one. Bands, tag tones and the change line of a tile wait for the phase that
 first uses them (2 and 4).
 
+Progress, 2026-12-05, second pass: every page with an Export now offers "Excel workbook". How each was built, and the
+decisions taken on the way:
+
+| Page | Workbook | Decision |
+|---|---|---|
+| Keywords | The whole list, then a sheet for each top level group (25 at most) | Groups in the order they first appear in the list |
+| Prompts | One sheet, rates as percents, the period above the table | Group sheets, engine bands, the bulk selection and Groups by platform are not done; the menu words stay "Export CSV" and "Export XLSX" because the items sit in the More menu |
+| Cannibalization | The keyword table with Keywords, Impressions and Clicks above it | Only the keyword view registers a table, so there is one sheet |
+| Citations | Cited pages and Gap analysis as two sheets, whichever tab is open | Gap analysis is left out when no competitor is chosen; its rows are in the table's order once the tab has been shown |
+| Site footprint | Pages, Prompts and Competition as three sheets | Each list is read whole, 5,000 rows at most, with the search and sort of its own tab only |
+| AI visibility | Numbers, then a sheet for each card that is ready | A card's sheet is named by its title; the notes of the CSV are on the About sheet |
+| Monitoring | The table with Pages, Clicks and Impressions above it | CTR is a percent |
+| Internal links, Pages, Issues | The tab's table, made from the CSV the page already writes (`lib/export/csv-workbook.ts`) | Kinds are read from the values and the headers stay the API's words; the sheet is named from the file; typed column specs (section 6.4) are not written |
+| Competitors, Reports | None | They have no Export, only Add |
+
+Not done: the design preview (phase 7), the Issue pages button of one check, Planned fixes, the chart menus, bands,
+tag colors, and the change line of a tile.
+
 Each phase lands on `develop` through a short-lived branch, with its preview change in the same phase except phase 7,
 which is the preview parity sweep. Phase 1 is the only one with risk to a working feature (Keywords). It ships behind the
 same menu item (no new control) and the Keywords tests must pass unchanged. A release goes out only when the owner says so.

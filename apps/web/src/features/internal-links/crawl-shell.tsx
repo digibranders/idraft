@@ -1,5 +1,8 @@
 'use client';
 
+import { exportAsWorkbook } from '@/lib/export/csv-workbook';
+import { useExportWords } from '@/lib/export/use-export-words';
+import type { ExportFormat } from '@/lib/export/workbook-types';
 import type { Route } from 'next';
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
@@ -215,9 +218,11 @@ export function useCrawlShell({
 /** The page's Export: a tab registers its download, the header runs it once at a time. */
 export function usePageExport(): {
   registerExport: (run: (() => Promise<void>) | null) => void;
-  onExport: (() => void) | null;
+  /** Saves the tab's table as CSV, or as a workbook made of that CSV. */
+  onExport: ((format?: ExportFormat) => void) | null;
   exporting: boolean;
 } {
+  const words = useExportWords();
   const header = useTranslations('internalLinks.header');
   const [exportRun, setExportRun] = useState<(() => Promise<void>) | null>(null);
   const registerExport = useCallback((run: (() => Promise<void>) | null) => setExportRun(() => run), []);
@@ -227,11 +232,11 @@ export function usePageExport(): {
   const onExport =
     exportRun === null
       ? null
-      : () => {
+      : (format: ExportFormat = 'csv') => {
           if (exportingNow.current) return;
           exportingNow.current = true;
           setExporting(true);
-          exportRun()
+          (format === 'xlsx' ? exportAsWorkbook(exportRun, words) : exportRun())
             .catch((error: unknown) => {
               // What the API said, when it said something (a problem's detail, else its title)
               const reason = isApiProblem(error) ? (error.detail ?? error.string('title')) : null;

@@ -219,8 +219,19 @@ export interface TopicCardFrameProps {
 }
 
 /** Registers the card's block while the card is mounted; renders nothing. */
-function ExportRegistration({ exportBlock, ready }: { exportBlock: TopicExport; ready: boolean }): null {
-  useExportBlock(exportBlock.id, () => (ready ? exportBlock.build() : null));
+function ExportRegistration({
+  exportBlock,
+  title,
+  ready,
+}: {
+  exportBlock: TopicExport;
+  title: string;
+  ready: boolean;
+}): null {
+  useExportBlock(exportBlock.id, () => {
+    const block = ready ? exportBlock.build() : null;
+    return block === null ? null : { ...block, title };
+  });
   return null;
 }
 
@@ -302,7 +313,11 @@ export function TopicCardFrame({
         {...phase}
       />
       {exportBlock === undefined ? null : (
-        <ExportRegistration exportBlock={exportBlock} ready={phase.status !== 'loading' && phase.status !== 'error'} />
+        <ExportRegistration
+          exportBlock={exportBlock}
+          title={title}
+          ready={phase.status !== 'loading' && phase.status !== 'error'}
+        />
       )}
     </>
   );
