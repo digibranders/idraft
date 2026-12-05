@@ -1,6 +1,6 @@
 # Excel export everywhere: design
 
-Status: for the owner to approve. Nothing is built. Brief: `docs/superpowers/plans/2026-12-05-excel-export-research.md`.
+Status: design decided (section 9: the owner delegated the open decisions on 2026-12-05). Nothing is built. Brief: `docs/superpowers/plans/2026-12-05-excel-export-research.md`.
 Written 2026-12-05 against `origin/develop` at d5dda2ab.
 
 ## 1. Summary
@@ -195,7 +195,7 @@ Every sentence is a catalog string (`messages/en.json`, namespace `export`) and 
 
 Every text cell goes through `safeText` inside the module (formula injection), including header words that carry a
 project or competitor name. A value that starts with `=`, `+`, `-` or `@` is written as text with the apostrophe prefix.
-No formula cells are written by the module in phase 1 to 5 (see decision D3).
+The module writes no formula cells (D3), except a `HYPERLINK` cell for a link if the spike approves it (D2).
 
 ## 5. Per page workbook design
 
@@ -274,11 +274,10 @@ are stored as fractions. An engine with no rate leaves its cells empty, never 0.
 ### 5.3 Groups by platform (E5)
 
 One sheet per rate metric the view offers (`mention`, `citation`, `sov`), named with the catalog word for the metric.
-KPIs: Groups, Prompts, Largest platform gap (points). Columns: Group `title`, Prompts `integer`; per engine under a
+KPIs: Groups, Prompts. Columns: Group `title`, Prompts `integer`; per engine under a
 band: Rate `percent`, Counted `integer`, Answers `integer`; Gap `decimal` (points), Best platform `text`, Platforms with a
 rate `integer`; per engine Change `delta` (points) only when a comparison exists. Share of voice has no counted answers, so that
-cell stays empty, as in the CSV. The "Largest platform gap" tile is the one derived figure in this design, and it is
-computed from the exported rows; if the owner prefers no derived tiles it is dropped (decision D6).
+cell stays empty, as in the CSV. There is no derived tile: the gap is a column, so Excel can sort by it.
 
 ### 5.4 Citations (E6, E7)
 
@@ -290,7 +289,7 @@ Both tabs go in every workbook, whichever tab is open.
 | `Gaps` | Prompts, Lost to a competitor, Cited on your site | Prompt `title`, Group `text`, per brand under a band (yours first, then each competitor): State `tag` (Cited good, Not cited bad), Cited `integer`; Lost on `list`, Lost to `list` |
 | `About` | | selected competitors, engines, window |
 
-`Change` is the one added column; it is Citations minus Previous and uses the page's own sign rule. It is optional (D6).
+`Change` is the one added column in this design; it is Citations minus Previous, two figures the row already shows.
 
 ### 5.5 Cannibalization (E8)
 
@@ -512,7 +511,7 @@ yield to the browser, so the page does not freeze. A failure shows the existing 
 
 | Phase | Work | Pages | Result |
 |---|---|---|---|
-| 0. Spike (half a day) | Build the sample workbooks with 10k to 100k rows; try `HYPERLINK` cells and an auto filter feature; open in Excel, Numbers, LibreOffice, Google Sheets | none | Decisions D2, D3 and the row cap |
+| 0. Spike (half a day) | Build the sample workbooks with 10k to 100k rows; try `HYPERLINK` cells and an auto filter feature; open in Excel, Numbers, LibreOffice, Google Sheets | none | Settles D2 and the row cap (D8) |
 | 1. Shared module | `lib/export/` per section 6, tests, `useExport` and `ExportMenu`; move E1 onto it without a visible change; merge E2's builder into it | Keywords (E1), Prompts (E2) | One builder, one style guide, both existing workbooks on it |
 | 2. Prompts family | Group sheets, engine bands, About sheet; E3, E4, E5 get Excel | Prompts, Groups, Groups by platform | Owner's shape on Prompts |
 | 3. Keywords groups | Group sheets, `Checked` as a date, About | Keywords | Owner's shape on Keywords |
@@ -529,20 +528,23 @@ Order rationale: Keywords and Prompts already have workbooks, so phase 1 is a re
 and 3 deliver the shape the owner asked for on the two biggest pages; Internal links is last because it is the only one
 that needs the server CSV parser and a row cap.
 
-## 9. Decisions for the owner
+## 9. Decisions
 
-| # | Question | Recommendation |
+The owner delegated these on 2026-12-05. They are settled unless the phase 0 spike contradicts one, in which case the
+fallback given here applies without another round.
+
+| # | Decision | Why |
 |---|---|---|
-| D1 | Where is Excel generated: browser for all, or a server writer for large lists? | Browser for all. Lists over the cap give the first rows in Excel plus a note, and CSV stays complete |
-| D2 | Clickable links and header filter buttons: do they matter enough to spend the spike on? If the spike fails, ship without? | Yes try; ship without if the spike fails |
-| D3 | KPIs as plain numbers, or live formulas (`SUBTOTAL`) that follow a filter applied in Excel? Formulas show blank in some previewers (Quick Look, mail previews) and in tools that do not calculate | Plain numbers, so the file always matches the screen |
-| D4 | Percent cells: true Excel percent (0.254 shown `25.4%`) in the workbook, while the CSV keeps 0 to 100 | Yes. Header says `%` in both |
-| D5 | Group sheets for Keywords and Prompts: top level group only, capped at 25 sheets? | Yes; deeper levels stay in the Groups column |
-| D6 | Added derived figures: the "Largest platform gap" tile (Groups by platform) and a `Change` column on Citations pages | Include both; they are exported rows only. Drop them if you want strictly what the screen shows |
-| D7 | Should every page's workbook include an About sheet? | Yes, last sheet, short |
-| D8 | Row cap for a workbook sheet (25,000 proposed) | Set it after the spike |
-| D9 | Keep CSV items as they are, labeled "CSV, table only" everywhere? | Yes, same words as Keywords has now |
-| D10 | Menu words: "Excel workbook" and "CSV, table only" (today's Keywords strings say "Excel workbook with summary") | Use Keywords' words everywhere |
+| D1 | Every workbook is built in the browser. No server writer | One read path, so the file matches the screen; no new backend dependency or release |
+| D2 | The spike tries clickable links and header filter buttons, half a day at most. Whatever works in Excel, Numbers, LibreOffice and Google Sheets ships; the rest ships as plain accent text and no filter buttons | Useful, not worth a second library |
+| D3 | KPIs are plain numbers, never formulas | A formula shows blank in Quick Look and mail previews, and the file must match the screen |
+| D4 | Percent cells are true Excel percents (0.254 shown `25.4%`). The CSV keeps 0 to 100. The header says `%` in both | Sorts, sums and charts right in Excel; CSV readers are not broken |
+| D5 | Group sheets for Keywords and Prompts use the top level group only, at most 25 sheets. Deeper levels stay in the Groups column | A workbook with 100 tabs is unusable |
+| D6 | The `Change` column on Citations pages stays (a difference of two columns the row shows). The "Largest platform gap" tile is dropped | Rule 3: no tile the screen lacks |
+| D7 | Every workbook ends with a short About sheet | The scope and the "empty means unknown" note travel with the file |
+| D8 | Row cap of 25,000 per sheet. The spike may raise it, up to 100,000, if a 13 column sheet builds in under 5 seconds on a modest laptop; it may not lower it without telling the owner | A safe start; CSV stays complete past the cap |
+| D9 | CSV stays on every Export, unchanged | Tools and scripts read it |
+| D10 | Menu words everywhere: "Excel workbook" and "CSV, table only" | One wording; "with summary" goes because every workbook has one |
 
 ## 10. Not covered
 
