@@ -15,7 +15,7 @@ import { HOST_NAME, listPages, queryCountOf, removePages } from './perf-data.js'
 import { conflictsOfPath } from './canni-data.js';
 import { tierBadge, tierCode, tierIdOf } from './il-model.js';
 import { QUERY_KEYS, pageModel, readState, rangesOf, sparkOf, writeState } from './perf-model.js';
-import { BUTTON, BUTTON_PRIMARY, BUTTON_SM, badge, button, closePopovers, downloadCsv, icon, popoverOpen, resizeHandle, selectField, toast } from './perf-ui.js';
+import { BUTTON_PRIMARY, BUTTON_SM, badge, button, closePopovers, downloadCsv, icon, popoverOpen, resizeHandle, selectField, toast } from './perf-ui.js';
 import { el } from './prompts-parts.js';
 import { leavePagesHost, showPagesIn } from './il.js';
 import { closeInspector, crawlPageOf, openInspector, redrawInspector } from './il-drawer.js';

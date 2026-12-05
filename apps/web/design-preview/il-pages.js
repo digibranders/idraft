@@ -12,7 +12,7 @@ import { el } from './prompts-parts.js';
 import {
   WORKLISTS, SCOPE_MENU, activePages, addTag, alertTierText, allTags, anchorStats, applyTierSuggestion, avgRank, citationsOf, depth, dismissTierSuggestion,
   flagBadge, flags, ins, keywordsOf, number, outs, pageCsvRows, pageDelta, pct, pageById, plural,
-  refresh, resetToRule, SCOPES, setFocus, setTier, sourceText, state, statusBadge, statusOf, tierBadge, tierBg, tierCode,
+  refresh, resetToRule, setFocus, setTier, sourceText, state, statusBadge, statusOf, tierBadge, tierBg, tierCode,
   tierIdOf, tierKeys, tierLabel, tierPosition, tierSuggestions, tiers, viewKeys, worklistCount,
 } from './il-model.js';
 import { openInspector } from './il-drawer.js';
@@ -26,7 +26,6 @@ import { WATCH_LIMIT } from './perf-add.js';
 /** The panel fills the page and its table scrolls inside it (il.js gives such a tab the whole height). */
 export const fills = true;
 
-const HOST_URL = 'https://eventussecurity.com';
 // A body cell of the app's table: bg-inherit takes the row's colour (hover and selected) the way group-hover does there
 const CELL = 'border-b border-border-subtle bg-inherit px-3 align-middle text-left';
 const PAGE_MIN = 300;
@@ -424,14 +423,6 @@ function checkbox(label, checked, indeterminate = false) {
   box.indeterminate = indeterminate;
   box.setAttribute('aria-label', label);
   return box;
-}
-
-function rowButton(iconName, label) {
-  const node = el('button', 'size-control-sm shrink-0 rounded-md flex items-center justify-center text-foreground-tertiary opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-surface-hover hover:text-foreground');
-  node.type = 'button';
-  node.setAttribute('aria-label', label);
-  node.append(icon(iconName, 'size-icon-sm'));
-  return node;
 }
 
 function pageRow(page, columns) {

@@ -353,7 +353,6 @@ function metricStrip(keyword) {
   return group;
 }
 
-const sentence = (words) => words.charAt(0).toUpperCase() + words.slice(1);
 const added = (keyword) => `${derived(keyword).added.replace(',', ', 2026 ·').replace(/(\d{2}:\d{2})/, '$1 GMT+5:30')} by Ana Brandt`;
 
 function keywordPanel(keyword) {
