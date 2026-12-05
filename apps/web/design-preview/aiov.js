@@ -153,7 +153,7 @@ scopeBar.append(filterBar, compareSelect.trigger, reset);
 // and the padding cancel out: unstuck, it sits exactly where it would without them.
 const toolbar = el('section', 'sticky top-13 z-(--z-sticky) -mx-3 md:-mx-4 lg:-mx-5 -my-2 px-3 md:px-4 lg:px-5 py-2 bg-background flex flex-wrap items-center gap-x-4 gap-y-2');
 toolbar.setAttribute('aria-label', 'Scope and actions');
-const right = el('div', 'flex items-center gap-x-4 min-w-0 xl:ml-auto');
+const right = el('div', 'flex items-center gap-x-4 min-w-0 ml-auto');
 right.append(status, actions);
 toolbar.append(title, scopeBar, right);
 view.replaceChildren(toolbar, grid, footnote, custom.bar, custom.live);
