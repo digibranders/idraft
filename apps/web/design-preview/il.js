@@ -5,7 +5,7 @@
  * banner, then the tab's own panel. Each tab is a module with `render(host)` and `exportRows()`.
  * "Preview state" switches the screen through the crawl states of spec section 9. A reload starts from the fixtures.
  */
-import { BUTTON, BUTTON_SM, icon, popover, toast } from './perf-ui.js';
+import { BUTTON_SM, icon, popover, toast } from './perf-ui.js';
 import { el } from './prompts-parts.js';
 import {
   WORKLISTS, activePages, alertTierText, alertsFor, crawls, currentCrawl, depth, flags, isLive, links, lostToTop, opportunityCounts, pages, pct, plural, refresh, setCrawl, setRenderer, state, tierCode, tierFlow, tierIdOf, tierLabel, tierPosition, worklistCount, writeQuery,
@@ -286,7 +286,7 @@ function statItems() {
       item.title = title;
       item.addEventListener('click', run);
     }
-    item.append(el('span', 'type-meta text-foreground-secondary', label), el('span', `type-body-strong num ${run ? `${negative ? 'text-negative-text' : 'text-link'} underline` : 'text-foreground'}`, value));
+    item.append(el('span', 'type-meta text-foreground-tertiary', label), el('span', `type-body-strong num ${run ? `${negative ? 'text-negative-text' : 'text-link'} underline` : 'text-foreground'}`, value));
     return item;
   });
 }
@@ -309,11 +309,11 @@ function pageRow() {
     // Under Pages the controls take the page toolbar's height and look (as the scope selects of Keywords and
     // Cannibalization): the crawl picker is a bordered select, and every button is h-control
     const crawlButton = el('button', outside
-      ? 'flex h-control shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-border bg-surface px-3 type-body text-foreground hover:bg-surface-hover aria-expanded:bg-surface-hover'
+      ? 'flex h-control-sm shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-border bg-surface px-2 type-body-strong text-foreground hover:bg-surface-hover aria-expanded:bg-surface-selected'
       : 'flex h-control-sm shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 -ml-2 type-body text-foreground-secondary hover:bg-surface-hover hover:text-foreground');
     crawlButton.type = 'button';
     crawlButton.setAttribute('aria-label', `Crawl shown: ${crawl.when}`);
-    crawlButton.append(icon('radar', 'size-icon-sm text-foreground-tertiary'), el('span', 'num', `Crawled ${crawl.short}, ${plural(crawl.pages, 'page')}`), icon('chevron-down', 'size-icon-sm text-foreground-tertiary'));
+    crawlButton.append(icon('radar', 'size-icon-sm text-foreground-tertiary'), el('span', 'num', `Crawled ${crawl.short}, ${plural(crawl.pages, 'page')}`), ...(outside ? [] : [icon('chevron-down', 'size-icon-sm text-foreground-tertiary')]));
     crawlMenu(crawlButton);
     scroller.append(crawlButton);
     if (crawl.id !== crawls[0].id) {
@@ -322,30 +322,29 @@ function pageRow() {
       latest.classList.add('shrink-0');
       scroller.append(olderBadge, latest);
     }
-    scroller.append(...(outside ? [] : [el('span', 'h-4 w-px shrink-0 bg-border')]), ...statItems());
-    const more = el('button', `${outside ? 'size-control' : 'size-control-sm'} shrink-0 rounded-md border border-border bg-surface flex items-center justify-center text-foreground-secondary hover:bg-surface-hover aria-expanded:bg-surface-selected`);
+    scroller.append(el('span', 'h-4 w-px shrink-0 bg-border'), ...statItems());
+    const more = el('button', `size-control-sm shrink-0 rounded-md border border-border bg-surface flex items-center justify-center text-foreground-secondary hover:bg-surface-hover aria-expanded:bg-surface-selected`);
     more.type = 'button';
     more.setAttribute('aria-label', 'More actions');
     more.append(icon('ellipsis', 'size-icon'));
     moreMenu(more);
-    const exportButton = el('button', `${outside ? BUTTON : BUTTON_SM} hidden md:flex`);
+    const exportButton = el('button', `${BUTTON_SM} hidden md:flex`);
     exportButton.type = 'button';
-    exportButton.append(icon('download', outside ? 'size-icon-sm' : 'size-icon-sm text-foreground-tertiary'), el('span', '', 'Export'));
+    exportButton.append(icon('download', 'size-icon-sm text-foreground-tertiary'), el('span', '', 'Export'));
     exportMenu(exportButton);
     const running = state.review === 'running';
-    const now = el('button', `${outside ? 'h-control px-3 gap-2' : 'h-control-sm px-2 gap-1.5'} shrink-0 rounded-md bg-primary text-primary-foreground type-body-strong flex items-center whitespace-nowrap hover:bg-primary-hover disabled:bg-surface-disabled disabled:text-foreground-disabled`);
+    const now = el('button', `h-control-sm px-2 gap-2 shrink-0 rounded-md bg-primary text-primary-foreground type-body-strong flex items-center whitespace-nowrap hover:bg-primary-hover disabled:bg-surface-disabled disabled:text-foreground-disabled`);
     now.type = 'button';
     now.disabled = running;
     now.append(icon('refresh-cw', `size-icon-sm ${running ? 'animate-spin' : ''}`), el('span', '', running ? 'Crawling' : 'Crawl now'));
     now.addEventListener('click', crawlNow);
-    // An inventory has no one main action: under Pages, Crawl now is an item of the crawl picker (crawlMenu)
-    actions.append(...(outside ? [] : [now]), exportButton, more);
+    actions.append(now, exportButton, more);
     if (outside && running) crawlButton.querySelector('svg').classList.add('animate-spin');
     if (outside) slots.actions.replaceChildren(actions);
     else row.append(actions);
   } else if (outside) slots.actions.replaceChildren();
   // The mock's own control, not part of the product: dashed, and icon only below xl (always icon only under Pages)
-  const review = el('button', `flex ${outside ? 'size-control justify-center' : 'h-control-sm gap-1.5 px-2'} shrink-0 items-center whitespace-nowrap rounded-md border border-dashed border-border-strong type-meta text-foreground-secondary hover:bg-surface-hover`);
+  const review = el('button', `flex ${outside ? 'size-control-sm justify-center' : 'h-control-sm gap-1.5 px-2'} shrink-0 items-center whitespace-nowrap rounded-md border border-dashed border-border-strong type-meta text-foreground-secondary hover:bg-surface-hover`);
   review.type = 'button';
   review.setAttribute('aria-label', 'Preview state');
   review.append(icon('sliders-horizontal', 'size-icon-sm text-foreground-tertiary'));

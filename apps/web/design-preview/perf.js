@@ -21,7 +21,6 @@ import { leavePagesHost, showPagesIn } from './il.js';
 import { closeInspector, crawlPageOf, openInspector, redrawInspector } from './il-drawer.js';
 import * as inventoryTab from './il-pages.js';
 import * as overviewTab from './pages-overview.js';
-import { TAB_BAR, tabClass } from './page-tabs.js';
 
 /**
  * A row of Monitoring opens the same page drawer as All pages, on its Search tab, and steps through the rows of this
@@ -437,30 +436,39 @@ function frame() {
   // A fixed-height page like Keywords and Cannibalization (template T2): the toolbar and the filters stay put and the
   // table scrolls inside its panel with its header pinned. Below 480 px of height the page scrolls as a whole.
   view.className = 'flex h-page-body min-h-page-body-min flex-col gap-3 px-3 pt-3 pb-5 md:px-4 lg:px-5';
-  const toolbar = el('section', 'flex flex-wrap items-center gap-x-3 gap-y-2');
-  toolbar.setAttribute('aria-label', 'Tabs and actions');
+  const toolbar = el('div', 'flex flex-wrap items-center gap-x-3 gap-y-2 md:flex-nowrap');
 
-  const nav = el('div', TAB_BAR);
-  nav.setAttribute('role', 'tablist');
-  nav.setAttribute('aria-label', 'Pages sections');
+  const nav = el('ul', 'flex gap-6 border-b border-border');
+  const navWrap = el('nav', 'min-w-0 shrink-0 overflow-x-auto');
+  navWrap.setAttribute('aria-label', 'Pages views');
+  navWrap.append(nav);
+  const navHolder = el('div', 'max-w-full min-w-0 basis-full md:basis-auto');
+  navHolder.append(navWrap);
   // Overview is what the crawl says the site is made of (pages-overview.js) and the page Pages opens on. All pages is
   // the crawl inventory (il-pages.js); both are drawn through il.js. Monitoring is the Search Console list of the pages
   // you track.
   // The planned Landing pages tab (doc 20 section 5.5) is gone: it listed the same pages with rank and citation columns,
   // which belong in the columns and views of All pages and in the page inspector (owner, 2026-11-26).
   [['overview', 'Overview', '#/pages'], ['all', 'All pages', '#/pages/all'], ['performance', 'Monitoring', '#/pages/performance']].forEach(([value, text, href]) => {
-    const link = el('a', '', text);
+    const link = el('a', '');
+    // The label reserves its bold width, so the tabs do not move when the current one changes
+    const label = el('span', 'grid');
+    const hidden = el('span', 'invisible col-start-1 row-start-1 type-body-strong', text);
+    hidden.setAttribute('aria-hidden', 'true');
+    label.append(el('span', 'col-start-1 row-start-1', text), hidden);
+    link.append(label);
     link.href = href;
     link.dataset.pagesTab = value;
-    link.setAttribute('role', 'tab');
-    nav.append(link);
+    const item = el('li', 'flex shrink-0');
+    item.append(link);
+    nav.append(item);
   });
   refs.tabs = nav;
 
   // The context of the tab: Monitoring shows the Search Console property here, All pages the crawl (il.js fills it)
   refs.meta = el('p', 'min-w-0 truncate type-meta');
   refs.crawlContext = el('div', 'flex min-w-0 items-center');
-  const context = el('div', 'flex min-w-0 flex-1 items-center gap-3');
+  const context = el('div', 'scrollbar-none flex min-w-0 flex-1 basis-full items-center gap-3 overflow-x-auto md:basis-0');
   context.append(refs.crawlContext, refs.meta);
 
   // Actions: the mock's own Preview state first, then the page's buttons. All pages: il.js fills crawlActions and crawlReview.
@@ -478,14 +486,16 @@ function frame() {
   refs.add.querySelector('svg').setAttribute('class', 'size-icon');
   const actions = el('div', 'flex items-center gap-2 md:ml-auto');
   actions.append(review, refs.crawlReview, refs.export, refs.add, refs.crawlActions);
-  toolbar.append(el('h1', 'sr-only', 'Pages'), context, actions);
+  toolbar.append(navHolder, context, actions);
 
-  refs.banner = el('div', 'flex flex-col gap-2');
+  refs.banner = el('div', 'flex flex-col gap-2 empty:hidden');
   filters = buildFilters({ get, set, scope: 'list' });
   // The body takes what the toolbar leaves; the panel inside it (All pages or Monitoring) scrolls its own table
   refs.body = el('div', 'flex min-h-0 flex-1 flex-col gap-3');
   refs.pageSlot = el('div', 'flex min-h-0 flex-1 flex-col overflow-auto');
-  view.append(nav, toolbar, refs.banner, refs.pageSlot, filters.root, refs.body);
+  const head = el('div', '@container flex min-w-0 flex-col gap-2');
+  head.append(el('h1', 'sr-only outline-none', 'Pages'), toolbar);
+  view.append(head, refs.banner, refs.pageSlot, filters.root, refs.body);
 }
 
 /** The tabs as the underlined row of Competitors. */
@@ -494,8 +504,9 @@ function renderTabs() {
   links.forEach((link) => {
     const on = link.dataset.pagesTab === tab;
     // One joined group of any length: the first is rounded on the left, the last on the right, the ones between are square
-    link.className = tabClass(on);
-    link.setAttribute('aria-selected', String(on));
+    link.className = `inline-flex h-tab shrink-0 items-center gap-1.5 outline-none select-none focus-visible:focus-ring-inset relative cursor-pointer ${on ? 'type-body-strong text-primary-text after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary' : 'type-body text-foreground-secondary hover:text-foreground'}`;
+    if (on) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
   });
 }
 

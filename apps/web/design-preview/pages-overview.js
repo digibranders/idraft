@@ -12,17 +12,14 @@
  */
 import { formatInteger, formatPercent } from './vendor/format/number.js';
 import { crawlChanges, overviewData } from './pages-overview-data.js';
-import { audit, issuesOf } from './issues-audit.js';
-import { goToCheck } from './il-drawer.js';
-import { activePages, crawlOrder, currentCrawl, depth, pages, state, tierCode, tierIdOf, tierLabel, tiers, lostToTop } from './il-model.js';
-import { listPages } from './perf-data.js';
+import { issuesOf } from './issues-audit.js';
+import { activePages, crawlOrder, currentCrawl, depth, pages, state, tierIdOf, tierLabel, tiers, lostToTop } from './il-model.js';
 import { chartHost, mountChart } from './aiov-charts.js';
-import { el } from './aiov-parts.js';
+import { el, icon } from './aiov-parts.js';
+import { createMdStrip } from './md-strip.js';
+import { tierBadge } from './il-model.js';
 
 const charts = window.PreviewCharts;
-const CARD = 'flex min-w-0 flex-col rounded-lg border border-border bg-surface';
-const BADGE = 'h-badge inline-flex shrink-0 items-center px-1.5 rounded-sm border border-dashed border-border-strong type-label text-foreground-secondary whitespace-nowrap';
-const share = (n, total) => (total > 0 ? formatPercent(n / total, { decimals: n > 0 && n / total < 0.01 ? 1 : 0 }) : '0%');
 
 // What was drawn, so a redraw lets go of it; and which cards show their table instead of their chart
 let disposers = [];
@@ -62,63 +59,125 @@ const statusFilter = (value) => [{ field: 'status', value, label: `Status: ${val
 // -------------------------------------------------------------------------------------------------
 // Cards
 
+const CARD_INFO = {
+  'Addresses by status': 'Every address the crawl read, by what it answered. Shares are of every address.',
+  'From crawled to indexable': 'How many addresses are live pages, how many of those Google may index, and how many of those the sitemap lists.',
+  'Pages by section': 'Live pages by the first folder of their address. Shares are of live pages.',
+  'Pages by tier': 'Live pages by their tier today. Shares are of live pages.',
+  'Click depth': 'How many clicks from the home page each live page is. Shares are of live pages.',
+  'Sitemap coverage': 'Indexable pages the sitemap lists and misses, and addresses it lists that are not live or not indexable.',
+};
+const ICON_BUTTON = 'inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-transparent text-foreground-secondary hover:bg-surface-hover hover:text-foreground focus-visible:focus-ring';
+
 /**
- * A card with a title, a note, a Chart or Table switch and its body. `chart` is `{ height, label, build, onChart }` and
- * `table` is `{ columns, rows }` (rows are arrays of text; a row can carry `go` to open its pages).
+ * A card of the app's overview (ChartFrame): the title, a Table switch (an icon button) and an info button, then the
+ * body. `chart` is `{ build(host) }` and draws the chart view; `table` is `{ columns, rows }` for the Table view.
  */
-function chartCard({ title, note, legend, sample, chart, table, wide = false }) {
-  const root = el('section', `${CARD} ${wide ? 'xl:col-span-2' : ''}`);
+function chartCard({ title, build, table }) {
+  const root = el('section', 'flex h-full flex-col gap-3 relative rounded-lg border border-border bg-surface p-4');
   root.setAttribute('aria-label', title);
-  const head = el('div', 'flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2');
-  head.append(el('h2', 'type-section-title', title));
-  if (note) head.append(el('span', 'min-w-0 type-meta', note));
-  // A legend for a chart whose marks carry no label of their own (the stacked bars of sections)
-  if (legend) {
-    const keys = el('span', 'flex items-center gap-3 type-meta');
-    legend.forEach((entry) => {
-      const swatch = el('span', 'size-2.5 rounded-xs');
-      swatch.style.background = `var(--${entry.color})`;
-      const item = el('span', 'inline-flex items-center gap-1.5');
-      item.append(swatch, entry.label);
-      keys.append(item);
-    });
-    head.append(keys);
-  }
-  if (sample) {
-    const badge = el('span', BADGE, 'Sample data');
-    badge.dataset.tip = sample;
-    head.append(badge);
-  }
+  const head = el('div', 'flex items-start gap-2');
+  const lead = el('div', 'flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2');
+  const text = el('div', 'flex min-w-0 shrink grow basis-56 flex-col');
+  const line = el('div', 'flex items-center gap-2');
+  line.append(el('h2', 'type-section-title', title));
+  text.append(line);
   const asTable = tableCards.has(title);
-  const switcher = el('div', 'ml-auto inline-flex rounded-md border border-border bg-surface p-0.5');
-  switcher.setAttribute('role', 'group');
-  switcher.setAttribute('aria-label', `${title}: chart or table`);
-  [['chart', 'Chart'], ['table', 'Table']].forEach(([id, label]) => {
-    const pressed = (id === 'table') === asTable;
-    const button = el('button', `h-6 px-2 rounded-sm whitespace-nowrap focus-visible:focus-ring ${pressed ? 'bg-primary-subtle text-primary-text type-body-strong' : 'type-body text-foreground-secondary hover:bg-surface-hover'}`, label);
-    button.type = 'button';
-    button.setAttribute('aria-pressed', String(pressed));
-    button.addEventListener('click', () => {
-      if (id === 'table') tableCards.add(title);
-      else tableCards.delete(title);
-      refocus = title;
-      // The tab is drawn again, which keeps every card consistent with the crawl in view
-      window.dispatchEvent(new window.Event('pages-overview-redraw'));
-    });
-    switcher.append(button);
+  const group = el('div', 'flex items-center gap-1');
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', `${title} view`);
+  const toggle = el('button', `${ICON_BUTTON} size-control-sm px-0 aria-pressed:border-primary aria-pressed:bg-surface-selected aria-pressed:text-foreground`);
+  toggle.type = 'button';
+  toggle.dataset.tip = asTable ? 'Chart' : 'Table';
+  toggle.setAttribute('aria-label', asTable ? 'Chart' : 'Table');
+  toggle.setAttribute('aria-pressed', String(asTable));
+  toggle.append(icon(asTable ? 'chart-column' : 'table-2', 'size-icon-sm'));
+  toggle.addEventListener('click', () => {
+    if (asTable) tableCards.delete(title);
+    else tableCards.add(title);
+    refocus = title;
+    // The tab is drawn again, which keeps every card consistent with the crawl in view
+    window.dispatchEvent(new window.Event('pages-overview-redraw'));
   });
-  head.append(switcher);
-  const body = el('div', 'px-4 pb-4');
-  if (asTable) body.append(tableNode(table));
-  else {
-    const host = chartHost(chart.height, chart.label);
-    body.append(host);
-    root.append(head, body);
-    disposers.push(mountChart(host, chart.build, { redrawOnResize: true, onChart: (instance) => chart.onChart?.(instance) }));
-    return root;
-  }
+  group.append(toggle);
+  lead.append(text, group);
+  const info = el('button', `${ICON_BUTTON} size-6 px-0`);
+  info.type = 'button';
+  info.dataset.tip = CARD_INFO[title];
+  info.setAttribute('aria-label', `About ${title}`);
+  info.append(icon('info', 'size-icon-sm'));
+  head.append(lead, info);
+  const body = el('div', 'relative min-h-0 flex-1');
   root.append(head, body);
+  if (asTable) body.append(tableNode(table));
+  else build(body);
   return root;
+}
+
+/** A plain card: the title and a list of rows that open something (Issues, Since the last crawl). */
+function listCard(title, rows) {
+  const root = el('section', 'flex h-full flex-col gap-3 rounded-lg border border-border bg-surface p-4');
+  root.setAttribute('aria-label', title);
+  const list = el('ul', 'flex flex-col');
+  rows.forEach(({ label, value, go }) => {
+    const item = el('li');
+    const row = el('button', 'flex min-h-control-sm w-full items-center justify-between gap-3 rounded-sm px-1 text-left hover:bg-surface-hover focus-visible:focus-ring');
+    row.type = 'button';
+    row.setAttribute('aria-label', `${label}, ${value}`);
+    row.append(el('span', 'min-w-0 type-body', label), el('span', 'shrink-0 num type-body-strong', value));
+    row.addEventListener('click', go);
+    item.append(row);
+    list.append(item);
+  });
+  root.append(el('h2', 'type-section-title', title), list);
+  return root;
+}
+
+/** The rows of the app's BarList: label and count, the bar, the share. Each row opens the pages it counts. */
+function barRows(label, rows) {
+  const widest = Math.max(1, ...rows.map((row) => row.count));
+  const box = el('div', '@container flex flex-col gap-2');
+  const list = el('ul', 'flex flex-col');
+  list.setAttribute('aria-label', label);
+  rows.forEach((row) => {
+    const item = el('li');
+    const link = el(row.go ? 'button' : 'div', `flex w-full flex-col justify-center min-h-row rounded-sm text-left${row.go ? ' hover:bg-surface-hover focus-visible:focus-ring' : ''}`);
+    if (row.go) {
+      link.type = 'button';
+      link.addEventListener('click', () => openPages(row.go));
+    }
+    link.setAttribute('aria-label', `${row.label}, ${formatInteger(row.count)}${row.go ? '. Opens All pages' : ''}`);
+    const inner = el('div', 'flex flex-col gap-1 py-1 @md:flex-row @md:flex-wrap @md:items-center @md:gap-x-3 @md:gap-y-1 @2xl:flex-nowrap');
+    inner.setAttribute('aria-hidden', 'true');
+    const name = el('div', 'flex min-w-0 items-center gap-2 @md:w-40 @md:shrink-0');
+    if (row.badge) name.append(row.badge);
+    const count = (extra) => {
+      const wrap = el('span', extra);
+      wrap.append(el('span', 'num type-meta whitespace-nowrap text-foreground-tertiary', formatInteger(row.count)));
+      return wrap;
+    };
+    name.append(el('span', 'min-w-0 flex-1 truncate text-foreground type-body', row.label), count('shrink-0 @md:hidden'));
+    const bar = el('div', 'flex min-w-0 items-center gap-2 @md:flex-1');
+    const track = el('div', 'min-w-0 flex-1');
+    const fill = el('div', 'bar-column');
+    fill.style.cssText = `--bar-color: var(--${row.color ?? 'chart-bar-neutral'}); width: ${(row.count / widest) * 100}%; min-width: 0.875rem;`;
+    track.append(fill);
+    const value = el('div', 'hidden w-28 shrink-0 @md:block');
+    value.append(el('span', 'num type-meta whitespace-nowrap text-foreground-tertiary', formatInteger(row.count)));
+    bar.append(track, value);
+    const trailing = el('div', 'flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 empty:hidden @md:w-full @2xl:w-56 @2xl:shrink-0 @2xl:empty:flex');
+    if (row.share) {
+      const text = el('span', 'max-w-full min-w-0 truncate type-meta text-foreground-tertiary', row.share);
+      text.title = row.share;
+      trailing.append(text);
+    }
+    inner.append(name, bar, trailing);
+    link.append(inner);
+    item.append(link);
+    list.append(item);
+  });
+  box.append(list);
+  return box;
 }
 
 function tableNode({ columns, rows }) {
@@ -157,256 +216,178 @@ const clickable = (instance, goOf) => instance.on('click', (params) => {
 // -------------------------------------------------------------------------------------------------
 // The strip of numbers
 
-function strip(data) {
-  const row = el('div', 'grid grid-cols-2 @xl:grid-cols-3 @5xl:grid-cols-6 gap-px overflow-hidden rounded-lg border border-border bg-border-subtle');
-  const wrap = el('div', '@container');
-  wrap.setAttribute('role', 'group');
-  wrap.setAttribute('aria-label', 'The site in numbers');
-  const tracked = listPages().filter((entry) => activePages().some((page) => page.path === entry.path)).length;
-  const items = [
-    ['Addresses crawled', formatInteger(data.addresses), 'Every address the crawl found: pages, redirects and errors.', { filters: [] }],
-    ['Live pages', formatInteger(data.live), `${share(data.live, data.addresses)} of the addresses return 200.`, { filters: statusFilter('200') }],
-    ['Indexable', formatInteger(data.indexable), `${share(data.indexable, data.live)} of the live pages can be indexed by Google.`, { view: 'indexable' }],
-    ['Reachable by links', formatInteger(data.reachable), `Live pages a visitor can reach from the home page by following links: ${share(data.reachable, data.live)} of them. The others are found only through the sitemap, or not at all.`, { view: 'reachable' }],
-    ['Pages with an issue', formatInteger(data.withIssue), `${share(data.withIssue, data.addresses)} of the addresses have at least one issue, error pages included. A page with several counts once.`, { view: 'withIssues' }],
-    ['Tracked', formatInteger(tracked), 'Pages followed month by month under Monitoring.', { view: 'tracked' }],
-  ];
-  items.forEach(([label, value, hint, go]) => {
-    const item = el('button', 'flex h-control min-w-0 items-center gap-2 bg-surface px-3 text-left hover:bg-surface-hover focus-visible:focus-ring-inset');
-    item.type = 'button';
-    item.dataset.tip = hint;
-    item.setAttribute('aria-label', `${label}: ${value}. ${hint} Opens the list.`);
-    item.append(el('span', 'min-w-0 flex-1 truncate type-meta text-foreground-secondary', label), el('span', 'num type-body-strong text-foreground', value));
-    item.addEventListener('click', () => openPages(go));
-    row.append(item);
-  });
-  wrap.append(row);
-  return wrap;
+const mdStrip = createMdStrip('Page counts of this crawl');
+
+function renderStrip(data) {
+  const errors = data.status.filter((group) => group.key === 'client' || group.key === 'server').reduce((sum, group) => sum + group.count, 0);
+  const cell = (label, count, hint, go) => ({ label, value: formatInteger(count), hint, onOpen: () => openPages(go) });
+  mdStrip.set([
+    cell('Addresses crawled', data.addresses, 'Every address the crawl read, parameter variants included', { filters: [] }),
+    cell('Live pages', data.live, 'Pages that answered 200 with HTML, of every address', { filters: statusFilter('200') }),
+    cell('Indexable', data.indexable, 'Of live pages', { view: 'indexable' }),
+    cell('Orphan pages', data.unreachable, 'Of live pages', { view: 'unreachable' }),
+    cell('Error pages', errors, 'Addresses that answered with a client or server error, of every address', { view: 'clientErrors' }),
+    { label: 'Pages with an issue', value: formatInteger(data.withIssue), onOpen: () => { window.location.hash = '#/issues'; } },
+  ]);
+  return mdStrip.root;
 }
 
 // -------------------------------------------------------------------------------------------------
 // The cards
 
+const pct = (n, total) => (total > 0 ? formatPercent(n / total, { decimals: 1 }) : '');
+
 function statusCard(data) {
-  const colors = { live: 'chart-1', redirect: 'warning-solid', client: 'negative-solid', server: 'chart-4', other: 'chart-other' };
+  const colors = { live: 'chart-2', redirect: 'chart-4', client: 'chart-5', server: 'chart-3', other: 'chart-other' };
+  const labels = { live: 'Live pages', redirect: 'Redirects', client: 'Client errors', server: 'Server errors', other: 'Other addresses' };
   // Each group opens exactly the pages it counts; a group with no list of its own opens nothing
   const goOf = (key) => ({ live: { filters: statusFilter('200') }, redirect: { view: 'redirects' }, client: { view: 'clientErrors' }, server: { view: 'serverErrors' } })[key] ?? null;
-  const root = el('section', CARD);
-  root.setAttribute('aria-label', 'Status of every address');
-  const head = el('div', 'flex min-h-12 flex-wrap items-center gap-x-3 px-4 py-2');
-  head.append(el('h2', 'type-section-title', 'Status of every address'), el('span', 'type-meta', 'by what the address answers'));
-  const body = el('div', 'flex flex-wrap items-center gap-6 px-4 pb-4');
-  const host = chartHost(168, `Status of the ${formatInteger(data.addresses)} addresses: ${data.status.map((group) => `${group.label} ${group.count}`).join(', ')}`);
-  host.className = 'w-44 shrink-0';
-  const list = el('ul', 'flex min-w-48 flex-1 flex-col');
-  data.status.forEach((group) => {
-    const li = el('li', 'border-b border-border-subtle last:border-b-0');
-    const button = el('button', 'flex w-full items-center gap-2 py-2 text-left hover:bg-surface-hover');
-    button.type = 'button';
-    const swatch = el('span', 'size-2.5 shrink-0 rounded-xs');
-    swatch.style.background = `var(--${colors[group.key]})`;
-    button.append(swatch, el('span', 'min-w-0 flex-1 type-body text-foreground', group.label), el('span', 'type-meta', group.detail), el('span', 'num type-body-strong text-foreground w-12 text-right', formatInteger(group.count)), el('span', 'num type-meta w-10 text-right', share(group.count, data.addresses)));
-    button.addEventListener('click', () => goOf(group.key) && openPages(goOf(group.key)));
-    li.append(button);
-    list.append(li);
-  });
-  body.append(host, list);
-  root.append(head, body);
-  disposers.push(mountChart(host, () => ({
-    animation: false,
-    // A ring answers per segment, not per axis
-    tooltip: { ...charts.tooltipTheme((rows) => rows.map((param) => ({ color: param.color, name: param.name, value: `${formatInteger(param.value)} (${share(param.value, data.addresses)})` }))), trigger: 'item' },
-    series: [{ type: 'pie', radius: ['62%', '88%'], center: ['50%', '50%'], padAngle: 1, label: { show: false }, emphasis: { scale: false }, data: data.status.filter((group) => group.count > 0).map((group) => ({ name: group.label, value: group.count, key: group.key, itemStyle: { color: charts.token(colors[group.key]) } })) }],
-    graphic: [{ type: 'text', left: 'center', top: '40%', style: { text: formatInteger(data.addresses), fill: charts.token('foreground'), fontSize: 20, fontWeight: 600, textAlign: 'center' } }, { type: 'text', left: 'center', top: '54%', style: { text: 'addresses', fill: charts.token('chart-label'), fontSize: 12, textAlign: 'center' } }],
-  }), { redrawOnResize: true, onChart: (instance) => clickable(instance, (params) => goOf(params.data?.key)) }));
-  return root;
-}
-
-/** One series of horizontal bars, the first row on top. Each row is `{ label, value, color, go }`. */
-function barsOption(rows, axisMax, { stackedWith = null, shareBase = axisMax } = {}) {
-  const base = {
-    type: 'bar', barMaxWidth: 22, label: { show: true, position: 'right', color: charts.token('chart-label'), formatter: (param) => formatInteger(param.value) },
-    emphasis: { focus: 'none' },
-  };
-  return () => ({
-    animation: false,
-    grid: { left: 8, right: 56, top: 4, bottom: 4, containLabel: true, outerBoundsMode: 'none' },
-    xAxis: { type: 'value', show: false, max: axisMax },
-    yAxis: { type: 'category', inverse: true, data: rows.map((row) => row.label), axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: charts.token('foreground'), fontSize: 12, width: 190, overflow: 'truncate' } },
-    tooltip: charts.tooltipTheme((list) => list.map((param) => ({ color: param.color, name: stackedWith ? param.seriesName : param.name, value: `${formatInteger(param.value)}${shareBase ? ` (${share(param.value, shareBase)})` : ''}` }))),
-    series: stackedWith
-      ? stackedWith.map((entry) => ({ ...base, name: entry.name, stack: 'rows', label: { show: false }, data: rows.map((row) => ({ value: row[entry.key], go: row.go })), itemStyle: { color: charts.token(entry.color) } }))
-      : [{ ...base, data: rows.map((row) => ({ value: row.value, go: row.go, itemStyle: { color: charts.token(row.color) } })) }],
+  const groups = data.status.filter((group) => group.count > 0);
+  return chartCard({
+    title: 'Addresses by status',
+    table: { columns: ['Group', 'Pages', 'Share'], rows: groups.map((group) => ({ cells: [labels[group.key], formatInteger(group.count), pct(group.count, data.addresses)], go: goOf(group.key) })) },
+    build: (body) => {
+      const box = el('div', 'flex flex-col gap-2');
+      const frame = el('div', 'relative');
+      frame.style.height = '180px';
+      const host = chartHost(180, `Addresses by status: ${groups.map((group) => `${labels[group.key]} ${group.count}`).join(', ')}`);
+      frame.append(host, Object.assign(el('span', 'pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 num text-foreground type-metric', `${formatInteger(data.live)} live`)));
+      const list = el('ul', 'flex flex-col');
+      list.setAttribute('aria-label', 'Addresses by status');
+      groups.forEach((group) => {
+        const item = el('li');
+        const row = el(goOf(group.key) ? 'button' : 'div', `flex min-h-row-compact w-full items-center px-1 text-left rounded-sm${goOf(group.key) ? ' hover:bg-surface-hover focus-visible:focus-ring' : ''}`);
+        if (goOf(group.key)) {
+          row.type = 'button';
+          row.addEventListener('click', () => openPages(goOf(group.key)));
+        }
+        const inner = el('span', 'flex min-w-0 items-center gap-2 w-full');
+        inner.append(el('span', `size-2 shrink-0 rounded-2xs bg-${colors[group.key]}`), el('span', 'min-w-0 flex-1 truncate type-body text-foreground', labels[group.key]), el('span', 'num type-meta whitespace-nowrap text-foreground-tertiary', formatInteger(group.count)), el('span', 'num type-meta whitespace-nowrap text-foreground-tertiary', pct(group.count, data.addresses)));
+        row.append(inner);
+        item.append(row);
+        list.append(item);
+      });
+      box.append(frame, list);
+      body.append(box);
+      disposers.push(mountChart(host, () => ({
+        animation: false,
+        // A ring answers per segment, not per axis
+        tooltip: { ...charts.tooltipTheme((rows) => rows.map((param) => ({ color: param.color, name: param.name, value: `${formatInteger(param.value)} (${pct(param.value, data.addresses)})` }))), trigger: 'item' },
+        series: [{ type: 'pie', radius: ['62%', '88%'], center: ['50%', '50%'], padAngle: 1, label: { show: false }, emphasis: { scale: false }, data: groups.map((group) => ({ name: labels[group.key], value: group.count, key: group.key, itemStyle: { color: charts.token(colors[group.key]) } })) }],
+      }), { redrawOnResize: true, onChart: (instance) => clickable(instance, (params) => goOf(params.data?.key)) }));
+    },
   });
 }
 
 function funnelCard(data) {
   const rows = [
-    { label: 'Addresses crawled', value: data.addresses, color: 'chart-other', go: { filters: [] } },
-    { label: 'Live pages', value: data.live, color: 'chart-1', go: { filters: statusFilter('200') } },
-    { label: 'Indexable', value: data.indexable, color: 'chart-1', go: { view: 'indexable' } },
-    { label: 'Indexable and in the sitemap', value: data.funnel[3].count, color: 'chart-1', go: { view: 'inSitemapIndexable' } },
-  ];
-  // Whether Google indexed them cannot be known from the crawl: Search Console says, for the pages it reports
-  const indexed = Math.round(data.funnel[3].count * 0.93);
-  // No list behind the last bar: the pages Google indexed are known only from Search Console
-  const withGoogle = [...rows, { label: 'Indexed by Google', value: indexed, color: 'positive-solid', go: null }];
+    { label: 'Addresses crawled', count: data.addresses, go: { filters: [] } },
+    { label: 'Live pages', count: data.live, go: { filters: statusFilter('200') } },
+    { label: 'Indexable', count: data.indexable, go: { view: 'indexable' } },
+    { label: 'Indexable and in the sitemap', count: data.funnel[3].count, go: { view: 'inSitemapIndexable' } },
+  ].map((row) => ({ ...row, share: pct(row.count, data.addresses) }));
   return chartCard({
-    title: 'From address to index',
-    note: 'each step is a subset of the one above',
-    sample: 'The last bar is illustrative: whether Google indexed a page comes from Search Console, which this crawl does not hold',
-    chart: { height: 190, label: `Funnel: ${withGoogle.map((row) => `${row.label} ${row.value}`).join(', ')}`, build: barsOption(withGoogle, data.addresses), onChart: (instance) => clickable(instance, (params) => params.data?.go) },
-    table: { columns: ['Step', 'Pages', 'Share of addresses'], rows: withGoogle.map((row) => ({ cells: [row.label, formatInteger(row.value), share(row.value, data.addresses)], go: row.go })) },
+    title: 'From crawled to indexable',
+    table: { columns: ['Group', 'Pages', 'Share'], rows: rows.map((row) => ({ cells: [row.label, formatInteger(row.count), row.share], go: row.go })) },
+    build: (body) => body.append(barRows('From crawled to indexable', rows)),
   });
 }
 
 function sectionsCard(data) {
-  const top = data.sections.top.map((entry) => ({ label: entry.section, clean: entry.live - entry.withIssues, issues: entry.withIssues, live: entry.live, go: { filters: [{ field: 'folder', value: entry.section, label: `Folder: ${entry.section}` }, ...statusFilter('200')] } }));
+  const top = data.sections.top.map((entry) => ({ label: entry.section, count: entry.live, share: pct(entry.live, data.live), go: { filters: [{ field: 'folder', value: entry.section, label: `Folder: ${entry.section}` }, ...statusFilter('200')] } }));
   const others = data.sections.others;
-  const rows = others.count > 0 ? [...top, { label: `${others.count} other sections`, clean: others.live - others.withIssues, issues: others.withIssues, live: others.live, go: null }] : top;
-  const widest = Math.max(1, ...rows.map((row) => row.live));
+  const rows = others.count > 0 ? [...top, { label: `Other sections (${others.count})`, count: others.live, share: pct(others.live, data.live), go: null }] : top;
   return chartCard({
     title: 'Pages by section',
-    note: 'live pages, the first folder of the address',
-    legend: [{ label: 'Without issues', color: 'chart-1' }, { label: 'With issues', color: 'warning-solid' }],
-    chart: {
-      height: Math.max(150, rows.length * 26 + 24),
-      label: `Live pages by section: ${rows.map((row) => `${row.label} ${row.live}, ${row.issues} with issues`).join('; ')}`,
-      build: barsOption(rows.map((row) => ({ ...row, value: row.live })), widest, { shareBase: data.live, stackedWith: [{ name: 'Without issues', key: 'clean', color: 'chart-1' }, { name: 'With issues', key: 'issues', color: 'warning-solid' }] }),
-      onChart: (instance) => clickable(instance, (params) => params.data?.go),
-    },
-    table: { columns: ['Section', 'Live pages', 'With issues'], rows: rows.map((row) => ({ cells: [row.label, formatInteger(row.live), formatInteger(row.issues)], go: row.go })) },
+    table: { columns: ['Group', 'Pages', 'Share'], rows: rows.map((row) => ({ cells: [row.label, formatInteger(row.count), row.share], go: row.go })) },
+    build: (body) => body.append(barRows('Pages by section', rows)),
   });
 }
 
 function tiersCard(data) {
   const entries = [...tiers.map((tier) => tier.id), null].map((id) => ({ id, count: data.tiers.find((entry) => entry.id === id)?.count ?? 0 }));
-  const label = (id) => (id ? tierCode(id) : 'Untiered');
-  const colorOf = (id) => (id ? `seq-${[7, 6, 5, 4, 3, 3, 2, 2][tiers.findIndex((tier) => tier.id === id)] ?? 3}` : 'chart-other');
   // The card counts live pages, so the list it opens does too
   const goOf = (id) => ({ filters: [{ field: 'tier', value: id ?? 'none', label: `Tier: ${id ? tierLabel(id) : 'Untiered'}` }, ...statusFilter('200')] });
+  const nameOf = (id) => (id ? tierLabel(id).replace(/^T\d\s*/, '') : 'Untiered');
+  const rows = entries.map((entry) => ({ label: nameOf(entry.id), count: entry.count, share: pct(entry.count, data.live), go: goOf(entry.id), id: entry.id }));
   return chartCard({
     title: 'Pages by tier',
-    note: 'how you ranked your pages by importance',
-    chart: {
-      height: 190,
-      label: `Live pages by tier: ${entries.map((entry) => `${label(entry.id)} ${entry.count}`).join(', ')}`,
-      build: () => {
-        const axes = charts.axisTheme();
-        return {
-          animation: false,
-          grid: { left: 36, right: 8, top: 18, bottom: 24, outerBoundsMode: 'none' },
-          xAxis: { type: 'category', data: entries.map((entry) => label(entry.id)), ...axes.x },
-          yAxis: { type: 'value', minInterval: 1, ...axes.y },
-          tooltip: charts.tooltipTheme((list) => list.map((param) => ({ color: param.color, name: param.name, value: `${formatInteger(param.value)} (${share(param.value, data.live)})` }))),
-          series: [{ type: 'bar', barMaxWidth: 44, label: { show: true, position: 'top', color: charts.token('chart-label'), formatter: (param) => formatInteger(param.value) }, data: entries.map((entry) => ({ value: entry.count, id: entry.id, itemStyle: { color: charts.token(colorOf(entry.id)) } })) }],
-        };
-      },
-      onChart: (instance) => clickable(instance, (params) => goOf(params.data?.id ?? null)),
-    },
-    table: { columns: ['Tier', 'Live pages', 'Share'], rows: entries.map((entry) => ({ cells: [entry.id ? tierLabel(entry.id) : 'Untiered', formatInteger(entry.count), share(entry.count, data.live)], go: goOf(entry.id) })) },
+    table: { columns: ['Group', 'Pages', 'Share'], rows: rows.map((row) => ({ cells: [row.label, formatInteger(row.count), row.share], go: row.go })) },
+    build: (body) => body.append(barRows('Pages by tier', rows.map((row) => ({ ...row, badge: tierBadge(row.id) })))),
   });
 }
 
 function depthCard(data) {
-  const columns = [...data.depth.columns.map((column) => ({ label: column.label, count: column.count, color: 'chart-1' })), { label: 'Not reachable', count: data.depth.unreachable, color: 'warning-solid' }];
+  const label = (column) => (column.key === '0' ? 'Home page' : column.key === '6' ? '6 clicks and more' : `${column.key} ${column.key === '1' ? 'click' : 'clicks'}`);
+  const rows = [
+    ...data.depth.columns.map((column) => ({ label: label(column), count: column.count, share: pct(column.count, data.live), color: 'seq-5', go: { filters: [{ field: 'depth', value: column.key, label: `Depth: ${label(column)}` }] } })),
+    { label: 'Not reachable by links', count: data.depth.unreachable, share: pct(data.depth.unreachable, data.live), color: 'warning-solid', go: { view: 'unreachable' } },
+  ];
   return chartCard({
-    title: 'Clicks from the home page',
-    note: 'how deep the live pages sit',
-    chart: {
-      height: 190,
-      label: `Live pages by click depth: ${columns.map((column) => `${column.label} clicks ${column.count}`).join(', ')}`,
-      build: () => {
-        const axes = charts.axisTheme();
-        return {
-          animation: false,
-          grid: { left: 36, right: 8, top: 18, bottom: 24, outerBoundsMode: 'none' },
-          // Every depth is named, so no label is skipped for lack of room
-          xAxis: { type: 'category', data: columns.map((column) => column.label), ...axes.x, axisLabel: { ...axes.x.axisLabel, interval: 0 } },
-          yAxis: { type: 'value', minInterval: 1, ...axes.y },
-          tooltip: charts.tooltipTheme((list) => list.map((param) => ({ color: param.color, name: param.name === 'Not reachable' ? param.name : `${param.name} clicks`, value: `${formatInteger(param.value)} (${share(param.value, data.live)})` }))),
-          series: [{ type: 'bar', barMaxWidth: 40, label: { show: true, position: 'top', color: charts.token('chart-label'), formatter: (param) => formatInteger(param.value) }, data: columns.map((column) => ({ value: column.count, unreachable: column.label === 'Not reachable', itemStyle: { color: charts.token(column.color) } })) }],
-        };
-      },
-      onChart: (instance) => clickable(instance, (params) => (params.data?.unreachable ? { view: 'unreachable' } : null)),
-    },
-    table: { columns: ['Clicks from home', 'Live pages', 'Share'], rows: columns.map((column) => ({ cells: [column.label === 'Not reachable' ? column.label : `${column.label} ${column.label === '1' ? 'click' : 'clicks'}`, formatInteger(column.count), share(column.count, data.live)], go: column.label === 'Not reachable' ? { view: 'unreachable' } : null })) },
+    title: 'Click depth',
+    table: { columns: ['Group', 'Pages', 'Share'], rows: rows.map((row) => ({ cells: [row.label, formatInteger(row.count), row.share], go: row.go })) },
+    build: (body) => body.append(barRows('Click depth', rows)),
   });
 }
 
 function sitemapCard(data) {
   const rows = [
-    { label: 'Indexable and in the sitemap', value: data.sitemap.both, color: 'chart-1', go: { view: 'inSitemapIndexable' } },
-    { label: 'Indexable, missing from the sitemap', value: data.sitemap.missing, color: 'warning-solid', go: { view: 'notInSitemap' } },
-    { label: 'In the sitemap, not live', value: data.sitemap.notLive, color: 'negative-solid', go: { view: 'sitemapNotLive' } },
-  ];
+    { label: 'In the sitemap and indexable', count: data.sitemap.both, color: 'chart-2', go: { view: 'inSitemapIndexable' } },
+    { label: 'Indexable, missing from the sitemap', count: data.sitemap.missing, color: 'warning-solid', go: { view: 'notInSitemap' } },
+    { label: 'In the sitemap, not live', count: data.sitemap.notLive, color: 'negative-solid', go: { view: 'sitemapNotLive' } },
+    { label: 'In the sitemap, not indexable', count: data.sitemap.notIndexable, color: 'chart-4', go: { view: 'sitemapNotIndexable' } },
+  ].map((row) => ({ ...row, share: pct(row.count, row.label === 'In the sitemap, not live' ? data.addresses : data.live) }));
   return chartCard({
     title: 'Sitemap coverage',
-    note: 'the sitemap should list the pages you want indexed, and only those',
-    chart: { height: 130, label: `Sitemap: ${rows.map((row) => `${row.label} ${row.value}`).join(', ')}`, build: barsOption(rows, Math.max(1, ...rows.map((row) => row.value)), { shareBase: null }), onChart: (instance) => clickable(instance, (params) => params.data?.go) },
-    table: { columns: ['Group', 'Pages'], rows: rows.map((row) => ({ cells: [row.label, formatInteger(row.value)], go: row.go })) },
+    table: { columns: ['Group', 'Pages', 'Share'], rows: rows.map((row) => ({ cells: [row.label, formatInteger(row.count), row.share], go: row.go })) },
+    build: (body) => {
+      const box = el('div', 'flex flex-col gap-3');
+      const note = 'Shares are of live pages, except addresses in the sitemap that are not live, which are of every address.';
+      const strip = el('div', 'flex flex-col gap-1');
+      const head = el('div', 'flex flex-wrap items-center justify-between gap-x-4');
+      head.append(el('span', 'inline-flex items-center gap-2 type-body', 'Sitemap coverage'), el('span', 'num type-meta', note));
+      const segments = el('div', 'flex gap-px overflow-hidden h-8 rounded-md');
+      segments.setAttribute('role', 'img');
+      segments.setAttribute('aria-label', `Sitemap coverage: ${rows.map((row) => `${row.label} ${row.share}, ${row.count}`).join(', ')}`);
+      rows.filter((row) => row.count > 0).forEach((row) => {
+        const part = el('div', `relative min-w-0 basis-0 overflow-hidden bg-${row.color}`);
+        part.style.flexGrow = String(row.count);
+        const chip = el('span', 'absolute inset-0 flex items-center justify-center');
+        chip.append(el('span', `rounded-2xs px-1 num type-micro whitespace-nowrap bg-${row.color} text-foreground`, row.share));
+        part.append(chip);
+        segments.append(part);
+      });
+      strip.append(head, segments);
+      box.append(strip, tableNode({ columns: ['Group', 'Pages', 'Share'], rows: rows.map((row) => ({ cells: [row.label, formatInteger(row.count), row.share], go: row.go })) }));
+      body.append(box);
+    },
   });
 }
 
 function issuesCard(data) {
-  const root = el('section', CARD);
-  root.setAttribute('aria-label', 'Issues');
-  const head = el('div', 'flex min-h-12 flex-wrap items-center gap-x-3 px-4 py-2');
-  const all = el('button', 'ml-auto type-table text-link hover:underline', 'All issues');
-  all.type = 'button';
-  all.addEventListener('click', () => {
+  const open = (severity) => () => {
     window.location.hash = '#/issues';
-  });
-  head.append(el('h2', 'type-section-title', 'Issues'), el('span', 'type-meta', 'found by the crawl'), all);
-  const body = el('div', 'flex flex-col gap-3 px-4 pb-4');
-  const counts = el('div', 'grid grid-cols-3 gap-px overflow-hidden rounded-md border border-border bg-border-subtle');
-  [['Pages with an error', data.issues.error, 'negative-text'], ['Pages with a warning', data.issues.warning, 'warning-text'], ['Pages with a notice', data.issues.notice, 'foreground']].forEach(([label, value, tone]) => {
-    const cell = el('div', 'flex flex-col gap-0.5 bg-surface px-3 py-2');
-    cell.append(el('span', 'type-label text-foreground-tertiary', label), el('span', `type-metric num text-${tone}`, formatInteger(value)));
-    counts.append(cell);
-  });
-  const top = audit().results.filter((result) => result.kind === 'crawl' && result.findings.length > 0).sort((a, b) => b.findings.length - a.findings.length).slice(0, 5);
-  const list = el('ul', 'flex flex-col');
-  top.forEach((result) => {
-    const li = el('li', 'border-b border-border-subtle last:border-b-0');
-    const button = el('button', 'flex w-full items-center gap-2 py-1.5 text-left hover:bg-surface-hover');
-    button.type = 'button';
-    button.append(el('span', 'min-w-0 flex-1 truncate type-body text-foreground', result.name), el('span', 'num type-body-strong text-foreground', formatInteger(result.findings.length)));
-    button.addEventListener('click', () => goToCheck(result.id, result.tab));
-    li.append(button);
-    list.append(li);
-  });
-  body.append(counts, el('p', 'type-label text-foreground-tertiary', 'Most common'), top.length > 0 ? list : el('p', 'type-body text-foreground-secondary', 'The crawl found no issue.'));
-  root.append(head, body);
-  return root;
+    window.history.replaceState(null, '', `${window.location.pathname}?severity=${severity}${window.location.hash}`);
+  };
+  return listCard('Issues', [
+    { label: 'Pages with an error', value: formatInteger(data.issues.error), go: open('error') },
+    { label: 'Pages with a warning', value: formatInteger(data.issues.warning), go: open('warning') },
+    { label: 'Pages with a notice', value: formatInteger(data.issues.notice), go: open('notice') },
+  ]);
 }
 
 function changesCard() {
-  const root = el('section', CARD);
-  root.setAttribute('aria-label', 'Since the last crawl');
-  const head = el('div', 'flex min-h-12 flex-wrap items-center gap-x-3 px-4 py-2');
-  const changes = el('button', 'ml-auto type-table text-link hover:underline', 'All changes');
-  changes.type = 'button';
-  changes.addEventListener('click', () => {
-    window.location.hash = '#/internal-links/changes';
-  });
-  head.append(el('h2', 'type-section-title', 'Since the last crawl'), changes);
-  const body = el('div', 'px-4 pb-4');
   const delta = crawlChanges(pages, crawlOrder(currentCrawl().id));
-  if (!delta) {
-    body.append(el('p', 'type-body text-foreground-secondary', 'This is the first crawl, so there is nothing to compare it with. New pages, removed pages and lost links show here from the second crawl on.'));
-  } else {
-    const lost = lostToTop().length;
-    const grid = el('div', 'grid grid-cols-3 gap-px overflow-hidden rounded-md border border-border bg-border-subtle');
-    [['New pages', delta.added, 'positive-text'], ['Removed pages', delta.removed, delta.removed > 0 ? 'warning-text' : 'foreground'], ['Lost links to key pages', lost, lost > 0 ? 'negative-text' : 'foreground']].forEach(([label, value, tone]) => {
-      const cell = el('div', 'flex flex-col gap-0.5 bg-surface px-3 py-2');
-      cell.append(el('span', 'type-label text-foreground-tertiary', label), el('span', `type-metric num text-${tone}`, formatInteger(value)));
-      grid.append(cell);
-    });
-    body.append(grid);
-  }
-  root.append(head, body);
-  return root;
+  const goChanges = () => {
+    window.location.hash = '#/internal-links/changes';
+  };
+  if (!delta) return listCard('Since the last crawl', [{ label: 'This is the first crawl. Changes appear after the next one.', value: '', go: goChanges }]);
+  const lost = lostToTop().length;
+  return listCard('Since the last crawl', [
+    { label: 'Pages added', value: formatInteger(delta.added), go: goChanges },
+    { label: 'Pages removed', value: formatInteger(delta.removed), go: goChanges },
+    { label: 'Links lost to important tiers', value: formatInteger(lost), go: goChanges },
+  ]);
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -420,9 +401,12 @@ export function render(host) {
   leave();
   const data = overviewData(site());
   current = data;
-  const grid = el('div', 'grid gap-4 xl:grid-cols-2');
+  const grid = el('div', 'grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4');
   grid.append(statusCard(data), funnelCard(data), sectionsCard(data), tiersCard(data), depthCard(data), sitemapCard(data), issuesCard(data), changesCard());
-  host.append(strip(data), grid);
+  // The strip and the cards scroll inside the page body, as the app's overview does
+  const scroller = el('div', 'relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto');
+  scroller.append(renderStrip(data), grid);
+  host.append(scroller);
   currentHost = host;
 }
 

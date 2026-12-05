@@ -65,6 +65,7 @@
 @source "./il*.js";
 @source "./issues.js";
 @source "./pages-overview.js";
+@source "./md-strip.js";
 /* Every table: all data at 12 px / 16 px and header labels in capitals (owner decisions of 2026-10-29).
    Unlayered on purpose: it wins over the type-* utilities that the mock-up cells carry. The app does this
    with the type-table and type-table-header tokens; the preview's hand-written markup is too varied for that.

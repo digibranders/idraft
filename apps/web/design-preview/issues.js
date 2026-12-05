@@ -1,4 +1,4 @@
-/* global document, window, location, history, URLSearchParams, ResizeObserver */
+/* global document, window, location, history, URLSearchParams */
 /**
  * The Issues page of the static preview (route #/issues, tab #/issues/on-page): every problem the site crawl found, in
  * two tabs. Technical is what stops a page being reached, crawled or indexed; On-page is what the page itself says
@@ -25,6 +25,7 @@ import { currentCrawl, flagBadge, statusBadge, tierBadge, tierIdOf } from './il-
 import { closeInspector, openInspector } from './il-drawer.js';
 import { isConflict, keywordRows } from './canni-data.js';
 import { el, icon } from './aiov-parts.js';
+import { createMdStrip } from './md-strip.js';
 import { checkbox } from './prompts-parts.js';
 import { APP_TAB_BAR, appTabClass } from './page-tabs.js';
 
@@ -116,55 +117,20 @@ toolbar.append(title, toolbarRow);
 // -------------------------------------------------------------------------------------------------
 // MetricStrip: six measures on one line each, the figure at the right, the definition in the tooltip
 
-const strip = el('dl', 'grid overflow-hidden rounded-lg border border-border bg-surface');
-const stripGroup = el('div');
-stripGroup.setAttribute('role', 'group');
-stripGroup.setAttribute('aria-label', 'Measures');
-stripGroup.append(strip);
-
-// The app's MetricStrip (md): one row when every cell gets 140 px, else two rows
-const MIN_CELL = 140;
-function fitStrip() {
-  const count = strip.children.length;
-  const width = strip.clientWidth;
-  if (count === 0 || width === 0) return;
-  const columns = width >= count * MIN_CELL + (count - 1) ? count : Math.min(count, Math.max(2, Math.min(Math.ceil(count / 2), Math.floor(width / MIN_CELL))));
-  strip.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
-  [...strip.children].forEach((cell, index) => {
-    cell.classList.toggle('border-l', index % columns !== 0);
-    cell.classList.toggle('border-border-subtle', index % columns !== 0 || index >= columns);
-    cell.classList.toggle('border-t', index >= columns);
-  });
-}
-new ResizeObserver(fitStrip).observe(strip);
-
-function stripItem({ label, value, hint }) {
-  const item = el('div', 'flex min-w-0 flex-col px-5 py-3');
-  const dt = el('dt', 'flex min-w-0 items-center gap-1 type-meta');
-  dt.append(el('span', 'block min-w-0 truncate text-foreground-tertiary', label));
-  const dd = el('dd', 'flex min-w-0 flex-col outline-none focus-visible:focus-ring-inset');
-  const line = el('span', 'flex min-w-0 items-baseline gap-2');
-  line.append(el('span', 'shrink-0 num text-foreground type-metric', value));
-  dd.append(line);
-  dd.tabIndex = 0;
-  dd.dataset.tip = hint;
-  dd.setAttribute('aria-label', `${label}: ${value}. ${hint}`);
-  item.append(dt, dd);
-  return item;
-}
+const mdStrip = createMdStrip('Measures');
+const stripGroup = mdStrip.root;
 
 function renderStrip(totals) {
   const share = (n) => (totals.pages > 0 ? formatPercent(n / totals.pages, { decimals: 0 }) : 'Not known');
   const once = 'A page with several issues counts once.';
-  strip.replaceChildren(
-    stripItem({ label: 'Pages crawled', value: formatInteger(totals.pages), hint: 'Every address the crawl in view found: pages, redirects and errors.' }),
-    stripItem({ label: 'Pages with an issue', value: formatInteger(totals.withIssue), hint: `${share(totals.withIssue)} of the pages crawled have at least one issue of any severity. ${once}` }),
-    stripItem({ label: 'Pages with an error', value: formatInteger(totals.error), hint: `${severityOf('error').what} ${once}` }),
-    stripItem({ label: 'Pages with a warning', value: formatInteger(totals.warning), hint: `${severityOf('warning').what} ${once}` }),
-    stripItem({ label: 'Pages with a notice', value: formatInteger(totals.notice), hint: `${severityOf('notice').what} ${once}` }),
-    stripItem({ label: 'Checks passed', value: `${formatInteger(totals.passed)} of ${formatInteger(totals.checks)}`, hint: 'Checks that ran on this crawl and found no page.' }),
-  );
-  fitStrip();
+  mdStrip.set([
+    { label: 'Pages crawled', value: formatInteger(totals.pages), hint: 'Every address the crawl in view found: pages, redirects and errors.' },
+    { label: 'Pages with an issue', value: formatInteger(totals.withIssue), hint: `${share(totals.withIssue)} of the pages crawled have at least one issue of any severity. ${once}` },
+    { label: 'Pages with an error', value: formatInteger(totals.error), hint: `${severityOf('error').what} ${once}` },
+    { label: 'Pages with a warning', value: formatInteger(totals.warning), hint: `${severityOf('warning').what} ${once}` },
+    { label: 'Pages with a notice', value: formatInteger(totals.notice), hint: `${severityOf('notice').what} ${once}` },
+    { label: 'Checks passed', value: `${formatInteger(totals.passed)} of ${formatInteger(totals.checks)}`, hint: 'Checks that ran on this crawl and found no page.' },
+  ]);
 }
 
 // -------------------------------------------------------------------------------------------------
