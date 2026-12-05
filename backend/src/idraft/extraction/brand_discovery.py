@@ -56,6 +56,11 @@ _STOP: Final = frozenset(
     strengths strength weaknesses weakness limitations limitation compare capabilities capability
     many most some while both other several consider pick select today currently typically
     often usually generally
+    avoid unlike like despite although because since after before during between within across
+    among per via without instead rather whereas meanwhile similarly likewise additionally
+    alternatively specifically notably importantly ultimately check look make ensure prefer opt
+    review see start begin focus expect remember keep get find take add build run set test read
+    plan contact book request ask try
     verdict faq faqs usage use cases case integrations integration support security performance
     reviews review rating ratings ease setup a an the and or but if so for to of in on at by with
     from this that these those it its they their we you i your our my yes no not also however
