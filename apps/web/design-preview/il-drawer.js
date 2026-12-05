@@ -12,9 +12,9 @@
  * It steps through the list it was opened from and closes with Escape. Exports `openInspector`, `closeInspector`,
  * `redrawInspector` and `crawlPageOf`.
  */
-import { BUTTON_SM, copyText, downloadCsv, icon, popover, selectField, toast } from './perf-ui.js';
+import { BUTTON_SM, copyText, downloadCsv, icon, iconButton, popover, selectField, toast } from './perf-ui.js';
 import { el } from './prompts-parts.js';
-import { PLACEMENT_LABEL, activePages, allTags, currentCrawl, anchorStats, avgRank, citationsOf, crawlOrder, depth, flagBadge, flags, ins, isActiveLink, keywordsOf, links, number, outs, pageById, pageDelta, plural, refresh, resetToRule, routeFromHome, setFocus, setTier, sourceText, state, statusBadge, tierBg, tierCode, tierIdOf, tierKeys, tierLabel, tierOf, tiers, suggestedLinks, hasRelatedPages } from './il-model.js';
+import { PLACEMENT_LABEL, activePages, allTags, currentCrawl, anchorStats, avgRank, citationsOf, crawlOrder, depth, flagBadge, flags, ins, isActiveLink, keywordsOf, links, number, outs, pageById, pageDelta, plural, refresh, resetToRule, routeFromHome, setFocus, setTier, sourceText, state, statusBadge, tierBadge, tierBg, tierCode, tierIdOf, tierKeys, tierLabel, tierOf, tiers, suggestedLinks, hasRelatedPages } from './il-model.js';
 import { newTagForm, shownPageIds } from './il-pages.js';
 import { CHECKS } from './issues-data.js';
 import { issuesOf } from './issues-audit.js';
@@ -93,9 +93,31 @@ export const redrawInspector = () => {
   if (state.open) draw();
 };
 
+// The icon of each card, as the app's InspectorSection draws it
+const SECTION_ICON = { 'Needs attention': 'triangle-alert', About: 'info', Tier: 'layers', Flags: 'flag', Issues: 'triangle-alert', 'Linking pages by tier': 'list-tree', 'Linking pages by placement': 'list-tree', 'AI citations': 'sparkles', 'Search Console': 'globe', 'Tracked keywords': 'search', 'Changes since the last crawl': 'history', 'Anchor text pointing here': 'anchor' };
+const sectionIcon = (title) => SECTION_ICON[title] ?? (/^(Linking pages|Outlinks)/.test(title) ? 'link-2' : null);
+
+/** One card of the drawer body (the app's InspectorSection): surface, 1 px border, 8 px radius, a 48 px header with an icon, the title and one control. */
 function section(title, ...children) {
-  const wrap = el('section', 'flex flex-col gap-2');
-  wrap.append(el('h3', 'type-label text-foreground-tertiary', title), ...children);
+  return sectionWith({ title }, ...children);
+}
+
+function sectionWith({ title, action }, ...children) {
+  const wrap = el('section', 'rounded-lg border border-border bg-surface');
+  const head = el('div', 'flex h-12 items-center gap-2 px-4');
+  const name = sectionIcon(title);
+  if (name) head.append(icon(name, 'size-icon shrink-0 text-foreground-tertiary'));
+  const words = el('div', 'flex min-w-0 flex-1 items-baseline gap-2');
+  words.append(el('h3', 'min-w-0 truncate type-subsection-title', title));
+  head.append(words);
+  if (action) {
+    const slot = el('div', 'shrink-0');
+    slot.append(action);
+    head.append(slot);
+  }
+  const body = el('div', 'flex flex-col gap-2 px-4 pb-4');
+  body.append(...children);
+  wrap.append(head, body);
   return wrap;
 }
 
@@ -120,14 +142,14 @@ function tagChip(page, tag) {
   return chip;
 }
 
-function tierSection(page, { compact = false } = {}) {
+function tierSection(page) {
   const current = tierIdOf(page);
   const choose = selectField([...tiers.map((tier) => [tier.id, tierLabel(tier.id)]), ['none', 'Untiered']], current ?? 'none', (value) => {
     setTier([page.id], value === 'none' ? null : value);
     restoreKey = 'tier-select';
     toast({ title: 'Tier set', description: `${page.path} is now ${value === 'none' ? 'untiered' : tierLabel(value)}.`, tone: 'success' });
     refresh();
-  }, 'Tier', compact ? 'h-control-sm w-52' : 'w-full h-control');
+  }, 'Tier of this page', 'w-full h-control');
   choose.dataset.restore = 'tier-select';
   const source = el('div', 'flex flex-wrap items-center gap-x-2');
   source.append(el('span', 'type-meta', sourceText(page)));
@@ -166,11 +188,8 @@ function tierSection(page, { compact = false } = {}) {
     newTagForm(panel, apply);
   }, { label: 'Add tag' });
   tags.append(add);
-  if (!compact) return section('Tier', choose, source, tags);
-  // The Overview's version: the tier and where it comes from on one line, the tags under it
-  const line = el('div', 'flex flex-wrap items-center gap-x-3 gap-y-1');
-  line.append(choose, source);
-  return section('Tier and tags', line, tags);
+  if (page.tags.length === 0) tags.prepend(el('span', 'type-meta', 'No tags'));
+  return section('Tier', choose, source, tags);
 }
 
 function metricStrip(page) {
@@ -299,6 +318,7 @@ function changesSection(page) {
 function keywordsSection(page) {
   const rows = keywordsOf(page.id);
   if (rows.length === 0) return section('Tracked keywords', muted('No tracked keywords for this page. Add keywords in Keywords to see ranks here.'));
+  const average = avgRank(page.id);
   const table = el('table', 'w-full border-collapse');
   table.setAttribute('aria-label', 'Tracked keywords');
   const head = el('tr');
@@ -324,7 +344,6 @@ function keywordsSection(page) {
     tr.append(name, rank, el('td', 'border-b border-border-subtle py-1.5 type-table num text-foreground text-right', number(row.volume)));
   });
   table.append(thead, body);
-  const average = avgRank(page.id);
   return section('Tracked keywords', table,
     el('p', 'type-meta num', average === null ? 'No keyword ranks yet.' : `Average rank ${average.toFixed(1)}`),
     el('p', 'type-meta text-foreground-tertiary', 'From checknext rank tracking'));
@@ -428,28 +447,13 @@ function showTab(key) {
 }
 
 
-const pathOf = (url) => {
-  try {
-    return new globalThis.URL(url).pathname;
-  } catch {
-    return url;
-  }
-};
-
-/** A small status chip. `tone` is positive, warning, negative or neutral. */
-function chip(label, tone = 'neutral') {
-  const look = { positive: 'bg-positive-subtle text-positive-text', warning: 'bg-warning-subtle text-warning-text', negative: 'bg-negative-subtle text-negative-text', neutral: 'bg-surface-subtle text-foreground-secondary' }[tone];
-  return el('span', `inline-flex h-badge items-center gap-1 rounded-sm px-1.5 type-label whitespace-nowrap ${look}`, label);
-}
-
 /** A number of the page with its label and a note, which opens the tab that explains it. */
-function tile({ label, value, note, tab }) {
-  // A cell of one joined panel (see overviewTab), not a box of its own: the value is the loudest thing, a zero is quiet
-  const node = el('button', 'flex min-w-0 flex-col gap-0.5 bg-surface px-3 py-2.5 text-left hover:bg-surface-hover focus-visible:focus-ring-inset');
+function tile({ label, value, note, tab, plain = false }) {
+  const node = el('button', 'flex min-w-0 flex-col items-start gap-0.5 bg-surface p-3 text-left hover:bg-surface-subtle focus-visible:focus-ring-inset');
   node.type = 'button';
   node.setAttribute('aria-label', `${label}: ${value}${note ? `, ${note}` : ''}. Opens the ${TABS.find(([key]) => key === tab)[1]} tab.`);
-  const empty = value === '0' || value === 'None' || value === 'Not known';
-  node.append(el('span', 'truncate type-label text-foreground-tertiary', label), el('span', `type-subsection-title num ${empty ? 'text-foreground-tertiary' : 'text-foreground'}`, value), el('span', 'truncate type-micro text-foreground-tertiary', note ?? ' '));
+  node.append(el('span', 'type-label text-foreground-tertiary', label), el('span', `num wrap-anywhere ${plain || value === 'Not known' ? 'type-body' : 'type-metric-sm'}`, value));
+  if (note) node.append(el('span', 'type-meta text-foreground-secondary', note));
   node.addEventListener('click', () => showTab(tab));
   return node;
 }
@@ -465,79 +469,90 @@ function searchNumbers(page) {
 }
 
 function overviewTab(page) {
-  const live = page.status === 200;
   const found = issuesOf(page.id);
-  const tracked = perfPageOf(page);
   const search = searchNumbers(page);
-  const average = avgRank(page.id);
   const citations = citationsOf(page.id).total;
   const editorialIn = ins(page.id, 'editorial').length;
   const reach = depth[page.id];
 
-  // What the page is, in chips: it answers "is it live, can Google index it, is it listed, is it followed"
+  // What the page is, in badges (the app's Chips): status, indexable, sitemap and tier
+  const BADGE = { positive: 'border-transparent bg-positive-subtle text-positive-text', warning: 'border-transparent bg-warning-subtle text-warning-text', neutral: 'border-neutral-border bg-neutral-subtle text-neutral-text' };
+  const badge = (label, tone) => el('span', `inline-flex shrink-0 items-center gap-1 type-micro whitespace-nowrap h-badge rounded-sm border px-2 ${BADGE[tone]}`, label);
   const chips = el('div', 'flex flex-wrap items-center gap-1.5');
-  chips.append(page.status === 200 ? chip('Live, 200', 'positive') : statusBadge(page), chip(indexability(page), indexability(page) === 'Yes' ? 'positive' : 'warning'), chip(page.inSitemap ? 'In the sitemap' : 'Not in the sitemap', page.inSitemap ? 'neutral' : live && page.indexable ? 'warning' : 'neutral'), );
-  // Only the pages you follow month by month say so: the rest are not "not tracked", they simply are not on the list
-  if (tracked) chips.append(chip('In Monitoring', 'positive'));
-  if (page.redirect) chips.append(chip(`Redirects to ${pageById(page.redirect)?.path ?? 'another page'}`, 'warning'));
-  else if (page.canonical && pathOf(page.canonical) !== page.path) chips.append(chip(`Canonical: ${pathOf(page.canonical)}`, 'warning'));
+  chips.append(page.status === 200 ? badge('200', 'positive') : statusBadge(page), page.indexable ? badge('Indexable', 'positive') : badge(indexability(page), 'warning'), badge(page.inSitemap ? 'In the sitemap' : 'Not in the sitemap', 'neutral'), tierBadge(tierIdOf(page), { withName: true }));
 
-  // Eight numbers, two rows of four; each opens the tab behind it
-  // One joined panel, the pattern of the metric strips of the app (cells divided by hairlines), not eight boxes
-  const numbers = el('div', 'grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border-subtle sm:grid-cols-4');
+  // Eight numbers, joined by hairlines, each opening the tab behind it (the app's Tiles)
+  const ranks = keywordsOf(page.id).map((row) => row.rank).filter((rank) => Number.isFinite(rank));
+  const numbers = el('div', 'grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border @xl:grid-cols-4');
   numbers.append(
-    tile({ label: 'Clicks', value: search.clicks, note: search.trend ?? search.period, tab: 'search' }),
-    tile({ label: 'Impressions', value: search.impressions, note: search.period, tab: 'search' }),
-    tile({ label: 'Tracked keywords', value: number(keywordsOf(page.id).length), note: average === null ? 'none rank yet' : `average rank ${average.toFixed(1)}`, tab: 'search' }),
+    tile({ label: 'Clicks', value: search.clicks, note: 'last 28 days', tab: 'search' }),
+    tile({ label: 'Impressions', value: search.impressions, note: 'last 28 days', tab: 'search' }),
+    tile({ label: 'Tracked keywords', value: number(keywordsOf(page.id).length), note: ranks.length === 0 ? 'none rank yet' : `best rank ${Math.min(...ranks)}`, tab: 'search' }),
     tile({ label: 'AI citations', value: number(citations), note: 'last 28 days', tab: 'ai' }),
     tile({ label: 'Links in', value: number(editorialIn), note: `editorial, ${number(ins(page.id, 'all').length)} in all`, tab: 'links' }),
     tile({ label: 'Links out', value: number(outs(page.id, 'editorial').length), note: `editorial, ${number(outs(page.id, 'all').length)} in all`, tab: 'links' }),
-    tile({ label: 'Depth', value: reach === undefined ? 'None' : String(reach), note: reach === undefined ? 'not reachable by links' : reach === 0 ? 'the home page' : reach === 1 ? 'click from home' : 'clicks from home', tab: 'links' }),
-    tile({ label: 'Issues', value: number(found.total), note: found.error > 0 ? `${found.error} ${found.error === 1 ? 'error' : 'errors'}` : found.warning > 0 ? `${found.warning} ${found.warning === 1 ? 'warning' : 'warnings'}` : found.notice > 0 ? 'notices only' : 'none found', tab: 'issues' }),
+    tile({ label: 'Depth', value: reach === undefined ? 'Not reachable by links' : String(reach), note: reach === undefined ? null : 'clicks from the home page', tab: 'links', plain: reach === undefined }),
+    tile({ label: 'Issues', value: found.total === 0 ? 'None found' : number(found.total), note: found.error > 0 ? plural(found.error, 'error') : found.warning > 0 ? plural(found.warning, 'warning') : found.notice > 0 ? plural(found.notice, 'notice') : null, tab: 'issues', plain: found.total === 0 }),
   );
+  const tiles = el('div', '@container');
+  tiles.setAttribute('role', 'group');
+  tiles.setAttribute('aria-label', 'Page numbers');
+  tiles.append(numbers);
 
-  // The three that matter most, with the fix: the rest is on the Issues tab
-  const attention = el('section', 'flex flex-col gap-1');
-  attention.append(el('h3', 'mb-1 type-label text-foreground-tertiary', 'Needs attention'));
-  if (found.total === 0) {
-    const none = el('div', 'flex items-center gap-2 py-1');
-    none.append(icon('circle-check', 'size-icon-sm text-positive-text'), el('span', 'type-body text-foreground', 'No issues found on this page.'));
-    attention.append(none);
-  } else {
-    // Rows divided by hairlines, no box around them: the severity badge, the name, and the fix in quiet text
-    const list = el('ul', 'flex flex-col');
-    found.items.slice(0, 3).forEach((item) => {
+  // Needs attention: up to five issues with the fix under each; the rest is on the Issues tab
+  const MOST = 5;
+  let more = null;
+  if (found.total > MOST) {
+    more = el('button', 'inline-flex h-control-sm items-center rounded-md px-2 type-body-strong text-link hover:underline', `See all ${plural(found.total, 'issue')}`);
+    more.type = 'button';
+    more.addEventListener('click', () => showTab('issues'));
+  }
+  const attention = [];
+  if (found.total === 0) attention.push(el('p', 'type-body text-foreground-tertiary', 'No issues found on this page'));
+  else {
+    const list = el('ul', 'flex flex-col gap-2');
+    found.items.slice(0, MOST).forEach((item) => {
       const check = CHECKS.find((candidate) => candidate.id === item.id);
-      const row = el('li', 'flex flex-col gap-0.5 border-b border-border-subtle py-2 first:pt-0 last:border-b-0');
-      const head = el('div', 'flex items-center gap-2');
-      head.append(flagBadge({ label: SEVERITY_LABEL[item.severity], tone: SEVERITY_TONE[item.severity] }), el('span', 'min-w-0 flex-1 truncate type-body-strong text-foreground', item.name));
-      row.append(head);
-      if (check) row.append(el('span', 'type-meta', check.fix));
+      const row = el('li', 'flex flex-col items-start gap-1');
+      row.append(flagBadge({ label: SEVERITY_LABEL[item.severity], tone: SEVERITY_TONE[item.severity] }), el('span', 'type-body wrap-anywhere', item.name));
+      if (check) row.append(el('span', 'type-meta wrap-anywhere text-foreground-secondary', check.fix));
       list.append(row);
     });
-    attention.append(list);
-    if (found.total > 3) {
-      const more = el('button', 'self-start type-table text-link hover:underline', `See all ${found.total} issues`);
-      more.type = 'button';
-      more.addEventListener('click', () => showTab('issues'));
-      attention.append(more);
-    }
+    attention.push(list);
   }
 
-  // The crawl's own facts, as one quiet line: the title is already in the header and the canonical is a chip when it differs
+  // About: the crawl's facts about the page, as the app's KeyValues
   const crawl = currentCrawl();
-  const seen = el('p', 'type-meta', `From the crawl of ${crawl.short}. ${page.since > 1 ? `First seen in crawl ${page.since}.` : 'Seen since the first crawl.'}`);
+  const facts = [['Title', page.title ?? 'No title'], ['Address', null], ['Canonical', page.canonical ?? 'None set']];
+  if (page.redirect) facts.push(['Redirects to', pageById(page.redirect)?.path ?? 'another page']);
+  facts.push(['Last crawled', dateText(crawlDate(crawl))]);
+  const list = el('dl', 'grid grid-cols-5 gap-x-4 gap-y-2');
+  facts.forEach(([label, value]) => {
+    const row = el('div', 'col-span-5 grid grid-cols-subgrid');
+    const dd = el('dd', 'col-span-3 min-w-0 type-body wrap-anywhere text-foreground');
+    if (label === 'Address') {
+      const address = el('span', 'flex items-start gap-1');
+      address.append(el('span', 'min-w-0 flex-1 wrap-anywhere', `${HOST_URL}${page.path}`), iconButton('copy', 'Copy address', () => {
+        copyText(`${HOST_URL}${page.path}`);
+        toast({ title: 'Address copied', tone: 'success' });
+      }, 'size-control-xs'));
+      dd.append(address);
+    } else dd.append(value);
+    row.append(el('dt', 'col-span-2 min-w-0 type-label wrap-anywhere text-foreground-tertiary', label), dd);
+    list.append(row);
+  });
+
   // When the page was last edited, with the way into the History tab
   const history = historyOf(page, { end: crawlDate(crawl), tracked: perfPageOf(page) !== null });
   const edited = el('div', 'flex flex-wrap items-center gap-x-2 gap-y-1');
   if (history.readable) {
-    edited.append(el('span', 'type-body text-foreground-secondary', history.declared ? `Last edited ${dateText(history.declared.date)}` : history.lastChange ? `Last change seen ${dateText(history.lastChange)}` : `No change seen since ${dateText(history.historyStarts)}`));
-    const more = el('button', 'type-table text-link hover:underline', 'See history');
-    more.type = 'button';
-    more.addEventListener('click', () => showTab('history'));
-    edited.append(more);
+    edited.append(el('span', 'type-body text-foreground-secondary', history.declared ? `Last edited ${dateText(history.declared.date)}.` : history.lastChange ? `Last change seen ${dateText(history.lastChange)}.` : `No change seen since ${dateText(history.historyStarts)}.`));
+    const link = el('button', 'type-table text-link hover:underline', 'See history');
+    link.type = 'button';
+    link.addEventListener('click', () => showTab('history'));
+    edited.append(link);
   }
-  return [chips, numbers, attention, tierSection(page, { compact: true }), edited, seen];
+  return [chips, edited, tiles, sectionWith({ title: 'Needs attention', action: more }, ...attention), section('About', list), tierSection(page)];
 }
 
 function issuesTab(page) {
