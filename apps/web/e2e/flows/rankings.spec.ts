@@ -794,7 +794,7 @@ test.describe('rankings', () => {
     // Leaving the field closes its list, which keeps the rest of the dialog out of reach while it is open
     await page.keyboard.press('Tab');
     await expect(dialog.getByRole('toolbar', { name: 'Chosen Locations' }).getByText('France')).toBeVisible();
-    await expect(dialog.getByText(/^2 keywords × 1 device × 2 countries = 4 checks a day$/)).toBeVisible();
+    await expect(dialog.getByText(/^2 keywords × 1 device × 2 countries = 4 checks a month$/)).toBeVisible();
     await expectAccessible(page);
     await dialog.getByRole('button', { name: 'Add 2 keywords' }).click();
     await expect(page.getByText('4 tracked keywords added')).toBeVisible();

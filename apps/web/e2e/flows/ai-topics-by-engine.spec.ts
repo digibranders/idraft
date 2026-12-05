@@ -190,7 +190,12 @@ test.describe('The group drawer', () => {
 
   test('shows the header badges, steps through the groups with J and K, and says where it is', async ({ page }) => {
     await page.goto(TOPICS);
-    await topicsGrid(page).getByRole('button', { name: 'Open the group Blog Strategy' }).click();
+    // The second group of the list: the table orders groups by Mention rate, which the mocks' answers set, so a
+    // group named here would sit first or last whenever they change
+    await topicsGrid(page)
+      .getByRole('button', { name: /^Open the group / })
+      .nth(1)
+      .click();
     const drawer = anyDrawer(page);
     await expect(drawer.getByRole('tablist', { name: 'Group sections' })).toBeVisible();
     await expect(drawer.getByText(/^\d+ prompts?$/).first()).toBeVisible();
@@ -198,12 +203,12 @@ test.describe('The group drawer', () => {
     await expect(drawer.getByRole('button', { name: 'Add prompt' })).toBeVisible();
     await expect(drawer.getByRole('button', { name: 'Run now' })).toBeVisible();
 
-    // "N of M" is the topic's place in the order of the table, whichever order the rates give
+    // "N of M" is the topic's place in the order of the table
     const position = drawer.getByText(/^\d+ of \d+$/);
     await expect(position).toBeVisible();
     const [at, total] = (await position.innerText()).split(' of ').map(Number);
     if (at === undefined || total === undefined || at < 2 || at >= total) {
-      throw new Error('Blog Strategy is not between two groups of the list');
+      throw new Error('The second group is not between two groups of the list');
     }
     const place = (index: number): string => `${String(index)} of ${String(total)}`;
     await page.keyboard.press('j');
