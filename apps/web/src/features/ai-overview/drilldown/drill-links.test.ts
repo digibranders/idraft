@@ -28,11 +28,11 @@ const NO_SUPPORT: DrillSupport = {
 
 function scopeOf(patch: Partial<OverviewScope> = {}): OverviewScope {
   return {
-    range: { from: '2026-10-16', to: '2026-11-12', days: 28 },
+    range: { from: '2026-10-14', to: '2026-11-12', days: 28 },
     rangeValue: { kind: 'preset', preset: '30d' },
     compare: true,
     compareKind: 'previous_period',
-    previous: { from: '2026-09-18', to: '2026-10-15' },
+    previous: { from: '2026-09-14', to: '2026-10-13' },
     country: null,
     engines: null,
     topic: null,
@@ -78,8 +78,8 @@ describe('drillHref carries the scope', () => {
     expect(query.get('from')).toBe('2026-10-01');
     expect(query.get('to')).toBe('2026-10-20');
     expect(query.get('win')).toBeNull();
-    // The Prompts page compares only for cmp=previous
-    expect(query.get('cmp')).toBeNull();
+    // The scope has the comparison off, and every page with a period compares by default
+    expect(query.get('cmp')).toBe('off');
     expect(query.get('country')).toBe('DE');
     expect(query.get('engine')).toBe('chatgpt_web,gemini_web');
     expect(query.get('topic')).toBe(TOPIC);
@@ -87,20 +87,23 @@ describe('drillHref carries the scope', () => {
   });
 
   it.each<[DrillKind, string | null]>([
-    ['prompts', 'previous'],
-    ['topic', 'previous'],
-    ['topicDrawer', 'previous'],
-    ['prompt', 'previous'],
-  ])('%s: a comparison that is on writes cmp=%s, so the page opens as the Overview does', (kind, expected) => {
-    const scope = scopeOf({ ...NARROWED, country: null, compare: true });
-    const href = drillHref(
-      kind,
-      scope,
-      { term: OTHER_TOPIC, promptId: '7c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f' },
-      PROJECT,
-    );
-    expect(queryOf(href).get('cmp')).toBe(expected);
-  });
+    ['prompts', null],
+    ['topic', null],
+    ['topicDrawer', null],
+    ['prompt', null],
+  ])(
+    '%s: a comparison that is on writes cmp=%s (the default), so the page opens as the Overview does',
+    (kind, expected) => {
+      const scope = scopeOf({ ...NARROWED, country: null, compare: true });
+      const href = drillHref(
+        kind,
+        scope,
+        { term: OTHER_TOPIC, promptId: '7c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f' },
+        PROJECT,
+      );
+      expect(queryOf(href).get('cmp')).toBe(expected);
+    },
+  );
 
   it('citations: the group and one platform, and nothing of the window, comparison, country or branded', () => {
     const scope = scopeOf({ ...NARROWED, country: null, branded: 'excluded' });
@@ -133,10 +136,10 @@ describe('drillHref carries the scope', () => {
     expect(queryOf(drillHref('prompts', scopeOf(), {}, PROJECT)).get('win')).toBeNull();
   });
 
-  it('branded excluded and compare on: the Prompts page needs cmp=previous to compare, Citations needs nothing', () => {
-    expect(drillHref('topic', scopeOf(), {}, PROJECT)).toBe('/acme/eventus/ai/prompts?cmp=previous');
+  it('branded excluded and compare on: every page with a period compares by default, so no link writes cmp', () => {
+    expect(drillHref('topic', scopeOf(), {}, PROJECT)).toBe('/acme/eventus/ai/prompts');
     expect(drillHref('citations', scopeOf(), {}, PROJECT)).toBe('/acme/eventus/ai/citations');
-    expect(queryOf(drillHref('prompts', scopeOf(), {}, PROJECT)).toString()).toBe('cmp=previous&tab=prompts');
+    expect(queryOf(drillHref('prompts', scopeOf(), {}, PROJECT)).toString()).toBe('tab=prompts');
   });
 
   it('encodes a slug and writes the engine of the scope in the order given', () => {
@@ -287,7 +290,7 @@ describe('a prompt', () => {
     expect(query.get('tab')).toBeNull();
     expect(query.get('from')).toBe('2026-10-01');
     expect(query.get('to')).toBe('2026-10-20');
-    expect(query.get('cmp')).toBeNull();
+    expect(query.get('cmp')).toBe('off');
     expect(query.get('country')).toBe('DE');
     expect(query.get('engine')).toBe('chatgpt_web,gemini_web');
     expect(query.get('topic')).toBe(TOPIC);
@@ -323,10 +326,10 @@ describe('comparison with last year and branded only reach the Prompts page', ()
     expect(parseBranded(queryOf(href).get('branded'))).toBe('only');
   });
 
-  it('writes no cmp when the comparison is off, whatever the kind', () => {
+  it('writes cmp=off when the comparison is off, whatever the kind', () => {
     expect(
       queryOf(drillHref('prompts', scopeOf({ compare: false, compareKind: 'previous_year' }), {}, PROJECT)).get('cmp'),
-    ).toBeNull();
+    ).toBe('off');
   });
 });
 

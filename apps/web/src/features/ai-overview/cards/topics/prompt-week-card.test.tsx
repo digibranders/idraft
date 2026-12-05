@@ -256,7 +256,7 @@ describe('words', () => {
     render();
     const section = await frame();
     await grid();
-    expect(within(section).getByText('CRM, 2 prompts, ChatGPT, Oct 16 to Nov 12, 2026, 28 days')).toBeInTheDocument();
+    expect(within(section).getByText('CRM, 2 prompts, ChatGPT, Oct 14 to Nov 12, 2026, 30 days')).toBeInTheDocument();
   });
 
   it('the pooled sentence C-18 is in the footnote when a point holds several weeks', async () => {
@@ -439,7 +439,7 @@ describe('states', () => {
       engineCodes: ['chatgpt_web', 'gemini_web'],
     });
     render({ summary: silent });
-    const title = await screen.findByRole('heading', { name: 'No valid answers in these 28 days on ChatGPT' });
+    const title = await screen.findByRole('heading', { name: 'No valid answers in these 30 days on ChatGPT' });
     const box = within(title.closest('[data-slot="empty-state"]') as HTMLElement);
     expect([...box.queryAllByRole('link'), ...box.queryAllByRole('button')]).toHaveLength(1);
     expect(screen.queryByRole('grid')).not.toBeInTheDocument();

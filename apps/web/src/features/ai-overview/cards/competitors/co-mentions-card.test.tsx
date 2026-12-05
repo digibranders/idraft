@@ -301,7 +301,7 @@ describe('the co-mentions card', () => {
     renderCard();
     await grid();
     expect(
-      screen.getByText('Oct 16 to Nov 12, 2026 · 100 valid answers · branded prompts left out'),
+      screen.getByText('Oct 14 to Nov 12, 2026 · 100 valid answers · branded prompts left out'),
     ).toBeInTheDocument();
     expect(screen.getByText(/Every cell is of the same 100 valid answers on ChatGPT/)).toBeInTheDocument();
     expect(await screen.findByTestId('tracked-footnote')).toHaveTextContent('Tracked brands: you and 3 competitors.');
@@ -431,7 +431,7 @@ describe('the co-mentions card', () => {
   it('says no valid answers, and draws no zero, when the engine has no co-mention entry', async () => {
     serve(pairsRead(FOUR, [], 100, false));
     renderCard();
-    expect(await screen.findByText('No valid answers on ChatGPT in these 28 days')).toBeInTheDocument();
+    expect(await screen.findByText('No valid answers on ChatGPT in these 30 days')).toBeInTheDocument();
     expect(screen.queryByRole('grid')).not.toBeInTheDocument();
   });
 

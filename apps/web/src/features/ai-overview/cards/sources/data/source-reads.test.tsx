@@ -90,7 +90,7 @@ describe('useSourceDomains', () => {
       expect(screen.getByTestId('a')).toHaveTextContent('ready ready ok true');
     });
     const [current] = domainReads(seen);
-    expect(current?.searchParams.get('from')).toBe('2026-10-16');
+    expect(current?.searchParams.get('from')).toBe('2026-10-14');
     expect(current?.searchParams.get('to')).toBe('2026-11-12');
     expect(current?.searchParams.get('limit')).toBe('8');
     expect(current?.searchParams.get('min_support')).toBe('2');
@@ -132,7 +132,7 @@ describe('useSourceDomains', () => {
     expect(before?.searchParams.get('limit')).toBe('1');
     expect(before?.searchParams.has('compare')).toBe(false);
     expect(before?.searchParams.has('filter[domain_role_in]')).toBe(false);
-    const now = reads.find((url) => url.searchParams.get('from') === '2026-10-16');
+    const now = reads.find((url) => url.searchParams.get('from') === '2026-10-14');
     expect(now?.searchParams.get('filter[domain_role_in]')).toBe('third_party');
   });
 

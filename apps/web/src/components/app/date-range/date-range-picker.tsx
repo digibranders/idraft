@@ -119,15 +119,16 @@ export function DateRangePicker({
   size = 'md',
   word,
   today,
+  calendarDay,
   earliest,
   maxDays,
 }: DateRangePickerProps): ReactElement {
   const t = useTranslations('common.dateRange');
   const prefix = word === undefined ? t('namePrefix') : `${word}:`;
   const common = useTranslations('common');
-  const limits: RangeLimits = { today, earliest, maxDays };
+  const limits: RangeLimits = { today, calendarDay, earliest, maxDays };
   const limitDays = limitDaysOf(limits);
-  const range = resolveRange(value, today);
+  const range = resolveRange(value, today, calendarDay);
   const resolvedText = formatDateRange(range.from, range.to);
   const label = value.kind === 'preset' ? t('preset', { preset: value.preset }) : resolvedText;
   const shortLabel = t('short', { days: range.days });
@@ -419,7 +420,7 @@ export function DateRangePicker({
           </p>
           {RANGE_PRESETS.map((preset) => {
             // A preset longer than the page's limit would be refused when the address is read back
-            const presetRange = resolveRange({ kind: 'preset', preset }, today);
+            const presetRange = resolveRange({ kind: 'preset', preset }, today, calendarDay);
             const tooLong = presetRange.days > limitDays;
             return (
               <Button
@@ -442,7 +443,9 @@ export function DateRangePicker({
               </Button>
             );
           })}
-          {RANGE_PRESETS.some((preset) => resolveRange({ kind: 'preset', preset }, today).days > limitDays) ? (
+          {RANGE_PRESETS.some(
+            (preset) => resolveRange({ kind: 'preset', preset }, today, calendarDay).days > limitDays,
+          ) ? (
             <span id={limitId} hidden>
               {t('limit', { max: limitDays })}
             </span>

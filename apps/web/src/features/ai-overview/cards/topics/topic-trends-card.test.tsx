@@ -502,7 +502,7 @@ describe('TopicTrendsCard states', () => {
         ],
       }),
     });
-    const title = await screen.findByRole('heading', { name: 'No valid answers in these 28 days on ChatGPT' });
+    const title = await screen.findByRole('heading', { name: 'No valid answers in these 30 days on ChatGPT' });
     const box = within(title.closest('[data-slot="empty-state"]') as HTMLElement);
     expect(box.getAllByRole('link')).toHaveLength(1);
   });

@@ -47,7 +47,7 @@ vi.mock('../engines/use-card-seams', async (importActual) => {
 });
 
 const SUMMARY = '*/api/v1/workspaces/:w/projects/:p/ai/prompts-summary';
-const CURRENT_FROM = '2026-10-16';
+const CURRENT_FROM = '2026-10-14';
 const HEADING = 'Mention rate by platform';
 const SHARE_HEADING = 'Share of voice by platform';
 const TABLE = 'Mention rate of each tracked brand on each platform';

@@ -21,8 +21,8 @@ import { server } from '@/test/msw';
 const [fynix] = MOCK_PROJECTS;
 if (fynix === undefined) throw new Error('The Fynix project fixture is missing');
 const scope: SourceScope = { workspaceId: MOCK_WORKSPACE.workspace_id, projectId: fynix.project_id };
-const FILTERS: FanoutFilters = { from: '2026-10-16', to: '2026-11-12', engine: ENGINE_FACTS.chatgpt_web };
-const OPTIONS = { minSupport: 2, limit: 10, previous: { from: '2026-09-18', to: '2026-10-15' } } as const;
+const FILTERS: FanoutFilters = { from: '2026-10-14', to: '2026-11-12', engine: ENGINE_FACTS.chatgpt_web };
+const OPTIONS = { minSupport: 2, limit: 10, previous: { from: '2026-09-14', to: '2026-10-13' } } as const;
 /** Thursday 12 November 2026, noon UTC. */
 const NOW = Date.parse('2026-11-12T12:00:00Z');
 const FANOUT = mswPath('/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/fanout-queries');
@@ -71,13 +71,13 @@ describe('useFanoutReads', () => {
     expect(result.current.current.errorId).toBeNull();
     expect(seen).toHaveLength(2);
     const current = seen.find((url) => url.searchParams.get('min_support') === '2')?.searchParams;
-    expect(current?.get('from')).toBe('2026-10-16');
+    expect(current?.get('from')).toBe('2026-10-14');
     expect(current?.get('to')).toBe('2026-11-12');
     expect(current?.get('filter[engine_code_in]')).toBe('chatgpt_web');
     expect(current?.get('limit')).toBe('10');
     const previous = seen.find((url) => url.searchParams.get('min_support') === '1')?.searchParams;
-    expect(previous?.get('from')).toBe('2026-09-18');
-    expect(previous?.get('to')).toBe('2026-10-15');
+    expect(previous?.get('from')).toBe('2026-09-14');
+    expect(previous?.get('to')).toBe('2026-10-13');
     expect(previous?.get('filter[engine_code_in]')).toBe('chatgpt_web');
     expect(previous?.get('limit')).toBe('200');
     expect(previous?.has('include')).toBe(false);
@@ -91,9 +91,9 @@ describe('useFanoutReads', () => {
     for (const url of seen) expect(url.searchParams.getAll('include')).toEqual(['retrieval']);
   });
 
-  it('does not read the previous page while previous is false', async () => {
+  it('does not read the previous page while previous is null', async () => {
     const seen = watch();
-    const { result } = hook({ filters: FILTERS, options: { ...OPTIONS, previous: false } });
+    const { result } = hook({ filters: FILTERS, options: { ...OPTIONS, previous: null } });
     await waitFor(() => expect(result.current.current.status).toBe('ready'));
     expect(seen).toHaveLength(1);
     expect(result.current.previous.status).toBe('idle');
@@ -138,7 +138,7 @@ describe('useFanoutReads', () => {
 
   it('says error with an id for a failed current read, and reads again on retry', async () => {
     server.use(http.get(FANOUT, ({ request }) => problem(request, 'not_found')));
-    const { result } = hook({ filters: FILTERS, options: { ...OPTIONS, previous: false } });
+    const { result } = hook({ filters: FILTERS, options: { ...OPTIONS, previous: null } });
     await waitFor(() => expect(result.current.current.status).toBe('error'));
     expect(result.current.current.errorId?.id).toBeTruthy();
     server.resetHandlers();
@@ -155,11 +155,11 @@ describe('useFanoutReads', () => {
         return undefined;
       }),
     );
-    const { result, rerender } = hook({ filters: FILTERS, options: { ...OPTIONS, previous: false } });
+    const { result, rerender } = hook({ filters: FILTERS, options: { ...OPTIONS, previous: null } });
     await waitFor(() => expect(result.current.current.status).toBe('ready'));
     expect(result.current.current.refreshing).toBe(false);
     const first = result.current.current.data;
-    rerender({ filters: { ...FILTERS, to: '2026-11-11' }, options: { ...OPTIONS, previous: false } });
+    rerender({ filters: { ...FILTERS, to: '2026-11-11' }, options: { ...OPTIONS, previous: null } });
     await waitFor(() => expect(result.current.current.refreshing).toBe(true));
     expect(result.current.current.status).toBe('ready');
     expect(result.current.current.data).toBe(first);
@@ -181,7 +181,7 @@ describe('useFanoutReads', () => {
 
   it('reads the topics as a separate read, only when asked', async () => {
     const seen = watch();
-    const without = hook({ filters: FILTERS, options: { ...OPTIONS, previous: false } });
+    const without = hook({ filters: FILTERS, options: { ...OPTIONS, previous: null } });
     await waitFor(() => expect(without.result.current.current.status).toBe('ready'));
     expect(without.result.current.topics.status).toBe('idle');
     expect(seen.some((url) => url.searchParams.has('include'))).toBe(false);

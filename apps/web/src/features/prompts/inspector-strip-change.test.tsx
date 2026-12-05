@@ -12,7 +12,7 @@ import { axe } from '@/test/axe';
 import { renderWithProviders, type ProvidedRender } from '@/test/render';
 
 const ENGINES = [projectEngine('chatgpt_web'), projectEngine('gemini_web')];
-const WINDOW = { from: '2026-09-18', to: '2026-10-15' };
+const WINDOW = { from: '2026-09-14', to: '2026-10-13' };
 
 const countsOf = (engines: readonly EngineSummary[], status: PromptCounts['status'] = 'ready'): PromptCounts => ({
   status,
@@ -79,7 +79,7 @@ describe('the prompt inspector strip: change per engine', () => {
       expect(tooltip()).toHaveTextContent('Up 30.0 pts against the previous period, from 20% to 50%'),
     );
     expect(tooltip()).toHaveTextContent('Previous 20%, 12 of 60 answers');
-    expect(tooltip()).toHaveTextContent('Previous period: Sep 18 to Oct 15');
+    expect(tooltip()).toHaveTextContent('Previous period: Sep 14 to Oct 13');
     expect(tooltip()).toHaveTextContent('Detectable change');
     expect(tooltip()).toHaveTextContent('Provisional');
     // The same style as the other tips: a colon before the window, and no full stop at the end
@@ -139,7 +139,7 @@ describe('the prompt inspector strip: change per engine', () => {
   });
 
   it('is as before without comparison: no change, no tooltip', () => {
-    render(countsOf(detectable()), '');
+    render(countsOf(detectable()), '?cmp=off');
     const chatgpt = itemOf('ChatGPT mention');
     expect(chatgpt.textContent).not.toMatch(/pts/);
     expect(chatgpt).not.toHaveAttribute('tabindex');

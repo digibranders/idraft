@@ -7,7 +7,7 @@ import { useOverviewScope } from './use-overview-scope';
 import { renderWithProviders } from '@/test/render';
 
 beforeEach(() => {
-  // The page's today is read from the clock: the default window is Oct 17 to Nov 13 2026
+  // The page's today is read from the clock: the default window is Oct 15 to Nov 13 2026
   vi.useFakeTimers({ now: new Date('2026-11-13T09:00:00Z'), toFake: ['Date'] });
 });
 afterEach(() => {
@@ -59,7 +59,7 @@ describe('CompareSelect', () => {
       expect(updates.at(-1)).toBe('?cmp=year');
     });
     await user.click(await trigger('Compare with: vs same period last year'));
-    expect(await screen.findByText('Oct 17 to Nov 13, 2026 against Oct 17 to Nov 13, 2025')).toBeInTheDocument();
+    expect(await screen.findByText('Oct 15 to Nov 13, 2026 against Oct 15 to Nov 13, 2025')).toBeInTheDocument();
     expect(screen.getByRole('menuitemradio', { name: 'vs same period last year' })).toBeChecked();
   });
 
@@ -79,14 +79,14 @@ describe('CompareSelect', () => {
   it('names the two windows in words at the head of the menu, the previous one from compareRange', async () => {
     const { user } = renderWithProviders(<Wired />);
     await user.click(await trigger('Compare with: vs previous period'));
-    // 28 days from Oct 17: the 28 days before are Sep 19 to Oct 16
-    expect(await screen.findByText('Oct 17 to Nov 13, 2026 against Sep 19 to Oct 16, 2026')).toBeInTheDocument();
+    // 28 days from Oct 17: the 28 days before are Sep 15 to Oct 14
+    expect(await screen.findByText('Oct 15 to Nov 13, 2026 against Sep 15 to Oct 14, 2026')).toBeInTheDocument();
   });
 
   it('says there is no comparison in the head of the menu while it is off', async () => {
     const { user } = renderWithProviders(<Wired />, { searchParams: '?cmp=off' });
     await user.click(await trigger('Compare with: No comparison'));
-    expect(await screen.findByText('Oct 17 to Nov 13, 2026, with no comparison')).toBeInTheDocument();
+    expect(await screen.findByText('Oct 15 to Nov 13, 2026, with no comparison')).toBeInTheDocument();
   });
 
   it('offers no comparison for a window whose previous days start before the year 2000', async () => {

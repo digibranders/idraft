@@ -79,7 +79,8 @@ function promptsAs(role: Role): ReactElement {
   );
 }
 
-const opened = `?tab=prompts&inspect=${encodeURIComponent(`prompt:${first.prompt_id}`)}`;
+// The counts of the mock answers are those of a 28 day window (Oct 16 to Nov 12), so the address pins it
+const opened = `?tab=prompts&from=2026-10-16&to=2026-11-12&inspect=${encodeURIComponent(`prompt:${first.prompt_id}`)}`;
 const openedOn = (tab: string): string => `${opened}&itab=${tab}`;
 const panel = (): Promise<HTMLElement> => screen.findByRole('complementary', { name: first.text });
 const renderOn = (role: Role, searchParams: string, onUrl?: (query: string) => void): ProvidedRender =>
@@ -224,7 +225,7 @@ describe('the tab capacity of the prompt inspector', () => {
     promptId: 'prompt-1',
     prompt: null,
     exists: true,
-    range: { from: '2026-10-16', to: '2026-11-12' },
+    range: { from: '2026-10-14', to: '2026-11-12' },
     timeZone: 'Europe/Berlin',
     engines: [],
     labelOf: (code) => code,
@@ -696,7 +697,7 @@ describe('the Stats tab', () => {
 
   it('shows the sample and no interval below the minimum of valid answers', async () => {
     // A week holds two runs: two valid answers on an engine, under the four a rate needs
-    renderOn('viewer', `${openedOn('stats')}&window=7`);
+    renderOn('viewer', `${openedOn('stats').replace('from=2026-10-16', 'from=2026-11-06')}`);
     const inspector = await panel();
     const mention = (await within(inspector).findByRole('heading', { name: 'Mention rate' })).closest('section');
     if (mention === null) throw new Error('The Mention rate table is missing');

@@ -97,6 +97,7 @@ export function ProjectShell({
               fullLabel: group === null ? label : nav('inGroup', { group: nav(`groups.${group}`), item: label }),
               icon: item.icon,
               current: item.key === current?.key,
+              carriesPeriod: item.carriesPeriod,
             };
           }),
         })),

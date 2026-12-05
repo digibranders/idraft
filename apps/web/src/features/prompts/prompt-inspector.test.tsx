@@ -83,7 +83,9 @@ function promptsAs(role: Role): ReactElement {
 }
 
 const inspectOf = (id: string): string => `inspect=${encodeURIComponent(`prompt:${id}`)}`;
-const opened = `?tab=prompts&${inspectOf(first.prompt_id)}`;
+// The counts of the mock answers are those of a 28 day window (Oct 16 to Nov 12), so the address pins it
+const base = `?tab=prompts&${inspectOf(first.prompt_id)}`;
+const opened = `${base}&from=2026-10-16&to=2026-11-12`;
 /** The same prompt on one of its other tabs: the address names it as `itab`. */
 const openedOn = (tab: string): string => `${opened}&itab=${tab}`;
 const panel = (name: string = first.text): Promise<HTMLElement> => screen.findByRole('complementary', { name });
@@ -147,7 +149,7 @@ describe('the prompt inspector: what it shows', () => {
       http.get(mswPath(`${P}/ai/prompts-summary`), () =>
         HttpResponse.json({
           data: {
-            window: { from: '2026-10-16', to: '2026-11-12', timezone: 'Europe/Berlin' },
+            window: { from: '2026-10-14', to: '2026-11-12', timezone: 'Europe/Berlin' },
             include_branded: false,
             engine_codes: [],
             prompts: [
@@ -176,7 +178,7 @@ describe('the prompt inspector: what it shows', () => {
       http.get(mswPath(`${P}/ai/prompts-summary`), () =>
         HttpResponse.json({
           data: {
-            window: { from: '2026-10-16', to: '2026-11-12', timezone: 'Europe/Berlin' },
+            window: { from: '2026-10-14', to: '2026-11-12', timezone: 'Europe/Berlin' },
             include_branded: false,
             engine_codes: [],
             prompts: [
@@ -249,12 +251,12 @@ describe('the prompt inspector: what it shows', () => {
       const url = new URL(request.url);
       if (url.pathname.endsWith('/ai/observations')) asked.push(url);
     });
-    renderOn('viewer', `${openedOn('history')}&window=7`);
+    renderOn('viewer', `${base}&itab=history&win=this_month`);
     const inspector = await panel();
     await within(inspector).findByRole('table', { name: 'Answers to this prompt' });
     expect(asked).toHaveLength(1);
     expect(asked[0]?.searchParams.get('filter[prompt_id]')).toBe(first.prompt_id);
-    expect(asked[0]?.searchParams.get('from')).toBe('2026-11-06');
+    expect(asked[0]?.searchParams.get('from')).toBe('2026-11-01');
     expect(asked[0]?.searchParams.get('to')).toBe('2026-11-12');
     expect(asked[0]?.searchParams.get('limit')).toBe('200');
   });
@@ -620,7 +622,7 @@ describe('the prompt inspector: the counts', () => {
       http.get(mswPath(`${P}/ai/prompts-summary`), () =>
         HttpResponse.json({
           data: {
-            window: { from: '2026-10-16', to: '2026-11-12', timezone: 'Europe/Berlin' },
+            window: { from: '2026-10-14', to: '2026-11-12', timezone: 'Europe/Berlin' },
             include_branded: true,
             engine_codes: ['chatgpt_web', 'gemini_web'],
             prompts: [],
@@ -1012,7 +1014,7 @@ describe('the prompt inspector: Open page', () => {
               scope={SCOPE}
               promptId={first.prompt_id}
               timeZone="Europe/Berlin"
-              range={{ from: '2026-10-16', to: '2026-11-12' }}
+              range={{ from: '2026-10-14', to: '2026-11-12' }}
               engines={[]}
               allEngines={[]}
               counts={{

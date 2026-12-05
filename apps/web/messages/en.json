@@ -12352,6 +12352,8 @@
     "chartSummary": "{metric} per day for {period}. For the whole period: {total}.",
     "chartSummaryFresh": "Fresh days to {fresh} may still change.",
     "overTimeEmpty": "There is nothing to draw for this period.",
+    "monthStarts": "Search Console data for this month starts {date}",
+    "monthStartsReason": "Search Console publishes a day a few days after it ends. Choose Last month or Last 30 days to see numbers now.",
     "positionImproved": "improved {places}",
     "positionSlipped": "slipped {places}",
     "health": {

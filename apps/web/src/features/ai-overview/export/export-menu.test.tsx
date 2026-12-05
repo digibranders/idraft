@@ -124,7 +124,7 @@ describe('the Export menu of the AI visibility page', () => {
     await exportNumbers(user);
     expect(csvWrite.downloadBlob).toHaveBeenCalledOnce();
     const { rows, name } = await downloaded();
-    expect(name).toBe('ai-overview-fynix-2026-10-16-to-2026-11-12.csv');
+    expect(name).toBe('ai-overview-fynix-2026-10-14-to-2026-11-12.csv');
     expect(rows[0]?.slice(0, 5)).toEqual(['block', 'project', 'number', 'engine', 'value']);
     const numbers = rows.filter((row) => row[0] === 'numbers');
     // One block, no table of a card: every other row is a note

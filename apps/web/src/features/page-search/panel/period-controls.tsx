@@ -17,8 +17,10 @@ export interface PeriodControlsProps {
   onValueChange: (value: DateRangeValue) => void;
   compare: CompareParam;
   onCompareChange: (compare: CompareParam) => void;
-  /** The last final day: the picker's "today". */
+  /** The last final day: the last day the picker allows. */
   finalThrough: string;
+  /** The project's calendar day, which This month and Last month follow. */
+  calendarDay: string;
 }
 
 /** Period and Compare with, the two controls of the panel and of Monitoring. */
@@ -28,6 +30,7 @@ export function PeriodControls({
   compare,
   onCompareChange,
   finalThrough,
+  calendarDay,
 }: PeriodControlsProps): ReactElement {
   const t = useTranslations('pageSearch');
   const options: SelectOption<CompareParam>[] = COMPARES.map((one) => ({
@@ -44,6 +47,7 @@ export function PeriodControls({
         onValueChange={onValueChange}
         timeZone={SEARCH_CONSOLE_ZONE}
         today={finalThrough}
+        calendarDay={calendarDay}
         maxDays={CEILING_RANGE_DAYS}
       />
       <Select

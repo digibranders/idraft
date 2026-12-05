@@ -36,11 +36,11 @@ describe('useOverviewScope', () => {
   it('an empty URL is the default scope', () => {
     const { result, updates } = setup('');
     expect(result.current.scope).toEqual({
-      range: { from: '2026-10-17', to: '2026-11-13', days: 28 },
+      range: { from: '2026-10-15', to: '2026-11-13', days: 30 },
       rangeValue: { kind: 'preset', preset: '30d' },
       compare: true,
       compareKind: 'previous_period',
-      previous: { from: '2026-09-19', to: '2026-10-16' },
+      previous: { from: '2026-09-15', to: '2026-10-14' },
       country: null,
       engines: null,
       topic: null,
@@ -56,7 +56,7 @@ describe('useOverviewScope', () => {
     expect(year).toMatchObject({
       compare: true,
       compareKind: 'previous_year',
-      previous: { from: '2025-10-17', to: '2025-11-13' },
+      previous: { from: '2025-10-15', to: '2025-11-13' },
     });
     expect(setup('?cmp=previous').result.current.scope).toMatchObject({
       compare: true,
@@ -67,12 +67,12 @@ describe('useOverviewScope', () => {
 
   it('the keys cmp, country, engine, topic, branded and metric are read', () => {
     const { result } = setup(
-      `?cmp=off&country=DE&engine=gemini_web,chatgpt_web&topic=${TOPIC}&branded=only&metric=sov&win=7d`,
+      `?cmp=off&country=DE&engine=gemini_web,chatgpt_web&topic=${TOPIC}&branded=only&metric=sov&win=this_month`,
     );
     expect(result.current.scope).toMatchObject({
-      range: { from: '2026-11-07', to: '2026-11-13', days: 7 },
+      range: { from: '2026-11-01', to: '2026-11-13', days: 13 },
       compare: false,
-      previous: { from: '2026-10-31', to: '2026-11-06' },
+      previous: { from: '2026-10-01', to: '2026-10-13' },
       country: 'DE',
       engines: ['gemini_web', 'chatgpt_web'],
       topic: TOPIC,
@@ -156,7 +156,7 @@ describe('useOverviewScope', () => {
   it('a range the picker refuses falls back and reports dropped', () => {
     const { result } = setup('?from=2026-01-01&to=2026-11-13');
     expect(result.current.scope.rangeValue).toEqual({ kind: 'preset', preset: '30d' });
-    expect(result.current.scope.range.days).toBe(28);
+    expect(result.current.scope.range.days).toBe(30);
     expect(result.current.dropped).toEqual({ code: 'too_long', days: 317, max: 92 });
   });
 

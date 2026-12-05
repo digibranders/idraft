@@ -96,7 +96,7 @@ describe('useSourceChanges', () => {
     expect(reads).toHaveLength(2);
     expect(reads.map((url) => url.searchParams.get('kind')).sort()).toEqual(['lost', 'new']);
     for (const url of reads) {
-      expect(url.searchParams.get('from')).toBe('2026-10-16');
+      expect(url.searchParams.get('from')).toBe('2026-10-14');
       expect(url.searchParams.get('to')).toBe('2026-11-12');
       expect(url.searchParams.get('limit')).toBe('8');
       expect(url.searchParams.get('min_support')).toBe('2');

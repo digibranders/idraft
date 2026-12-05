@@ -7,7 +7,7 @@
  * `build` returns `{ root, sync }`. The controls are made once; `sync` brings their labels and values in line
  * with the state, so typing in a field is never interrupted by a redraw.
  */
-import { EARLIEST, FINAL_THROUGH, PROVISIONAL_DAYS, availableMonths, compareName, monthName, rangeText, resolveCompare, resolvePeriod } from './perf-calc.js';
+import { EARLIEST, FINAL_THROUGH, PROVISIONAL_DAYS, compareName, rangeText, resolveCompare, resolvePeriod } from './perf-calc.js';
 import { COUNTRIES, DEVICES, SEARCH_TYPES, isValidRegex } from './perf-data.js';
 import { rangesOf } from './perf-model.js';
 import { BUTTON_SM, FIELD, badge, button, checkRow, icon, popover, selectField } from './perf-ui.js';
@@ -70,14 +70,12 @@ export function build({ get, set, scope }) {
   period.setAttribute('aria-label', 'Period');
   popover(period, (panel, { close }) => {
     const state = get();
-    panel.append(sectionTitle('Month'));
-    const months = availableMonths();
-    const monthPick = selectField(months.map((ym) => [`m:${ym}`, monthName(ym)]), state.period.startsWith('m:') ? state.period : months[0], (value) => { set({ period: value }); close(); }, 'Month', 'mx-2');
-    panel.append(monthPick);
-    panel.append(sectionTitle('Ranges'));
-    [['d:7', 'Last 7 days'], ['d:28', 'Last 28 days'], ['d:90', 'Last 3 months'], [`r:${EARLIEST}_${FINAL_THROUGH}`, 'Whole history (16 months)']].forEach(([value, text]) => {
-      const row = el('button', `min-h-8 px-2 rounded-md flex items-center gap-2 text-left type-body hover:bg-surface-hover ${state.period === value ? 'type-body-strong text-primary-text' : 'text-foreground'}`, text);
+    panel.append(sectionTitle('Presets'));
+    // The dates of each choice sit beside it, as in the app's picker
+    [['this_month', 'This month'], ['last_month', 'Last month'], ['d:30', 'Last 30 days'], ['d:90', 'Last 90 days']].forEach(([value, text]) => {
+      const row = el('button', `min-h-8 px-2 rounded-md flex items-center gap-2 text-left type-body hover:bg-surface-hover ${state.period === value ? 'type-body-strong text-primary-text' : 'text-foreground'}`);
       row.type = 'button';
+      row.append(el('span', '', text), el('span', 'ml-auto pl-3 type-meta', rangeText(resolvePeriod(value, state.provisional))));
       row.addEventListener('click', () => { set({ period: value }); close(); });
       panel.append(row);
     });

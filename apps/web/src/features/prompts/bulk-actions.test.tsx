@@ -182,7 +182,7 @@ describe('Export CSV', () => {
     await user.click(within(bar()).getByRole('button', { name: 'Export CSV' }));
     expect(download).toHaveBeenCalledOnce();
     const [blob, name] = download.mock.calls[0] ?? [];
-    expect(name).toBe('prompts-2026-10-16-to-2026-11-12.csv');
+    expect(name).toBe('prompts-2026-10-14-to-2026-11-12.csv');
     const text = await (blob as Blob).text();
     const lines = text.trim().split('\r\n');
     expect(lines[0]).toContain(

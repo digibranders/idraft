@@ -11,13 +11,14 @@ import { Busy, LoadError, NotConnected, NotLive, Pending, StaleBanner } from './
 import { PeriodControls } from './period-controls';
 import { usePanelState } from './use-panel-state';
 import { Verdict } from './verdict';
-import { periodParams, periodValue } from '../period';
+import { monthDataStarts, periodParams, periodRange, periodValue } from '../period';
 import { pageSearchQuery } from '../queries';
 import type { PeriodParams } from '../types';
 import { InspectorSection } from '@/components/app/inspector/inspector-section';
 import { CEILING_RANGE_DAYS, readRangeParams, type DateRangeValue } from '@/components/app/date-range/range-model';
 import { EmptyState } from '@/components/app/status/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useZoneDay } from '@/lib/dom/use-zone-day';
 import { formatBusinessDate } from '@/lib/format';
 
 export interface PageSearchPanelProps {
@@ -29,7 +30,7 @@ export interface PageSearchPanelProps {
   urlId: string;
   /** The page's status in the crawl; anything but 200 shows one sentence and reads nothing. `null`: unknown, read. */
   statusCode: number | null;
-  /** The project's time zone, for the picker's note. Days are Search Console's (Pacific Time). */
+  /** The project's time zone: This month and Last month follow its calendar. Search Console's days are Pacific Time. */
   timeZone: string;
 }
 
@@ -57,27 +58,45 @@ function PanelSkeleton(): ReactElement {
 function addressPeriod(
   address: { win: string | null; from: string | null; to: string | null },
   finalThrough: string,
+  calendarDay: string,
 ): DateRangeValue | null {
-  const { value, dropped } = readRangeParams(address, { today: finalThrough, maxDays: CEILING_RANGE_DAYS });
+  const { value, dropped } = readRangeParams(address, {
+    today: finalThrough,
+    calendarDay,
+    maxDays: CEILING_RANGE_DAYS,
+  });
   return dropped === null ? value : null;
 }
 
-function LivePanel({ workspaceId, projectId, workspaceSlug, projectSlug, urlId }: PageSearchPanelProps): ReactElement {
+function LivePanel({
+  workspaceId,
+  projectId,
+  workspaceSlug,
+  projectSlug,
+  urlId,
+  timeZone,
+}: PageSearchPanelProps): ReactElement {
   const t = useTranslations('pageSearch');
   const scope = useMemo(() => ({ workspaceId, projectId }), [workspaceId, projectId]);
   const state = usePanelState();
+  // This month and Last month follow the project's calendar; the days of the data are Search Console's
+  const calendarDay = useZoneDay(timeZone);
 
   // The read with no dates only tells the last final day, which every period ends on, so the comparison does not matter
   const defaults: PeriodParams = { compare: 'none' };
   const probe = useQuery(pageSearchQuery(scope, urlId, defaults));
   const finalThrough = probe.data?.meta.final_through ?? null;
-  const range = finalThrough === null ? null : addressPeriod(state.address, finalThrough);
-  const params = finalThrough === null ? defaults : periodParams(range, state.compare, finalThrough);
+  const range = finalThrough === null ? null : addressPeriod(state.address, finalThrough, calendarDay);
+  // Until the last final day is known the read is switched off; its key differs from the probe's, which it must not share
+  const params =
+    finalThrough === null ? { compare: state.compare } : periodParams(range, state.compare, finalThrough, calendarDay);
+  // This month on the first days has no final day yet: nothing is read and the page says when data starts
+  const monthNotStarted = finalThrough !== null && periodRange(range, finalThrough, calendarDay).days === 0;
   // A period cannot be sent before the last final day is known
   const waiting = probe.data === undefined;
   const read = useQuery({
     ...pageSearchQuery(scope, urlId, params),
-    enabled: !waiting,
+    enabled: !waiting && !monthNotStarted,
     placeholderData: keepPreviousData,
   });
 
@@ -91,8 +110,22 @@ function LivePanel({ workspaceId, projectId, workspaceSlug, projectSlug, urlId }
         compare={state.compare}
         onCompareChange={state.setCompare}
         finalThrough={finalThrough}
+        calendarDay={calendarDay}
       />
     );
+  if (monthNotStarted && finalThrough !== null) {
+    return (
+      <div className="flex flex-col gap-4">
+        {controls}
+        <EmptyState
+          variant="inline"
+          title={t('monthStarts', { date: formatBusinessDate(monthDataStarts(finalThrough, calendarDay)) })}
+          reason={t('monthStartsReason')}
+          headingLevel={3}
+        />
+      </div>
+    );
+  }
   if (answer === undefined) {
     return failed.isError ? (
       <div className="flex flex-col gap-4">

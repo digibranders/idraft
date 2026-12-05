@@ -37,8 +37,8 @@ afterEach(() => {
 
 const SUMMARY_PATH = mswPath('/api/v1/workspaces/:w/projects/:p/ai/prompts-summary');
 const TITLE = 'Groups gaining or losing';
-/** The window before Oct 16 to Nov 12 ends on this day. */
-const PREVIOUS_TO = '2026-10-15';
+/** The window before Oct 14 to Nov 12 ends on this day. */
+const PREVIOUS_TO = '2026-10-13';
 
 const TERMS: TermSpec[] = ['t1', 't2', 't3', 't4', 't5'].map((id) => ({ id, name: id, parent: null }));
 type Pair = readonly [number, number];
@@ -260,7 +260,7 @@ describe('TopicMoversCard', () => {
         }),
       ),
     });
-    expect(await screen.findByRole('heading', { name: 'No answers in the previous 28 days' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'No answers in the previous 30 days' })).toBeInTheDocument();
   });
 
   it('nothing moved is an empty state with an action', async () => {
@@ -354,7 +354,7 @@ describe('TopicMoversCard', () => {
       summary: periods(summaryOf({ topics: [row('t1', 'SEO tools', { chatgpt_web: [0, 0] })] }), BEFORE),
     });
     expect(
-      await screen.findByRole('heading', { name: 'No valid answers in these 28 days on ChatGPT' }),
+      await screen.findByRole('heading', { name: 'No valid answers in these 30 days on ChatGPT' }),
     ).toBeInTheDocument();
   });
 

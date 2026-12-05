@@ -307,7 +307,7 @@ describe('the notice region and the freshness of the AI visibility page', () => 
     withManyInvalidAnswers();
     renderWithProviders(overviewAs('admin'));
     expect(
-      await screen.findByText(/^\d+ of \d+ answers were not valid on (ChatGPT|Gemini) in these 28 days$/),
+      await screen.findByText(/^\d+ of \d+ answers were not valid on (ChatGPT|Gemini) in these 30 days$/),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'View runs' })).toHaveAttribute('href', '/digibranders/fynix/ops/runs');
     expect(document.querySelectorAll('[data-slot="banner"]')).toHaveLength(1);

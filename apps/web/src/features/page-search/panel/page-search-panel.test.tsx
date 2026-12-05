@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import type { OnUrlUpdateFunction } from 'nuqs/adapters/testing';
 import type { ReactElement } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PageSearchPanel } from './page-search-panel';
 import type { PageNumbers, PageSearchDetail, PageSearchMeta } from '../types';
@@ -24,6 +24,7 @@ vi.mock('@/components/app/chart/echart', () => ({
 type Answer = Schemas['PageSearchResponse'];
 
 const ROUTE = '*/api/v1/workspaces/:w/projects/:p/fp/page-search/:id';
+const BREAKDOWN_ROUTE = '*/api/v1/workspaces/:w/projects/:p/fp/page-search/:id/breakdown';
 const WINDOW = { from: '2026-10-01', to: '2026-10-31', days: 31 };
 const COMPARE = { from: '2026-09-01', to: '2026-09-30', days: 30 };
 
@@ -81,6 +82,20 @@ function answer(data: Partial<PageSearchDetail> = {}, meta: Partial<PageSearchMe
 function serve(build: (url: URL) => Answer = () => answer()): URL[] {
   const seen: URL[] = [];
   server.use(
+    // The tabs under the charts read their own route; an answer with no rows keeps the panel to what these tests look at
+    http.get(BREAKDOWN_ROUTE, () =>
+      HttpResponse.json({
+        data: [],
+        meta: {
+          ...META,
+          dimension: 'query',
+          row_limit: 100,
+          truncated: false,
+          coverage: 1,
+          fetched_at: '2026-11-25T08:00:00Z',
+        },
+      }),
+    ),
     http.get(ROUTE, ({ request }) => {
       const url = new URL(request.url);
       seen.push(url);
@@ -128,10 +143,20 @@ function renderPanel({ role = 'owner', statusCode = 200, searchParams, onUrlUpda
   });
 }
 
-const strip = async (): Promise<HTMLElement> => screen.findByRole('group', { name: 'Search numbers for the period' });
+/** The numbers of the period, once the read with the period's dates has answered (the first read only tells the last final day). */
+const strip = async (): Promise<HTMLElement> => {
+  const group = await screen.findByRole('group', { name: 'Search numbers for the period' });
+  await waitFor(() => expect(group).not.toHaveAttribute('aria-busy', 'true'));
+  return group;
+};
 
 beforeEach(() => {
+  // Two days after the last final day, Nov 24: This month and Last month follow the project's calendar
+  vi.setSystemTime(new Date('2026-11-26T12:00:00Z'));
   stubViewport();
+});
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('PageSearchPanel', () => {
@@ -187,9 +212,9 @@ describe('PageSearchPanel', () => {
   });
 
   it('draws a chart for clicks and for impressions by default, and one more when CTR is ticked', async () => {
-    const { user } = renderPanelWith();
+    const { user } = await renderPanelWith();
     expect(await screen.findByRole('img', { name: 'Clicks' })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Impressions' })).toBeInTheDocument();
+    expect(await screen.findByRole('img', { name: 'Impressions' })).toBeInTheDocument();
     expect(screen.queryByRole('img', { name: 'CTR' })).not.toBeInTheDocument();
     const toggles = within(screen.getByRole('group', { name: 'Over time' }));
     expect(toggles.getByRole('button', { name: 'Clicks' })).toHaveAttribute('aria-pressed', 'true');
@@ -198,11 +223,11 @@ describe('PageSearchPanel', () => {
   });
 
   it('keeps at least one metric ticked', async () => {
-    const { user } = renderPanelWith();
-    const toggles = within(await screen.findByRole('group', { name: 'Over time' }));
-    await user.click(toggles.getByRole('button', { name: 'Impressions' }));
-    expect(toggles.getByRole('button', { name: 'Clicks' })).toBeDisabled();
-    expect(toggles.getByRole('button', { name: 'Impressions' })).toHaveAttribute('aria-pressed', 'false');
+    const { user } = await renderPanelWith();
+    const toggles = (): ReturnType<typeof within> => within(screen.getByRole('group', { name: 'Over time' }));
+    await user.click(toggles().getByRole('button', { name: 'Impressions' }));
+    await waitFor(() => expect(toggles().getByRole('button', { name: 'Clicks' })).toBeDisabled());
+    expect(toggles().getByRole('button', { name: 'Impressions' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('asks again when the comparison changes, and drops the Before values and the previous line', async () => {
@@ -215,12 +240,16 @@ describe('PageSearchPanel', () => {
     await waitFor(() => expect(screen.queryByText(/^Before /)).not.toBeInTheDocument());
   });
 
-  it('reads the last full month first, with no dates, and sends the chosen days afterwards', async () => {
+  it('reads the last final day first, with no dates, and sends the days of Last 30 days afterwards', async () => {
     const seen = serve();
     renderPanel();
     await strip();
     expect(seen[0]?.searchParams.has('from')).toBe(false);
-    expect(seen[0]?.searchParams.get('compare')).toBe('previous_period');
+    const read = seen.find((url) => url.searchParams.has('from'));
+    // Last 30 days ends on the last final day, Nov 24
+    expect(read?.searchParams.get('from')).toBe('2026-10-26');
+    expect(read?.searchParams.get('to')).toBe('2026-11-24');
+    expect(read?.searchParams.get('compare')).toBe('previous_period');
   });
 
   it('writes its own address keys and never win, from or to', async () => {
@@ -228,10 +257,10 @@ describe('PageSearchPanel', () => {
     const onUrlUpdate = vi.fn();
     const { user } = renderPanel({ onUrlUpdate });
     await user.click(await screen.findByRole('button', { name: /^Period:/ }));
-    await user.click(await screen.findByRole('button', { name: 'Last 7 days' }));
+    await user.click(await screen.findByRole('button', { name: /^This month/ }));
     await waitFor(() => expect(onUrlUpdate).toHaveBeenCalled());
     const written = new URLSearchParams(onUrlUpdate.mock.calls.at(-1)?.[0].queryString);
-    expect(written.get('sp_win')).toBe('7d');
+    expect(written.get('sp_win')).toBe('this_month');
     expect(written.has('win')).toBe(false);
     expect(written.has('from')).toBe(false);
     expect(written.has('to')).toBe(false);
@@ -239,8 +268,8 @@ describe('PageSearchPanel', () => {
 
   it('sends the period of a link as dates once it knows the last final day', async () => {
     const seen = serve();
-    renderPanel({ searchParams: 'sp_win=7d' });
-    await waitFor(() => expect(seen.some((url) => url.searchParams.get('from') === '2026-11-18')).toBe(true));
+    renderPanel({ searchParams: 'sp_win=this_month' });
+    await waitFor(() => expect(seen.some((url) => url.searchParams.get('from') === '2026-11-01')).toBe(true));
     expect(seen.find((url) => url.searchParams.has('from'))?.searchParams.get('to')).toBe('2026-11-24');
   });
 
@@ -345,7 +374,7 @@ describe('PageSearchPanel', () => {
           : HttpResponse.json(answer()),
       ),
     );
-    renderPanel({ searchParams: 'sp_win=7d' });
+    renderPanel({ searchParams: 'sp_win=this_month' });
     expect(await screen.findByText('Could not load the search numbers')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Period:/ })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: /^Compare with/ })).toBeInTheDocument();
@@ -353,7 +382,7 @@ describe('PageSearchPanel', () => {
 
   it('does not read the first answer again when the comparison changes', async () => {
     const seen = serve();
-    const { user } = renderPanel({ searchParams: 'sp_win=7d' });
+    const { user } = renderPanel({ searchParams: 'sp_win=this_month' });
     await strip();
     await user.click(screen.getByRole('combobox', { name: /^Compare with/ }));
     await user.click(await screen.findByRole('option', { name: 'No comparison' }));
@@ -371,7 +400,10 @@ describe('PageSearchPanel', () => {
 });
 
 /** The loaded panel with the default answer, for the tests that start from numbers on screen. */
-function renderPanelWith(): ReturnType<typeof renderWithProviders> {
+async function renderPanelWith(): Promise<ReturnType<typeof renderWithProviders>> {
   serve();
-  return renderPanel();
+  const rendered = renderPanel();
+  await strip();
+  await screen.findByRole('group', { name: 'Over time' }, { timeout: 5000 });
+  return rendered;
 }

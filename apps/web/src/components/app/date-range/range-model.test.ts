@@ -168,6 +168,41 @@ describe('presets', () => {
   });
 });
 
+describe('presets on a page whose data lags the calendar (Search Console)', () => {
+  // Today is Dec 2; the last final day is Nov 29
+  const through = '2026-11-29';
+  const calendarDay = '2026-12-02';
+
+  it('end 30 and 90 days on the last final day', () => {
+    expect(resolveRange({ kind: 'preset', preset: '30d' }, through, calendarDay)).toEqual({
+      from: '2026-10-31',
+      to: through,
+      days: 30,
+    });
+  });
+
+  it('read the months by the calendar and cut them at the last final day', () => {
+    expect(resolveRange({ kind: 'preset', preset: 'last_month' }, through, calendarDay)).toEqual({
+      from: '2026-11-01',
+      to: through,
+      days: 29,
+    });
+    expect(resolveRange({ kind: 'preset', preset: 'this_month' }, '2026-12-04', '2026-12-05')).toEqual({
+      from: '2026-12-01',
+      to: '2026-12-04',
+      days: 4,
+    });
+  });
+
+  it('give no day for this month while no final day is in it', () => {
+    expect(resolveRange({ kind: 'preset', preset: 'this_month' }, through, calendarDay)).toEqual({
+      from: '2026-12-01',
+      to: '2026-12-01',
+      days: 0,
+    });
+  });
+});
+
 describe('compareRange', () => {
   it('compares a whole month with the whole month before', () => {
     expect(compareRange('2026-10-01', '2026-10-31')).toEqual({ from: '2026-09-01', to: '2026-09-30' });

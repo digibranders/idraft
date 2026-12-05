@@ -3,12 +3,14 @@
 import { ChevronsLeft, X, type LucideIcon } from 'lucide-react';
 import type { Route } from 'next';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import type { ReactElement, ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { IconButton } from '@/components/ui/icon-button';
 import { Tooltip } from '@/components/ui/tooltip';
+import { carryPeriod } from '@/lib/navigation/registry';
 import { cn } from '@/lib/utils';
 
 export interface SidebarItemProps {
@@ -19,6 +21,8 @@ export interface SidebarItemProps {
   fullLabel: string;
   icon: LucideIcon;
   current: boolean;
+  /** The page has the shared period control: the link keeps the period of the page it is clicked from. */
+  carriesPeriod?: boolean | undefined;
 }
 export interface SidebarGroupProps {
   /** Text, never a link; `null` for items outside the labelled groups. */
@@ -142,11 +146,14 @@ function SidebarItem({
   rail: boolean;
   onNavigate: (() => void) | undefined;
 }): ReactElement {
+  // A hook cannot be conditional, so every item reads the address; only an item with a period uses it
+  const search = useSearchParams()?.toString() ?? '';
+  const href = item.carriesPeriod === true ? carryPeriod(item.href, search) : item.href;
   return (
     // In the rail the label is visually hidden, so the tooltip shows it; it is the link's own name, said once
     <Tooltip content={item.fullLabel} side="right" purpose="label" disabled={!rail}>
       <Link
-        href={item.href}
+        href={href}
         aria-current={item.current ? 'page' : undefined}
         className={cn(ITEM, item.current && CURRENT)}
         {...(onNavigate === undefined ? {} : { onClick: onNavigate })}

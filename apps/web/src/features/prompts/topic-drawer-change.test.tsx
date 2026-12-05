@@ -20,7 +20,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(''),
 }));
 
-const WINDOW = { from: '2026-09-18', to: '2026-10-15' };
+const WINDOW = { from: '2026-09-14', to: '2026-10-13' };
 const ENGINES = [projectEngine('chatgpt_web'), projectEngine('gemini_web')];
 
 interface Pair {
@@ -184,7 +184,7 @@ describe('the topic drawer: change on the three cards', () => {
     expect(tooltip()).toHaveTextContent('tested on pooled answers');
     expect(tooltip()).toHaveTextContent('Up 27.5 pts against the previous period, from 23% to 50%');
     expect(tooltip()).toHaveTextContent('Previous 23%, 32 of 140 answers');
-    expect(tooltip()).toHaveTextContent('Previous period: Sep 18 to Oct 15');
+    expect(tooltip()).toHaveTextContent('Previous period: Sep 14 to Oct 13');
     expect(tooltip()).toHaveTextContent('Detectable change');
     expect(tooltip()).toHaveTextContent('Provisional');
     expect(tooltip()?.textContent).not.toMatch(/\.$/);
@@ -246,7 +246,7 @@ describe('the topic drawer: change on the three cards', () => {
   });
 
   it('draws no change and no tab stop without comparison', async () => {
-    renderDrawer({ searchParams: '' });
+    renderDrawer({ searchParams: '?cmp=off' });
     const mentioned = await valueOf('Mentioned');
     expect(mentioned).toHaveTextContent('average of 2');
     expect(mentioned.textContent).not.toMatch(/\d pts/);
@@ -295,7 +295,7 @@ describe('the topic drawer: change on the prompts', () => {
       expect(tooltip()).toHaveTextContent('Up 27.5 pts against the previous period, from 23% to 50%'),
     );
     expect(tooltip()).toHaveTextContent('Previous 23%, 32 of 140 answers');
-    expect(tooltip()).toHaveTextContent('Previous period: Sep 18 to Oct 15');
+    expect(tooltip()).toHaveTextContent('Previous period: Sep 14 to Oct 13');
   });
 
   it('shows the same change on the Prompts tab', async () => {
@@ -325,7 +325,7 @@ describe('the topic drawer: change on the prompts', () => {
   });
 
   it('draws no prompt change without comparison, and its Change column says Not known', async () => {
-    renderDrawer({ searchParams: '' });
+    renderDrawer({ searchParams: '?cmp=off' });
     const top = await sectionOf('Top prompts in this group');
     expect(top.textContent).not.toMatch(/\d pts/);
     const rose = rowOf(top, 'rose');
@@ -347,12 +347,12 @@ describe('the topic drawer: change on the prompts of one engine', () => {
       expect(tooltip()).toHaveTextContent('Up 30.0 pts against the previous period, from 20% to 50%'),
     );
     expect(tooltip()).toHaveTextContent('Previous 20%, 12 of 60 answers');
-    expect(tooltip()).toHaveTextContent('Previous period: Sep 18 to Oct 15');
+    expect(tooltip()).toHaveTextContent('Previous period: Sep 14 to Oct 13');
     expect(tooltip()).toHaveTextContent('Detectable change');
   });
 
   it('shows no change without comparison', async () => {
-    renderDrawer({ tab: 'prompts', searchParams: '?eng=chatgpt_web' });
+    renderDrawer({ tab: 'prompts', searchParams: '?eng=chatgpt_web&cmp=off' });
     const list = await sectionOf('Prompts');
     expect(itemOf(list, 'rose')).toBeInTheDocument();
     expect(list.textContent).not.toMatch(/\d pts/);
@@ -368,7 +368,7 @@ describe('the topic drawer: change in the By engine rows', () => {
   });
 
   it('shows no change once comparison is off, though the held rows still carry their previous cells', async () => {
-    renderDrawer({ searchParams: '' });
+    renderDrawer({ searchParams: '?cmp=off' });
     const rows = await engineRows();
     expect(within(rows).getAllByRole('link').length).toBeGreaterThan(0);
     expect(rows.textContent).not.toMatch(/\d pts/);

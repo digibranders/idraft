@@ -23,7 +23,7 @@ const rowCells = (row: Row): readonly EngineSummary[] | undefined => row.cells;
 
 const BOTH: ProjectEngine[] = [projectEngine('chatgpt_web'), projectEngine('gemini_web')];
 const CHAT_ONLY: ProjectEngine[] = [projectEngine('chatgpt_web')];
-const WINDOW = { from: '2026-09-18', to: '2026-10-15' };
+const WINDOW = { from: '2026-09-14', to: '2026-10-13' };
 /** The page opens without a comparison: it is on only when the address says so. */
 const ON = '?cmp=previous';
 
@@ -96,7 +96,7 @@ describe('the Mention rate cell change', () => {
       'Average of 2 platforms that have a rate in both periods, tested on pooled answers',
     );
     expect(screen.getByTestId('tip')).toHaveTextContent('Previous 20%, 20 of 100 answers');
-    expect(screen.getByTestId('tip')).toHaveTextContent('Previous period: Sep 18 to Oct 15');
+    expect(screen.getByTestId('tip')).toHaveTextContent('Previous period: Sep 14 to Oct 13');
     // The engine count comes before the previous figure, and the unpaired test is named once
     const tip = screen.getByTestId('tip').textContent ?? '';
     expect(tip.indexOf('Average of 2')).toBeLessThan(tip.indexOf('Previous 20%'));
@@ -129,14 +129,14 @@ describe('the Mention rate cell change', () => {
   });
 
   it('is unchanged with comparison off: the same text and tooltip, no change', () => {
-    render({ cells: [chat(DETECTABLE), gemini(cell(20, 40), cell(8, 40))] }, '');
+    render({ cells: [chat(DETECTABLE), gemini(cell(20, 40), cell(8, 40))] }, '?cmp=off');
     expect(screen.getByTestId('cell').textContent).not.toMatch(/pts/);
     expect(screen.getByTestId('tip').textContent).not.toMatch(/Previous|Average of|Detectable/);
   });
 
   it('names no window in the tooltip while comparison is off, even when the page holds one', () => {
-    render({ cells: [chat(DETECTABLE), gemini(cell(20, 40), cell(8, 40))] }, '', undefined, WINDOW);
-    expect(screen.getByTestId('tip').textContent).not.toMatch(/Previous period|Sep 18|Oct 15/);
+    render({ cells: [chat(DETECTABLE), gemini(cell(20, 40), cell(8, 40))] }, '?cmp=off', undefined, WINDOW);
+    expect(screen.getByTestId('tip').textContent).not.toMatch(/Previous period|Sep 14|Oct 13/);
   });
 
   it('says nothing in the cell and why in the tooltip when no platform has a previous period', () => {
@@ -247,7 +247,7 @@ describe('the weekly rates in the tooltip of the Mention rate cell', () => {
   });
 
   it('draws no icon and names no week without comparison', () => {
-    renderSeries('');
+    renderSeries('?cmp=off');
     expect(document.querySelector('[data-slot="trend-icon"]')).toBeNull();
     expect(screen.getByTestId('tip').textContent).not.toMatch(/Weekly rates/);
   });

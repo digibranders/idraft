@@ -78,7 +78,7 @@ describe('useSourcePages', () => {
     expect(pageReads(seen)).toHaveLength(1);
     expect(read?.searchParams.get('filter[domain_role_in]')).toBe('own');
     expect(read?.searchParams.get('limit')).toBe('8');
-    expect(read?.searchParams.get('from')).toBe('2026-10-16');
+    expect(read?.searchParams.get('from')).toBe('2026-10-14');
     expect(read?.searchParams.has('compare')).toBe(false);
     expect(read?.searchParams.has('min_support')).toBe(false);
     expect(read?.searchParams.has('include_unresolved_redirects')).toBe(false);

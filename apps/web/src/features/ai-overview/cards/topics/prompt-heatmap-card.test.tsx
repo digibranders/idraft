@@ -265,7 +265,7 @@ describe('words', () => {
     const section = await frame();
     await grid();
     expect(
-      within(section).getByText('2 of 5 prompts, 2 platforms, Oct 16 to Nov 12, 2026, 28 days'),
+      within(section).getByText('2 of 5 prompts, 2 platforms, Oct 14 to Nov 12, 2026, 30 days'),
     ).toBeInTheDocument();
   });
 
@@ -396,7 +396,7 @@ describe('states', () => {
   it('no valid answers names the platforms and the days', async () => {
     render({ summary: summaryOf({ prompts: [prompt('p', 'Never', [], [0, 0], [0, 0])] }) });
     const title = await screen.findByRole('heading', {
-      name: 'No valid answers in these 28 days on ChatGPT and Gemini',
+      name: 'No valid answers in these 30 days on ChatGPT and Gemini',
     });
     const box = within(title.closest('[data-slot="empty-state"]') as HTMLElement);
     expect([...box.queryAllByRole('link'), ...box.queryAllByRole('button')]).toHaveLength(1);

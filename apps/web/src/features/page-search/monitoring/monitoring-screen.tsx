@@ -16,7 +16,7 @@ import { StaleBanner } from '../panel/panel-states';
 import { PeriodControls } from '../panel/period-controls';
 import { PAGE_SEARCH_ENTRY_KEYS, usePanelState } from '../panel/use-panel-state';
 import { HEALTH_KEYS } from '../panel/verdict';
-import { periodParams, periodValue } from '../period';
+import { monthDataStarts, periodParams, periodRange, periodValue } from '../period';
 import { trackedPagesQuery, useUntrackPages } from '../queries';
 import type { PeriodParams, TrackedPageRow } from '../types';
 import { DataTable } from '@/components/app/data-table/data-table';
@@ -35,6 +35,7 @@ import { toast } from '@/components/ui/toast';
 import { Tooltip } from '@/components/ui/tooltip';
 import { csvBlob, downloadBlob } from '@/lib/csv/csv-write';
 import { enumValuesOf } from '@/lib/filters/filter-values';
+import { useZoneDay } from '@/lib/dom/use-zone-day';
 import { formatBusinessDate } from '@/lib/format';
 import { useInspectorStepping } from '@/lib/inspector/use-inspector-stepping';
 import { useProductSync } from '@/lib/integrations/use-product-sync';
@@ -102,6 +103,8 @@ function MonitoringContent({
   const canAdd = canWrite;
   const [adding, setAdding] = useState(false);
   const period = usePanelState();
+  // This month and Last month follow the project's calendar; the days of the data are Search Console's
+  const calendarDay = useZoneDay(project.timeZone);
 
   // The read with no dates only tells the last final day, which every period ends on, so the comparison does not matter
   const defaults: PeriodParams = { compare: 'none' };
@@ -112,16 +115,22 @@ function MonitoringContent({
       ? (() => {
           const { value, dropped } = readRangeParams(period.address, {
             today: finalThrough,
+            calendarDay,
             maxDays: CEILING_RANGE_DAYS,
           });
           return dropped === null ? value : null;
         })()
       : null;
-  const params: PeriodParams = finalThrough === null ? defaults : periodParams(range, period.compare, finalThrough);
+  const params: PeriodParams =
+    finalThrough === null
+      ? { compare: period.compare }
+      : periodParams(range, period.compare, finalThrough, calendarDay);
+  // This month on the first days has no final day yet: nothing is read and the page says when data starts
+  const monthNotStarted = finalThrough !== null && periodRange(range, finalThrough, calendarDay).days === 0;
   const waiting = probe.data === undefined;
   const read = useQuery({
     ...trackedPagesQuery(scope, params),
-    enabled: !waiting,
+    enabled: !waiting && !monthNotStarted,
     placeholderData: keepPreviousData,
     refetchInterval: (query) => {
       const answer = query.state.data;
@@ -285,6 +294,7 @@ function MonitoringContent({
         compare={period.compare}
         onCompareChange={period.setCompare}
         finalThrough={finalThrough}
+        calendarDay={calendarDay}
       />
     );
 
@@ -361,6 +371,13 @@ function MonitoringContent({
         {banner}
         {state === 'not_connected' ? (
           <NotConnectedState workspaceSlug={workspaceSlug} projectSlug={project.slug} />
+        ) : monthNotStarted && finalThrough !== null ? (
+          <EmptyState
+            variant="region"
+            title={p('monthStarts', { date: formatBusinessDate(monthDataStarts(finalThrough, calendarDay)) })}
+            reason={p('monthStartsReason')}
+            headingLevel={2}
+          />
         ) : (
           <>
             <DataTable<TrackedPageRow>

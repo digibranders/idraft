@@ -33,7 +33,7 @@ describe('useCompetitorsScope', () => {
   it('an empty address is the default scope and writes nothing', () => {
     const { result, updates } = setup('');
     expect(result.current.scope).toMatchObject({ tab: 'competitors', compare: true, eng: 'chatgpt_web' });
-    expect(result.current.range).toEqual({ from: '2026-10-17', to: '2026-11-13' });
+    expect(result.current.range).toEqual({ from: '2026-10-15', to: '2026-11-13' });
     expect(updates).toHaveLength(0);
   });
 
@@ -100,7 +100,7 @@ describe('useCompetitorsScope', () => {
   it('the range comes from the picker and is at most 92 days', () => {
     const { result } = setup('?from=2026-06-01&to=2026-11-01');
     // 154 days is refused: the default window shows and the reason is kept for the banner
-    expect(result.current.range).toEqual({ from: '2026-10-17', to: '2026-11-13' });
+    expect(result.current.range).toEqual({ from: '2026-10-15', to: '2026-11-13' });
     expect(result.current.picked.dropped).toMatchObject({ code: 'too_long', max: 92 });
     const ok = setup('?from=2026-09-01&to=2026-11-01');
     expect(ok.result.current.range).toEqual({ from: '2026-09-01', to: '2026-11-01' });

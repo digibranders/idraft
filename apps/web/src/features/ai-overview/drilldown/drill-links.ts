@@ -85,6 +85,8 @@ interface Destination {
   country: boolean;
   /** The value of `branded` for each choice; a choice missing here cannot be expressed on the page. */
   branded: Partial<Record<Branded, string | null>>;
+  /** Whether the page reads `cmp=year`; the others would show the period before. */
+  lastYear: boolean;
 }
 
 /** The pages other than Citations have one Branded choice, `include`; excluded is the default and is not written. */
@@ -94,15 +96,15 @@ const BRANDED_PROMPTS: Destination['branded'] = { ...BRANDED_INCLUDE, only: 'onl
 
 // competitors is live since WP-39: its keys are to be checked against the page's own parser
 const DESTINATIONS: Readonly<Record<DrillKind, Destination>> = {
-  prompts: { nav: 'prompts', scoped: true, country: true, branded: BRANDED_PROMPTS },
-  topic: { nav: 'prompts', scoped: true, country: true, branded: BRANDED_PROMPTS },
-  topicDrawer: { nav: 'prompts', scoped: true, country: true, branded: BRANDED_PROMPTS },
-  prompt: { nav: 'prompts', scoped: true, country: true, branded: BRANDED_PROMPTS },
+  prompts: { nav: 'prompts', scoped: true, country: true, branded: BRANDED_PROMPTS, lastYear: true },
+  topic: { nav: 'prompts', scoped: true, country: true, branded: BRANDED_PROMPTS, lastYear: true },
+  topicDrawer: { nav: 'prompts', scoped: true, country: true, branded: BRANDED_PROMPTS, lastYear: true },
+  prompt: { nav: 'prompts', scoped: true, country: true, branded: BRANDED_PROMPTS, lastYear: true },
   // The Citations page counts non-branded prompts only: an included scope has no link
-  citations: { nav: 'citations', scoped: true, country: false, branded: { excluded: null } },
-  competitors: { nav: 'competitors', scoped: true, country: true, branded: BRANDED_INCLUDE },
+  citations: { nav: 'citations', scoped: true, country: false, branded: { excluded: null }, lastYear: false },
+  competitors: { nav: 'competitors', scoped: true, country: true, branded: BRANDED_INCLUDE, lastYear: false },
   // Runs reads a month, not a window: the scope means nothing there
-  runs: { nav: 'runs', scoped: false, country: false, branded: BRANDED_INCLUDE },
+  runs: { nav: 'runs', scoped: false, country: false, branded: BRANDED_INCLUDE, lastYear: false },
 };
 
 const termTarget = (id: string | null | undefined): InspectorTarget | null =>
@@ -162,7 +164,7 @@ export function drillHref(
   // The Overview takes 92 days; the pages read a range with the default limit and would open another window
   if (scope.range.days > MAX_RANGE_DAYS) return null;
   // A comparison with last year is one the Prompts page alone can express: the others would show the period before
-  if (scope.compare && scope.compareKind === 'previous_year' && destination.compare === 'off-turns-off') return null;
+  if (scope.compare && scope.compareKind === 'previous_year' && !destination.lastYear) return null;
   // The object a drawer opens: a topic term (the scope's topic when none is given) or a prompt
   const target: InspectorTarget | null =
     kind === 'topicDrawer'

@@ -18,9 +18,9 @@ export interface CompareSelectProps {
 }
 
 /**
- * "Compare with" of the Prompts page (WB-TPF-06): no comparison, which is where the page opens, the period before, or
- * the same dates a year earlier. Off stops the read of the compared period and every change; the address says on as
- * `cmp=previous` or `cmp=year`. Custom is not offered (no data for it yet).
+ * "Compare with" of the Prompts page (WB-TPF-06): the period before, which is where the page opens, the same dates a
+ * year earlier, or no comparison. Off stops the read of the compared period and every change; the address says off as
+ * `cmp=off` and last year as `cmp=year`. Custom is not offered (no data for it yet).
  */
 export function CompareSelect({ window }: CompareSelectProps): ReactElement {
   const t = useTranslations('prompts.compare');

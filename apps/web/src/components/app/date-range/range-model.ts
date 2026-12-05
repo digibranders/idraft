@@ -43,20 +43,28 @@ const DEFAULT_VALUE: DateRangeValue = { kind: 'preset', preset: DEFAULT_PRESET }
 /**
  * This month runs from the 1st to `today`, last month is the whole month before, and 30 and 90 days end on
  * `today`, both ends included. A custom range is itself.
+ *
+ * A page whose data lags the calendar (Search Console) passes the last day with data as `today` and the project's
+ * calendar day as `calendarDay`: the months follow the calendar and are cut at `today`, and 30 and 90 days end on
+ * `today`. A month with no day of data yet (this month on the 1st to the 3rd) has `days` 0.
  */
-export function resolveRange(value: DateRangeValue, today: BusinessDate): ResolvedRange {
+export function resolveRange(
+  value: DateRangeValue,
+  today: BusinessDate,
+  calendarDay: BusinessDate = today,
+): ResolvedRange {
   const range = (from: BusinessDate, to: BusinessDate): ResolvedRange => ({ from, to, days: daysInclusive(from, to) });
   // A day before the first business date is no date: a preset on a project that starts in 2000 starts there
   const since = (from: BusinessDate, to: BusinessDate): ResolvedRange =>
     range(from < FIRST_BUSINESS_DATE ? FIRST_BUSINESS_DATE : from, to);
+  const month = (from: BusinessDate, to: BusinessDate): ResolvedRange =>
+    from > today ? { from, to: from, days: 0 } : range(from, to < today ? to : today);
   if (value.kind === 'custom') return range(value.from, value.to);
   switch (value.preset) {
     case 'this_month':
-      return range(monthStart(today), today);
-    case 'last_month': {
-      const first = addMonths(monthStart(today), -1);
-      return range(first, addDays(monthStart(today), -1));
-    }
+      return month(monthStart(calendarDay), calendarDay);
+    case 'last_month':
+      return month(addMonths(monthStart(calendarDay), -1), addDays(monthStart(calendarDay), -1));
     case '30d':
       return since(addDays(today, -29), today);
     case '90d':
@@ -81,7 +89,10 @@ export function compareRange(from: BusinessDate, to: BusinessDate): { from: Busi
 }
 
 export interface RangeLimits {
+  /** The last day a range may end on: today, or the last day with data on a page whose data lags the calendar. */
   today: BusinessDate;
+  /** The project's calendar day, when `today` is earlier (`resolveRange`). */
+  calendarDay?: BusinessDate | undefined;
   /** The first day with data, when known. */
   earliest?: BusinessDate | null | undefined;
   /** At most `MAX_RANGE_DAYS` unless every request of the page counts project days (see that constant). */
@@ -200,7 +211,7 @@ export function readRangeParams(
   if (params.win === null) return { value: DEFAULT_VALUE, dropped: null };
   const preset = presetOf(params.win) ?? OLD_PRESETS.get(params.win);
   if (preset === undefined) return fallback({ code: 'invalid', field: 'from' });
-  const days = resolveRange({ kind: 'preset', preset }, limits.today).days;
+  const days = resolveRange({ kind: 'preset', preset }, limits.today, limits.calendarDay).days;
   const max = limitDaysOf(limits);
   if (days > max) return fallback({ code: 'too_long', days, max });
   return { value: { kind: 'preset', preset }, dropped: null };

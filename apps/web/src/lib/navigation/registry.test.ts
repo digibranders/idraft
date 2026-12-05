@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  carryPeriod,
   destinationOf,
   LIVE_NAVIGATION,
   NAVIGATION,
@@ -16,6 +17,30 @@ import { roleValues } from '@/lib/api/types';
 const ALL_LIVE: NavDestination[] = NAVIGATION.map((item) => ({ ...item, status: 'live' }));
 const keysOf = (sections: ReturnType<typeof visibleNavigation>): string[] =>
   sections.flatMap((section) => section.groups.flatMap((group) => group.items.map((item) => item.key)));
+
+describe('carryPeriod', () => {
+  it('keeps win, or from and to, and nothing else of the query', () => {
+    expect(carryPeriod('/acme/eventus/ai/prompts', '?win=this_month&country=DE&tab=topics')).toBe(
+      '/acme/eventus/ai/prompts?win=this_month',
+    );
+    expect(carryPeriod('/acme/eventus/seo/traffic', 'from=2026-10-01&to=2026-10-31')).toBe(
+      '/acme/eventus/seo/traffic?from=2026-10-01&to=2026-10-31',
+    );
+  });
+
+  it('adds nothing for a page on the default period', () => {
+    expect(carryPeriod('/acme/eventus/ai/prompts', '?country=DE')).toBe('/acme/eventus/ai/prompts');
+    expect(carryPeriod('/acme/eventus/ai/prompts', '')).toBe('/acme/eventus/ai/prompts');
+  });
+
+  it('is on the five pages that have the shared picker, and on no other', () => {
+    expect(
+      NAVIGATION.filter((item) => item.carriesPeriod === true)
+        .map((item) => item.key)
+        .sort(),
+    ).toEqual(['aiOverview', 'competitors', 'fanout', 'prompts', 'traffic']);
+  });
+});
 
 describe('the navigation registry', () => {
   it('has the 15 destinations of 11 section 1.1 (without Sources, WP-77 D-8), Internal links and Site footprint, in 3 sections', () => {
