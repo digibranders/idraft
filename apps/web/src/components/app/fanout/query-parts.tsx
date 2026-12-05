@@ -111,8 +111,7 @@ const popoverDomain = (
 
 /**
  * The domains cited in the same answers (WB-PIF-03, SC-09): a count that opens them with their units. It is an
- * association, not a lineage: the data does not say which query found which source, and the surface that draws this
- * says so once (`citedAssociation`). No cited domain is words, not a count of 0 that opens nothing.
+ * association, not a lineage: the data does not say which query found which source. No cited domain is words, not a count of 0 that opens nothing.
  */
 export function CitedDomains({ domains, context, hrefOf, favicon }: CitedDomainsProps): ReactElement {
   const t = useTranslations('fanout');

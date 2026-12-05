@@ -74,8 +74,6 @@ function SnapshotViewer({ scope, timeZone }: { scope: KeywordScope; timeZone: st
   const when = (instant: string): string => formatDetailDateTime(instant, timeZone);
   const heading =
     observedAt === null ? null : t(chosen === null ? 'heading.latest' : 'heading.dated', { when: when(observedAt) });
-  // The titles of an older snapshot are kept for the tracked entities only, and a dated read says so
-  const titlesNote = status !== 'loading' && view.titlesSource !== null && view.titlesSource !== 'serp_current_results';
   const returned = asked !== null && asked.depthReturned < asked.depth ? asked : null;
 
   const announceStep = (id: string): void => {
@@ -115,7 +113,6 @@ function SnapshotViewer({ scope, timeZone }: { scope: KeywordScope; timeZone: st
           retrying={view.list.isFetching}
         />
       ) : null}
-      {titlesNote ? <p className="type-meta">{t('titlesNote')}</p> : null}
       {returned === null ? null : (
         <p className="type-meta">
           {t('returned', { returned: returned.depthReturned, depth: formatInteger(returned.depth) })}

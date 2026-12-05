@@ -63,7 +63,7 @@ describe('the fan-out query drawer', () => {
     ]) {
       expect(await screen.findByRole('heading', { name: title })).toBeVisible();
     }
-    expect(screen.getByText('ChatGPT does not say which search found which page.')).toBeVisible();
+    expect(screen.queryByText('ChatGPT does not say which search found which page.')).toBeNull();
   });
 
   it('opens the prompt drawer from a prompt of the list', async () => {

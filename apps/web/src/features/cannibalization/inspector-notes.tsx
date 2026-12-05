@@ -131,7 +131,6 @@ function NotesPanel({ scope, keywordId, keyword, active, onChanged }: InspectorN
     notes = (
       <div className="flex flex-col gap-1 py-3">
         <p className="type-body-strong text-foreground">{t('empty')}</p>
-        {canNote ? <p className="type-body text-foreground-secondary">{t('emptyWhy')}</p> : null}
       </div>
     );
   } else {
@@ -190,7 +189,6 @@ function NotesPanel({ scope, keywordId, keyword, active, onChanged }: InspectorN
         </Field>
       ) : null}
       {notes}
-      <p className="type-meta text-foreground-tertiary">{t('footer')}</p>
     </div>
   );
 }

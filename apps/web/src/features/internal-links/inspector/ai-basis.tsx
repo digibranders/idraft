@@ -20,9 +20,3 @@ export function AiPeriod({ ai }: { ai: PageAi }): ReactElement {
     </p>
   );
 }
-
-/** Counting basis note explaining why the cards and the strip can differ. */
-export function AiBasisNote(): ReactElement {
-  const t = useTranslations('pages.drawer.ai.basis');
-  return <p className="type-meta text-foreground-tertiary">{t('note')}</p>;
-}

@@ -83,12 +83,9 @@ export function FanoutQueryList({
     );
   }
   const cut = total > rows.length;
-  const anyCited = showCited && rows.some((row) => row.cited_domains.length > 0);
   return (
     <div className="relative flex flex-col gap-2">
       <RefetchBar active={status === 'refetching'} position="under-section-heading" />
-      {/* The sentence is the same for every row, so it is said once. It is not in the popover, which has no room for it */}
-      {anyCited ? <p className="type-meta text-foreground-secondary">{t('citedAssociation')}</p> : null}
       <ul
         aria-label={list('label', { caption: t('caption'), count: rows.length })}
         aria-busy={status === 'refetching' ? true : undefined}

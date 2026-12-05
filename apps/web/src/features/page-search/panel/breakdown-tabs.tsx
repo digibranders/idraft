@@ -126,13 +126,6 @@ function BreakdownTable({ tab, scope, urlId, period, metric }: BreakdownTablePro
         ]
       : []),
   ];
-  // The change of a count is the difference of the totals, so it needs saying when the periods differ in length
-  const totalsOfUnequalPeriods =
-    (metric === 'clicks' || metric === 'impressions') &&
-    answer?.meta.window != null &&
-    answer.meta.compare_window != null &&
-    answer.meta.window.days !== answer.meta.compare_window.days;
-
   const coverage = tab === 'queries' ? (answer?.meta.coverage ?? null) : null;
   const shown = showAll ? rows : rows.slice(0, SHOWN_ROWS);
   const retry = (): void => {
@@ -169,7 +162,6 @@ function BreakdownTable({ tab, scope, urlId, period, metric }: BreakdownTablePro
           {t('showAll', { count: formatInteger(rows.length) })}
         </Button>
       ) : null}
-      {totalsOfUnequalPeriods ? <p className="type-meta text-foreground-tertiary">{t('breakdownLengths')}</p> : null}
       {coverage === null ? null : (
         <p className="type-meta text-foreground-tertiary">
           {t('coverage', { percent: formatPercent(coverage, { decimals: 0 }) })}

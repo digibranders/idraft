@@ -185,7 +185,6 @@ export function EnginePanel(): ReactElement {
             {panel('stale', { date: formatTableDate(lastValid, timeZone) })}
           </p>
         ) : null}
-        <p className="type-meta text-foreground-tertiary">{prompts('topics.weighted')}</p>
       </div>
     </InspectorSection>
   );

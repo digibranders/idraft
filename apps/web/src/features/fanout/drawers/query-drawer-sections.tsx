@@ -268,7 +268,6 @@ export function QueryDetailSections({ detail, filters, open }: QueryDetailSectio
           emptyText={t('pagesEmptyReason')}
           bare
         />
-        <p className="px-4 py-3 type-meta">{t('pagesNote')}</p>
       </InspectorSection>
     </>
   );

@@ -151,7 +151,6 @@ describe('Unit costs tab, cost per AI answer', () => {
     // It sits above the price book table, and says what the figures are
     const prices = await screen.findByRole('table', { name: 'Unit costs' });
     expect(table.compareDocumentPosition(prices) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByText(/Averages of the cost the provider reported/)).toBeInTheDocument();
     // The month is the page's month
     expect(asked.every((query) => query.get('month') === '2026-09')).toBe(true);
   });

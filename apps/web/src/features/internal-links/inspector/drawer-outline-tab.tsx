@@ -200,7 +200,6 @@ function OutlineBody({
         issueHref={issueHref}
         outlinks={outlinks}
       />
-      <p className="type-meta text-foreground-tertiary">{t('footer')}</p>
     </>
   );
 }

@@ -100,7 +100,7 @@ describe('tracked keywords', () => {
   it('lists keyword, rank, places moved and volume in a table with a caption', () => {
     show();
     const section = card('Tracked keywords');
-    expect(section).toHaveTextContent('checknext rank tracking');
+    expect(section).not.toHaveTextContent('checknext rank tracking');
     const table = within(section).getByRole('table', { name: /tracked keywords/i });
     expect(
       within(table)
