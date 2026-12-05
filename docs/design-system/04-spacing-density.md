@@ -98,7 +98,7 @@ Two modes exist for full-page tables and lists. **Compact is the default** (owne
 | Header row | 40 px | 40 px |
 | Cell horizontal padding | 12 px | 12 px |
 | Cell vertical padding | 12 px (derived from row height and the 16 px line height) | 8 px |
-| Font | `type-table` 12 / 16 | `type-table` 12 / 16 |
+| Font | `type-table` 14 / 20 | `type-table` 14 / 20 |
 | Secondary line in a cell | shown when the column defines one ([12-tables.md](12-tables.md) section 6) | not shown (moves to tooltip or inspector) |
 | Sparkline height | 20 px | 16 px |
 | Rows visible in a 900 px tall viewport (T2 with a metric strip, no tabs) | 11 | 14 |

@@ -2795,7 +2795,7 @@ interface SimpleTableProps<TRow> {
 }
 ```
 
-- **Variants:** none (32 px rows and header, `h-row-compact`, always; `type-table` (12 / 16 px); header labels `type-table-header` (12 px, capitals, tertiary) on `surface-subtle`; every column left aligned; in a ranked mini table the own row is `surface-selected` with its text in `primary-text`). **States:** rows, empty (one sentence row), scrolls horizontally inside panels when wide.
+- **Variants:** none (32 px rows and header, `h-row-compact`, always; `type-table` (14 / 20 px); header labels `type-table-header` (12 px, capitals, tertiary) on `surface-subtle`; every column left aligned; in a ranked mini table the own row is `surface-selected` with its text in `primary-text`). **States:** rows, empty (one sentence row), scrolls horizontally inside panels when wide.
 - **A11y:** native `table`, `th scope="col"` and `scope="row"`; no roving focus; inner links are Tab stops. **Use:** fewer than 50 rows, no selection, at most one link per row. **Not for:** anything sortable, selectable or large (`DataTable`).
 
 ### 7.12 KeyValueTable
