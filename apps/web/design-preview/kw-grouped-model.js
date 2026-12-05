@@ -99,7 +99,7 @@ export const COLUMNS = [
   { id: 'aio', label: 'Google AI Overview', width: 112, on: true, tip: 'Whether a Google AI Overview appeared at the latest check, and whether it cites your site.' },
   { id: 'cpc', label: 'CPC (USD)', width: 112, on: true, sort: 'cpc' },
   { id: 'brands', label: 'Brands', width: 272, on: true, tip: BRANDS_TIP },
-  { id: 'competitor', label: 'Northguard', width: 120, on: true, not: 'groups' },
+  { id: 'competitor', label: 'Northguard', width: 120, on: false, not: 'groups' },
   { id: 'trend', label: 'Trend', width: 88, on: true, not: 'groups' },
   { id: 'priority', label: 'Priority', width: 100, on: false, sort: 'priority' },
   { id: 'group', label: 'Group', width: 104, on: true, not: 'groups' },

@@ -184,7 +184,10 @@ MATRIX: dict[str, tuple[Access, Access]] = {
         ),
     ),
     "auth.api_keys": (READ, NONE),
-    "core.projects": (access("SELECT, INSERT, UPDATE"), access("SELECT", UPDATE=("data_version",))),
+    "core.projects": (
+        access("SELECT, INSERT, UPDATE"),
+        access("SELECT", UPDATE=("data_version", "collection_anchor_day")),
+    ),
     "core.workspace_quotas": (access("SELECT, INSERT, UPDATE"), READ),
     # Global dictionaries: the API adds a host's row when an entity or project names it, but
     # never its classification; the worker keeps the locations.
@@ -315,6 +318,7 @@ MATRIX: dict[str, tuple[Access, Access]] = {
                 "aio_state",
                 "aio_citation_position",
                 "aio_observation_id",
+                "aio_observed_at",
                 "current_depth_requested",
                 "target_url_match",
                 "url_changed_at",

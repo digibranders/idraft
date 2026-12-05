@@ -180,10 +180,8 @@ def apply_check(state: KeywordState | None, check: Check) -> Transition:
         first_ranked_at=before.first_ranked_at or (check.observed_at if ranked else None),
         feature_types_present=check.feature_types,
         owned_feature_types=check.owned_feature_types,
-        has_ai_overview=check.has_ai_overview,
-        cited_in_ai_overview=check.cited_in_ai_overview,
-        aio_state=check.aio_state,
-        aio_citation_position=check.aio_citation_position,
+        # The AI Overview columns are kept: a rank check does not ask for the overview, the AI
+        # Overview check writes them (`collectors/ai_overview_checks.py`).
         target_url_match=check.target_url_match,
         url_changed_at=check.observed_at if url_changed else before.url_changed_at,
         consecutive_failures=0,

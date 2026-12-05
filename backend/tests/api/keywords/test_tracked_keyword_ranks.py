@@ -16,13 +16,16 @@ from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from idraft.api.resources import Resources
+from idraft.collectors.ai_overview_checks import ingest as ingest_overviews
 from idraft.collectors.seo_rank_ingest import ingest
 from idraft.config.settings import Settings
 from idraft.db.engine import create_engine, create_session_factory
+from idraft.domain.workloads import TaskWorkload
 from idraft.providers.dataforseo.serp_parse import PARSER_VERSION, parse_serp
 from tests.api.auth.support import Workspace, execute, fetch, make_workspace
 from tests.api.entities.support import Caller, member
 from tests.api.keywords.support import errors, keyword_project, project_url, tracked_id
+from tests.collectors.ai_support import enable_engine
 from tests.collectors.rank_support import (
     OWN_HOST,
     RIVAL_HOST,
@@ -83,6 +86,34 @@ def _results(own_at: int | None, rival_at: int | None = None, total: int = 12) -
     return urls
 
 
+async def _overview_check(
+    sessions: Ledger,
+    pg: PostgresServer,
+    world: World,
+    tracked: str,
+    body: bytes,
+    store: MemoryStore,
+    when: datetime,
+    *,
+    selector: dict[str, Any] | None = None,
+) -> None:
+    """The AI Overview check of the same moment: the rank check no longer loads the overview, so
+    what the keyword's `aio` shows is read from this one (spec 2026-12-05)."""
+    await enable_engine(pg, world.project, "google_ai_overview")
+    await fetched_task(
+        sessions,
+        pg,
+        world,
+        f"{tracked}:10",
+        body,
+        store,
+        fetched_at=when,
+        selector=selector,
+        workload=TaskWorkload.AI_OVERVIEW,
+    )
+    await ingest_overviews(sessions, store)
+
+
 async def _check(
     sessions: Ledger,
     pg: PostgresServer,
@@ -98,17 +129,11 @@ async def _check(
 ) -> None:
     store = store or MemoryStore()
     when = NOW - days_ago * DAY
-    await fetched_task(
-        sessions,
-        pg,
-        world,
-        uuid.UUID(tracked),
-        answer(urls, when=when, extra=extra, depth=depth),
-        store,
-        fetched_at=when,
-    )
+    body = answer(urls, when=when, extra=extra, depth=depth)
+    await fetched_task(sessions, pg, world, uuid.UUID(tracked), body, store, fetched_at=when)
     if ingest_it:
         await ingest(sessions, store)
+        await _overview_check(sessions, pg, world, tracked, body, store, when)
 
 
 async def _list(
@@ -848,17 +873,19 @@ async def _read(
 ) -> None:
     when = NOW - days_ago * DAY - timedelta(hours=hours_ago)
     selector = {"tracked_keyword_ids": [tracked]} if manual else None
+    body = _fixture_at(fixture, when - timedelta(minutes=1))
     await fetched_task(
         worker_db,
         pg,
         world,
         uuid.UUID(tracked),
-        _fixture_at(fixture, when - timedelta(minutes=1)),
+        body,
         store,
         fetched_at=when,
         selector=selector,
     )
     await ingest(worker_db, store)
+    await _overview_check(worker_db, pg, world, tracked, body, store, when)
 
 
 async def test_the_standard_queue_answers_for_fynix_digital_reach_the_api_as_the_provider_gave_them(
@@ -900,7 +927,8 @@ async def test_the_standard_queue_answers_for_fynix_digital_reach_the_api_as_the
         migrated,
         "SELECT id, depth_requested, depth_returned, parser_version, collection_task_id, "
         "organic_url_ids FROM seo.serp_snapshots WHERE tracked_keyword_id = $1 "
-        "ORDER BY observed_at",
+        "AND collection_task_id IN (SELECT id FROM ops.collection_tasks "
+        "WHERE workload = 'seo_rank') ORDER BY observed_at",
         uuid.UUID(tracked),
     )
     assert [(s["depth_requested"], s["depth_returned"]) for s in snapshots] == [

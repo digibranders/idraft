@@ -1,13 +1,12 @@
 'use client';
 
-import { ExternalLink, GitMerge, Layers, ScanSearch, Target } from 'lucide-react';
-import Link from 'next/link';
+import { ExternalLink, Layers, Target } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo, type ReactElement } from 'react';
 
-import { internalLinksQuery, targetChoices, type PageRef } from './cann-evidence';
+import { targetChoices, type PageRef } from './cann-evidence';
 import { PageMark } from './cann-parts';
-import { messageKey, type CannState } from './cann-model';
+import type { CannState } from './cann-model';
 import { useKeywordSearchConsole, type CannScope } from './cann-reads';
 import { useTargetWrite } from './use-target-write';
 import { InspectorSection } from '@/components/app/inspector/inspector-section';
@@ -18,16 +17,13 @@ import { Icon } from '@/components/ui/icon';
 import { Tooltip } from '@/components/ui/tooltip';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { CannKeywordDetail, CannPageNumbers } from '@/lib/api/types';
-import { formatDateRange, formatDecimal, formatInteger, formatPercent } from '@/lib/format';
+import { formatDecimal, formatInteger, formatPercent } from '@/lib/format';
 import { useCan } from '@/lib/permissions';
-import { keywordDetailPath, projectPath, withQuery } from '@/lib/routes/paths';
 import { cn } from '@/lib/utils';
 
 export interface InspectorPagesProps {
   detail: CannKeywordDetail;
   scope: CannScope;
-  workspaceSlug: string;
-  projectSlug: string;
   /** The keyword the drawer is open on. While `detail` is still the last keyword's, no write is offered. */
   keywordId: string;
   /** The read is the last keyword's or a refresh of this one's: the page addresses on screen may not be this keyword's. */
@@ -61,47 +57,26 @@ function numberText(column: (typeof NUMBER_COLUMNS)[number], page: CannPageNumbe
 
 const HEAD = 'px-2 py-2 type-label whitespace-nowrap text-foreground-tertiary';
 const CELL = 'px-2 py-3 align-middle whitespace-nowrap';
-const LINK =
-  'inline-flex items-center gap-1.5 rounded-sm type-body text-link outline-none hover:underline focus-visible:focus-ring';
 
 /**
  * The pages table of the Evidence tab (docs/33 section 7.2): one row per page of the keyword with its address, its
  * badges and its numbers, and at the end of the row the one write the drawer makes, set or clear the target page
  * (needs `keywords:write`; nothing changes by itself). It scrolls sideways when the drawer is narrow, with the address
- * and the button kept in view. Under it, the two links that go on from the finding.
+ * and the button kept in view.
  */
-export function InspectorPages({
-  detail,
-  scope,
-  workspaceSlug,
-  projectSlug,
-  keywordId,
-  stale,
-  device,
-  days,
-}: InspectorPagesProps): ReactElement {
+export function InspectorPages({ detail, scope, keywordId, stale, device, days }: InspectorPagesProps): ReactElement {
   const t = useTranslations('cannibalization.inspector.pages');
   const popover = useTranslations('cannibalization.popover');
   const cells = useTranslations('cannibalization.cells');
   const unknown = useTranslations('cannibalization.unknown');
-  const tips = useTranslations('cannibalization.tips');
   const canWrite = useCan('keywords:write');
   const { write, pending } = useTargetWrite(scope);
   const { keyword } = detail;
   const pages = useMemo(() => targetChoices(detail), [detail]);
-  const links = internalLinksQuery(detail);
   const idle = pending || stale || keyword.tracked_keyword_id !== keywordId;
   const numbers = useKeywordSearchConsole(scope, keywordId, { device, days });
   const found = numbers.data;
   const byPage = useMemo(() => new Map((found?.pages ?? []).map((page) => [page.url_id, page])), [found]);
-  const console = found?.search_console;
-  // Under the table: where the numbers come from and the days they cover, or why there are none
-  let source: string;
-  if (numbers.status === 'loading') source = t('source.loading');
-  else if (console === undefined) source = t('source.failed');
-  else if (console.state === 'ok' && console.date_from !== null && console.date_to !== null)
-    source = t('source.ok', { range: formatDateRange(console.date_from, console.date_to) });
-  else source = tips(`searchConsole.${messageKey(console.state)}`, { from: '', to: '' });
   const press = (page: { url: string; path: string } | null): void => {
     if (idle) return;
     void write({ trackedKeywordId: keyword.tracked_keyword_id, keyword: keyword.keyword, page });
@@ -166,46 +141,18 @@ export function InspectorPages({
           </tbody>
         </table>
       </div>
-      <div className="flex flex-col gap-2 border-t border-border-subtle px-4 py-3">
-        <p className="type-meta" role={numbers.status === 'error' ? 'alert' : undefined}>
-          {source}
-          {numbers.status === 'error' ? (
-            <>
-              {' '}
-              <button
-                type="button"
-                className="rounded-sm text-link outline-none hover:underline focus-visible:focus-ring"
-                onClick={numbers.retry}
-              >
-                {t('retry')}
-              </button>
-            </>
-          ) : null}
+      {numbers.status === 'error' ? (
+        <p role="alert" className="border-t border-border-subtle px-4 py-3 type-meta">
+          {t('source.failed')}{' '}
+          <button
+            type="button"
+            className="rounded-sm text-link outline-none hover:underline focus-visible:focus-ring"
+            onClick={numbers.retry}
+          >
+            {t('retry')}
+          </button>
         </p>
-        {canWrite ? null : <p className="type-meta">{t('noAccess')}</p>}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          {links === null ? null : (
-            <Tooltip content={t('planNote')} side="bottom">
-              <Link
-                href={withQuery(projectPath(workspaceSlug, projectSlug, '/seo/internal-links'), links)}
-                className={LINK}
-              >
-                <Icon icon={GitMerge} size="sm" />
-                {t('plan')}
-              </Link>
-            </Tooltip>
-          )}
-          <Tooltip content={t('serpNote')} side="bottom">
-            <Link
-              href={withQuery(keywordDetailPath(workspaceSlug, projectSlug, keywordId), 'tab=snapshots')}
-              className={LINK}
-            >
-              <Icon icon={ScanSearch} size="sm" />
-              {t('serp')}
-            </Link>
-          </Tooltip>
-        </div>
-      </div>
+      ) : null}
     </InspectorSection>
   );
 }

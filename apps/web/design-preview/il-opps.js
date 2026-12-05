@@ -3,8 +3,10 @@
  * One row per mention with the source, the target, the suggested anchor and a decision (Accept plans the fix, Dismiss
  * hides it, Undo reopens it). Exports `render(host)` and `exportRows()`.
  */
-import { BUTTON_SM, copyText, downloadCsv, icon, iconButton, toast } from './perf-ui.js';
+import { copyText, downloadCsv, icon, iconButton, toast } from './perf-ui.js';
 import { el } from './prompts-parts.js';
+import { APP_BUTTON_SM } from './il-ui.js';
+import { footer, panelToolbar, tableState } from './il-table.js';
 import {
   number, opportunities, opportunityCounts, pageById, plural, refresh, setOpportunityStatus, tierBadge, tierCode, tierIdOf, tierPosition, tiers,
 } from './il-model.js';
@@ -30,9 +32,6 @@ const STATUS_BADGE = {
   accepted: ['Accepted', 'bg-positive-subtle text-positive-text'],
   dismissed: ['Dismissed', 'bg-surface-subtle text-foreground-tertiary'],
 };
-const CHIP = 'h-control-sm px-2 rounded-md border flex items-center gap-1.5 whitespace-nowrap';
-const CHIP_OFF = `${CHIP} border-border bg-surface type-body text-foreground-secondary hover:bg-surface-hover`;
-const CHIP_ON = `${CHIP} border-primary-border bg-primary-subtle type-body-strong text-primary-text`;
 const SMALL = 'h-control-sm px-2 rounded-md border flex items-center gap-1.5 whitespace-nowrap type-body-strong';
 const SMALL_PRIMARY = `${SMALL} border-primary-border bg-surface text-primary-text hover:bg-primary-subtle`;
 const SMALL_PLAIN = `${SMALL} border-border bg-surface text-foreground hover:bg-surface-hover`;
@@ -40,6 +39,7 @@ const SMALL_PLAIN = `${SMALL} border-border bg-surface text-foreground hover:bg-
 // Own view state: the shell does not know these filters
 const view = { search: '', status: '', tier: '' };
 const selected = new Set();
+const grid = tableState();
 let typing = false;
 // { chip } of a status chip, or { key, index } of the row to refocus after the next render: its action button, else the row now in its place
 let restore = null;
@@ -154,49 +154,44 @@ function oppRow(row) {
 // Toolbar, chips, bulk bar, empty states
 
 function statusChips(counts) {
-  const row = el('div', 'flex flex-wrap items-center gap-2 px-3 pt-2');
+  const row = el('div', 'flex flex-wrap items-center gap-2');
   row.setAttribute('role', 'group');
   row.setAttribute('aria-label', 'Status');
   STATUS_CHIPS.forEach(([key, label]) => {
-    const active = view.status === key;
-    const node = el('button', active ? CHIP_ON : CHIP_OFF);
+    const node = el('button', `${APP_BUTTON_SM} aria-pressed:border-primary aria-pressed:bg-surface-selected`);
     node.type = 'button';
-    node.setAttribute('aria-pressed', String(active));
+    node.setAttribute('aria-pressed', String(view.status === key));
     node.dataset.chip = key;
     node.dataset.restore = `opp-chip:${key}`;
-    node.append(el('span', '', label), el('span', 'num', number(key ? counts[key] : counts.open + counts.accepted + counts.dismissed)));
+    node.append(`${label} `, el('span', 'num type-body-strong', number(key ? counts[key] : counts.open + counts.accepted + counts.dismissed)));
     row.append(node);
   });
   return row;
 }
 
-function toolbar(items, total) {
-  const bar = el('div', 'flex flex-wrap items-center gap-3 px-3 py-2 border-b border-border-subtle');
-  const search = el('label', 'relative flex items-center');
-  const field = el('input', 'h-control-sm w-64 max-w-full pl-8 pr-2 rounded-md border border-border bg-surface type-body text-foreground placeholder:text-foreground-tertiary');
-  field.type = 'search';
-  field.placeholder = 'Search source or target';
-  field.setAttribute('aria-label', 'Search source or target');
-  field.value = view.search;
-  field.dataset.search = '';
-  search.append(icon('search', 'size-icon-sm absolute left-2.5 text-foreground-tertiary pointer-events-none'), field);
+/** The row under the chips: the target tier, how many opportunities there are, and the Planned fixes download at the end. */
+function tierRow(items, total) {
+  const row = el('div', 'flex flex-wrap items-center gap-3');
   const tierOptions = [['', 'All'], ...tiers.map((tier) => [String(tierPosition(tier.id)), tierCode(tier.id)])];
-  const planned = el('button', `${BUTTON_SM} ml-auto`);
+  const planned = el('button', `${APP_BUTTON_SM} ml-auto`);
   planned.type = 'button';
   planned.dataset.export = '';
   planned.append(icon('download', 'size-icon-sm text-foreground-tertiary'), el('span', '', 'Planned fixes'));
   planned.title = 'Download the accepted opportunities as CSV, or every open one when nothing is accepted yet';
-  bar.append(
-    search,
-    el('span', 'type-meta num', total === items.length ? plural(items.length, 'opportunity') : `${number(items.length)} of ${plural(total, 'opportunity')}`),
+  row.append(
     menuSelect('Target tier', tierOptions, view.tier, (value) => {
       view.tier = value;
       selected.clear();
       refresh();
     }, 'Target tier'),
+    el('span', 'num type-meta text-foreground-secondary', total === items.length ? plural(total, 'opportunity') : `${number(items.length)} of ${plural(total, 'opportunity')}`),
     planned,
   );
-  return { bar, field };
+  return row;
+}
+
+function toolbar(items) {
+  return panelToolbar({ placeholder: 'Search source or target', value: view.search, count: plural(items.length, 'opportunity'), columns: [], table: grid, redraw: refresh });
 }
 
 function bulkBar(chosen) {
@@ -310,9 +305,10 @@ export function render(host) {
   shown = items;
   [...selected].forEach((key) => !items.some((row) => row.key === key) && selected.delete(key));
   const chosen = items.filter((row) => selected.has(row.key));
+  const wrap = el('div', 'flex min-w-0 flex-col gap-3');
   const panel = el('div', 'rounded-lg border border-border bg-surface overflow-hidden');
-  const { bar, field } = toolbar(items, total);
-  panel.append(statusChips(counts), ...(chosen.length > 0 ? [bulkBar(chosen)] : []), bar);
+  const { bar, field } = toolbar(items);
+  panel.append(...(chosen.length > 0 ? [bulkBar(chosen)] : []), bar);
   const scroller = el('div', 'overflow-x-auto');
   if (counts.open === 0 && total === 0) {
     scroller.append(emptyState('No opportunities', 'Every mention of an important page already links to it.'));
@@ -346,26 +342,28 @@ export function render(host) {
     headRow.append(all, ...COLUMNS.slice(1).map(headerCell));
     head.append(headRow);
     const body = el('tbody', '');
-    items.forEach((row) => body.append(oppRow(row)));
+    items.slice(from - 1, Math.min(items.length, (grid.pageIndex + 1) * size)).forEach((row) => body.append(oppRow(row)));
     table.append(widths, head, body);
     scroller.append(table);
   }
-  const foot = el('div', 'px-4 py-2 border-t border-border-subtle type-meta');
-  foot.textContent = 'Opportunities come from pages that mention a subject of another page without linking to it. In this preview the mentions are sample data; the real feature reads page text and tracked keywords.';
-  panel.append(scroller, foot);
-  panel.addEventListener('click', onClick);
-  panel.addEventListener('change', onChange);
-  panel.addEventListener('input', (event) => {
+  const size = Math.max(1, grid.pageSize);
+  if (grid.pageIndex * size >= items.length) grid.pageIndex = 0;
+  const from = items.length === 0 ? 0 : grid.pageIndex * size + 1;
+  panel.append(scroller, footer({ from, to: Math.min(items.length, (grid.pageIndex + 1) * size), total: items.length, table: grid, redraw: refresh }));
+  wrap.addEventListener('click', onClick);
+  wrap.addEventListener('change', onChange);
+  wrap.addEventListener('input', (event) => {
     if (event.target.dataset.search === undefined) return;
     typing = true;
     view.search = event.target.value;
     refresh();
   });
-  host.append(panel);
+  wrap.append(statusChips(counts), tierRow(items, total), panel);
+  host.append(wrap);
   if (typing) {
     typing = false;
     field.focus();
     field.setSelectionRange(field.value.length, field.value.length);
   }
-  applyRestore(panel);
+  applyRestore(wrap);
 }

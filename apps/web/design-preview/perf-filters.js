@@ -9,15 +9,15 @@
  */
 import { EARLIEST, FINAL_THROUGH, PROVISIONAL_DAYS, availableMonths, compareName, monthName, rangeText, resolveCompare, resolvePeriod } from './perf-calc.js';
 import { COUNTRIES, DEVICES, SEARCH_TYPES, isValidRegex } from './perf-data.js';
-import { tierLabel, tiers } from './il-model.js';
 import { rangesOf } from './perf-model.js';
 import { BUTTON_SM, FIELD, badge, button, checkRow, icon, popover, selectField } from './perf-ui.js';
 import { el } from './prompts-parts.js';
 
 const QUERY_OPS = [['contains', 'contains'], ['excludes', 'does not contain'], ['equals', 'equals'], ['regex', 'matches regex']];
 
-function triggerButton(label) {
-  const node = el('button', BUTTON_SM);
+function triggerButton(label, field = false) {
+  // `field`: the look of Select size sm (a value left, the chevron right) that Monitoring uses for Period and Compare with
+  const node = el('button', field ? 'inline-flex h-control-sm items-center justify-between gap-2 rounded-md border border-border bg-surface px-2 type-body text-foreground hover:bg-surface-hover aria-expanded:bg-surface-selected' : BUTTON_SM);
   node.type = 'button';
   const text = el('span', 'truncate max-w-48', label);
   node.append(text, icon('chevron-down', 'size-icon-sm text-foreground-tertiary shrink-0'));
@@ -66,7 +66,7 @@ export function build({ get, set, scope }) {
   const updaters = [];
 
   // Period: a month (the default), a quick range, or two dates
-  const period = triggerButton('');
+  const period = triggerButton('', scope === 'list');
   period.setAttribute('aria-label', 'Period');
   popover(period, (panel, { close }) => {
     const state = get();
@@ -90,7 +90,8 @@ export function build({ get, set, scope }) {
   updaters.push((state) => (period.text.textContent = resolvePeriod(state.period, state.provisional).label));
 
   // Compare
-  const compare = triggerButton('');
+  const compare = triggerButton('', scope === 'list');
+  if (scope === 'list') compare.classList.add('w-72', 'max-w-full');
   compare.setAttribute('aria-label', 'Compare with');
   popover(compare, (panel, { close }) => {
     const state = get();
@@ -110,7 +111,7 @@ export function build({ get, set, scope }) {
   });
   updaters.push((state) => {
     const range = resolveCompare(state.compare, resolvePeriod(state.period, state.provisional));
-    compare.text.textContent = range ? `vs ${rangeText(range)}` : 'No comparison';
+    compare.text.textContent = range ? (scope === 'list' ? (state.compare === 'year' ? 'vs same period last year' : 'vs previous period') : `vs ${rangeText(range)}`) : 'No comparison';
     compare.classList.toggle('text-warning-text', Boolean(range?.unavailable));
   });
 
@@ -168,21 +169,16 @@ export function build({ get, set, scope }) {
     const count = (state.type !== 'web' ? 1 : 0) + (state.query ? 1 : 0);
     more.text.textContent = count > 0 ? `More filters (${count})` : 'More filters';
   });
-  bar.append(period, compare, country, device, more);
-
-  if (scope === 'list') {
-    // The tier is set on All pages, so Monitoring needs no groups of its own
-    const tier = selectField([['', 'All tiers'], ...tiers.map((entry) => [entry.id, tierLabel(entry.id)]), ['none', 'Untiered']], '', (value) => set({ tier: value }), 'Tier');
-    updaters.push((state) => (tier.value = state.tier));
-    bar.append(tier);
-  }
+  // Monitoring has the period and the comparison only: its other filters (Tier, Health) are the Filter chips of the page
+  bar.append(period, compare);
+  if (scope !== 'list') bar.append(country, device, more);
 
   const reset = button('Reset filters', { className: `${BUTTON_SM} text-foreground-secondary`, iconName: 'x', onClick: () => set({ countries: new Set(), devices: new Set(), type: 'web', tier: '', query: null, provisional: false }) });
   updaters.push((state) => {
     const changed = state.countries.size > 0 || state.devices.size > 0 || state.type !== 'web' || state.tier !== '' || Boolean(state.query) || state.provisional;
     reset.hidden = !changed;
   });
-  bar.append(reset);
+  if (scope !== 'list') bar.append(reset);
 
   // Query filter: live (detail only)
   if (scope === 'detail') {
@@ -222,5 +218,5 @@ export function build({ get, set, scope }) {
     updaters.forEach((update) => update(state));
   };
   sync();
-  return { root, sync, rangesOf };
+  return { root, bar, sync, rangesOf };
 }

@@ -8,8 +8,9 @@ the state of the keyword does not hear of it. This pass reads the ledger and tel
   successful check (all of them while it has had none). A keyword with failures and no check has
   no state row yet, so the pass makes one: the API shows it as `failed`, not as `not_checked`. A
   successful check sets the count to zero when the ingest writes the state.
-- `is_stale`: no successful check for 36 hours (a daily profile) or 9 days (a weekly one). A
-  keyword that was never checked counts from the day it was tracked. A successful check clears it
+- `is_stale`: no successful check for 36 hours (a daily schedule), 9 days (a weekly schedule or
+  profile) or 35 days (a monthly schedule: the default, one check on the project's anchor day).
+  A keyword that was never checked counts from the day it was tracked. A successful check clears it
   when the ingest writes the state.
 
 Only active, live keywords are judged. Each statement names the workspace, and running the pass
@@ -28,6 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 DAILY_STALE_AFTER: Final = timedelta(hours=36)
 WEEKLY_STALE_AFTER: Final = timedelta(days=9)
+MONTHLY_STALE_AFTER: Final = timedelta(days=35)
 # Failures older than this are not looked for: the ledger's partitions are monthly, so the scan
 # stays on the last two.
 FAILURE_LOOKBACK: Final = timedelta(days=35)
@@ -77,13 +79,26 @@ _STALENESS = text(
                keyword.workspace_id,
                coalesce(checked.last_observed_at, keyword.created_at)
                    < cast(:now AS timestamptz)
-                     - CASE WHEN keyword.depth_profile = ANY(cast(:weekly AS text[]))
+                     - CASE WHEN rank_schedule.cadence = 'monthly'
+                            THEN cast(:monthly_after AS interval)
+                            WHEN rank_schedule.cadence = 'weekly'
+                              OR keyword.depth_profile = ANY(cast(:weekly AS text[]))
                             THEN cast(:weekly_after AS interval)
                             ELSE cast(:daily_after AS interval) END
                    AS stale
         FROM seo.tracked_keywords keyword
         JOIN seo.tracked_keyword_state checked
           ON checked.tracked_keyword_id = keyword.id AND checked.workspace_id = keyword.workspace_id
+        LEFT JOIN LATERAL (
+            SELECT schedule.cadence
+            FROM ops.schedules schedule
+            WHERE schedule.workspace_id = keyword.workspace_id
+              AND schedule.project_id = keyword.project_id
+              AND schedule.workload = 'seo_rank'
+              AND schedule.deleted_at IS NULL
+            ORDER BY schedule.created_at
+            LIMIT 1
+        ) rank_schedule ON true
         WHERE keyword.deleted_at IS NULL AND keyword.is_active
     ) judged
     WHERE state.tracked_keyword_id = judged.tracked_keyword_id
@@ -131,6 +146,7 @@ async def refresh_health(
                 "now": now,
                 "weekly": list(_WEEKLY_PROFILES),
                 "weekly_after": WEEKLY_STALE_AFTER,
+                "monthly_after": MONTHLY_STALE_AFTER,
                 "daily_after": DAILY_STALE_AFTER,
             },
         )

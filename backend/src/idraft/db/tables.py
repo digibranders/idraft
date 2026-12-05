@@ -232,6 +232,8 @@ projects = Table(
     Column("default_location_id", Integer, ForeignKey(locations.c.id)),
     Column("default_language_code", Text),
     Column("timezone", Text, nullable=False, server_default=FetchedValue()),
+    # The day of the month (1 to 28) rank checks, keyword metrics and the site crawl run on.
+    Column("collection_anchor_day", SmallInteger),
     Column("deep_check_weekday", SmallInteger, nullable=False, server_default=FetchedValue()),
     Column("status", Text, nullable=False, server_default=FetchedValue()),
     Column("settings", JSONB, nullable=False, server_default=FetchedValue()),
@@ -1209,6 +1211,8 @@ tracked_keyword_state = Table(
     Column("aio_state", Text),
     Column("aio_citation_position", SmallInteger),
     Column("aio_observation_id", BigInteger),
+    # When the AI Overview columns were last written: by an AI Overview check, not a rank check.
+    Column("aio_observed_at", DateTime(timezone=True)),
     Column("current_depth_requested", SmallInteger),
     Column("target_url_match", Boolean),
     Column("url_changed_at", DateTime(timezone=True)),

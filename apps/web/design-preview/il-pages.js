@@ -613,14 +613,15 @@ function menuItem(panel, api, label, run, { checked, detail } = {}) {
 }
 
 /** A compact toolbar button that opens a menu of radio items, instead of a native select. */
-export function menuSelect(prefix, options, value, onChange, label) {
+export function menuSelect(prefix, options, value, onChange, label, split = false) {
   const node = el('button', 'inline-flex h-control-sm shrink-0 items-center justify-center gap-2 rounded-md border border-border bg-surface px-2 whitespace-nowrap type-body-strong text-foreground hover:bg-surface-hover aria-expanded:bg-surface-selected');
   node.type = 'button';
   const current = options.find(([key]) => key === value)?.[1] ?? '';
   // The name is the visible text (WCAG label in name); `label` only names the popover
   node.setAttribute('aria-label', `${prefix}: ${current}`);
   node.dataset.restore = `menu:${prefix}`;
-  node.append(el('span', '', `${prefix}: ${current}`), icon('chevron-down', 'size-icon-sm shrink-0 text-foreground-tertiary'));
+  // `split`: the prefix in the secondary color and the value after it, as the choice menus of the link map are (map-toolbar.tsx)
+  node.append(...(split ? [el('span', 'text-foreground-secondary', `${prefix}:`), current] : [el('span', '', `${prefix}: ${current}`)]), icon('chevron-down', 'size-icon-sm shrink-0 text-foreground-tertiary'));
   popover(node, (panel, api) => {
     panel.classList.add('p-1', 'flex', 'flex-col');
     options.forEach(([key, text]) => {

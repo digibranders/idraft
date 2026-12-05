@@ -48,6 +48,7 @@ _FOR_GOOD: Final = frozenset({K.INVALID_REQUEST, K.SCHEMA_MISMATCH})
 RETENTION_CLASS: Final[Mapping[TaskWorkload, RetentionClass]] = MappingProxyType(
     {
         TaskWorkload.SEO_RANK: "serp_raw",
+        TaskWorkload.AI_OVERVIEW: "serp_raw",
         TaskWorkload.KEYWORD_METRICS: "serp_raw",
         TaskWorkload.DISCOVERY: "serp_raw",
         TaskWorkload.AI_PROMPT: "ai_raw",

@@ -16,6 +16,12 @@ exactly like the Notes tab of the Pages drawer, file attachments included.
 
 Mentions are `page`, `user`, `issue` and `keyword` (`api/schemas/page_notes.py`).
 
+## Owner rule: no filler text in Notes (2026-12-05)
+
+A Notes tab has no empty-state title or sentence and no footer note ("Everyone in this workspace can read
+these notes…"). An empty tab shows only the composer: label, placeholder, the save hint. The shared Notes
+component in Phase 2 follows this.
+
 ## Phase 0: design preview first (owner's order, 2026-12-05)
 
 The owner reviews every UI change in the design preview before the app is built. Build the Notes tabs of the

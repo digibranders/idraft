@@ -500,7 +500,7 @@ test.describe('rankings', () => {
     }
   });
 
-  test('ranking page opens from arrow link without opening inspector, and keyword copies from inspector', async ({
+  test('the ranking pages open from the link icon without opening the inspector, and keyword copies from inspector', async ({
     page,
     context,
   }) => {
@@ -511,42 +511,45 @@ test.describe('rankings', () => {
     const grid = page.getByRole('grid', { name: 'Tracked keywords' });
     await expect(grid.getByRole('rowheader').first()).toBeVisible();
 
-    // The first keyword that ranks with a URL; its arrow link is in the keyword cell
-    const opens = /^Open the ranking page of .*: https?:\/\/\S+$/;
-    const link = grid.getByRole('link', { name: opens }).first();
-    const rowheader = link.locator('xpath=ancestor::th');
+    // The first keyword that ranks with a URL; its link icon is in the keyword cell
+    const icon = grid.getByRole('button', { name: /^Pages ranking for / }).first();
+    const rowheader = icon.locator('xpath=ancestor::th');
     const keyword = await rowheader.getAttribute('aria-label');
     if (keyword === null || keyword === '') throw new Error('The keyword row header has no name');
     const clipboard = (): Promise<string> => page.evaluate(() => navigator.clipboard.readText());
 
-    // The whole address as the API sent it, which is what the link opens
-    const href = await link.getAttribute('href');
-    if (href === null) throw new Error('The ranking URL link has no href');
-    expect(href).toMatch(/^https:\/\/.+$/);
-    await expect(link).toHaveAttribute('target', '_blank');
-    await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-
-    // From the keyboard: F2 into the cell, focuses the arrow link, Escape comes back
+    // From the keyboard: F2 into the cell, focuses the icon, Enter opens the popover, Escape closes it again
     await rowheader.focus();
     await page.keyboard.press('F2');
-    await expect(link).toBeFocused();
+    await expect(icon).toBeFocused();
+    await page.keyboard.press('Enter');
+    const popover = page.getByRole('dialog', { name: `Pages ranking for ${keyword}` });
+    await expect(popover).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(rowheader).toBeFocused();
+    await expect(popover).toBeHidden();
+    await expect(icon).toBeFocused();
     await expect(page.getByRole('complementary', { name: keyword })).toHaveCount(0);
+
+    // A click opens it too, without the inspector; each page is a link that opens a tab of its own
+    await icon.click();
+    await expect(popover).toBeVisible();
+    await expect(popover).not.toContainText('pages rank for this keyword');
+    await expect(popover).not.toContainText('At the last check');
     await expectAccessible(page);
-
-    // Clicking the arrow link never opens the inspector
     await expect(page.getByRole('complementary', { name: keyword })).toHaveCount(0);
     await expect(page).not.toHaveURL(/[?&]inspect=/);
-
-    // The link opens a tab of its own
+    const link = popover.getByRole('link').first();
+    const href = await link.getAttribute('href');
+    if (href === null) throw new Error('The ranking page link has no href');
+    expect(href).toMatch(/^https:\/\/.+$/);
+    await expect(link).toHaveAttribute('target', '_blank');
     await context.route(href, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>ok</p>' }));
-    const [popup] = await Promise.all([page.waitForEvent('popup'), link.click()]);
-    await popup.waitForLoadState();
-    expect(popup.url()).toBe(new URL(href).href);
-    await popup.close();
-    await expect(page.getByRole('complementary', { name: keyword })).toHaveCount(0);
+    const [tab] = await Promise.all([page.waitForEvent('popup'), link.click()]);
+    await tab.waitForLoadState();
+    expect(tab.url()).toBe(new URL(href).href);
+    await tab.close();
     await expect(page).not.toHaveURL(/[?&]inspect=/);
+    await page.keyboard.press('Escape');
 
     // Clicking the keyword row header opens the inspector
     await rowheader.click();
@@ -573,12 +576,14 @@ test.describe('rankings', () => {
     const next = page.getByRole('complementary', { name: 'backlink checker' });
     await expect(next.getByText('2 of 57')).toBeVisible();
 
-    await next.getByRole('button', { name: 'Edit Tracking' }).click();
-    await next.getByRole('combobox', { name: 'Priority' }).click();
+    await next.getByRole('button', { name: 'More actions for backlink checker' }).click();
+    await page.getByRole('menuitem', { name: 'Edit tracking settings' }).click();
+    const tracking = page.getByRole('dialog', { name: 'Edit tracking settings' });
+    await tracking.getByRole('combobox', { name: 'Priority' }).click();
     await page.getByRole('option', { name: '2' }).click();
-    await next.getByRole('button', { name: 'Save' }).click();
-    await expect(next.getByRole('button', { name: 'Save' })).toBeHidden();
-    await expect(next.getByText('2', { exact: true })).toBeVisible();
+    await tracking.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Tracking settings saved')).toBeVisible();
+    await expect(tracking).toBeHidden();
     await expectAccessible(page);
   });
 
@@ -589,16 +594,21 @@ test.describe('rankings', () => {
     const grid = page.getByRole('grid', { name: 'Tracked keywords' });
     await grid.getByRole('rowheader').first().click();
     const inspector = page.getByRole('complementary', { name: 'seo agency' });
-    await inspector.getByRole('button', { name: 'Edit Tracking' }).click();
-    await inspector.getByRole('textbox', { name: 'Target URL' }).fill('https://fynix.example/seo-agency');
-    await inspector.getByRole('button', { name: 'Save' }).click();
-    await expect(inspector.getByRole('button', { name: 'Save' })).toBeHidden();
-    await expect(inspector.getByText('https://fynix.example/seo-agency', { exact: true })).toBeVisible();
+    await inspector.getByRole('button', { name: 'More actions for seo agency' }).click();
+    await page.getByRole('menuitem', { name: 'Edit tracking settings' }).click();
+    const tracking = page.getByRole('dialog', { name: 'Edit tracking settings' });
+    await tracking.getByRole('textbox', { name: 'Target URL' }).fill('https://fynix.example/seo-agency');
+    await tracking.getByRole('button', { name: 'Save' }).click();
+    await expect(tracking).toBeHidden();
 
     // The URL still names the keyword, so the inspector opens on it again; the target comes from the API
     await page.reload();
     const reopened = page.getByRole('complementary', { name: 'seo agency' });
-    await expect(reopened.getByText('https://fynix.example/seo-agency', { exact: true })).toBeVisible();
+    await reopened.getByRole('button', { name: 'More actions for seo agency' }).click();
+    await page.getByRole('menuitem', { name: 'Edit tracking settings' }).click();
+    await expect(
+      page.getByRole('dialog', { name: 'Edit tracking settings' }).getByRole('textbox', { name: 'Target URL' }),
+    ).toHaveValue('https://fynix.example/seo-agency');
     await expectAccessible(page);
   });
 
@@ -733,6 +743,7 @@ test.describe('rankings', () => {
     await page.clock.install();
     await page.goto(KEYWORDS);
     await page.getByRole('button', { name: 'Add keywords', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Add keywords', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Add keywords' });
     await dialog.getByRole('textbox', { name: 'Keywords' }).fill('seo reporting tool\nSEO Reporting Tool');
     await expect(dialog.getByText('1 keyword · 1 repeat left out')).toBeVisible();
@@ -773,6 +784,7 @@ test.describe('rankings', () => {
     await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: 'Add keywords', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Add keywords', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Add keywords' });
     await dialog.getByRole('textbox', { name: 'Keywords' }).fill('seo dashboard\nrank tracker api');
     // The project's own country, Germany, is chosen; France joins it
@@ -834,7 +846,7 @@ test.describe('rankings', () => {
     const grid = page.getByRole('grid', { name: 'Tracked keywords' });
     await expect(page.getByText('57 keywords', { exact: true }).first()).toBeVisible();
 
-    await page.getByRole('button', { name: 'More ways to add keywords' }).click();
+    await page.getByRole('button', { name: 'Add keywords', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Import from a file' }).click();
     await expect(page).toHaveURL(/\/seo\/keywords\/import(\?.*)?$/);
     const dialog = page.getByRole('dialog', { name: 'Import keywords' });
@@ -872,7 +884,7 @@ test.describe('rankings', () => {
     // The dialog is gone, the table stays, and the header follows the write until the report is ready
     await expect(page).toHaveURL(/\/seo\/keywords(\?.*)?$/);
     await expect(dialog).toBeHidden();
-    await expect(page.getByRole('button', { name: 'More ways to add keywords' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Add keywords', exact: true })).toBeFocused();
     await expect(page.getByRole('progressbar', { name: 'Importing keywords' })).toBeVisible();
     await expect(page.getByText('Import finished: 3 added, 1 skipped')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('progressbar', { name: 'Importing keywords' })).toBeHidden();
@@ -1013,9 +1025,9 @@ test.describe('rankings', () => {
     const updatedRankText = (await rankCellAfter.textContent())?.trim();
     expect(updatedRankText).not.toEqual(initialRankText);
 
-    // 7. At 1680 px the first competitor column shows
+    // 7. No competitor column shows by default, at any width; the column chooser lists them
     await page.setViewportSize({ width: 1680, height: 900 });
-    await expect(headerOf(grid, 'Brightwave Digital')).toBeVisible();
+    await expect(headerOf(grid, 'Brightwave Digital')).toHaveCount(0);
     await expectAccessible(page);
   });
 });

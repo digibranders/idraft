@@ -163,10 +163,32 @@ async def test_a_crawl_started_for_a_site_keeps_only_subdomains_under_that_site(
     assert settings["allowed_subdomains"] == ["blog.example.com"]
 
 
+async def _anchor(pg: PostgresServer, day: int | None = None) -> None:
+    """Every project's anchor day: the day of the ticks below unless another is given."""
+    await execute(
+        pg, "UPDATE core.projects SET collection_anchor_day = $1", NOW.day if day is None else day
+    )
+
+
+async def test_a_monthly_crawl_runs_on_the_anchor_day_only(
+    migrated: PostgresServer, worker_db: Sessions
+) -> None:
+    _, project = await site_project(migrated)
+    slot = datetime.combine(NOW.date(), NIGHT_START, tzinfo=UTC) + slot_offset(project)
+
+    await _anchor(migrated, day=NOW.day % 28 + 1)
+    other_day = await crawl_tick(worker_db, None, _Sent(), now=slot + timedelta(minutes=5))
+    await _anchor(migrated)
+    on_day = await crawl_tick(worker_db, None, _Sent(), now=slot + timedelta(minutes=5))
+
+    assert (other_day.queued, on_day.queued) == (0, 1)
+
+
 async def test_a_due_project_is_queued_in_its_night_slot(
     migrated: PostgresServer, worker_db: Sessions
 ) -> None:
     _, project = await site_project(migrated)
+    await _anchor(migrated)
     slot = datetime.combine(NOW.date(), NIGHT_START, tzinfo=UTC) + slot_offset(project)
 
     early = await crawl_tick(worker_db, None, _Sent(), now=slot - timedelta(minutes=1))
@@ -368,6 +390,7 @@ async def test_a_project_with_a_bad_time_zone_does_not_stop_the_others(
     _, bad = await site_project(migrated)
     _, good = await site_project(migrated)
     await execute(migrated, "UPDATE core.projects SET timezone = 'Mars/Olympus' WHERE id = $1", bad)
+    await _anchor(migrated)
 
     queued = await _due_tick(worker_db, good)
 

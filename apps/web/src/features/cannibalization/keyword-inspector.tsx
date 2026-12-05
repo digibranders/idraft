@@ -4,14 +4,13 @@ import { MapPin } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useContext, useMemo, type ReactElement } from 'react';
 
-import { groupNames, pageRefs, switchList, timelineLanes } from './cann-evidence';
+import { groupNames } from './cann-evidence';
 import { useKeywordDetail, type CannScope } from './cann-reads';
 import { useCannState } from './cann-state';
 import { EarlySignBadge, VerdictBadge } from './cann-parts';
 import { InspectorEvidence } from './inspector-evidence';
 import { InspectorNotes } from './inspector-notes';
 import { InspectorPages } from './inspector-pages';
-import { InspectorTimeline } from './inspector-timeline';
 import { Inspector } from '@/components/app/inspector/inspector';
 import { InspectorBody, InspectorPanel, InspectorTabs } from '@/components/app/inspector/inspector-tabs';
 import { DEFAULT_INSPECTOR_TAB, useInspector } from '@/components/app/inspector/use-inspector';
@@ -25,20 +24,18 @@ import { useKeywordGroups } from '@/lib/keywords/taxonomy-reads';
 
 export interface CannKeywordInspectorProps {
   workspaceId: string;
-  workspaceSlug: string;
   projectId: string;
-  projectSlug: string;
 }
 
 /** Wide enough for the pages table and its Search Console columns; the person can still drag it between 480 and 960. */
 const CANN_DRAWER_WIDTH = 800;
-const TAB_IDS = [DEFAULT_INSPECTOR_TAB, 'timeline', 'notes'] as const;
+const TAB_IDS = [DEFAULT_INSPECTOR_TAB, 'notes'] as const;
 type TabId = (typeof TAB_IDS)[number];
 const isTabId = (value: string): value is TabId => TAB_IDS.some((id) => id === value);
 
 /**
  * The keyword inspector of the Cannibalization page (docs/33 section 7.2; `inspect=cann-keyword:<tracked keyword id>`):
- * Evidence, Timeline and Pages for one keyword over the page's device and period. The page composes it into
+ * Evidence and Notes for one keyword over the page's device and period. The page composes it into
  * `CannScreen` as `keywordInspector`; it shows when the address names a keyword and reads the table's order from
  * `CannOrderContext` for J and K.
  */
@@ -51,9 +48,7 @@ export function CannKeywordInspector(props: CannKeywordInspectorProps): ReactEle
 
 function KeywordDrawer({
   workspaceId,
-  workspaceSlug,
   projectId,
-  projectSlug,
   keywordId,
 }: CannKeywordInspectorProps & { keywordId: string }): ReactElement {
   const t = useTranslations('cannibalization.inspector');
@@ -70,10 +65,6 @@ function KeywordDrawer({
   const groups = useKeywordGroups(scope);
   // With the last keyword kept on screen while the next loads, the detail may not be this keyword's yet
   const stale = detail !== undefined && (detail.keyword.tracked_keyword_id !== keywordId || read.refetching);
-
-  const refs = useMemo(() => (detail === undefined ? [] : pageRefs(detail)), [detail]);
-  const lanes = useMemo(() => (detail === undefined ? [] : timelineLanes(detail, refs)), [detail, refs]);
-  const switches = useMemo(() => (detail === undefined ? [] : switchList(detail, refs)), [detail, refs]);
 
   const at = inspector.position(order);
   const step = (direction: 'next' | 'previous'): void => inspector.step(direction, order);
@@ -138,8 +129,6 @@ function KeywordDrawer({
               <InspectorPages
                 detail={detail}
                 scope={scope}
-                workspaceSlug={workspaceSlug}
-                projectSlug={projectSlug}
                 keywordId={keywordId}
                 stale={stale}
                 device={state.device}
@@ -147,9 +136,6 @@ function KeywordDrawer({
               />
             }
           />
-        </InspectorPanel>
-        <InspectorPanel<TabId> value="timeline">
-          <InspectorTimeline lanes={lanes} switches={switches} oneCheckChanges={keyword.one_check_changes} />
         </InspectorPanel>
         <InspectorPanel<TabId> value="notes">
           <InspectorNotes

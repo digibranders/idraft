@@ -58,12 +58,23 @@ def test_a_task_asks_for_what_the_rules_say() -> None:
         "device": "desktop",
         "depth": 20,
         "priority": 1,
-        "load_async_ai_overview": True,
         "group_organic_results": True,
         "calculate_rectangles": False,
         "resolve_poisoned_results": True,
         "tag": TAG,
     }
+
+
+def test_a_rank_task_does_not_ask_for_the_ai_overview() -> None:
+    assert "load_async_ai_overview" not in task_body(_request(_params()), TAG)
+
+
+def test_an_ai_overview_task_loads_it_and_skips_the_resolving_pass() -> None:
+    body = task_body(_request(_params(depth=10, ai_overview=True, resolve_poisoned=False)), TAG)
+
+    assert body["load_async_ai_overview"] is True
+    assert body["depth"] == 10
+    assert "resolve_poisoned_results" not in body
 
 
 @pytest.mark.parametrize(

@@ -38,7 +38,7 @@ from idraft.api.schemas.common import (
 from idraft.api.schemas.entities import EntityRef
 from idraft.api.schemas.metrics import MetricValue, Usd
 from idraft.domain.search_engines import SearchEngine
-from idraft.ranks.depth import UNAVAILABLE
+from idraft.ranks.depth import RETIRED, UNAVAILABLE
 
 _SYSTEMS: Final = {"desktop": ("windows", "macos"), "mobile": ("android", "ios")}
 DepthProfile = Literal[
@@ -48,8 +48,10 @@ DepthProfile = Literal[
 
 def _offered(profile: DepthProfile) -> DepthProfile:
     """`until_own_match_100` needs `stop_crawl_on_match`, which the adapter does not send yet
-    (docs/06 section 2.3): no rank check would be planned for it, so it is refused when set."""
-    if profile in UNAVAILABLE:
+    (docs/06 section 2.3): no rank check would be planned for it, so it is refused when set. The
+    weekly profiles are retired: collection is monthly by default and checks every keyword at
+    depth 100 (spec 2026-12-05)."""
+    if profile in UNAVAILABLE or profile in RETIRED:
         raise PydanticCustomError(
             "depth_profile_not_available",
             "The depth profile `{profile}` is not offered yet.",

@@ -983,7 +983,7 @@ export function mountGraph({ stage, host, dataKey, pages, links, home, hostName,
   // One bar at the foot, as a status bar: the zoom, what the colours stand for, and how much is in view
   const foot = el('div', `absolute inset-x-3 bottom-3 flex items-center gap-3 p-0.5 pr-3 ${FLOAT}`);
   const zoom = el('div', 'flex shrink-0 items-center gap-0.5');
-  const percentButton = el('button', 'h-7 w-12 rounded-sm type-meta num text-foreground-secondary hover:bg-surface-hover focus-visible:focus-ring');
+  const percentButton = el('button', 'inline-flex h-control-sm w-12 items-center justify-center rounded-md border border-transparent px-0 type-body-strong num text-foreground-secondary hover:bg-surface-hover hover:text-foreground focus-visible:focus-ring');
   percentButton.type = 'button';
   percentButton.setAttribute('aria-label', 'Fit everything');
   percentButton.dataset.tip = 'Fit everything';
@@ -997,8 +997,9 @@ export function mountGraph({ stage, host, dataKey, pages, links, home, hostName,
     moveView(next, true);
   };
   percentButton.addEventListener('click', fit);
-  zoom.append(control('zoom-out', 'Zoom out', () => zoomBy(1 / 1.4)), percentButton, control('zoom-in', 'Zoom in', () => zoomBy(1.4)), el('span', 'mx-0.5 h-4 w-px bg-border'), control('scan', 'Fit everything', fit), el('span', 'mx-0.5 h-4 w-px bg-border'), control('download', 'Save as an image', saveImage), keyButton);
-  const legend = el('div', 'flex h-7 min-w-0 flex-1 items-center gap-x-3 overflow-hidden type-meta text-foreground-secondary');
+  zoom.append(control('zoom-out', 'Zoom out', () => zoomBy(1 / 1.4)), percentButton, control('zoom-in', 'Zoom in', () => zoomBy(1.4)), control('maximize-2', 'Fit everything', fit), el('span', 'mx-0.5 h-4 w-px bg-border'), control('download', 'Save as an image', saveImage), keyButton);
+  const legend = el('ul', 'flex h-7 min-w-0 flex-1 flex-wrap gap-x-3 overflow-hidden type-meta text-foreground-secondary');
+  legend.setAttribute('aria-label', 'Legend');
   const status = el('p', 'shrink-0 type-meta text-foreground-secondary');
   status.setAttribute('role', 'status');
   // The strip folds away to a single button, to give the map its whole height
@@ -1028,7 +1029,7 @@ export function mountGraph({ stage, host, dataKey, pages, links, home, hostName,
   }
   function fillLegend() {
     const item = (text, ...marks) => {
-      const node = el('span', 'flex items-center gap-1.5 whitespace-nowrap');
+      const node = el('li', 'flex h-7 items-center gap-1.5 whitespace-nowrap');
       const dots = el('span', 'flex items-center gap-0.5');
       dots.append(...marks);
       node.append(dots, text);
@@ -1078,7 +1079,7 @@ export function mountGraph({ stage, host, dataKey, pages, links, home, hostName,
     }
     percentButton.textContent = `${Math.round((goalView ?? view).k * 100)}%`;
     // Short, so the key beside it keeps its room; what the size stands for is in the tooltip
-    status.textContent = `${count(points.filter((point) => point.meta.kind === 'page').length)} of ${addresses(pages.length)}`;
+    status.textContent = `${count(points.filter((point) => point.meta.kind === 'page').length)} of ${count(pages.length)} pages`;
     status.title = `Addresses in view. Sized by ${SIZE_WORD[opts.size]}.`;
     fillLegend();
   }

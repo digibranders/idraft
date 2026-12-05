@@ -297,4 +297,14 @@ export interface DataTableProps<TRow> {
   filteredEmptyState: ReactNode;
   /** Freshness in the footer: "Updated 12m ago". */
   footerNote?: string | undefined;
+  /**
+   * Drops the footer when it would hold only the count, which the toolbar already shows. A footer with page
+   * controls (`server`) or a `footerNote` stays. Off by default, so every table keeps its footer.
+   */
+  hideCountOnlyFooter?: boolean | undefined;
+  /**
+   * The size of the body text: `table` (12 / 16, the default) or `body` (14 / 20, regular). Column headers stay at
+   * 12 px, and a group row stays 14 px medium. Off by default, so every other table keeps its text.
+   */
+  bodyType?: 'table' | 'body' | undefined;
 }

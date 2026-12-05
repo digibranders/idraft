@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, MapPin, Monitor, Smartphone } from 'lucide-react';
+import { ChevronDown, MapPin } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { parseAsInteger, parseAsStringLiteral, useQueryStates } from 'nuqs';
 import { useMemo, type ReactElement } from 'react';
@@ -10,10 +10,10 @@ import type { Device } from './keyword-pairs';
 import type { ProjectDefaults } from './add-keywords/add-keywords-dialog';
 import type { KeywordCountries, KeywordCountry } from './keyword-countries';
 import { readCountries, type Country } from './keyword-filters';
+import { DeviceToggle } from '@/components/app/device-toggle';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { Combobox } from '@/components/ui/combobox';
 import { Icon } from '@/components/ui/icon';
-import { SegmentedControl } from '@/components/ui/segmented-control';
 import { COUNTRIES_KEY } from '@/lib/locations/countries';
 import { cn } from '@/lib/utils';
 
@@ -110,17 +110,12 @@ export function KeywordDeviceControl({ scope }: { scope: KeywordScope }): ReactE
   const t = useTranslations('rankings.scope');
   const columns = useTranslations('rankings.columns');
   return (
-    <SegmentedControl<Device>
-      semantics="view"
-      label={t('device')}
+    <DeviceToggle
       value={scope.device}
       onValueChange={scope.setDevice}
-      size="sm"
-      iconOnly
-      items={[
-        { value: 'desktop', label: columns('desktop'), icon: Monitor },
-        { value: 'mobile', label: columns('mobile'), icon: Smartphone },
-      ]}
+      label={t('device')}
+      desktopLabel={columns('desktop')}
+      mobileLabel={columns('mobile')}
     />
   );
 }

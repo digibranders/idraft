@@ -2729,13 +2729,11 @@
       "reportName": "keyword-import-{date}.csv"
     },
     "pages": {
-      "label": "Pages that rank for this keyword",
-      "title": "{count, plural, one {Ranking page} other {# pages rank for this keyword}}",
+      "label": "Pages ranking for {keyword}",
       "page": "Page",
       "best": "Best rank",
       "subResult": "Sub-result of the page above",
-      "checked": "At the last check, {time}.",
-      "competing": "Pages competing for one keyword can hold each other back."
+      "open": "{count, plural, one {Pages ranking for {keyword}} other {Pages ranking for {keyword}: # pages}}"
     },
     "export": {
       "open": "Export",
@@ -2770,8 +2768,6 @@
     },
     "add": {
       "open": "Add keywords",
-      "options": "Add keywords options",
-      "moreWays": "More ways to add keywords",
       "importFile": "Import from a file",
       "title": "Add keywords",
       "description": "Keywords are tracked on Google. Their metrics arrive within minutes.",
@@ -3127,8 +3123,6 @@
     },
     "columns": {
       "keyword": "Keyword",
-      "openRankingPage": "Open the ranking page of {keyword}: {url}",
-      "openRankingPageMany": "Open the ranking page of {keyword}: {url}. {count} pages rank for this keyword",
       "rowName": "{keyword}, {location}",
       "rowNameLanguage": "{keyword}, {location}, {language}",
       "country": "Location",
@@ -3166,7 +3160,6 @@
       "brandsTooltip": "The competitors that rank for this keyword, best rank first",
       "brandsTitle": "Brands ranking for this keyword",
       "brandsSubtitle": "{keyword} · Best rank first",
-      "brandsNote": "The brands that rank in the results for this keyword on this device. A green check means your site ranks too.",
       "brandsOwn": "Your site",
       "brandsYou": "You",
       "brandsOwnRanks": "Your site ranks for this keyword",
@@ -3456,7 +3449,8 @@
         "keywordCopied": "Keyword copied",
         "changeDepth": "Change depth profile",
         "archive": "Archive keyword",
-        "unarchive": "Unarchive keyword"
+        "unarchive": "Unarchive keyword",
+        "editTracking": "Edit tracking settings"
       },
       "archive": {
         "archived": "1 keyword archived",
@@ -3504,66 +3498,20 @@
         "infoWhat": "How many times a month people search Google for this keyword.",
         "infoHow": "The data provider’s estimate for each month, for the keyword’s location and language. A month the provider has no value for is not drawn as zero."
       },
-      "links": {
-        "title": "Groups and tags",
-        "groups": "Groups",
-        "noGroups": "In no group",
-        "tags": "Tags",
-        "noTags": "No tags",
-        "termsPlaceholder": "Choose tags",
-        "termsEmpty": "No tags match “{query}”",
-        "noTerm": "None",
-        "chips": "Chosen {field}",
-        "remove": "Remove {value}",
-        "single": "One tag at most"
-      },
       "tracking": {
-        "title": "Tracking",
         "targetUrl": "Target URL",
         "targetUrlHint": "The page you want to rank for this keyword",
         "targetUrlInvalid": "Enter a full address that starts with http:// or https://",
         "targetUrlTooLong": "Use at most {max} characters",
-        "none": "None",
         "priority": "Priority",
         "priorityValue": "{priority, select, 1 {1, highest} 5 {5, lowest} other {{priority}}}",
         "intent": "Intent",
-        "intentManual": "{intent}, set by hand",
         "intentHint": "Setting it by hand keeps it when Labs sends a different one",
-        "stage": "Funnel stage",
-        "depth": "Depth profile",
-        "schedule": "Schedule",
-        "scheduleValue": "{name}, next {time}",
-        "noSchedule": "The project's default",
-        "source": "Added through",
-        "added": "Added",
-        "addedBy": "{date} by {name}"
+        "stage": "Funnel stage"
       },
       "competitors": {
         "title": "Competitors",
-        "description": "Rank checks compare this keyword against these competitors.",
-        "added": "Added for this keyword",
-        "leftOut": "Left out for this keyword: {names}",
-        "none": "No competitors for this keyword",
-        "noneReason": "The project has no SEO competitors, or they are all left out here.",
-        "noCandidates": "The project has no competitors yet",
-        "noCandidatesReason": "Add them in Project settings, then choose them here.",
-        "watch": "Watched",
-        "fieldset": "Competitors for this keyword",
-        "failed": "The competitors did not load"
-      },
-      "history": {
-        "title": "Configuration history",
-        "version": "Version {version}",
-        "current": "Current",
-        "changedBy": "{date} by {name}",
-        "changedBySystem": "{date}",
-        "settings": "{depth} · {target}",
-        "depth": "Depth: {depth}",
-        "target": "Target: {url}",
-        "noTarget": "No target URL",
-        "reason": "Reason: {reason}",
-        "more": "{count, plural, one {# earlier version} other {# earlier versions}}",
-        "failed": "The history did not load"
+        "none": "No brand ranks for this keyword yet"
       },
       "depthDialog": {
         "title": "Change depth profile",
@@ -3577,6 +3525,17 @@
         "notAvailable": "This depth profile is not available yet. Choose another.",
         "submit": "Change depth",
         "done": "Depth profile changed"
+      },
+      "groupChip": {
+        "title": "Groups",
+        "label": "Groups: {groups}",
+        "edit": "Groups: {groups}. Change groups",
+        "more": "+{count}"
+      },
+      "trackingDialog": {
+        "title": "Edit tracking settings",
+        "description": "Settings of “{keyword}”",
+        "done": "Tracking settings saved"
       }
     }
   },
@@ -8796,24 +8755,17 @@
     "noAccessReason": "Ask a project owner to give you access to the project data.",
     "toolbar": {
       "label": "Scope and actions",
-      "scope": "Scope",
       "trigger": "{name}: {value}",
       "device": "Device",
       "desktop": "Desktop",
       "mobile": "Mobile",
       "group": "Group",
-      "allGroups": "All groups",
-      "groupSearch": "Search groups",
-      "groupEmpty": "No group matches “{query}”",
-      "groupClear": "Clear the search",
-      "groupOpen": "Show the groups",
       "period": "Period",
       "days14": "Last 14 days",
       "days30": "Last 30 days",
       "days90": "Last 90 days",
-      "reset": "Reset scope",
       "export": "Export",
-      "exportLabel": "Export this table as CSV"
+      "exportCsv": "CSV, table only"
     },
     "show": {
       "label": "Show",
@@ -8869,47 +8821,6 @@
       },
       "tip": "{label}. {what}"
     },
-    "measures": {
-      "label": "Cannibalization measures",
-      "aria": "{label}: {value}. {hint}",
-      "change": "{before} in the {days} days before. Counts are not tested for detectability.",
-      "places": "{count, plural, one {# place} other {# places}}",
-      "conflicts": {
-        "label": "Keywords with a conflict",
-        "what": "How many keywords that have a verdict have two or more of your pages in conflict.",
-        "how": "Likely cannibalization, co-ranking and unstable page together. A keyword has a verdict from 10 ranked checks in the period, and only while its ranking page sits within the top 30.",
-        "whatLive": "{count} of {ranked} keywords with a verdict have a conflict."
-      },
-      "likely": {
-        "label": "Likely cannibalization",
-        "what": "Keywords where two or more of your pages swap the best rank and the keyword ranks 3 or more places worse when the other page ranks.",
-        "how": "Evidence of competition, not proof of cause."
-      },
-      "together": {
-        "label": "Co-ranking",
-        "what": "Keywords where two of your pages are both in the top 20 on at least half of the checks.",
-        "how": "A page nested under another of your results (a sub-result) does not count."
-      },
-      "unstable": {
-        "label": "Unstable page",
-        "what": "Keywords where the ranking page changes often and the rank does not get worse for it.",
-        "how": "The ranking page changed on at least 2 of every 10 checks, and the rank did not get worse."
-      },
-      "volume": {
-        "label": "Search volume at risk",
-        "what": "Monthly searches of the keywords with likely cannibalization.",
-        "how": "The sum of the keyword search volumes, as the provider reports them. It sizes the problem and does not estimate lost clicks.",
-        "whatLive": "Monthly searches of the {count, plural, one {# keyword} other {# keywords}} with likely cannibalization."
-      },
-      "gap": {
-        "label": "Typical rank gap",
-        "what": "How many places lower a keyword ranks, in the middle of the likely cases, when another page is the ranking page.",
-        "how": "The median over the keywords with likely cannibalization in the period.",
-        "howLive": "The median over {count, plural, one {# keyword} other {# keywords}} with likely cannibalization, in the last {days} days.",
-        "none": "None yet"
-      },
-      "notKnown": "Not known"
-    },
     "columns": {
       "keyword": "Keyword",
       "location": "Location",
@@ -8920,8 +8831,6 @@
       "history": "Ranking page",
       "when": "When",
       "switch": "Switch",
-      "rankChange": "Rank",
-      "held": "Held",
       "type": "Type"
     },
     "tips": {
@@ -8944,11 +8853,7 @@
       "notTarget": "Not the target page",
       "notTargetTip": "Ranks with {current}. The target page is {target}.",
       "pagesLabel": "{count, plural, one {# page} other {# pages}} for {keyword}: {pages}. Show the list with addresses and numbers.",
-      "pageLabel": "page {letter}, {path}",
-      "rankBefore": "{before} to {after}",
-      "heldDays": "{count, plural, one {# day} other {# days}}",
-      "moved": "Moved",
-      "flipFlop": "Flip-flop"
+      "pageLabel": "page {letter}, {path}"
     },
     "strip": {
       "label": "{checks, plural, one {# check} other {# checks}} in the last {days} days: {pages}. {switches, plural, one {# switch} other {# switches}}",
@@ -8969,8 +8874,6 @@
     "keywordTable": {
       "caption": "Tracked keywords and the pages of yours that rank for them",
       "rowLabel": "Open {keyword}",
-      "footer": "{count, plural, one {# keyword} other {# keywords}}",
-      "updated": "Updated {date} · daily checks",
       "emptyTitle": "No conflicts in this scope",
       "emptyReason": "No keyword in the last {days} days has two of your pages competing. Choose a longer period, or look at all keywords.",
       "showAll": "Show all keywords",
@@ -8978,8 +8881,6 @@
       "noMatchSearch": "No keyword contains “{query}”.",
       "clearSearch": "Clear search",
       "truncated": "Showing the first {read} of {total} keywords",
-      "tooEarly": "{count} too early to judge",
-      "tooDeep": "{count} not ranking high enough to judge",
       "tooEarlyLine": "{collected} of {min} checks collected. Verdicts start when a keyword has {min} ranked checks, in about {days, plural, one {# day} other {# days}}.",
       "tooEarlyDone": "{collected} of {min} checks collected. Verdicts start when a keyword has {min} ranked checks."
     },
@@ -9002,40 +8903,13 @@
       "loadFailedReason": "The server returned an error. The page behind this drawer is unchanged.",
       "tabs": {
         "overview": "Evidence",
-        "timeline": "Timeline",
         "notes": "Notes"
       },
       "notes": {
         "addLabel": "Add a note to {keyword}",
         "placeholder": "What you changed for this keyword, what is planned, what to check later.",
-        "empty": "No notes on this keyword yet.",
-        "emptyWhy": "Write down what you changed and when, so the next move in its rank has a reason beside it.",
-        "footer": "Everyone in this workspace can read these notes. They stay with this keyword on this device and location.",
         "loadFailed": "The notes of this keyword could not be loaded",
         "loadFailedReason": "The server returned an error. Nothing else in this drawer changed."
-      },
-      "sentence": {
-        "likely": "{a} and {b} took turns as the ranking page {count, plural, one {# time} other {# times}}. When {b} ranked, the keyword sat {gap, plural, one {# place} other {# places}} lower.",
-        "coRanking": "{a} (median {aMedian}) and {b} (median {bMedian}) were both in the top 20 on {share} of checks.",
-        "unstable": "The ranking page changed {count, plural, one {# time} other {# times}} and the rank held, so the keyword did not get worse for it.",
-        "noneChanged": "{page} ranks. The ranking page changed {count, plural, one {# time} other {# times}} in this period, which is not enough to call it a conflict.",
-        "noneSteady": "{page} is the only page that ranks, and it has not changed."
-      },
-      "evidence": {
-        "title": "What the checks show",
-        "meta": "{count, plural, one {# ranked check} other {# ranked checks}}",
-        "note": "{what} This is evidence of competition between your pages, not proof of cause.",
-        "aboutLabel": "About this evidence",
-        "aboutFigure": "About {name}",
-        "gap": "Rank gap",
-        "switches": "Switches",
-        "together": "Together",
-        "tips": {
-          "gap": "Places lower the keyword ranks when another page, not the page to compare with, is the ranking page.",
-          "switches": "Confirmed switches in the last {days} days.",
-          "switchesHeld": "Confirmed switches in the last {days} days. {count, plural, one {# one-check change was} other {# one-check changes were}} not counted.",
-          "together": "Share of checks with two of your pages in the top 20."
-        }
       },
       "rank": {
         "title": "Rank by page",
@@ -9043,17 +8917,6 @@
         "header": "Check",
         "summary": "Rank of each of your pages for {keyword} over the last {days} days. {pages}",
         "page": "Page {letter}, {path}: median rank {median}."
-      },
-      "causes": {
-        "title": "Possible causes to check",
-        "meta": "Hypotheses, not findings",
-        "aboutLabel": "About the possible causes",
-        "titleOverlap": "The titles share {share} of their words: {a} and {b}.",
-        "sameSection": "Same section of the site: both pages are under {section}, so they may answer the same question and leave Google no clear choice.",
-        "differentSections": "Different sections of the site, {a} and {b}. The address is the only page type we have, so check which one the searcher wants.",
-        "offTarget": "The target page is {target}, but {current} ranks.",
-        "coRanking": "Two pages in the top 20 can be fine: each may win a different searcher.",
-        "internalLinks": "Internal links and anchor text may point several pages at the same phrase. Check the links to each page."
       },
       "options": {
         "targetSaved": "Target page set",
@@ -9063,25 +8926,6 @@
         "targetFailed": "Could not change the target page",
         "targetFailedReason": "The target page of {keyword} is unchanged. Try again.",
         "targetFailedAccess": "You do not have permission to edit this keyword. Nothing changed."
-      },
-      "timeline": {
-        "lanesTitle": "Ranking page by day",
-        "lanesMeta": "{count, plural, one {# check} other {# checks}}",
-        "lanesLabel": "Ranking page on each of the last {count} checks. {pages} The switches are listed below.",
-        "laneText": "Page {letter}, {path}: ranking page on {count, plural, one {# check} other {# checks}}.",
-        "key": "Full color: the ranking page. Faded: ranked beside it. Outlined: the result address was hidden, so the check names no page.",
-        "cellRanking": "{date}: rank {rank}, the ranking page",
-        "cellBeside": "{date}: rank {rank}, beside the ranking page",
-        "cellNone": "{date}: not in the top 100",
-        "cellUnreadable": "{date}: result address hidden, not read",
-        "switchesTitle": "Switches",
-        "switchesMeta": "{count, plural, one {# confirmed switch} other {# confirmed switches}}",
-        "caption": "Confirmed switches of the ranking page",
-        "changedTo": "changed to",
-        "emptyTitle": "No confirmed switch",
-        "emptyReason": "The ranking page did not change and stay changed in this period.",
-        "emptyOneCheck": "{count, plural, one {# one-check change} other {# one-check changes}} did not hold, so {count, plural, one {it is} other {they are}} not counted.",
-        "laneGroup": "Page {letter}, {path}: one cell per check. Use the arrow keys to move between checks."
       },
       "pages": {
         "title": "Your pages for this keyword",
@@ -9097,8 +8941,6 @@
           "target": "Target"
         },
         "source": {
-          "loading": "Reading the numbers from Search Console.",
-          "ok": "Search Console, {range}. Shares are among these pages. A search that shows two of them counts for each, so the rows do not add up to the keyword's total.",
           "failed": "Search Console is busy, so the numbers are not shown."
         },
         "retry": "Try again",
@@ -9107,12 +8949,7 @@
         "setTarget": "Set as target page",
         "setTargetLabel": "Set {path} as target page",
         "clearTargetLabel": "Clear target page, now {path}",
-        "isTarget": "Target page",
-        "noAccess": "Setting a target page needs permission to edit keywords.",
-        "plan": "Plan a merge or redirect",
-        "planNote": "Opens Internal links on the links between the two pages.",
-        "serp": "Open the SERP snapshot",
-        "serpNote": "Opens the keyword on the Keywords page, on its SERP snapshots."
+        "isTarget": "Target page"
       },
       "groups": "{count, plural, one {Group} other {Groups}}: {names}",
       "notFoundTitle": "This keyword is not in the table",
@@ -9147,18 +8984,6 @@
       "gap": "Not known",
       "target": "No target set",
       "searchConsole": "Not known"
-    },
-    "line": {
-      "likely": "{a} and {b} take turns. {places, plural, one {# place} other {# places}} lower when {b} ranks.",
-      "coRanking": "{a} and {b} both rank in the top 20 on {share} of checks.",
-      "unstable": "The ranking page changed {count, plural, one {# time} other {# times}}, with little change in rank.",
-      "noneAlone": "{a} ranks alone.",
-      "noneSeveral": "{a} ranks. {b} shows now and then.",
-      "earlyPage": "{b} also ranked on {n} of {checks} checks, beside {a}. Too early for a verdict.",
-      "earlySwitch": "The ranking page changed {count, plural, one {once} other {# times}} in {checks, plural, one {# check} other {# checks}}. Too early for a verdict.",
-      "insufficient": "{checks} of {min} checks so far.",
-      "tooDeep": "Around rank {rank}. Verdicts are given within the top {judge}.",
-      "unranked": "None of your pages ranked in the top 100."
     }
   },
   "fanout": {
@@ -10772,9 +10597,6 @@
         "editLabel": "Edit your note",
         "delete": "Delete note",
         "showOlder": "Show older notes",
-        "empty": "No notes on this page yet.",
-        "emptyWhy": "Write down what you changed and when, so the next drop or rise in its numbers has a reason beside it.",
-        "footer": "Everyone in this workspace can read these notes. They stay with this address when the site is crawled again.",
         "loadFailed": "The notes of this page could not be loaded",
         "added": "Note added",
         "saved": "Note saved",
@@ -13294,6 +13116,9 @@
     "syncing": "Syncing",
     "syncNow": "Sync now",
     "syncNowFor": "Sync {product} now",
+    "syncIcon": "Sync {product}",
+    "syncIconTooltip": "Sync {product}. Last synced {relative}.",
+    "syncIconNever": "Sync {product}. Not synced yet.",
     "tooltip": "{product} synced {relative}. Data through {through}.",
     "tooltipNoData": "{product} synced {relative}.",
     "tooltipFresh": "{product} synced {relative}. Final data through {through}. Fresh data through {fresh}, it may still change.",

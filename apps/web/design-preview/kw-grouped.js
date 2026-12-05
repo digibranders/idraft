@@ -27,6 +27,7 @@ const DEVICES = [
   ['desktop', 'Desktop', 'monitor'],
   ['mobile', 'Mobile', 'smartphone'],
 ];
+const KEYWORD_COLUMN = 340;
 const CELL = 'border-b border-border-subtle px-3 align-middle bg-inherit';
 /** A cell that has no padding of its own: the checkbox and the actions. */
 const BARE = 'border-b border-border-subtle align-middle bg-inherit';
@@ -35,6 +36,8 @@ const rowHeight = () => (state.density === 'compact' ? 'h-row-compact' : 'h-row'
 // -------------------------------------------------------------------------------------------------
 // Cells
 
+/** "Nov 3, 06:40" as "Nov 3": the table says the day, not the time. */
+const dateOnly = (text) => text.replace(/,\s*\d{1,2}:\d{2}.*$/, '');
 const muted = (text) => el('span', 'text-foreground-tertiary', text);
 const num = (text) => el('span', 'num', text);
 const clip = (text, className = '') => el('span', `block truncate ${className}`, text);
@@ -94,12 +97,12 @@ function keywordRow(keyword, columns, grouped) {
   line.append(text);
   if (info.url) {
     const total = pagesOf(keyword).length;
-    const link = el('a', 'flex h-7 min-w-7 shrink-0 items-center justify-center gap-0.5 rounded-md px-1 text-foreground-muted hover:bg-surface-hover hover:text-foreground');
-    link.href = info.url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
+    const link = el('button', 'flex h-7 min-w-7 shrink-0 items-center justify-center gap-0.5 rounded-md px-1 text-foreground-muted hover:bg-surface-hover hover:text-foreground focus-visible:focus-ring');
+    link.type = 'button';
     link.dataset.pages = keyword.id;
-    link.setAttribute('aria-label', `Open the ranking page of ${keyword.keyword}: ${info.url}${total > 1 ? `. ${total} pages rank for this keyword` : ''}`);
+    link.setAttribute('aria-haspopup', 'dialog');
+    link.setAttribute('aria-expanded', 'false');
+    link.setAttribute('aria-label', `Pages ranking for ${keyword.keyword}${total > 1 ? `: ${total} pages` : ''}`);
     link.append(icon('link', 'shrink-0 size-icon'));
     if (total > 1) link.append(el('span', 'num type-micro text-warning-text', String(total)));
     const trailing = el('span', 'shrink-0');
@@ -127,8 +130,8 @@ function keywordRow(keyword, columns, grouped) {
     group: () => td(keyword.group ? clip(keyword.group) : muted('None')),
     tags: () => td(muted('None')),
     best: () => td(top === Infinity ? muted('Not known') : num(String(top))),
-    updated: () => td(el('span', 'num text-foreground-tertiary', info.updated)),
-    added: () => td(el('span', 'num text-foreground-tertiary', info.added)),
+    updated: () => td(el('span', 'num text-foreground-tertiary', dateOnly(info.updated))),
+    added: () => td(el('span', 'num text-foreground-tertiary', dateOnly(info.added))),
   };
   row.append(selectCell(`Select ${keyword.keyword}, ${keyword.country}`, [keyword.id], ''), name, ...columns.map((column) => cells[column.id]()));
   if (grouped) row.append(td(menuButton(`Actions for ${keyword.keyword}`, (node) => keywordMenu(node, keyword), false), 'px-0 text-center'));
@@ -184,7 +187,7 @@ function groupRow(group, items, columns) {
     aio: () => figure(`${m.cited} cited`, m.cited === 0),
     priority: () => td(),
     best: () => td(),
-    updated: () => td(m.updated === null ? el('span', 'block truncate text-foreground-tertiary', 'Not known') : el('span', 'block truncate num text-foreground-tertiary', m.updated)),
+    updated: () => td(m.updated === null ? el('span', 'block truncate text-foreground-tertiary', 'Not known') : el('span', 'block truncate num text-foreground-tertiary', dateOnly(m.updated))),
     added: () => td(),
   };
   row.append(selectCell(`Select ${group.name}, ${plural(items.length, 'keyword')}`, ids, ''), name, ...columns.map((column) => cells[column.id]()), td(menuButton(`Actions for ${group.name}`, (node) => groupMenu(node, group.name), true), 'px-0 text-center'));
@@ -409,9 +412,10 @@ function render() {
           }));
     scroller.append(none);
   } else {
-    const table = el('table', 'table-fixed border-separate border-spacing-0 type-table');
+    const table = el('table', 'table-fixed border-separate border-spacing-0 type-body');
     table.dataset.appType = '';
-    const widths = [40, 200, ...columns.map((column) => column.width), ...(grouped ? [40] : [])];
+    // The Keyword column: 14 px names, the link count and a child row's indent show in full for nearly every Eventus name
+    const widths = [40, KEYWORD_COLUMN, ...columns.map((column) => column.width), ...(grouped ? [40] : [])];
     table.style.width = `${widths.reduce((total, width) => total + width, 0)}px`;
     table.setAttribute('aria-label', grouped ? 'Keyword groups' : 'Keywords');
     const cols = el('colgroup', '');
@@ -437,9 +441,8 @@ function render() {
     table.append(cols, head, tableBody(grouped, columns, items));
     scroller.append(table);
   }
-  const foot = el('div', 'flex h-12 shrink-0 items-center gap-3 border-t border-border-subtle px-3');
-  foot.append(el('p', 'num type-meta', plural(items.length, 'keyword')));
-  panel.append(scroller, foot);
+  // No footer: the table has no page controls and the count is in the toolbar (DataTable's hideCountOnlyFooter)
+  panel.append(scroller);
   closePages();
   const typing = document.activeElement?.dataset?.search !== undefined;
   const body = el('div', 'flex min-h-0 flex-1 flex-col');
@@ -486,20 +489,38 @@ function chips() {
   });
 }
 
-/** Search Console is connected: when its numbers were synced, and a way to sync them now (components/app/status/sync-status.tsx). */
-let synced = 'Synced 3d ago';
-function syncStatus() {
-  const wrap = el('span', 'inline-flex flex-wrap items-center gap-x-2 gap-y-1 align-middle');
-  const when = el('button', 'cursor-default rounded-sm type-meta focus-visible:focus-ring', synced);
-  when.type = 'button';
-  const now = button(SECONDARY, SIZE_SM, [icon('refresh-cw', 'shrink-0 size-icon-sm'), document.createTextNode('Sync now')]);
-  now.addEventListener('click', () => {
-    synced = 'Synced just now';
-    when.textContent = synced;
+/**
+ * Search Console is connected: the Sync button of the top bar (components/app/status/sync-icon-button.tsx). Its
+ * tooltip says what it syncs and when it last synced; the time is no longer on the page header.
+ */
+let lastSynced = '3d ago';
+const syncTip = () => `Sync Search Console. Last synced ${lastSynced}.`;
+function syncButton() {
+  const sync = topBarButton('refresh-cw', 'Sync Search Console', syncTip());
+  sync.addEventListener('click', () => {
+    lastSynced = 'just now';
+    sync.dataset.tip = syncTip();
   });
-  const note = el('span', 'type-meta text-foreground-tertiary');
-  note.setAttribute('role', 'status');
-  wrap.append(when, now, note);
+  return sync;
+}
+
+/** An icon-only button of the top bar: 36 px, a 18 px icon, the name as its tooltip (components/app/shell/top-bar.tsx). */
+function topBarButton(iconName, label, tip = label, kind = GHOST) {
+  // The filled Add button is 32 px with a 16 px icon, as the location chip and the avatar beside it; a 36 px fill looks oversized
+  const small = kind === PRIMARY;
+  const node = button(kind, small ? ICON_SM : 'size-control', [icon(iconName, `shrink-0 ${small ? 'size-icon-sm' : 'size-icon-md'}`)], label);
+  node.dataset.tip = tip;
+  return node;
+}
+
+/** After the location: Sync, Export and Add, through the top bar's slot. */
+function topBarActions() {
+  const wrap = el('span', 'flex items-center gap-1 sm:gap-3');
+  const exportButton = topBarButton('download', 'Export');
+  exportMenu(exportButton);
+  const add = topBarButton('plus', 'Add keywords', 'Add keywords', PRIMARY);
+  addMenu(add);
+  wrap.append(syncButton(), exportButton, add);
   return wrap;
 }
 
@@ -540,15 +561,7 @@ function pageRow(items) {
   const right = el('div', 'order-2 ml-auto flex h-control-sm max-w-full min-w-0 items-center gap-3');
   const more = button(SECONDARY, ICON_SM, [icon('ellipsis', 'shrink-0 size-icon-sm')], 'More actions');
   moreMenu(more);
-  const exportButton = button(SECONDARY, SIZE_SM, [icon('download', 'shrink-0 size-icon-sm'), document.createTextNode('Export')]);
-  exportMenu(exportButton);
-  const add = button(PRIMARY, `${SIZE_SM} rounded-r-none`, [icon('plus', 'shrink-0 size-icon-sm'), document.createTextNode('Add keywords')]);
-  add.dataset.add = '';
-  const arrow = button(PRIMARY, `${ICON_SM} -ml-px rounded-l-none border-l border-l-primary-hover`, [icon('chevron-down', 'shrink-0 size-icon-sm')], 'More ways to add keywords');
-  addMenu(arrow);
-  const split = el('div', 'inline-flex');
-  split.append(add, arrow);
-  right.append(el('p', 'min-w-0 type-meta md:whitespace-nowrap', updatedText()), syncStatus(), more, exportButton, split);
+  right.append(el('p', 'min-w-0 type-meta md:whitespace-nowrap', updatedText()), more);
   row.append(title, left, right);
   wrap.append(row);
   return wrap;
@@ -592,8 +605,6 @@ view.addEventListener('click', (event) => {
   } else if (data.leaveArchived !== undefined) {
     state.archived = false;
     refresh();
-  } else if (data.add !== undefined) {
-    openAdd({ countries: addScope() });
   } else if (data.toggle) {
     toggleGroup(data.toggle);
   } else if (target.closest('a, [aria-haspopup]')) {
@@ -637,7 +648,7 @@ view.addEventListener('keydown', (event) => {
 });
 
 /**
- * The top bar of the app on the Keywords page: the location of the table and the notifications, then the theme
+ * The top bar of the app on the Keywords page: the location of the table, Sync, Export and Add, and the notifications, then the theme
  * switch, help and the account. The preview's own top bar also has a period button, which the app does not show here;
  * it comes back when the page is left.
  */
@@ -646,6 +657,7 @@ const sidebarName = document.querySelector('[data-project-name]');
 const topbarExtras = [...document.querySelectorAll('#date-button, #location-button')];
 const originalSidebar = sidebarName?.textContent;
 let countryButton = null;
+let barActions = null;
 
 /**
  * The country button of the top bar says the country the table shows, and lists only the countries the project has
@@ -676,10 +688,14 @@ function appChrome(on) {
   if (sidebarName) sidebarName.textContent = on ? PROJECT : originalSidebar;
   countryButton?.remove();
   countryButton = null;
+  barActions?.remove();
+  barActions = null;
   if (on) {
     // The country is a choice of the top bar, as in the preview's own: its button takes the place of the location one
     countryButton = el('span', '');
     topbarExtras[1]?.before(countryButton);
+    barActions = topBarActions();
+    topbarExtras[1]?.before(barActions);
     syncCountry();
   }
 }

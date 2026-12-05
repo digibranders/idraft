@@ -3,11 +3,17 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from idraft.ai.schedule import AI_SCHEDULE, AI_SCHEDULES_MAX, ensure_ai_schedule
+from idraft.ai.schedule import (
+    AI_OVERVIEW_SCHEDULE,
+    AI_SCHEDULE,
+    AI_SCHEDULES_MAX,
+    ensure_ai_overview_schedule,
+    ensure_ai_schedule,
+)
 from idraft.db.engine import workspace_transaction
 from idraft.domain.ai_engines import BASE_PLAN
 from tests.api.auth.support import execute, fetch, make_workspace
@@ -131,3 +137,44 @@ async def test_a_project_whose_answer_schedule_was_deleted_gets_a_new_one_from_t
     )
     every = await fetch(migrated, "SELECT id FROM ops.schedules WHERE project_id = $1", project)
     assert ([row["anchor_date"] for row in live], len(every)) == ([date(2026, 11, 20)], 2)
+
+
+async def test_the_ai_overview_check_takes_the_day_grid_of_the_ai_answers(
+    sessions: Sessions, migrated: PostgresServer
+) -> None:
+    workspace = await make_workspace(migrated)
+    project = await make_project(migrated, workspace.id)
+    await execute(
+        migrated, "UPDATE core.projects SET timezone = 'Europe/Berlin' WHERE id = $1", project
+    )
+    async with workspace_transaction(sessions, workspace.id) as db:
+        await ensure_ai_schedule(db, workspace_id=workspace.id, project_id=project, now=NOW)
+    later = NOW + timedelta(days=1)
+
+    async with workspace_transaction(sessions, workspace.id) as db:
+        await ensure_ai_overview_schedule(
+            db, workspace_id=workspace.id, project_id=project, now=later
+        )
+        # A second call finds the live schedule and leaves it.
+        await ensure_ai_overview_schedule(
+            db, workspace_id=workspace.id, project_id=project, now=later
+        )
+
+    (row,) = await fetch(
+        migrated,
+        "SELECT name, cadence, anchor_date, window_start_local, window_hours, provider_mode, "
+        "selector, next_run_at FROM ops.schedules WHERE project_id = $1 AND workload = "
+        "'ai_overview'",
+        project,
+    )
+    assert tuple(row)[:7] == (
+        AI_OVERVIEW_SCHEDULE.name,
+        "every_two_days",
+        date(2026, 11, 11),  # the AI answers' anchor, not the day this was made
+        time(1, 0),
+        8,
+        "standard_queue",
+        '{"all": true}',
+    )
+    # 12 November is off the grid (the 11th, 13th, ...): the next 01:00 on it is the 13th.
+    assert row["next_run_at"] == datetime(2026, 11, 13, 0, 0, tzinfo=UTC)

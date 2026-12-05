@@ -1,7 +1,7 @@
 /* global document, window, echarts */
 /**
  * The prompt inspector (23 section 4.2, 24 section 9.5): 440 px, with the tabs Latest, History, Citations,
- * Competitors and Stats. The Explorer tells it where a prompt sits in the list; everything else comes from
+ * Competitors, Stats and Notes. The Explorer tells it where a prompt sits in the list; everything else comes from
  * the prompt's own counts.
  */
 import { formatInteger, formatInterval, formatSampleCount } from './vendor/format/number.js';
@@ -9,6 +9,8 @@ import { rateState, wilsonInterval } from './vendor/stats/index.js';
 import { COMPETITORS, ENGINES, NOT_CLASSIFIED, OWN, OWN_DOMAIN, absenceOf, absenceSentence, linkedKeywordOf, relatedKeywordsOf, PROMPT_BY_ID, TYPE_LABEL, WEEKS, answerFor, averageFor, countsOf, engineOf, observationsOf, measures, rollingCounts, seeded, updatedOf } from './prompts-data.js';
 import { initCompareDays } from './prompts-compare.js';
 import { NEUTRAL_BADGE, el, insufficient, keywordRow, percent0, plural } from './prompts-parts.js';
+import { noteCount, notesTab } from './il-notes.js';
+import { noteBadge, openSitePage, promptNotesSubject } from './notes-samples.js';
 
 const ui = window.PreviewUI;
 const charts = window.PreviewCharts;
@@ -439,6 +441,22 @@ compareButton.prepend(icon('columns-3', 'size-icon shrink-0'));
 $('section[data-panel="history"]', inspector).prepend(compareButton);
 compareButton.addEventListener('click', () => openCompare(openPromptId, historyEngine.dataset.value, compareButton));
 
+/** What the team wrote about the prompt: the Notes tab of the page drawer, with the count in its label. */
+function fillNotes(prompt) {
+  const subject = promptNotesSubject(prompt.id, prompt.text);
+  const blocks = notesTab(subject, {
+    redraw: (key) => {
+      fillNotes(prompt);
+      $('[data-panel="prompt-notes"]', inspector).querySelector(`[data-restore="${key}"]`)?.focus();
+    },
+    openPage: openSitePage,
+    goToCheck: () => {},
+  });
+  $('[data-panel="prompt-notes"]', inspector).replaceChildren(...blocks);
+  const count = noteCount(subject);
+  $('[data-tab="prompt-notes"]', inspector).replaceChildren('Notes', ...(count > 0 ? noteBadge(count, plural) : []));
+}
+
 function fillPrompt(id) {
   const prompt = PROMPT_BY_ID.get(id);
   openPromptId = id;
@@ -458,6 +476,7 @@ function fillPrompt(id) {
   fillCitations(prompt);
   fillCompetitors(prompt);
   fillStats(prompt);
+  fillNotes(prompt);
   // The engine with the most observations is the one worth a trend
   const busiest = [...ENGINES].sort((a, b) => prompt.engines[b.code].n - prompt.engines[a.code].n)[0];
   setSelectValue(historyEngine, busiest.code);

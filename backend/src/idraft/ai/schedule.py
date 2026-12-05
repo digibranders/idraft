@@ -92,3 +92,75 @@ async def ensure_ai_schedule(
             next_run_at=next_occurrence(rule, now),
         )
     )
+
+
+AI_OVERVIEW_SCHEDULE: Final = AiScheduleRule(
+    name="Google AI Overview checks", window_start_local=time(1, 0), window_hours=8
+)
+
+
+async def ensure_ai_overview_schedule(
+    db: AsyncSession, *, workspace_id: UUID, project_id: UUID, now: datetime
+) -> None:
+    """The project's Google AI Overview check schedule (spec 2026-12-05, section 4.5), made when
+    the engine is turned on: every second day, 01:00 for eight hours, on the standard queue, on
+    the same day grid as the AI answers (the anchor date of their schedule when the project has
+    one, else the local day it is made on). One a person paused, changed or deleted is left as it
+    is; a switch-on again after a person deleted it makes a new one. The caller holds the project
+    row."""
+    found = await db.execute(
+        select(schedules.c.id)
+        .where(
+            schedules.c.workspace_id == workspace_id,
+            schedules.c.project_id == project_id,
+            schedules.c.workload == TaskWorkload.AI_OVERVIEW.value,
+            schedules.c.deleted_at.is_(None),
+        )
+        .limit(1)
+    )
+    if found.first() is not None:
+        return
+    timezone: str = (
+        await db.execute(
+            select(projects.c.timezone).where(
+                projects.c.workspace_id == workspace_id, projects.c.id == project_id
+            )
+        )
+    ).scalar_one()
+    prompts_anchor = (
+        await db.execute(
+            select(schedules.c.anchor_date)
+            .where(
+                schedules.c.workspace_id == workspace_id,
+                schedules.c.project_id == project_id,
+                schedules.c.workload == TaskWorkload.AI_PROMPT.value,
+                schedules.c.cadence == Cadence.EVERY_TWO_DAYS.value,
+                schedules.c.deleted_at.is_(None),
+            )
+            .order_by(schedules.c.created_at)
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    anchor_date = prompts_anchor or now.astimezone(ZoneInfo(timezone)).date()
+    rule = ScheduleRule(
+        cadence=Cadence.EVERY_TWO_DAYS,
+        timezone=timezone,
+        window_start_local=AI_OVERVIEW_SCHEDULE.window_start_local,
+        anchor_date=anchor_date,
+    )
+    await db.execute(
+        insert(schedules).values(
+            workspace_id=workspace_id,
+            project_id=project_id,
+            workload=TaskWorkload.AI_OVERVIEW.value,
+            name=AI_OVERVIEW_SCHEDULE.name,
+            cadence=rule.cadence.value,
+            anchor_date=anchor_date,
+            timezone=timezone,
+            window_start_local=AI_OVERVIEW_SCHEDULE.window_start_local,
+            window_hours=AI_OVERVIEW_SCHEDULE.window_hours,
+            provider_mode="standard_queue",
+            selector={"all": True},
+            next_run_at=next_occurrence(rule, now),
+        )
+    )

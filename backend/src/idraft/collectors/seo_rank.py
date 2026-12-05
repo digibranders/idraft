@@ -37,6 +37,7 @@ from idraft.db.tables import (
     projects,
     provider_location_map,
     provider_price_book,
+    schedules,
     tracked_keyword_state,
     tracked_keyword_terms,
     tracked_keywords,
@@ -161,7 +162,7 @@ def _has_snapshot() -> ColumnElement[bool]:
     )
 
 
-def _tracks_own_site() -> ColumnElement[bool]:
+def tracks_own_site() -> ColumnElement[bool]:
     """The keyword's project has an own entity that tracks SEO. Without one every check would
     read as "not found" and the ingest keeps no state for it, so asking the provider is money
     spent on an answer nobody can use."""
@@ -265,6 +266,23 @@ async def _zone(db: AsyncSession, workspace_id: UUID, project_id: UUID) -> _Zone
     return None if row is None else _Zone(row.timezone, row.deep_check_weekday)
 
 
+async def _runs_daily(db: AsyncSession, window: ScheduleWindow) -> bool:
+    """Whether the window is not of a schedule that runs less often than daily: a window that
+    is, checks every profile at depth 100 (a weekly profile would otherwise almost never fall
+    on its day)."""
+    if window.schedule_id is None:
+        return True
+    cadence = (
+        await db.execute(
+            select(schedules.c.cadence).where(
+                schedules.c.workspace_id == window.workspace_id,
+                schedules.c.id == window.schedule_id,
+            )
+        )
+    ).scalar_one_or_none()
+    return cadence in (None, "daily")
+
+
 async def select_subjects(
     db: AsyncSession,
     window: ScheduleWindow,
@@ -303,7 +321,7 @@ async def select_subjects(
             p.deleted_at.is_(None),
             func.char_length(k.text) <= KEYWORD_MAX,
             t.depth_profile.not_in(sorted(UNAVAILABLE)),
-            _tracks_own_site(),
+            tracks_own_site(),
         )
     )
     new = bool(selector.get("new"))
@@ -367,7 +385,7 @@ async def select_subjects(
             ~_checked_today_elsewhere(window.schedule_id, day_start, day_end)
         )
 
-    deep_day = is_deep_day(day, zone.deep_check_weekday)
+    deep_day = is_deep_day(day, zone.deep_check_weekday) or not await _runs_daily(db, window)
     found: list[Subject] = []
     for row in await db.execute(statement):
         depth: int | None
@@ -399,15 +417,21 @@ def queue_of(provider_mode: str, selector: Mapping[str, Any] | None = None) -> s
 
 
 async def estimate(
-    db: AsyncSession, subjects: Sequence[Subject], *, queue: str, on: date
+    db: AsyncSession,
+    subjects: Sequence[Subject],
+    *,
+    queue: str,
+    on: date,
+    ai_overview: bool = False,
 ) -> Decimal | None:
     """What the subjects cost by the price book: the pages of each depth at the queue's price,
-    and what each queued task adds: the asynchronous AI Overview (its own price row, else the
-    queue's price of a page: the additive reading of doc 06 section 6.2) and the pass that
-    resolves poisoned results (one more page at the queue's price, whatever the depth, measured
-    2026-11-23). Bing checks are priced on Bing's endpoint: pages only, since Bing loads no
-    asynchronous AI Overview and has no resolving pass. None, and an error in the log, when the
-    book has no page price: a run is never planned on a guess of zero."""
+    and what each queued task adds. A rank check adds the pass that resolves poisoned results
+    (one more page at the queue's price, whatever the depth, measured 2026-11-23). An AI Overview
+    check (`ai_overview`) adds the asynchronous AI Overview instead (its own price row, else the
+    queue's price of a page: the additive reading of doc 06 section 6.2) and no resolving pass.
+    Bing checks are priced on Bing's endpoint: pages only, since Bing loads no asynchronous AI
+    Overview and has no resolving pass. None, and an error in the log, when the book has no page
+    price: a run is never planned on a guess of zero."""
     total = Decimal(0)
     for engine in sorted({s.search_engine for s in subjects}):
         part = await _estimate_engine(
@@ -416,6 +440,7 @@ async def estimate(
             engine=engine,
             queue=queue,
             on=on,
+            ai_overview=ai_overview,
         )
         if part is None:
             return None
@@ -424,7 +449,13 @@ async def estimate(
 
 
 async def _estimate_engine(
-    db: AsyncSession, subjects: Sequence[Subject], *, engine: str, queue: str, on: date
+    db: AsyncSession,
+    subjects: Sequence[Subject],
+    *,
+    engine: str,
+    queue: str,
+    on: date,
+    ai_overview: bool,
 ) -> Decimal | None:
     p = provider_price_book.c
     rows = await db.execute(
@@ -455,7 +486,9 @@ async def _estimate_engine(
         return total  # pages only
     if queue == "live":
         return total  # a live answer carries the AI Overview with it, and sends no resolving pass
-    return total + len(subjects) * ((page if surcharge is None else surcharge) + page)
+    if ai_overview:
+        return total + len(subjects) * (page if surcharge is None else surcharge)
+    return total + len(subjects) * page
 
 
 def _due(window: ScheduleWindow, subject: Subject) -> datetime:
@@ -528,46 +561,57 @@ class SeoRankWorkload:
     async def build_requests(
         self, db: AsyncSession, tasks: Sequence[LedgerTask]
     ) -> Mapping[TaskRef, CanonicalRequest]:
-        """Each task's keyword, as entered, at its location's DataForSEO code and its depth. A
-        task whose keyword is gone is left out."""
-        wanted = {}
-        for task in tasks:
-            parsed = parse_subject(task.subject_id)
-            if parsed is not None and task.location_id is not None:
-                wanted[task.ref] = (task, parsed)
-        rows = await _keywords(
-            db, {(parsed[0], task.workspace_id) for task, parsed in wanted.values()}
-        )
-        codes = await location_codes(db, {task.location_id for task, _ in wanted.values()})
-        queues = await run_queues(db, {task.run_id for task, _ in wanted.values()})
-        requests: dict[TaskRef, CanonicalRequest] = {}
-        for ref, (task, (tracked_id, depth)) in wanted.items():
-            row = rows.get((tracked_id, task.workspace_id))
-            if row is None or task.location_id is None:
-                continue
-            try:
-                params = SerpOrganicParams(
-                    keyword=row.text,
-                    location_code=codes.get(task.location_id, task.location_id),
-                    language_code=row.language_code,
-                    device=row.device,
-                    os=row.os,
-                    depth=depth,
-                    queue=_queue_literal(queues.get(task.run_id)),
-                )
-            except ValidationError as error:
-                # One keyword the provider would refuse (an operating system of the other
-                # device) must not take the tasks it is batched with down: it is left out and
-                # its outcome recorded as a request that could not be built.
-                _log.warning("rank request not built", task=task.ref.id, error=str(error)[:200])
-                continue
-            requests[ref] = CanonicalRequest(
-                task_id=str(task.ref.id),
-                run_id=task.run_id,
-                priority="high" if task.priority == "high" else "standard",
-                params=params,
+        return await serp_requests(db, tasks)
+
+
+async def serp_requests(
+    db: AsyncSession,
+    tasks: Sequence[LedgerTask],
+    *,
+    ai_overview: bool = False,
+    resolve_poisoned: bool = True,
+) -> Mapping[TaskRef, CanonicalRequest]:
+    """Each task's keyword, as entered, at its location's DataForSEO code and its depth. A task
+    whose keyword is gone is left out. A rank check loads no AI Overview and resolves poisoned
+    results; the AI Overview check loads it and resolves nothing."""
+    wanted = {}
+    for task in tasks:
+        parsed = parse_subject(task.subject_id)
+        if parsed is not None and task.location_id is not None:
+            wanted[task.ref] = (task, parsed)
+    rows = await _keywords(db, {(parsed[0], task.workspace_id) for task, parsed in wanted.values()})
+    codes = await location_codes(db, {task.location_id for task, _ in wanted.values()})
+    queues = await run_queues(db, {task.run_id for task, _ in wanted.values()})
+    requests: dict[TaskRef, CanonicalRequest] = {}
+    for ref, (task, (tracked_id, depth)) in wanted.items():
+        row = rows.get((tracked_id, task.workspace_id))
+        if row is None or task.location_id is None:
+            continue
+        try:
+            params = SerpOrganicParams(
+                keyword=row.text,
+                location_code=codes.get(task.location_id, task.location_id),
+                language_code=row.language_code,
+                device=row.device,
+                os=row.os,
+                depth=depth,
+                queue=_queue_literal(queues.get(task.run_id)),
+                ai_overview=ai_overview,
+                resolve_poisoned=resolve_poisoned,
             )
-        return requests
+        except ValidationError as error:
+            # One keyword the provider would refuse (an operating system of the other
+            # device) must not take the tasks it is batched with down: it is left out and
+            # its outcome recorded as a request that could not be built.
+            _log.warning("rank request not built", task=task.ref.id, error=str(error)[:200])
+            continue
+        requests[ref] = CanonicalRequest(
+            task_id=str(task.ref.id),
+            run_id=task.run_id,
+            priority="high" if task.priority == "high" else "standard",
+            params=params,
+        )
+    return requests
 
 
 def _queue_literal(queue: str | None) -> Literal["standard", "priority", "live"]:
@@ -715,7 +759,7 @@ async def _queue_runs(
                 p.status == "active",
                 w.status == "active",
                 func.char_length(k.text) <= KEYWORD_MAX,
-                _tracks_own_site(),
+                tracks_own_site(),
                 *wanted,
                 ~waiting,
             )

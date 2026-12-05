@@ -123,6 +123,9 @@ export function useProductSync(scope: IntegrationScope, product: SyncProduct, ti
     label: t('syncNow'),
     accessibleLabel: t('syncNowFor', { product: name }),
     busyLabel: t('syncing'),
+    iconLabel: t('syncIcon', { product: name }),
+    iconTooltip:
+      relative === null ? t('syncIconNever', { product: name }) : t('syncIconTooltip', { product: name, relative }),
     busy,
     waitReason: view.blocked === null || busy ? null : t(`wait.${WAIT_KEY[view.blocked]}`),
     note,

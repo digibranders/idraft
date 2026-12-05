@@ -55,7 +55,7 @@ async def test_a_new_project_has_the_default_settings(
             "default_search_engines": ["google"],
         },
         "internal_links": {
-            "schedule": "weekly",
+            "schedule": "monthly",
             "render_javascript": False,
             "allowed_subdomains": [],
             "alerts": {"enabled": True, "max_position": 2, "threshold": 1, "channel": "app"},

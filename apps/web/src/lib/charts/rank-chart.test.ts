@@ -56,6 +56,21 @@ describe('rankAxis', () => {
     expect(option.grid).toMatchObject({ right: 52 });
   });
 
+  it('keeps the guides but draws no label and a narrower right margin with guideLabels off', () => {
+    const option = rankAxis(base, tokens, {
+      depthMax: 20,
+      plotHeight: 240,
+      bands: [],
+      guideLabels: false,
+      guide: (rank) => `Top ${String(rank)}`,
+      bandLabel: () => '',
+    });
+    const lines = GUIDES.parse(Array.isArray(option.series) ? option.series[0] : undefined).markLine.data;
+    expect(lines.map((line) => line.yAxis)).toEqual([3, 10, 20]);
+    expect(lines.every((line) => !line.label.show)).toBe(true);
+    expect(option.grid).toMatchObject({ right: 32 });
+  });
+
   it('drops the label at 3 below 200 px of plot but keeps the Top 3 guide', () => {
     const option = rankAxis(base, tokens, {
       depthMax: 20,

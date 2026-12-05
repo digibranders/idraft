@@ -50,6 +50,12 @@ Prompts, AI visibility, Citations, Site footprint, Fan-out queries, Insights, Pa
 Competitors, Reports. For each page, list its header controls and map each one to the pattern before
 building. Anything the pattern does not settle goes to the owner as a question.
 
+## Shared component
+
+`apps/web/src/components/app/shell/top-bar-actions.tsx` holds the icon buttons and their menus (Sync, Import,
+Export, Add) in the fixed order. Keywords and Cannibalization use it first; every other page uses it. No page
+builds its own.
+
 ## App step
 
 - Build on the Keywords redesign's top bar pieces once that branch is merged (the icon buttons and their

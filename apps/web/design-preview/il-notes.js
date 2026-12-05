@@ -42,6 +42,12 @@ let editing = null;
 
 export const noteCount = (page) => store.get(page.path)?.length ?? 0;
 
+/** Sample notes for a subject that has none yet (keywords and prompts): `entries` are `{ author, at, text, mentions?, files? }`. */
+export function seedNotes(key, entries) {
+  if (store.has(key)) return;
+  store.set(key, entries.map(({ author, at, text, mentions = [], files = [] }) => note(author, at, text, { mentions, files })));
+}
+
 /**
  * The notes of a keyword on the Cannibalization page use the same box and list as a page's, kept under `keyword:<id>`
  * (the real app keeps them per tracked keyword, so the same notes show wherever the keyword opens). The subject is
@@ -54,9 +60,6 @@ export const keywordSubject = (id, keyword) => ({
     plain: true,
     label: `Add a note to ${keyword}`,
     placeholder: 'What you changed for this keyword, what is planned, what to check later.',
-    empty: 'No notes on this keyword yet.',
-    emptyWhy: 'Write down what you changed and when, so the next move in its rank has a reason beside it.',
-    footer: 'Everyone in this workspace can read these notes. They stay with this keyword on this device and location.',
   },
 });
 
@@ -420,15 +423,8 @@ export function notesTab(page, { redraw, openPage, goToCheck }) {
       redraw('note-new');
     },
   });
-  if (notes.length === 0) {
-    if (page.words?.plain === true) {
-      const bare = el('div', 'flex flex-col gap-1 py-3');
-      bare.append(el('p', 'type-body-strong text-foreground', page.words.empty), el('p', 'type-body text-foreground-secondary', page.words.emptyWhy));
-      return [add, bare, el('p', 'type-meta text-foreground-tertiary', page.words.footer)];
-    }
-    const empty = el('p', 'type-body text-foreground-secondary', page.words?.empty ?? 'No notes on this page yet. Write down what you changed and when, so the next drop or rise in its numbers has a reason beside it.');
-    return [add, empty];
-  }
+  // An empty tab shows only the composer
+  if (notes.length === 0) return [add];
   const list = el('ol', 'flex shrink-0 flex-col');
   list.setAttribute('aria-label', 'Notes, newest first');
   notes.forEach((entry) => {
@@ -490,8 +486,5 @@ export function notesTab(page, { redraw, openPage, goToCheck }) {
     item.append(avatar, body);
     list.append(item);
   });
-  if (page.words?.plain === true) return [add, list, el('p', 'type-meta text-foreground-tertiary', page.words.footer)];
-  const foot = el('p', 'flex items-center gap-1.5 type-meta');
-  foot.append(icon('info', 'size-icon-xs shrink-0'), page.words?.footer ?? 'Everyone in the workspace sees these notes. They stay with the address when the site is crawled again.');
-  return [add, list, foot];
+  return [add, list];
 }

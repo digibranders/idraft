@@ -14,6 +14,8 @@ const props = (changes: Partial<SyncStatusProps> = {}): SyncStatusProps => ({
   label: 'Sync now',
   accessibleLabel: 'Sync Search Console now',
   busyLabel: 'Syncing',
+  iconLabel: 'Sync Search Console',
+  iconTooltip: 'Sync Search Console. Last synced 2 hours ago.',
   busy: false,
   waitReason: null,
   note: null,

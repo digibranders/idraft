@@ -5,6 +5,7 @@
  */
 import { BUTTON_SM, icon } from './perf-ui.js';
 import { el } from './prompts-parts.js';
+import { appEmptyState } from './il-ui.js';
 import {
   PLACEMENT_LABEL, activePages, alertMaxPosition, alertTierText, alertsFor, crawlSettings, currentCrawl, depth, flagBadge, ins, isLive, linkChanges, lostToTop, pageById, pageDelta, plural, previousCrawl, refresh, tierBadge, tierCode, tierIdOf, tierPosition,
 } from './il-model.js';
@@ -232,9 +233,7 @@ export function render(host) {
   const crawl = currentCrawl();
   const before = previousCrawl(crawl.id);
   if (!before) {
-    const box = el('div', `${PANEL} flex flex-col items-center gap-2 px-6 py-16 text-center`);
-    box.append(el('h2', 'type-section-title', 'This is the first crawl.'), el('p', 'type-body text-foreground-secondary max-w-md', 'Changes appear after the next crawl.'));
-    host.append(box);
+    host.append(appEmptyState(el, icon, { iconName: 'history', title: 'This is the first crawl', reason: 'Changes appear after the next crawl.' }));
     return;
   }
   const since = before.short;

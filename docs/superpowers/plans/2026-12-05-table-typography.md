@@ -12,7 +12,7 @@ drawers) uses the type the owner set on Keywords. Preview first for the owner's 
 | Group, subtotal and folder rows | 14 px / 20, medium (500), dark (`foreground`) |
 | Column headers | 12 px / 16, uppercase, as today (`type-table-header`) |
 | Small markers: rank change ("↑1"), link count, AIO "#1", intent letters, badges, chips | Unchanged (12 px) |
-| Second lines inside a cell | Unchanged for now. Flag every case in the report; the owner decides later |
+| Second lines inside a cell | 14 px / 20 too (owner, 2026-12-05), in the secondary colour they have today |
 | Table toolbar and footer | Unchanged |
 
 ## Approach
@@ -38,8 +38,8 @@ drawers) uses the type the owner set on Keywords. Preview first for the owner's 
 - Start after the Keywords redesign is merged to `develop`, because it touches the same Keywords cells.
 - Run it before or after the preview parity batches, never at the same time: it edits `preview.css` and
   every page's tables.
-- Preview first: change the preview's styles, screenshot every page's tables at 1440 px, and wait for the
-  owner's review. Then do the app.
+- Preview, then app, in one session (owner, 2026-12-05: build both without a review stop), with screenshots
+  of every page's tables at 1440 px in the report.
 
 ## Checks (app step)
 

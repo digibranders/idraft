@@ -816,7 +816,7 @@ describe('the page inspector (spec 7.4)', () => {
         });
         const panel = await screen.findByRole('complementary');
         expect(await within(panel).findByRole('tab', { name: 'Notes' })).toHaveAttribute('aria-selected', 'true');
-        expect(await within(panel).findByText('No notes on this page yet.')).toBeInTheDocument();
+        expect(await within(panel).findByRole('combobox')).toBeInTheDocument();
         unmount();
       }
     });

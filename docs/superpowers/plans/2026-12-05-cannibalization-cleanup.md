@@ -32,3 +32,12 @@ same preview files.
 - prettier;
 - the Cannibalization e2e spec on its own;
 - `canni-data.check.mjs` for the preview.
+
+## Keyword drawer (owner, 2026-12-05)
+
+4. **Card removed:** "What the checks show" (Rank gap, Switches, Together).
+5. **Card removed:** "Possible causes to check".
+6. **Tab removed:** Timeline. The tabs are Evidence and Notes.
+7. **Footer removed** from "Your pages for this keyword": the Search Console note and the "Plan a merge or
+   redirect" and "Open the SERP snapshot" links. Code that other screens use for those flows stays. Only
+   the links leave this drawer.

@@ -5,8 +5,8 @@ and the live call. Bing has no asynchronous AI Overview and no poisoned-results 
 no per-task row. Inserted only where missing, so the migration can run on a database that has
 them.
 
-Revision ID: 0060
-Revises: 0059
+Revision ID: 0061
+Revises: 0060
 """
 
 from __future__ import annotations
@@ -17,8 +17,8 @@ from decimal import Decimal
 from alembic import op
 from sqlalchemy import text
 
-revision: str = "0060"
-down_revision: str | None = "0059"
+revision: str = "0061"
+down_revision: str | None = "0060"
 branch_labels: str | tuple[str, ...] | None = None
 depends_on: str | tuple[str, ...] | None = None
 

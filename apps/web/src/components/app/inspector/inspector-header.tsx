@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Fragment, type ReactElement, type ReactNode, type Ref } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { IconButton } from '@/components/ui/icon-button';
 import { Menu, type MenuItemDef } from '@/components/ui/menu';
 
@@ -31,6 +32,11 @@ export interface InspectorHeaderProps {
   title: string;
   /** The title's language, when it is not the interface's (a keyword in German). */
   lang?: string | undefined;
+  /**
+   * A control that follows the last word of the title (a keyword's group chip). It flows with the title, so a title
+   * that wraps carries it along and it never pushes the buttons.
+   */
+  titleAdornment?: ReactNode;
   /** "Keyword", first in the context line. */
   typeLabel: string;
   /** "keyword", in the names of Previous and Next. */
@@ -65,6 +71,7 @@ export function InspectorHeader({
   titleRef,
   title,
   lang,
+  titleAdornment,
   typeLabel,
   typeNoun,
   positionText,
@@ -83,6 +90,7 @@ export function InspectorHeader({
   // A record with no name yet (a link to one that is gone, or a list that has not reached it) is named by
   // its type: the title takes focus and labels the landmark, so it is never empty
   const heading = title.trim() === '' ? typeLabel : title;
+  const hasAdornment = titleAdornment !== undefined && titleAdornment !== null;
   return (
     <div className="flex flex-col gap-2 px-4 pt-4">
       {backLabel === null || backLabel === undefined ? null : (
@@ -91,15 +99,22 @@ export function InspectorHeader({
         </Button>
       )}
       <div className="flex items-start gap-2">
-        <h2
-          ref={titleRef}
-          id={titleId}
-          tabIndex={-1}
-          lang={lang}
-          className="line-clamp-2 min-w-0 flex-1 type-inspector-title text-balance text-foreground outline-none"
-        >
-          {heading}
-        </h2>
+        {/* One structure with or without the adornment, so the title keeps its focus when the adornment arrives */}
+        <div className="min-w-0 flex-1">
+          <h2
+            ref={titleRef}
+            id={titleId}
+            tabIndex={-1}
+            lang={lang}
+            className={cn(
+              'type-inspector-title text-foreground outline-none',
+              hasAdornment ? 'inline' : 'line-clamp-2 text-balance',
+            )}
+          >
+            {heading}
+          </h2>
+          {hasAdornment ? <span className="ml-2 inline-flex max-w-full align-middle">{titleAdornment}</span> : null}
+        </div>
         <div className="flex shrink-0 items-center gap-1">
           {onOpenPage === null || onOpenPage === undefined ? null : (
             <IconButton icon={Maximize2} variant="ghost" label={t('openPage')} onClick={onOpenPage} />

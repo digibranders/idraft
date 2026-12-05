@@ -46,6 +46,7 @@ type User = ReturnType<typeof renderWithProviders>['user'];
 async function openDialog(user: User): Promise<HTMLElement> {
   await loadedGrid();
   await user.click(screen.getByRole('button', { name: 'Add keywords' }));
+  await user.click(await screen.findByRole('menuitem', { name: 'Add keywords' }));
   return screen.findByRole('dialog', { name: 'Add keywords' });
 }
 
@@ -168,6 +169,7 @@ describe('Add keywords', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add keywords' })).toBeNull());
     skip = true;
     await user.click(screen.getByRole('button', { name: 'Add keywords' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Add keywords' }));
     dialog = await screen.findByRole('dialog', { name: 'Add keywords' });
     await user.type(within(dialog).getByRole('textbox', { name: 'Keywords' }), 'old keyword{Enter}seo agency');
     await user.click(within(dialog).getByRole('button', { name: 'Add 2 keywords' }));
@@ -290,6 +292,7 @@ describe('Add keywords', () => {
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard changes' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add keywords' })).toBeNull());
     await user.click(screen.getByRole('button', { name: 'Add keywords' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Add keywords' }));
     dialog = await screen.findByRole('dialog', { name: 'Add keywords' });
     expect(within(dialog).getByRole('textbox', { name: 'Keywords' })).toHaveValue('');
     expect(within(dialog).getByRole('radio', { name: 'Desktop and mobile' })).toBeChecked();

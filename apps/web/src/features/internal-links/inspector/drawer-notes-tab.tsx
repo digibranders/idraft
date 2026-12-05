@@ -207,7 +207,7 @@ function NotesPanel({ context, urlId, path, active }: DrawerNotesTabProps): Reac
     toast({ type: 'success', title: t('deleted'), action: { label: t('undo'), onAction: () => void undo(noteId) } });
   };
 
-  let notes: ReactElement;
+  let notes: ReactElement | null;
   if (read.state === 'loading') {
     notes = (
       <div className="flex flex-col gap-3 py-3">
@@ -228,12 +228,8 @@ function NotesPanel({ context, urlId, path, active }: DrawerNotesTabProps): Reac
       />
     );
   } else if (read.notes.length === 0) {
-    notes = (
-      <div className="flex flex-col gap-1 py-3">
-        <p className="type-body-strong text-foreground">{t('empty')}</p>
-        {canNote ? <p className="type-body text-foreground-secondary">{t('emptyWhy')}</p> : null}
-      </div>
-    );
+    // An empty tab shows only the composer
+    notes = null;
   } else {
     notes = (
       <>
@@ -295,7 +291,6 @@ function NotesPanel({ context, urlId, path, active }: DrawerNotesTabProps): Reac
         />
       ) : null}
       {notes}
-      <p className="type-meta text-foreground-tertiary">{t('footer')}</p>
     </div>
   );
 }

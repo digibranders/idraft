@@ -12,7 +12,7 @@ import pytest
 from idraft.collectors.seo_rank_health import HealthReport, refresh_health
 from tests.api.auth.support import execute, fetch, fetchrow
 from tests.collectors.rank_support import Ledger, World, answer, fetched_task, make_world, track
-from tests.collectors.support import NOW
+from tests.collectors.support import NOW, make_schedule
 from tests.collectors.test_fetching import MemoryStore
 from tests.conftest import PostgresServer
 
@@ -155,6 +155,21 @@ async def test_a_keyword_is_stale_after_36_hours_or_9_days_by_its_profile(
         "weekly_mid": False,
         "weekly_old": True,
     }
+
+
+async def test_a_monthly_schedule_makes_a_keyword_stale_after_35_days_not_36_hours(
+    worker_db: Ledger, migrated: PostgresServer, world: World
+) -> None:
+    recent = await track(migrated, world.project, "monthly recent")
+    old = await track(migrated, world.project, "monthly old")
+    await make_schedule(migrated, world.project, cadence="monthly", month_day=24)
+    await _checked(migrated, world, recent, CLOCK - timedelta(days=20))
+    await _checked(migrated, world, old, CLOCK - timedelta(days=36))
+
+    await refresh_health(worker_db, now=CLOCK)
+
+    assert (await _state(migrated, recent) or {})["is_stale"] is False
+    assert (await _state(migrated, old) or {})["is_stale"] is True
 
 
 async def test_a_flag_clears_when_the_keyword_is_archived_or_checked_again(

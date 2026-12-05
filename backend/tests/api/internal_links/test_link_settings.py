@@ -18,7 +18,7 @@ from tests.conftest import PostgresServer
 ALERT_DEFAULTS = {"enabled": True, "max_position": 2, "threshold": 1, "channel": "app"}
 
 
-async def test_the_settings_default_to_weekly_without_javascript(
+async def test_the_settings_default_to_monthly_without_javascript(
     api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
 ) -> None:
     workspace = await make_workspace(migrated)
@@ -28,7 +28,7 @@ async def test_the_settings_default_to_weekly_without_javascript(
     response = await api.get(project_url(workspace, project, "settings"), headers=viewer.headers)
 
     assert response.json()["data"]["internal_links"] == {
-        "schedule": "weekly",
+        "schedule": "monthly",
         "render_javascript": False,
         "allowed_subdomains": [],
         "alerts": ALERT_DEFAULTS,

@@ -27,6 +27,7 @@ from idraft.extraction.urls import normalize_host
 
 Workload = Literal[
     "seo_rank",
+    "ai_overview",
     "ai_prompt",
     "ai_mode_keyword",
     "keyword_metrics",
@@ -432,7 +433,7 @@ SubdomainList = Annotated[
 
 
 class InternalLinksSettings(BaseModel):
-    schedule: CrawlScheduleName = "weekly"
+    schedule: CrawlScheduleName = "monthly"
     render_javascript: bool = Field(
         default=False, description="Crawls render JavaScript; each page costs ten times as much."
     )

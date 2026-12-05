@@ -27,6 +27,9 @@ export interface SyncStatusView {
   accessibleLabel: string;
   /** Words while a sync is under way ("Syncing"). */
   busyLabel: string;
+  /** The icon-only form's name ("Sync Search Console") and its tooltip, which adds when it last synced. */
+  iconLabel: string;
+  iconTooltip: string;
   busy: boolean;
   /** Why a press must wait; the button is disabled and says so in its tooltip. */
   waitReason: string | null;
