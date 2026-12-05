@@ -56,6 +56,8 @@ The UI source of truth for the SEO + AI Visibility application. All frontend imp
 
 Commands (in `apps/web`): `pnpm dev` (development server), `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format:check`, `pnpm build` (production build, standalone output), `pnpm e2e` (Playwright flows with axe), `pnpm e2e:visual` (screenshots; baselines are made in the pinned Playwright image only), `pnpm run preview` (rebuilds the static preview in `design-preview/`). [`apps/web/README.md`](apps/web/README.md) has the three ways to run the app.
 
+Cards and drawers are quiet (rule 21 of [`AI_DEVELOPMENT_UI_RULES.md`](AI_DEVELOPMENT_UI_RULES.md)): explanations live in the "i" button, and there are no footnotes or advice blocks.
+
 ## Ten decisions to remember
 
 1. Neutral surfaces, one cobalt accent (`primary`, `#1E65E3`), semantic green, red, amber only for meaning.
