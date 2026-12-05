@@ -9,12 +9,14 @@ ENV the main checkout's `backend/.env` (and `backend/.env.migrator` for `stored`
     uv run --env-file ENV python -m spikes.s25_bing_checks lists --scratch DIR
     uv run --env-file ENV python -m spikes.s25_bing_checks stored --scratch DIR
     uv run --env-file ENV python -m spikes.s25_bing_checks serps --cap 0.10
+    uv run --env-file ENV python -m spikes.s25_bing_checks recapture --cap 0.10
     uv run python -m spikes.s25_bing_checks report --scratch DIR
 """
 
 from __future__ import annotations
 
 import argparse
+import asyncio
 import base64
 import hashlib
 import importlib
@@ -22,6 +24,7 @@ import json
 import math
 import os
 import re
+import time
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -58,6 +61,12 @@ LIVE_PATH: Final = "/v3/serp/bing/organic/live/advanced"
 # and they are free to fetch again with `lists`.
 MAX_FIXTURE_BYTES: Final = 500_000
 PAGE_PRICE: Final = Decimal("0.002")  # live, per 10 results (design section 4.1)
+STANDARD_PAGE_PRICE: Final = Decimal("0.0006")  # standard queue, per 10 results
+POST_PATH: Final = "/v3/serp/bing/organic/task_post"
+READY_PATH: Final = "/v3/serp/bing/organic/tasks_ready"
+GET_PATH: Final = "/v3/serp/bing/organic/task_get/advanced"
+POLL_SECONDS: Final = 20
+WAIT_SECONDS: Final = 600
 # `LANGUAGE_CODES` of apps/web/src/lib/format/language.ts: what the forms offer.
 PROJECT_LANGUAGES: Final = (
     "en",
@@ -135,6 +144,7 @@ class Call:
     os: str
     depth: int = 10
     wants: str = ""  # a spare: runs only while no answer has shown this item type
+    queue: str = "live"  # "standard": task_post, then task_get/advanced
 
 
 _DESKTOP: Final = ("desktop", "windows")
@@ -154,6 +164,22 @@ CALLS: Final = (
     Call("spare_copilot_2", "what is siem", 2840, "en", *_DESKTOP, wants=_COPILOT),
     Call("spare_local_1", "pizza", NEW_YORK, "en", *_DESKTOP, wants=_LOCAL),
     Call("spare_local_2", "plumber", NEW_YORK, "en", *_MOBILE, wants=_LOCAL),
+)
+
+
+def _std(name: str, keyword: str, location: int, language: str) -> Call:
+    return Call(name, keyword, location, language, *_DESKTOP, queue="standard")
+
+
+RECAPTURE: Final = (
+    _std("std_us_zero_trust", "what is zero trust security", 2840, "en"),
+    _std("std_us_crm", "best crm software", 2840, "en"),
+    _std("std_us_iphone", "iphone 15 price", 2840, "en"),
+    _std("std_nyc_dentist", "dentist", 1023191, "en"),
+    _std("std_de_zero_trust", "was ist zero trust", 2276, "de"),
+    _std("std_ae_dubai", "cyber security company dubai", 2784, "en"),
+    Call("live_us_crm", "best crm software", 2840, "en", *_DESKTOP),
+    Call("live_us_iphone", "iphone 15 price", 2840, "en", *_DESKTOP),
 )
 
 
@@ -270,8 +296,24 @@ def registry_entry(
     }
 
 
-def price(depth: int) -> Decimal:
-    return PAGE_PRICE * math.ceil(depth / 10)
+def price(depth: int, *, standard: bool = False) -> Decimal:
+    return (STANDARD_PAGE_PRICE if standard else PAGE_PRICE) * math.ceil(depth / 10)
+
+
+def recapture_total(calls: Iterable[Call]) -> Decimal:
+    return sum((price(c.depth, standard=c.queue == "standard") for c in calls), Decimal(0))
+
+
+def post_body(call: Call, location_code: int) -> dict[str, object]:
+    """A standard-queue Bing task: the live fields, the standard priority and a tag."""
+    return {**body_of(call, location_code), "priority": 1, "tag": f"s25-{call.name}"}
+
+
+def ready_ids(content: bytes) -> set[str]:
+    """The task ids a `tasks_ready` answer lists (every finished task of the account)."""
+    task = (json.loads(content).get("tasks") or [{}])[0]
+    entries = (e for e in task.get("result") or [] if isinstance(e, dict))
+    return {str(e["id"]) for e in entries if e.get("id")}
 
 
 def to_run(call: Call, seen: set[str]) -> bool:
@@ -372,6 +414,105 @@ async def _serps(cap: Decimal, scratch: Path) -> None:
             say(f"{call.name}: {', '.join(summary.item_types)}; Copilot: {summary.copilot}")
     registry = {"endpoint": "serp/bing/organic/live/advanced", "fixtures": entries}
     (FIXTURES / "registry.json").write_text(json.dumps(registry, indent=2) + "\n")
+    say(f"spent ${budget.spent} of a ${budget.cap} cap")
+
+
+def _answered(call: Call, answer: Mapping[str, Any], cost: Decimal | None) -> str:
+    """The line one capture prints: status, item types, Copilot, se_results_count, cost."""
+    task = (answer.get("tasks") or [{}])[0]
+    status = f"status {task.get('status_code')} {task.get('status_message')!r}"
+    if task.get("status_code") != _OK:
+        return f"{call.name}: {status}; cost {cost}; a finding, not saved"
+    summary = summarize_serp(answer)
+    count = first_result(answer).get("se_results_count")
+    return (
+        f"{call.name}: {status}; types {', '.join(summary.item_types)}; "
+        f"Copilot: {summary.copilot}; se_results_count {count}; cost {cost}"
+    )
+
+
+async def _recapture(cap: Decimal) -> None:
+    budget = Budget(cap=cap)
+    budget.allow(recapture_total(RECAPTURE))
+    secrets = _secrets()
+    standard = [call for call in RECAPTURE if call.queue == "standard"]
+    entries: list[dict[str, object]] = []
+    paid: dict[str, Decimal | None] = {}
+
+    def save(call: Call, prefix: str, content: bytes, answer: Mapping[str, Any]) -> None:
+        say(_answered(call, answer, paid[call.name]))
+        task = (answer.get("tasks") or [{}])[0]
+        if answer.get("status_code") != _OK or task.get("status_code") != _OK:
+            return
+        name = f"{prefix}_{call.name}"
+        text = keep(FIXTURES / f"{name}.json", content, secrets)
+        entries.append(registry_entry(name, text, summarize_serp(answer), datetime.now(UTC).date()))
+
+    try:
+        async with live() as api:
+            ids: dict[str, Call] = {}
+            try:
+                posted = await api.client.call(
+                    "POST",
+                    POST_PATH,
+                    sending=True,
+                    body=[post_body(call, int(call.location)) for call in standard],
+                )
+            except ProviderCallError as error:
+                budget.charge(None, fallback=recapture_total(standard))  # it may have been paid for
+                say(f"task_post failed: {error.error.kind.value}; no standard task is known")
+            else:
+                for call, task in zip(standard, json.loads(posted.content)["tasks"], strict=True):
+                    paid[call.name] = Decimal(str(task["cost"])) if "cost" in task else None
+                    budget.charge(paid[call.name], fallback=price(call.depth, standard=True))
+                    if task.get("id") and task.get("status_code") == 20100:
+                        ids[str(task["id"])] = call
+                    else:
+                        say(
+                            f"{call.name}: not created, status {task.get('status_code')} "
+                            f"{task.get('status_message')!r}"
+                        )
+            deadline = time.monotonic() + WAIT_SECONDS
+            waiting = dict(ids)
+            while waiting and time.monotonic() < deadline:
+                try:
+                    listed = await api.client.call("GET", READY_PATH, family="tasks_ready")
+                except ProviderCallError as error:
+                    say(f"tasks_ready failed: {error.error.kind.value}")
+                else:
+                    for task_id in ready_ids(listed.content) & waiting.keys():
+                        call = waiting.pop(task_id)
+                        try:
+                            got = await api.client.call("GET", f"{GET_PATH}/{task_id}")
+                        except ProviderCallError as error:
+                            say(f"{call.name}: task_get failed: {error.error.kind.value}")
+                            continue
+                        save(call, "task_get_advanced", got.content, json.loads(got.content))
+                if waiting:
+                    say(f"{len(waiting)} standard tasks not ready yet")
+                    await asyncio.sleep(POLL_SECONDS)
+            for call in waiting.values():
+                say(f"{call.name}: never arrived within {WAIT_SECONDS} seconds")
+            for call in (c for c in RECAPTURE if c.queue == "live"):
+                body = [body_of(call, int(call.location))]
+                try:
+                    answered = await api.client.call(
+                        "POST", LIVE_PATH, family=LIVE_FAMILY, sending=True, body=body
+                    )
+                except ProviderCallError as error:
+                    budget.charge(None, fallback=price(call.depth))  # it may have been paid for
+                    say(f"{call.name}: the call failed: {error.error.kind.value}")
+                    continue
+                answer = json.loads(answered.content)
+                paid[call.name] = task_cost(answer)
+                budget.charge(paid[call.name], fallback=price(call.depth))
+                save(call, "live_advanced", answered.content, answer)
+    finally:
+        registry = {
+            "endpoint": "serp/bing/organic standard task_get/advanced and live",
+            "fixtures": entries,
+        }
+        (FIXTURES / "registry_recapture.json").write_text(json.dumps(registry, indent=2) + "\n")
     say(f"spent ${budget.spent} of a ${budget.cap} cap")
 
 
@@ -521,6 +662,7 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("lists", "stored", "report"):
         commands.add_parser(name).add_argument("--scratch", type=Path, required=True)
+    commands.add_parser("recapture").add_argument("--cap", type=Decimal, required=True)
     serps = commands.add_parser("serps")
     serps.add_argument("--cap", type=Decimal, required=True)
     serps.add_argument("--scratch", type=Path, required=True)
@@ -529,6 +671,8 @@ def main() -> None:
         run(lambda: _lists(arguments.scratch))
     elif arguments.command == "stored":
         run(lambda: _stored(arguments.scratch))
+    elif arguments.command == "recapture":
+        run(lambda: _recapture(arguments.cap))
     elif arguments.command == "serps":
         run(lambda: _serps(arguments.cap, arguments.scratch))
     else:
