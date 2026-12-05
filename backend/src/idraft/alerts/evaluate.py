@@ -67,6 +67,8 @@ AI_WORKLOAD: Final = "ai_prompt"
 FINISHED: Final = ("completed", "completed_with_errors")
 # How far back a previous answer of a prompt and platform is looked for.
 PREVIOUS_WINDOW: Final = timedelta(days=120)
+# A Bing keyword's alert names its search engine; a Google one keeps the plain text it always had.
+_ENGINE_SUFFIX: Final = {"google": "", "bing": " (Bing)"}
 # Alerts per INSERT statement.
 INSERT_CHUNK: Final = 1000
 # Rank events one pass reads; the rest wait for the next pass.
@@ -548,7 +550,7 @@ async def _keyword_labels(
     db: AsyncSession, workspace_id: uuid.UUID, tracked_ids: set[uuid.UUID]
 ) -> dict[uuid.UUID, str]:
     rows = await db.execute(
-        select(tracked_keywords.c.id, keywords.c.text)
+        select(tracked_keywords.c.id, tracked_keywords.c.search_engine, keywords.c.text)
         .join(
             keywords,
             and_(
@@ -562,7 +564,7 @@ async def _keyword_labels(
             tracked_keywords.c.deleted_at.is_(None),
         )
     )
-    return {row.id: row.text for row in rows}
+    return {row.id: row.text + _ENGINE_SUFFIX[row.search_engine] for row in rows}
 
 
 async def _keywords_in(

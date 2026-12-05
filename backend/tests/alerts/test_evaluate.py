@@ -24,6 +24,7 @@ from tests.alerts.support import (
     set_cursor,
 )
 from tests.api.auth.support import execute, fetchrow
+from tests.api.keywords.support import bing_twin
 from tests.collectors.ai_support import add_prompt
 from tests.conftest import PostgresServer
 
@@ -513,3 +514,24 @@ async def test_a_keyword_group_scope_includes_the_groups_under_it(
 
     found = await alerts(migrated, world.project)
     assert [a["subject_id"] for a in found] == [str(inside)]
+
+
+async def test_a_bing_rank_drop_names_bing_and_a_google_one_is_unchanged(
+    migrated: PostgresServer, worker_db: Sessions
+) -> None:
+    world = await make_world(migrated)
+    await make_rule(migrated, world.project, "rank_drop", params=json.dumps({"positions": 5}))
+    await evaluate_alerts(worker_db)  # starts the cursor
+    google = await add_tracked_keyword(migrated, world.project, "event security guards")
+    bing = await bing_twin(migrated, world.project.id, "event security guards")
+    await add_rank_event(migrated, world, google, 4, 15)
+    await add_rank_event(migrated, world, bing, 3, 20)
+
+    report = await evaluate_alerts(worker_db)
+
+    assert report.raised == 2
+    raised = await alerts(migrated, world.project)
+    assert {row["subject_id"]: row["subject_label"] for row in raised} == {
+        str(google): "event security guards",
+        str(bing): "event security guards (Bing)",
+    }
