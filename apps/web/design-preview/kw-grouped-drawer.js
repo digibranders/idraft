@@ -9,9 +9,10 @@
 import { UNGROUPED, archiveKeywords, deleteKeywords, groupNames, moveKeywords, recheck, series, store } from './kw-grouped-data.js';
 import { icon, popover, toast } from './perf-ui.js';
 import { confirmDialog } from './kw-dialog.js';
-import { el } from './prompts-parts.js';
+import { el, NEUTRAL_BADGE } from './prompts-parts.js';
+import { listRow } from './prompts-extra-cells.js';
 import { chartHost, mountChart } from './aiov-charts.js';
-import { COMPETITOR_NAMES, addScope, derived, groupOf, intentsOf, isRank, measures, monthly, plural, rankedBrands, refresh, shown, state, volumeText } from './kw-grouped-model.js';
+import { addScope, derived, groupOf, intentsOf, isRank, measures, monthly, plural, rankedBrands, refresh, shown, state, volumeText } from './kw-grouped-model.js';
 import { GHOST, ICON_SM, LINK, PRIMARY, SECONDARY, SIZE_SM, button, rankCell } from './kw-grouped-cells.js';
 import { INTENTS } from './intent-badges.js';
 import { openAdd, openRename, confirmDeleteGroup } from './kw-grouped-dialogs.js';
@@ -395,14 +396,20 @@ function keywordPanel(keyword) {
   const panel = el('div', 'min-w-0 rounded-xs outline-none focus-visible:focus-ring flex flex-col gap-3 p-4');
   panel.setAttribute('role', 'tabpanel');
   const intents = intentsOf(keyword);
-  const rivals = el('div', 'flex flex-col gap-3');
-  const names = el('ul', 'flex flex-col gap-2');
-  COMPETITOR_NAMES.forEach((name, at) => {
-    const row = el('li', 'flex min-w-0 items-center gap-2');
-    row.append(el('span', `size-2 shrink-0 rounded-xs bg-chart-${at + 2}`), el('span', 'min-w-0 truncate type-body', name));
-    names.append(row);
-  });
-  rivals.append(el('p', 'type-meta', 'Rank checks compare this keyword against these competitors.'), names);
+  // The brands of the Brands column, best rank first with their rank: the competitors set up in the project are not listed
+  const brands = rankedBrands(keyword);
+  const rivals = el('div', '');
+  if (brands.length === 0) rivals.append(el('p', 'type-body text-foreground-secondary', 'No brand ranks for this keyword yet'));
+  else {
+    const list = el('ol', 'flex flex-col -mx-2');
+    brands.forEach((brand, index) => {
+      const main = el('span', 'flex min-w-0 items-center gap-2');
+      main.append(el('span', `size-2 shrink-0 rounded-xs bg-chart-${brand.color}`), el('span', 'truncate type-body text-foreground', brand.name));
+      if (brand.own) main.append(el('span', `${NEUTRAL_BADGE} shrink-0`, 'You'));
+      list.append(listRow({ place: index + 1, main, value: el('span', 'num type-body text-foreground', String(brand.rank)), own: brand.own }));
+    });
+    rivals.append(list);
+  }
   panel.append(
     metricStrip(keyword),
     rankHistory(keyword),
@@ -417,7 +424,7 @@ function keywordPanel(keyword) {
       ['Added through', plain('Added by hand')],
       ['Added', plain(added(keyword))],
     ])),
-    card('Competitors', 'swords', notYet('Editing competitors'), rivals),
+    card('Competitors', 'swords', null, rivals),
   );
   return panel;
 }
@@ -512,7 +519,10 @@ function draw() {
   const frame = el('div', 'flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl');
   const head = el('div', 'flex flex-col gap-2 px-4 pt-4');
   const titleRow = el('div', 'flex items-start gap-2');
-  titleRow.append(el('h2', 'line-clamp-2 min-w-0 flex-1 type-inspector-title text-balance text-foreground outline-none', label));
+  // The title and, for a keyword, its group chip after the last word: the chip never pushes the buttons
+  const titleBox = el('div', 'min-w-0 flex-1');
+  titleBox.append(el('h2', 'inline type-inspector-title text-foreground outline-none', label));
+  titleRow.append(titleBox);
   const tools = el('div', 'flex shrink-0 items-center gap-1');
   if (open.type === 'keyword') tools.append(ghost('maximize-2', 'Open page', notYet('The keyword page')));
   const more = ghost('ellipsis-vertical', `More actions for ${label}`, () => {});
@@ -557,7 +567,8 @@ function draw() {
       chip.append(el('span', 'truncate', groupNames[0]));
       if (groupNames.length > 1) chip.append(el('span', 'text-foreground-tertiary', `+${groupNames.length - 1}`));
       groupPicker(chip, keyword);
-      badges.append(chip);
+      chip.classList.add('ml-2', 'align-middle', 'inline-flex');
+      titleBox.append(chip);
     }
   }
   const frequent = el('div', 'shrink-0');
