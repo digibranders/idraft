@@ -4,7 +4,7 @@
  * Internal links (spec 7.8). They fill two empty sections of the Settings view in index.html and draw again each time
  * Settings opens, so counts are fresh after tier changes. Every change applies at once.
  */
-import { BUTTON_SM, BUTTON_PRIMARY, button, checkRow, toast } from './perf-ui.js';
+import { BUTTON_SM, BUTTON_PRIMARY, button, toast } from './perf-ui.js';
 import { BUTTON_DANGER, INPUT, confirmDialog, field, fieldError, openDialog } from './kw-dialog.js';
 import { el } from './prompts-parts.js';
 import { ALERT_CHANNELS, ALERT_IMPORTANT, ALERT_THRESHOLD_ERROR, validThreshold } from './il-dialogs.js';
@@ -18,13 +18,6 @@ const TH = 'border-b border-border bg-surface-subtle px-3 py-2 type-table-header
 const TD = 'border-b border-border-subtle px-3 py-2 type-table text-foreground';
 
 const section = (name) => document.querySelector(`[data-settings-section="${name}"]`);
-const heading = (id, title, meta) => {
-  const wrap = el('div');
-  const h2 = el('h2', 'type-section-title', title);
-  h2.id = id;
-  wrap.append(h2, el('p', 'mt-1 type-meta', meta));
-  return wrap;
-};
 /** The heading of the app's workspace and crawl pages: the introduction is body text, one line gap under the title. */
 const plainHeading = (id, title, text) => {
   const wrap = el('div', 'flex flex-col gap-1');
