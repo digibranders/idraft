@@ -40,42 +40,79 @@ export function clicks(keyword) {
 }
 
 /** What the Brands column says it is, in its header. */
-export const BRANDS_TIP = 'The competitors that rank for this keyword, best rank first.';
+export const BRANDS_TIP = 'The competitors that rank for this keyword, best rank first';
 
 // The mock has no competitor ranks behind it: the competitors that rank for a keyword are drawn from its text. In the
 // app they are read from the competitor ranks of the keyword (include=competitor_ranks).
 const COMPETITORS = ['Northguard', 'Cyberlane', 'Sentrix', 'Blueshield', 'Argus Ops'];
 const BRANDS_SHOWN = 3;
 
-/** The competitors ranking for a keyword, best rank first: the first three by name, then "+N". */
-export function brandsText(keyword) {
-  const seed = [...keyword.keyword].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7);
-  const ranked = COMPETITORS.filter((_, at) => (seed >> at) % 3 !== 0).map((name, at) => ({ name, rank: ((seed + at * 17) % 40) + 1 })).sort((a, b) => a.rank - b.rank);
-  if (ranked.length === 0) return null;
-  const more = ranked.length - BRANDS_SHOWN;
-  return ranked.slice(0, BRANDS_SHOWN).map((entry) => entry.name).join(', ') + (more > 0 ? ` +${more}` : '');
+/**
+ * The brands that rank for a keyword on the device shown, the own site among them, best rank first: the app's
+ * `rankedBrands` (keyword-brands-cell.tsx). The rivals are drawn from the text of the keyword.
+ */
+export function rankedBrands(keyword) {
+  const seed = [...keyword.keyword].reduce((total, letter) => (total * 31 + letter.charCodeAt(0)) % 9973, 7);
+  const rivals = COMPETITORS.filter((_, at) => (seed >> at) % 3 !== 0).map((name, at) => ({ name, rank: ((seed + at * 17) % 40) + 1, own: false, color: at + 2 }));
+  const rank = keyword.ranks[state.device];
+  const mine = isRank(rank) ? [{ name: OWN_NAME, rank, own: true, color: 1 }] : [];
+  return [...rivals, ...mine].sort((a, b) => a.rank - b.rank);
 }
+export const OWN_NAME = 'Your site';
+export const BRANDS_NAMES_SHOWN = BRANDS_SHOWN;
+/** The first competitor, which has a column of its own in the flat view. */
+export const FIRST_COMPETITOR = COMPETITORS[0];
+
+/** A competitor's rank for a keyword, or null when it is not among the rivals that rank. */
+export const competitorRank = (keyword, name) => rankedBrands(keyword).find((brand) => brand.name === name)?.rank ?? null;
+
+/**
+ * The seven 4-day buckets of a keyword's Search Console clicks or impressions in 28 days, oldest first, which sum to
+ * the figure the table shows: a slope up or down chosen from the text of the keyword, so a visit shows what the last did.
+ */
+export function buckets(keyword, metric) {
+  const total = metric === 'clicks' ? clicks(keyword) : impressions(keyword);
+  const seed = hash(`${keyword.keyword}|${metric}`) % 7;
+  const slope = seed < 2 ? 1.6 : seed < 4 ? -1.6 : seed === 4 ? 0 : 0.5;
+  const weights = Array.from({ length: 7 }, (_, at) => Math.max(0.1, 1 + slope * ((at - 3) / 3) * 0.55 + (((hash(`${keyword.keyword}${at}`) % 9) - 4) / 40)));
+  const weight = sum(weights);
+  const parts = weights.map((value) => Math.floor((value / weight) * total));
+  parts[6] += total - sum(parts);
+  return parts;
+}
+
+/** What the Brands, Updated and Added columns say they are, in their headers (messages/en.json, rankings.columns). */
+export const UPDATED_TIP = 'Times in Asia/Kolkata (project time zone)';
 
 export const COLUMNS = [
   { id: 'country', label: 'Location', width: 120, on: true },
-  { id: 'rank', label: 'Rank', width: 128, on: true, sort: 'rank' },
+  { id: 'rank', label: 'Rank', width: 112, on: true, sort: 'rank' },
   { id: 'url', label: 'Ranking URL', width: 180, on: false },
   { id: 'volume', label: 'Volume', width: 96, on: true, sort: 'volume' },
-  { id: 'clicks', label: 'Clicks', width: 112, on: true, sort: 'clicks', tip: CLICKS_TIP },
-  { id: 'impressions', label: 'Impressions', width: 120, on: true, sort: 'impressions', tip: IMPRESSIONS_TIP },
-  { id: 'kd', label: 'KD', width: 72, on: true, sort: 'kd', not: 'groups', tip: 'Keyword difficulty: how hard it is to rank in the top 10 on Google.' },
-  { id: 'intent', label: 'Intent', width: 112, on: true, not: 'groups' },
-  { id: 'features', label: 'SERP features', width: 128, on: true, not: 'groups' },
-  { id: 'aio', label: 'Google AI Overview', width: 160, on: true },
+  { id: 'clicks', label: 'Clicks', width: 152, on: true, sort: 'clicks', tip: CLICKS_TIP },
+  { id: 'impressions', label: 'Impressions', width: 152, on: true, sort: 'impressions', tip: IMPRESSIONS_TIP },
+  { id: 'kd', label: 'KD', width: 72, on: true, sort: 'kd', not: 'groups', tip: 'Keyword difficulty, from 0 to 100' },
+  { id: 'intent', label: 'Intent', width: 104, on: true, not: 'groups' },
+  { id: 'features', label: 'SERP features', width: 112, on: true, not: 'groups', tip: 'Result features on the first page at the latest check. Highlighted ones show your site.' },
+  { id: 'aio', label: 'Google AI Overview', width: 112, on: true, tip: 'Whether a Google AI Overview appeared at the latest check, and whether it cites your site.' },
   { id: 'cpc', label: 'CPC (USD)', width: 112, on: true, sort: 'cpc' },
-  { id: 'brands', label: 'Brands', width: 176, on: true, not: 'groups', tip: BRANDS_TIP },
-  { id: 'trend', label: 'Trend', width: 96, on: true, not: 'groups' },
+  { id: 'brands', label: 'Brands', width: 272, on: true, tip: BRANDS_TIP },
+  { id: 'competitor', label: 'Northguard', width: 120, on: true, not: 'groups' },
+  { id: 'trend', label: 'Trend', width: 88, on: true, not: 'groups' },
   { id: 'priority', label: 'Priority', width: 100, on: false, sort: 'priority' },
-  { id: 'group', label: 'Group', width: 160, on: true, only: 'flat' },
+  { id: 'group', label: 'Group', width: 104, on: true, not: 'groups' },
   { id: 'tags', label: 'Tags', width: 104, on: true, not: 'groups' },
   { id: 'best', label: 'Best rank', width: 112, on: false, sort: 'best' },
-  { id: 'updated', label: 'Updated', width: 144, on: true, sort: 'updated' },
-  { id: 'added', label: 'Added', width: 112, on: true },
+  { id: 'updated', label: 'Updated', width: 104, on: true, sort: 'updated', tip: UPDATED_TIP },
+  { id: 'added', label: 'Added', width: 104, on: true, sort: 'added', tip: UPDATED_TIP },
+];
+
+/** The order of the groups in By group (the sort menu of the toolbar): the app's GROUP_SORTS. */
+export const GROUP_SORTS = [
+  ['size', 'Most keywords'],
+  ['name', 'Name'],
+  ['volume', 'Volume'],
+  ['rank', 'Best rank'],
 ];
 
 export const state = {
@@ -84,7 +121,9 @@ export const state = {
   country: 'India',
   search: '',
   filters: [],
-  sort: { key: 'order', dir: 'asc' },
+  sort: { key: 'volume', dir: 'desc' },
+  groupSort: 'size',
+  density: 'compact',
   expanded: new Set([store.groups[0].name]),
   showAll: new Set(),
   selected: new Set(),
@@ -198,12 +237,17 @@ export function measures(items) {
     up: moves.filter((move) => move > 0).length,
     down: moves.filter((move) => move < 0).length,
     cited: items.filter((keyword) => derived(keyword).aio.kind === 'cited').length,
+    updated: items.map((keyword) => derived(keyword).updated).filter((text) => text !== 'Not collected yet').sort().at(-1) ?? null,
+    clicksTrend: sumSeries(items.map((keyword) => buckets(keyword, 'clicks'))),
+    impressionsTrend: sumSeries(items.map((keyword) => buckets(keyword, 'impressions'))),
+    best: Math.min(...items.map((keyword) => best(keyword))),
     // The months of the group's search volume: the sum of its keywords' months
     trend: Array.from({ length: MONTHS }, (_, month) => sum(items.map((keyword) => monthly(keyword)[month]))),
   };
 }
 
 const MONTHS = 12;
+const sumSeries = (series) => (series.length === 0 ? null : series[0].map((_, at) => sum(series.map((values) => values[at]))));
 
 /**
  * The last twelve months of a keyword's search volume, oldest first, averaging its volume: a gentle slope up or

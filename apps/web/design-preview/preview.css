@@ -56,6 +56,7 @@
 @source "./kw-grouped.js";
 @source "./kw-grouped-data.js";
 @source "./kw-grouped-model.js";
+@source "./kw-grouped-cells.js";
 @source "./kw-grouped-menus.js";
 @source "./kw-grouped-dialogs.js";
 @source "./kw-grouped-drawer.js";
@@ -66,11 +67,12 @@
 @source "./pages-overview.js";
 /* Every table: all data at 12 px / 16 px and header labels in capitals (owner decisions of 2026-10-29).
    Unlayered on purpose: it wins over the type-* utilities that the mock-up cells carry. The app does this
-   with the type-table and type-table-header tokens; the preview's hand-written markup is too varied for that. */
-table tbody td,
-table tbody td *,
-table tbody th,
-table tbody th * {
+   with the type-table and type-table-header tokens; the preview's hand-written markup is too varied for that.
+   A table that carries data-app-type is built with those tokens already (the Keywords table): it is left alone. */
+table:not([data-app-type]) tbody td,
+table:not([data-app-type]) tbody td *,
+table:not([data-app-type]) tbody th,
+table:not([data-app-type]) tbody th * {
   font-size: 0.75rem;
   line-height: 1rem;
 }

@@ -7,7 +7,7 @@ import { UNGROUPED, archiveKeywords, deleteKeywords, recheck, store } from './kw
 import { checkRow, icon, popover, toast } from './perf-ui.js';
 import { confirmDialog } from './kw-dialog.js';
 import { el } from './prompts-parts.js';
-import { ALL_COUNTRIES, COLUMNS, addScope, FILTER_FIELDS, csvText, download, groupOf, plural, refresh, shown, state, tableRows, workbookXml } from './kw-grouped-model.js';
+import { ALL_COUNTRIES, COLUMNS, GROUP_SORTS, addScope, FILTER_FIELDS, csvText, download, groupOf, plural, refresh, shown, state, tableRows, workbookXml } from './kw-grouped-model.js';
 import { usedCountries } from './kw-grouped-data.js';
 import { openAdd, openImport, openManageGroups, openMove, openRename, confirmDeleteGroup } from './kw-grouped-dialogs.js';
 import { openGroup, openKeyword } from './kw-grouped-drawer.js';
@@ -98,7 +98,7 @@ export function filterMenu(trigger) {
         item(panel, api, label, {
           checked: state.filters.some((filter) => filter.field === key && filter.value === value),
           run: () => {
-            const chip = { field: key, value, label: `${FILTER_FIELDS[key].label}: ${label}` };
+            const chip = { field: key, value, label };
             const has = state.filters.some((filter) => filter.field === key && filter.value === value);
             // A field with several values (countries) adds or takes away one; the others replace their one chip
             if (FILTER_FIELDS[key].multiple) state.filters = has ? state.filters.filter((filter) => !(filter.field === key && filter.value === value)) : [...state.filters, chip];
@@ -193,4 +193,57 @@ export function groupMenu(trigger, name) {
       item(panel, api, 'Delete group', { iconName: 'trash-2', danger: true, run: () => confirmDeleteGroup(name) });
     }
   }, { label: `Actions for ${name}` });
+}
+
+/** The order of the groups in By group: the sort button of the table toolbar. */
+export function sortMenu(trigger) {
+  popover(trigger, (panel, api) => {
+    pad(panel);
+    GROUP_SORTS.forEach(([id, label]) =>
+      item(panel, api, label, {
+        checked: state.groupSort === id,
+        run: () => {
+          state.groupSort = id;
+          refresh();
+        },
+      }),
+    );
+  }, { label: 'Sort groups' });
+}
+
+/** The row height: the density button of the table toolbar. */
+export function densityMenu(trigger) {
+  popover(trigger, (panel, api) => {
+    pad(panel);
+    [['compact', 'Compact (default)'], ['comfortable', 'Comfortable']].forEach(([id, label]) =>
+      item(panel, api, label, {
+        checked: state.density === id,
+        run: () => {
+          state.density = id;
+          refresh();
+        },
+      }),
+    );
+  }, { label: 'Density' });
+}
+
+/** The options of a column, from the chevron that shows in its header on hover. */
+export function columnOptionsMenu(trigger, column, sortable) {
+  popover(trigger, (panel, api) => {
+    pad(panel);
+    if (sortable) {
+      item(panel, api, 'Sort ascending', { iconName: 'arrow-up-narrow-wide', checked: state.sort.key === column.sort && state.sort.dir === 'asc', run: () => {
+        state.sort = { key: column.sort, dir: 'asc' };
+        refresh();
+      } });
+      item(panel, api, 'Sort descending', { iconName: 'arrow-down-wide-narrow', checked: state.sort.key === column.sort && state.sort.dir === 'desc', run: () => {
+        state.sort = { key: column.sort, dir: 'desc' };
+        refresh();
+      } });
+    }
+    item(panel, api, 'Hide column', { iconName: 'eye-off', run: () => {
+      state.columns.delete(column.id);
+      refresh();
+    } });
+  }, { label: `${column.label} column options` });
 }

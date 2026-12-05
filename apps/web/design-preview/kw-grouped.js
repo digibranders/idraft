@@ -1,214 +1,195 @@
-/* global document, window, location, CSS */
+/* global document, window, location, CSS, setTimeout */
 /**
  * Rankings, grouped (a mock for the owner's review): the Eventus Security keywords in the table of the Rankings
- * page, with the columns and widths of the app, and a view switch in the table toolbar between "By group" (a group is
- * a row with its own numbers, the chevron opens its keywords in place, as the Topics tab shows topics) and "All
- * keywords". Everything on the page works: country, filter, columns, export, More, Add keywords and Import,
- * selection with bulk actions, the menus of rows and groups, and the drawers. A reload starts from the fixtures
- * again. Reached at #/keywords, the page the sidebar's Keywords links to.
+ * page, laid out as the app's Keywords page is (features/rankings, components/app/data-table): the columns and widths of
+ * the app, and a view switch in the table toolbar between "By group" (a group is a row with its own numbers, the
+ * chevron opens its keywords in place) and "All keywords". Everything on the page works: country, filter, columns,
+ * export, More, Add keywords and Import, selection with bulk actions, the menus of rows and groups, and the drawers.
+ * A reload starts from the fixtures again. Reached at #/keywords, the page the sidebar's Keywords links to.
  */
 import { UNGROUPED, archiveKeywords, deleteKeywords, store, usedCountries } from './kw-grouped-data.js';
-import { BUTTON_SM, icon } from './perf-ui.js';
+import { icon } from './perf-ui.js';
 import { confirmDialog } from './kw-dialog.js';
 import { el } from './prompts-parts.js';
 import { intentBadges } from './intent-badges.js';
-import { ALL_COUNTRIES, addScope, best, brandsText, columnsFor, clicks, impressions, derived, gained, groupOf, intentsOf, isRank, measures, monthly, plural, rankText, refresh, setRenderer, shown, sparkline, state, volumeText } from './kw-grouped-model.js';
+import { ALL_COUNTRIES, FIRST_COMPETITOR, addScope, best, buckets, columnsFor, clicks, impressions, derived, groupOf, intentsOf, isRank, measures, monthly, plural, refresh, setRenderer, shown, state, competitorRank } from './kw-grouped-model.js';
+import { DANGER, GHOST, ICON_SM, LINK as LINK_SM, PRIMARY, SECONDARY, SIZE_SM, aioCell, brandsCell, button, checkbox, featuresCell, gscCell, iconButton, rankCell, segmented, sparkline } from './kw-grouped-cells.js';
 import { openAdd, openMove } from './kw-grouped-dialogs.js';
 import { openGroup, openKeyword, redrawDrawer } from './kw-grouped-drawer.js';
 import { bindPages, closePages, pagesOf } from './kw-grouped-pages.js';
-import { addMenu, checkNow, columnsMenu, countryMenu, exportItems, exportMenu, filterMenu, groupMenu, keywordMenu, moreMenu } from './kw-grouped-menus.js';
+import { addMenu, checkNow, columnOptionsMenu, columnsMenu, countryMenu, densityMenu, exportItems, exportMenu, filterMenu, groupMenu, keywordMenu, moreMenu, sortMenu } from './kw-grouped-menus.js';
 
 const view = document.querySelector('[data-view="keywords"]');
 
-/** How many keywords open under a group before "Show all": the rest are one click away. */
+/** How many keywords open under a group before "Show more": the rest are one click away. */
 const CHILD_LIMIT = 8;
-const KEYWORD_MIN = 280;
 const DEVICES = [
   ['desktop', 'Desktop', 'monitor'],
   ['mobile', 'Mobile', 'smartphone'],
 ];
-const CELL = 'border-b border-border-subtle px-3 align-middle';
+const CELL = 'border-b border-border-subtle px-3 align-middle bg-inherit';
+/** A cell that has no padding of its own: the checkbox and the actions. */
+const BARE = 'border-b border-border-subtle align-middle bg-inherit';
+const rowHeight = () => (state.density === 'compact' ? 'h-row-compact' : 'h-row');
 
 // -------------------------------------------------------------------------------------------------
 // Cells
 
-const muted = (text) => el('span', 'type-table text-foreground-tertiary', text);
-const num = (text) => el('span', 'type-table num text-foreground', text);
+const muted = (text) => el('span', 'text-foreground-tertiary', text);
+const num = (text) => el('span', 'num', text);
+const clip = (text, className = '') => el('span', `block truncate ${className}`, text);
+const money = (value) => `$${value.toFixed(2)}`;
+const count = (value) => value.toLocaleString('en-US');
 
 function td(content, className = '') {
-  const cell = el('td', `${CELL} ${className}`);
+  const cell = el('td', `${className.includes('px-0') ? BARE : CELL} ${className}`);
   if (content !== null && content !== undefined) cell.append(content);
   return cell;
 }
 
-function twoLine(top, bottom) {
-  const wrap = el('span', 'flex flex-col leading-tight');
-  wrap.append(num(top));
-  if (bottom) wrap.append(el('span', 'type-label text-foreground-tertiary', bottom));
-  return wrap;
-}
-
-/** A rank on one device with the places it moved since the last check beside it, as the app's rank cell shows it. */
-function rankCell(keyword, device) {
-  const rank = keyword.ranks[device];
-  const line = el('span', 'flex items-baseline gap-2');
-  line.append(el('span', `type-table num ${isRank(rank) ? 'text-foreground' : 'text-foreground-tertiary'}`, rankText(rank)));
-  const move = gained(keyword, device);
-  if (move !== 0 && isRank(rank)) line.append(el('span', `type-label num ${move > 0 ? 'text-positive-text' : 'text-negative-text'}`, `${move > 0 ? '↑' : '↓'}${Math.abs(move)}`));
-  return line;
-}
-
 const pending = (keyword) => keyword.ranks[state.device] === 'p';
-
-function aioCell(info) {
-  if (info.aio.kind === 'cited') return el('span', 'inline-flex h-6 items-center gap-1 rounded-sm bg-positive-subtle px-1.5 type-label text-positive-text', `✓ Cited #${info.aio.position}`);
-  if (info.aio.kind === 'present') return icon('check', 'size-icon-sm text-primary-text');
-  return muted(info.aio.kind === 'pending' ? 'Not collected yet' : 'None');
-}
-
-function featuresCell(info) {
-  if (info.features.length === 0) return muted('Not collected yet');
-  const row = el('span', 'flex items-center gap-1.5');
-  info.features.forEach((name) => row.append(icon(name, 'size-icon-sm text-foreground-tertiary')));
-  return row;
-}
+const unknown = (keyword) => pending(keyword) || keyword.volume === 0;
+const waiting = (keyword) => muted(pending(keyword) ? 'Pending' : 'No data');
 
 /** The keyword's search volume over the last 12 months, whatever its rank: the column is about demand, not position. */
 function trendCell(keyword) {
-  if (keyword.volume === 0) {
-    const line = el('span', 'block h-px w-16 border-t border-dashed border-border-strong');
-    line.setAttribute('aria-label', 'Search volume trend: no monthly volumes yet');
-    return line;
-  }
   const months = monthly(keyword);
-  const text = (value) => value.toLocaleString('en-US');
-  return sparkline(months, `Search volume trend, last 12 months: from ${text(months[0])} to ${text(months.at(-1))}, peak ${text(Math.max(...months))}`, undefined, true);
+  const text = (value) => count(value);
+  const label = keyword.volume === 0 ? 'Search volume trend: no monthly volumes yet' : `Search volume trend, last 12 months: from ${text(months[0])} to ${text(months.at(-1))}, peak ${text(Math.max(...months))}`;
+  return sparkline(keyword.volume === 0 ? [] : months, label);
 }
 
-function menuButton(label, attach) {
-  const button = el('button', 'size-control-sm rounded-md flex items-center justify-center text-foreground-tertiary opacity-0 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 hover:bg-surface-hover hover:text-foreground');
-  button.type = 'button';
-  button.setAttribute('aria-label', label);
-  button.append(icon('ellipsis', 'size-icon'));
-  attach(button);
-  return button;
-}
-
-function checkbox(label, checked, indeterminate = false) {
-  const box = el('input', 'size-4 rounded-sm accent-primary align-middle');
-  box.type = 'checkbox';
-  box.checked = checked;
-  box.indeterminate = indeterminate;
-  box.setAttribute('aria-label', label);
-  return box;
+function menuButton(label, attach, always) {
+  const node = el('button', `${GHOST} size-6 px-0 ${always ? '' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100'}`);
+  node.type = 'button';
+  node.setAttribute('aria-label', label);
+  node.append(icon('ellipsis', 'shrink-0 size-icon-sm'));
+  attach(node);
+  return node;
 }
 
 // -------------------------------------------------------------------------------------------------
 // Rows
 
-function selectCell(label, ids) {
+function selectCell(label, ids, tone) {
   const chosen = ids.filter((id) => state.selected.has(id)).length;
-  const cell = el('td', `${CELL} sticky left-0 z-(--z-pinned-cell) w-10 bg-inherit px-0 text-center`);
-  const box = checkbox(label, ids.length > 0 && chosen === ids.length, chosen > 0 && chosen < ids.length);
+  const cell = el('td', `${BARE} sticky left-0 z-(--z-pinned-cell) w-10 px-0 ${tone}`);
+  const { wrap, box } = checkbox(label, ids.length > 0 && chosen === ids.length, chosen > 0 && chosen < ids.length);
   box.dataset.pick = ids.join(',');
-  cell.append(box);
+  cell.append(el('div', 'flex min-w-0 flex-col items-center justify-center', ''));
+  cell.firstChild.append(wrap);
   return cell;
 }
 
 function keywordRow(keyword, columns, grouped) {
   const info = derived(keyword);
   const chosen = state.selected.has(keyword.id);
-  const row = el('tr', `group h-row cursor-default ${chosen ? 'bg-surface-selected' : 'bg-surface'} hover:bg-surface-hover`);
+  const row = el('tr', `group ${rowHeight()} cursor-default ${chosen ? 'bg-surface-selected' : 'bg-surface'} hover:bg-surface-hover font-normal`);
   row.dataset.keyword = keyword.id;
-  const name = el('th', `${CELL} sticky left-10 z-(--z-pinned-cell) bg-inherit ${grouped ? 'pl-9' : ''} pr-3 text-left font-normal border-r border-r-border-subtle`);
+  const name = el('th', `${CELL} sticky left-10 z-(--z-pinned-cell) ${grouped ? 'pl-10' : 'pl-3'} pr-3 text-left font-normal`);
   name.scope = 'row';
-  const line = el('span', 'flex items-center gap-2 min-w-0');
-  line.append(el('span', 'truncate type-table text-foreground', keyword.keyword));
+  const line = el('span', 'relative flex min-w-0 items-center justify-between gap-1.5 bg-inherit');
+  const text = el('span', 'flex min-w-0 items-center gap-1.5');
+  text.append(el('span', 'block min-w-0 truncate text-foreground', keyword.keyword));
+  line.append(text);
   if (info.url) {
-    const count = pagesOf(keyword).length;
-    const link = el('a', 'h-6 min-w-6 shrink-0 rounded-md px-1 flex items-center justify-center gap-0.5 text-foreground-tertiary hover:bg-surface-hover hover:text-foreground');
+    const total = pagesOf(keyword).length;
+    const link = el('a', 'flex h-7 min-w-7 shrink-0 items-center justify-center gap-0.5 rounded-md px-1 text-foreground-muted hover:bg-surface-hover hover:text-foreground');
     link.href = info.url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     link.dataset.pages = keyword.id;
-    link.setAttribute('aria-label', `Open ${info.url}${count > 1 ? `. ${count} pages rank for this keyword` : ''}`);
-    link.append(icon('link', 'size-icon-sm'));
-    if (count > 1) link.append(el('span', 'type-micro num text-warning-text', String(count)));
-    line.append(link);
+    link.setAttribute('aria-label', `Open the ranking page of ${keyword.keyword}: ${info.url}${total > 1 ? `. ${total} pages rank for this keyword` : ''}`);
+    link.append(icon('link', 'shrink-0 size-icon'));
+    if (total > 1) link.append(el('span', 'num type-micro text-warning-text', String(total)));
+    const trailing = el('span', 'shrink-0');
+    trailing.append(link);
+    line.append(trailing);
   }
   name.append(line);
   const top = best(keyword);
   const cells = {
-    country: () => td(el('span', 'type-table text-foreground', keyword.country)),
-    rank: () => td(rankCell(keyword, state.device)),
-    url: () => td(info.url ? el('span', 'block truncate type-table text-link', info.url.replace('https://', '')) : muted('Not known')),
-    volume: () => td(pending(keyword) ? muted('Not collected yet') : keyword.volume === 0 ? muted('Not collected yet') : num(volumeText(keyword.volume))),
-    impressions: () => td(pending(keyword) || keyword.volume === 0 ? muted('Not collected yet') : num(impressions(keyword).toLocaleString('en-US'))),
-    clicks: () => td(pending(keyword) || keyword.volume === 0 ? muted('Not collected yet') : num(clicks(keyword).toLocaleString('en-US'))),
-    kd: () => td(pending(keyword) ? muted('Not collected yet') : keyword.kd === null ? muted('Not collected yet') : num(String(keyword.kd))),
-    cpc: () => td(keyword.cpc ? num(`$${keyword.cpc.toFixed(2)}`) : muted('Not collected yet')),
-    brands: () => td(brandsText(keyword) ? el('span', 'block truncate type-table text-foreground', brandsText(keyword)) : muted('None')),
-    intent: () => td(pending(keyword) ? muted('Not collected yet') : intentBadges(intentsOf(keyword))),
+    country: () => td(clip(keyword.country)),
+    rank: () => td(pending(keyword) ? el('span', 'flex items-center gap-2', '') : rankCell(keyword, state.device)),
+    url: () => td(info.url ? clip(info.url.replace('https://', ''), 'text-link') : muted('Not known')),
+    volume: () => td(unknown(keyword) ? waiting(keyword) : num(count(keyword.volume))),
+    clicks: () => td(unknown(keyword) ? waiting(keyword) : gscCell(clicks(keyword), buckets(keyword, 'clicks'), 'clicks')),
+    impressions: () => td(unknown(keyword) ? waiting(keyword) : gscCell(impressions(keyword), buckets(keyword, 'impressions'), 'impressions')),
+    kd: () => td(pending(keyword) || keyword.kd === null ? waiting(keyword) : num(String(keyword.kd))),
+    cpc: () => td(pending(keyword) || !keyword.cpc ? waiting(keyword) : num(money(keyword.cpc))),
+    brands: () => td(pending(keyword) ? waiting(keyword) : brandsCell(keyword)),
+    competitor: () => td(competitorCell(keyword)),
+    intent: () => td(pending(keyword) ? muted('Pending') : intentBadges(intentsOf(keyword))),
     features: () => td(featuresCell(info)),
     aio: () => td(aioCell(info)),
     trend: () => td(trendCell(keyword)),
     priority: () => td(num(String(keyword.priority))),
-    group: () => td(keyword.group ? el('span', 'block truncate type-table text-foreground', keyword.group) : muted('None')),
+    group: () => td(keyword.group ? clip(keyword.group) : muted('None')),
     tags: () => td(muted('None')),
     best: () => td(top === Infinity ? muted('Not known') : num(String(top))),
-    updated: () => td(el('span', 'type-table text-foreground', info.updated)),
-    added: () => td(el('span', 'type-table text-foreground-secondary', info.added)),
+    updated: () => td(el('span', 'num text-foreground-tertiary', info.updated)),
+    added: () => td(el('span', 'num text-foreground-tertiary', info.added)),
   };
-  row.append(selectCell(`Select ${keyword.keyword}`, [keyword.id]), name, ...columns.map((column) => cells[column.id]()), td(menuButton(`Actions for ${keyword.keyword}`, (button) => keywordMenu(button, keyword)), 'px-1'));
+  row.append(selectCell(`Select ${keyword.keyword}, ${keyword.country}`, [keyword.id], ''), name, ...columns.map((column) => cells[column.id]()));
+  if (grouped) row.append(td(menuButton(`Actions for ${keyword.keyword}`, (node) => keywordMenu(node, keyword), false), 'px-0 text-center'));
   return row;
+}
+
+/** A competitor's rank: its colour, then the rank, as feature-cells.tsx draws it. */
+function competitorCell(keyword) {
+  const rank = competitorRank(keyword, FIRST_COMPETITOR);
+  if (rank === null) return muted('Not tracked');
+  const line = el('span', 'flex items-center gap-1.5');
+  const box = el('span', 'inline-flex w-7 shrink-0 items-center justify-end text-right');
+  box.append(el('span', 'num text-foreground', String(rank)));
+  line.append(el('span', 'size-2 shrink-0 rounded-2xs bg-chart-2'), box);
+  return line;
 }
 
 function groupRow(group, items, columns) {
   const open = state.expanded.has(group.name) || state.search !== '';
   const m = measures(items);
   const ids = items.map((keyword) => keyword.id);
-  const row = el('tr', 'group h-row cursor-default bg-surface-subtle hover:bg-surface-hover');
+  const row = el('tr', `group ${rowHeight()} cursor-default bg-surface-subtle type-body-strong hover:bg-surface-hover`);
   row.dataset.group = group.name;
-  const name = el('th', `${CELL} sticky left-10 z-(--z-pinned-cell) bg-inherit px-3 text-left font-normal border-r border-r-border-subtle`);
+  const name = el('th', `${CELL} sticky left-10 z-(--z-pinned-cell) px-3 text-left type-body-strong`);
   name.scope = 'row';
-  const line = el('span', 'flex items-center gap-2 min-w-0');
-  const toggle = el('button', 'size-6 shrink-0 rounded-md flex items-center justify-center text-foreground-tertiary hover:bg-surface-hover hover:text-foreground');
+  const line = el('span', 'flex min-w-0 items-center gap-2');
+  const toggle = el('button', 'flex size-5 shrink-0 items-center justify-center rounded-sm text-foreground-tertiary hover:text-foreground focus-visible:focus-ring');
   toggle.type = 'button';
   toggle.dataset.toggle = group.name;
   toggle.setAttribute('aria-expanded', String(open));
-  toggle.setAttribute('aria-label', `${open ? 'Hide' : 'Show'} the ${plural(items.length, 'keyword')} in ${group.name}`);
-  toggle.append(icon(open ? 'chevron-down' : 'chevron-right', 'size-icon'));
+  toggle.setAttribute('aria-label', `${open ? 'Collapse' : 'Expand'} ${group.name} group, ${plural(items.length, 'keyword')}`);
+  toggle.append(icon('chevron-right', `shrink-0 size-icon-sm transition-transform ${open ? 'rotate-90' : ''}`));
   const movers = [m.up > 0 ? `↑${m.up}` : '', m.down > 0 ? `↓${m.down}` : ''].filter(Boolean).join(' ');
-  const text = el('span', 'min-w-0 flex items-center gap-2');
-  text.title = `${plural(m.count, 'keyword')}${m.countries > 1 ? `, ${m.countries} locations` : ''}${movers ? `, ${movers}` : ''}`;
-  const badge = el('span', 'shrink-0 rounded-full bg-surface-hover px-2 type-label num text-foreground-secondary', String(m.count));
+  const words = el('span', 'min-w-0 flex-1');
+  words.title = `${plural(m.count, 'keyword')}${m.countries > 1 ? `, ${m.countries} locations` : ''}${movers ? `, ${movers}` : ''}`;
+  const inner = el('span', 'flex min-w-0 items-center gap-2');
+  const badge = el('span', 'shrink-0 rounded-full bg-surface-hover px-2 num type-label font-normal text-foreground-secondary', String(m.count));
   badge.setAttribute('aria-label', plural(m.count, 'keyword'));
-  text.append(icon('folder', 'size-icon-sm shrink-0 text-foreground'), el('span', 'truncate type-body-strong text-foreground', group.name), badge);
-  line.append(toggle, text);
+  inner.append(icon('folder', 'size-icon-sm shrink-0 text-foreground'), el('span', 'block min-w-0 truncate text-foreground', group.name), badge);
+  words.append(inner);
+  line.append(toggle, words);
   name.append(line);
-  const rankOf = (device) => td(num(`${m[device].top10} in top 10`));
+  const figure = (text, muteIt = false) => td(el('span', `block truncate num ${muteIt ? 'text-foreground-tertiary' : ''}`, text));
   const cells = {
     country: () => td(),
-    rank: () => rankOf(state.device),
+    rank: () => figure(`${m[state.device].top10} in top 10`, m[state.device].top10 === 0),
     url: () => td(),
-    volume: () => td(twoLine(m.volume.toLocaleString('en-US'), 'a month')),
-    impressions: () => td(twoLine(m.impressions.toLocaleString('en-US'), '28 days')),
-    clicks: () => td(twoLine(m.clicks.toLocaleString('en-US'), '28 days')),
-    kd: () => td(twoLine(m.kd === null ? 'Not known' : String(m.kd), 'average')),
-    cpc: () => td(twoLine(m.cpc === null ? 'Not known' : `$${m.cpc.toFixed(2)}`, 'average')),
+    volume: () => figure(count(m.volume)),
+    clicks: () => td(gscCell(m.clicks, m.clicksTrend, 'clicks')),
+    impressions: () => td(gscCell(m.impressions, m.impressionsTrend, 'impressions')),
+    cpc: () => (m.cpc === null ? td(el('span', 'block truncate text-foreground-tertiary', 'Unknown')) : figure(money(m.cpc))),
     brands: () => td(),
-    intent: () => td(),
-    features: () => td(),
-    aio: () => td(m.cited > 0 ? twoLine(String(m.cited), 'cited') : muted('Not known')),
-    trend: () => td(sparkline(m.trend, `Search volume of ${group.name}, last 12 months`, undefined, true)),
+    aio: () => figure(`${m.cited} cited`, m.cited === 0),
     priority: () => td(),
-    group: () => td(),
-    tags: () => td(),
     best: () => td(),
-    updated: () => td(el('span', 'type-table text-foreground', store.updated === 'Updated just now' ? 'Nov 4, 14:30' : 'Nov 4, 06:12')),
+    updated: () => td(m.updated === null ? el('span', 'block truncate text-foreground-tertiary', 'Not known') : el('span', 'block truncate num text-foreground-tertiary', m.updated)),
     added: () => td(),
   };
-  row.append(selectCell(`Select ${group.name}`, ids), name, ...columns.map((column) => cells[column.id]()), td(menuButton(`Actions for ${group.name}`, (button) => groupMenu(button, group.name)), 'px-1'));
+  row.append(selectCell(`Select ${group.name}, ${plural(items.length, 'keyword')}`, ids, ''), name, ...columns.map((column) => cells[column.id]()), td(menuButton(`Actions for ${group.name}`, (node) => groupMenu(node, group.name), true), 'px-0 text-center'));
+  // The app sets the weight and size on every cell of a group row
+  row.querySelectorAll('td, th').forEach((cell) => cell.classList.add('type-body-strong'));
   return row;
 }
 
@@ -228,54 +209,60 @@ const keywordKey = {
   priority: (keyword) => keyword.priority,
   best: bestValue,
   updated: (keyword) => derived(keyword).updated,
+  added: (keyword) => derived(keyword).added,
 };
 
 function sortKeywords(items) {
-  const { key, dir } = state.sort;
-  const read = keywordKey[key];
-  const sign = !read ? -1 : dir === 'asc' ? 1 : -1;
-  const by = read ?? keywordKey.volume;
-  return [...items].sort((a, b) => (by(a) > by(b) ? sign : by(a) < by(b) ? -sign : 0));
+  const { key, dir } = state.mode === 'groups' ? { key: 'volume', dir: 'desc' } : state.sort;
+  const read = keywordKey[key] ?? keywordKey.volume;
+  const sign = dir === 'asc' ? 1 : -1;
+  return [...items].sort((a, b) => (read(a) > read(b) ? sign : read(a) < read(b) ? -sign : 0));
 }
 
+/** The groups in the order the sort menu chose, "Not grouped" last. */
 function sortGroups(entries) {
-  const { key, dir } = state.sort;
   const value = {
-    name: ([group]) => group.name,
-    rank: ([, , m]) => m[state.device].value ?? 1000,
-    volume: ([, , m]) => m.volume,
-    clicks: ([, , m]) => m.clicks,
-    impressions: ([, , m]) => m.impressions,
-    kd: ([, , m]) => m.kd ?? -1,
-    cpc: ([, , m]) => m.cpc ?? -1,
-  }[key];
-  if (!value) return entries;
-  const sign = dir === 'asc' ? 1 : -1;
-  return [...entries].sort((a, b) => (value(a) > value(b) ? sign : value(a) < value(b) ? -sign : 0));
+    size: ([, members]) => -members.length,
+    name: ([group]) => group.name.toLowerCase(),
+    volume: ([, , m]) => -m.volume,
+    rank: ([, , m]) => m.best,
+  }[state.groupSort];
+  const ungrouped = (entry) => (entry[0].name === UNGROUPED ? 1 : 0);
+  return [...entries].sort((a, b) => ungrouped(a) - ungrouped(b) || (value(a) > value(b) ? 1 : value(a) < value(b) ? -1 : 0));
 }
 
 // -------------------------------------------------------------------------------------------------
 // Table
 
-function headerContent(column, grouped) {
-  const words = el('span', 'flex flex-col items-start leading-tight min-w-0');
-  words.append(el('span', 'truncate type-table-header text-foreground-tertiary', column.label));
-  if (grouped && column.note) words.append(el('span', 'type-micro text-foreground-tertiary', column.note));
-  if (!column.sort) return words;
-  const active = state.sort.key === column.sort;
-  const button = el('button', `flex items-center gap-1 min-w-0 w-full rounded-sm text-left ${active ? 'text-foreground' : ''}`);
-  button.type = 'button';
-  button.dataset.sort = column.sort;
-  button.append(words);
-  if (active) button.append(icon(state.sort.dir === 'asc' ? 'arrow-up' : 'arrow-down', 'size-icon-sm shrink-0 text-foreground'));
-  return button;
+/** A header: its words, with the sort arrow when the column sorts, and the options chevron that shows on hover. */
+function headerContent(column, sortable) {
+  const wrap = el('span', 'group/header relative flex min-w-0 items-center gap-1');
+  const active = sortable && state.sort.key === column.sort;
+  const label = el('span', `truncate type-table-header ${active ? 'text-foreground' : ''}`, column.label);
+  if (sortable) {
+    const trigger = el('button', 'flex min-w-0 items-center gap-1 rounded-sm');
+    trigger.type = 'button';
+    trigger.dataset.sort = column.sort;
+    trigger.append(label);
+    if (active) trigger.append(icon(state.sort.dir === 'asc' ? 'arrow-up-narrow-wide' : 'arrow-down-wide-narrow', 'size-icon-sm shrink-0 text-foreground'));
+    wrap.append(trigger);
+  } else wrap.append(label);
+  const options = el('span', 'pointer-events-none absolute top-1/2 right-0 -translate-y-1/2 bg-surface-subtle opacity-0 group-focus-within/header:pointer-events-auto group-focus-within/header:opacity-100 group-hover/header:pointer-events-auto group-hover/header:opacity-100');
+  const chevron = el('button', `${GHOST} size-6 px-0`);
+  chevron.type = 'button';
+  chevron.setAttribute('aria-label', `${column.label} column options`);
+  chevron.append(icon('chevron-down', 'shrink-0 size-icon-sm'));
+  columnOptionsMenu(chevron, column, sortable);
+  options.append(chevron);
+  wrap.append(options);
+  return wrap;
 }
 
-function headerCell(column, grouped) {
+function headerCell(column, sortable) {
   const th = el('th', 'sticky top-0 z-(--z-table-header) border-b border-border bg-surface-subtle px-3 align-middle font-normal text-left not-last:border-r not-last:border-r-border-subtle');
-  if (column.tip) th.title = column.tip;
-  if (column.sort) th.setAttribute('aria-sort', state.sort.key === column.sort ? (state.sort.dir === 'asc' ? 'ascending' : 'descending') : 'none');
-  th.append(headerContent(column, grouped));
+  if (column.tip) th.dataset.tip = column.tip;
+  if (sortable) th.setAttribute('aria-sort', state.sort.key === column.sort ? (state.sort.dir === 'asc' ? 'ascending' : 'descending') : 'none');
+  th.append(headerContent(column, sortable));
   return th;
 }
 
@@ -287,9 +274,7 @@ function emptyState(title, text, action) {
 }
 
 function actionButton(label, run, primary = false) {
-  const node = el('button', primary ? 'h-control px-3 rounded-md bg-primary text-primary-foreground type-body-strong hover:bg-primary-hover' : 'h-control px-3 rounded-md border border-border bg-surface type-body-strong hover:bg-surface-hover');
-  node.type = 'button';
-  node.textContent = label;
+  const node = button(primary ? PRIMARY : SECONDARY, 'h-control px-3', [document.createTextNode(label)]);
   node.addEventListener('click', run);
   return node;
 }
@@ -313,33 +298,34 @@ function tableBody(grouped, columns, items) {
     const visible = state.showAll.has(group.name) || state.search !== '' ? ordered : ordered.slice(0, CHILD_LIMIT);
     visible.forEach((keyword) => body.append(keywordRow(keyword, columns, true)));
     if (ordered.length > CHILD_LIMIT && state.search === '') {
-      const row = el('tr', 'bg-surface');
-      const cell = el('td', `${CELL} pl-14`);
-      cell.colSpan = span;
-      const more = el('button', 'type-table text-link hover:underline', state.showAll.has(group.name) ? 'Show fewer' : `Show all ${plural(ordered.length, 'keyword')}`);
-      more.type = 'button';
+      const row = el('tr', `${rowHeight()} bg-surface`);
+      const gap = el('td', CELL);
+      const cell = el('th', `${CELL} sticky left-10 z-(--z-pinned-cell) pl-10 pr-3 text-left font-normal`);
+      const more = button(LINK_SM, '', [document.createTextNode(state.showAll.has(group.name) ? 'Show fewer' : `Show ${ordered.length - CHILD_LIMIT} more`)]);
       more.dataset.more = group.name;
       cell.append(more);
-      row.append(cell);
+      const rest = el('td', CELL);
+      rest.colSpan = span - 2;
+      row.append(gap, cell, rest);
       body.append(row);
     }
   });
   return body;
 }
 
+/** The bar that takes the place of the table toolbar while rows are selected: the app's bulk action bar. */
 function bulkBar(items) {
   const chosen = items.filter((keyword) => state.selected.has(keyword.id));
   const ids = new Set(chosen.map((keyword) => keyword.id));
-  const bar = el('div', 'flex flex-wrap items-center gap-2 px-3 py-2 border-b border-border-subtle bg-primary-subtle');
-  bar.append(el('span', 'type-body-strong text-primary-text', `${plural(chosen.length, 'keyword')} selected`));
-  const add = (label, iconName, run, danger = false) => {
-    const node = el('button', `${BUTTON_SM} ${danger ? 'text-negative-text' : ''}`);
-    node.type = 'button';
-    node.append(icon(iconName, 'size-icon-sm'), el('span', '', label));
+  const bar = el('div', 'flex h-12 shrink-0 items-center gap-3 border-b border-border-subtle bg-surface-selected px-3');
+  bar.append(el('p', 'shrink-0 num type-body-strong outline-none', `${chosen.length.toLocaleString('en-US')} selected`));
+  const actions = el('div', 'relative flex min-w-0 flex-1 items-center justify-end gap-2');
+  const add = (label, iconName, run, kind = SECONDARY) => {
+    const node = button(kind, SIZE_SM, [icon(iconName, 'shrink-0 size-icon-sm'), document.createTextNode(label)]);
     node.addEventListener('click', run);
-    bar.append(node);
+    actions.append(node);
   };
-  add('Move to group', 'folder', () => openMove(ids, () => state.selected.clear()));
+  add('Move to group', 'folder-input', () => openMove(ids, () => state.selected.clear()));
   add('Check now', 'refresh-cw', () => checkNow(chosen));
   if (state.archived) {
     add('Restore', 'archive-restore', () => {
@@ -349,71 +335,54 @@ function bulkBar(items) {
     });
   }
   add('Export', 'download', exportItems(chosen, 'selected').csv);
+  actions.append(el('div', 'shrink-0 bg-border-subtle w-px self-stretch my-3'));
   add('Delete', 'trash-2', () => confirmDialog({ title: `Delete ${plural(ids.size, 'keyword')}?`, description: 'Their history is deleted with them.', confirmLabel: 'Delete', danger: true, onConfirm: () => {
     deleteKeywords(ids);
     state.selected.clear();
     refresh();
-  } }), true);
-  const clear = el('button', 'ml-auto size-control-sm rounded-md flex items-center justify-center text-primary-text hover:bg-surface-hover');
-  clear.type = 'button';
-  clear.setAttribute('aria-label', 'Clear selection');
-  clear.append(icon('x', 'size-icon'));
+  } }), DANGER);
+  const clear = iconButton('x', 'Clear selection');
   clear.addEventListener('click', () => {
     state.selected.clear();
     refresh();
   });
-  bar.append(clear);
+  actions.append(clear);
+  bar.append(actions);
   return bar;
 }
 
-function viewSwitch() {
-  const group = el('div', 'inline-flex h-control-sm p-0.5 rounded-md border border-border bg-surface-subtle gap-0.5');
-  group.setAttribute('role', 'group');
-  group.setAttribute('aria-label', 'View');
-  [['groups', 'By group', 'layers'], ['flat', 'All keywords', 'list']].forEach(([value, label, name]) => {
-    const node = el('button', `px-2.5 rounded-sm flex items-center gap-1.5 whitespace-nowrap type-body ${state.mode === value ? 'bg-surface border border-border-strong type-body-strong text-foreground' : 'text-foreground-secondary hover:text-foreground'}`);
-    node.type = 'button';
-    node.dataset.mode = value;
-    node.setAttribute('aria-pressed', String(state.mode === value));
-    node.append(icon(name, 'size-icon-sm'), el('span', '', label));
-    group.append(node);
-  });
-  return group;
-}
-
-function toolButton(label, iconName, attach) {
-  const node = el('button', 'size-control-sm rounded-md flex items-center justify-center text-foreground-secondary hover:bg-surface-hover hover:text-foreground aria-expanded:bg-surface-selected');
-  node.type = 'button';
-  node.setAttribute('aria-label', label);
-  node.dataset.tip = label;
-  node.append(icon(iconName, 'size-icon'));
-  attach?.(node);
-  return node;
-}
-
 function tableToolbar(grouped, items) {
-  const bar = el('div', 'flex flex-wrap items-center gap-3 px-3 py-2 border-b border-border-subtle');
-  const search = el('label', 'relative flex items-center');
-  const field = el('input', 'h-control-sm w-64 max-w-full pl-8 pr-2 rounded-md border border-border bg-surface type-body text-foreground placeholder:text-foreground-tertiary');
-  field.type = 'search';
+  const bar = el('div', 'flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border-subtle px-3 py-2');
+  const search = el('label', 'flex items-center gap-2 rounded-md border border-border bg-surface has-[input:focus-visible]:focus-ring h-control-sm pl-2 pr-2 w-64 max-w-full min-w-0');
+  const field = el('input', 'min-w-0 type-body text-foreground placeholder:text-foreground-tertiary h-full flex-1 bg-transparent outline-none');
+  field.type = 'text';
   field.placeholder = 'Search keywords';
   field.setAttribute('aria-label', 'Search keywords');
   field.value = state.search;
   field.dataset.search = '';
-  search.append(icon('search', 'size-icon-sm absolute left-2.5 text-foreground-tertiary pointer-events-none'), field);
-  const groups = new Set(items.map(groupOf)).size;
-  const count = el('span', 'type-meta num', grouped ? `${plural(groups, 'group')} · ${plural(items.length, 'keyword')}` : plural(items.length, 'keyword'));
-  const right = el('div', 'ml-auto flex flex-wrap items-center gap-2');
-  if (grouped && state.search === '') {
-    const all = store.groups.every((group) => state.expanded.has(group.name));
-    const toggle = el('button', BUTTON_SM);
-    toggle.type = 'button';
-    toggle.dataset.expandAll = String(!all);
-    toggle.append(icon(all ? 'chevrons-down-up' : 'chevrons-up-down', 'size-icon-sm text-foreground-tertiary'), el('span', '', all ? 'Collapse all' : 'Expand all'));
-    right.append(toggle);
+  search.append(icon('search', 'shrink-0 size-icon text-foreground-tertiary'), field);
+  const total = el('p', 'shrink-0 num type-meta whitespace-nowrap', plural(items.length, 'keyword'));
+  const right = el('div', 'ml-auto flex items-center gap-1');
+  const end = el('div', 'flex shrink-0 items-center gap-1');
+  end.append(segmented([['groups', 'By group', 'layers'], ['flat', 'All keywords', 'list']], state.mode, 'View', (mode) => {
+    state.mode = mode;
+    refresh();
+  }, true));
+  if (grouped) {
+    const sort = iconButton('arrow-down-up', 'Sort groups');
+    sortMenu(sort);
+    end.append(sort);
   }
-  right.append(viewSwitch(), toolButton('Columns', 'columns-3', columnsMenu));
-  bar.append(search, count, right);
+  const tools = el('div', 'flex items-center gap-1');
+  tools.setAttribute('role', 'toolbar');
+  tools.setAttribute('aria-label', 'Keywords table actions');
+  const density = iconButton('rows-3', 'Density');
+  densityMenu(density);
+  const columns = iconButton('columns-3', 'Columns');
+  columnsMenu(columns);
+  tools.append(density, columns);
+  right.append(end, tools);
+  bar.append(search, total, right);
   return bar;
 }
 
@@ -424,10 +393,10 @@ function render() {
   if (state.country !== ALL_COUNTRIES && !used.includes(state.country)) state.country = used.length > 1 ? ALL_COUNTRIES : (used[0] ?? ALL_COUNTRIES);
   const items = shown();
   const columns = columnsFor(items);
-  const panel = el('div', 'rounded-lg border border-border bg-surface overflow-hidden');
+  const panel = el('div', 'flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-surface');
   const chosen = items.filter((keyword) => state.selected.has(keyword.id));
   panel.append(chosen.length > 0 ? bulkBar(items) : tableToolbar(grouped, items));
-  const scroller = el('div', 'overflow-x-auto');
+  const scroller = el('div', 'relative isolate min-h-0 flex-1 overflow-auto');
   if (items.length === 0) {
     const none = state.archived
       ? emptyState('No archived keywords', 'Keywords you archive are listed here. Restore one to track it again.')
@@ -440,35 +409,42 @@ function render() {
           }));
     scroller.append(none);
   } else {
-    const table = el('table', 'table-fixed border-separate border-spacing-0 type-table w-full');
-    table.style.minWidth = `${80 + KEYWORD_MIN + columns.reduce((total, column) => total + column.width, 0)}px`;
+    const table = el('table', 'table-fixed border-separate border-spacing-0 type-table');
+    table.dataset.appType = '';
+    const widths = [40, 200, ...columns.map((column) => column.width), ...(grouped ? [40] : [])];
+    table.style.width = `${widths.reduce((total, width) => total + width, 0)}px`;
     table.setAttribute('aria-label', grouped ? 'Keyword groups' : 'Keywords');
-    const widths = el('colgroup', '');
-    [40, null, ...columns.map((column) => column.width), 40].forEach((width) => {
+    const cols = el('colgroup', '');
+    widths.forEach((width) => {
       const col = el('col', '');
-      if (width) col.style.width = `${width}px`;
-      widths.append(col);
+      col.style.width = `${width}px`;
+      cols.append(col);
     });
     const head = el('thead', '');
     const row = el('tr', 'h-row-header');
-    const all = el('th', 'sticky top-0 left-0 z-(--z-sticky) border-b border-border bg-surface-subtle px-0 text-center font-normal');
-    const box = checkbox('Select all keywords', items.length > 0 && chosen.length === items.length, chosen.length > 0 && chosen.length < items.length);
-    box.dataset.pick = items.map((keyword) => keyword.id).join(',');
-    all.append(box);
-    const identity = el('th', 'sticky top-0 left-10 z-(--z-sticky) border-b border-border border-r border-r-border-subtle bg-surface-subtle px-3 text-left font-normal');
-    identity.append(headerContent({ id: 'name', label: grouped ? 'Group' : 'Keyword', sort: 'name' }, grouped));
-    row.append(all, identity, ...columns.map((column) => headerCell(column, grouped)), el('th', 'sticky top-0 z-(--z-table-header) border-b border-border bg-surface-subtle'));
+    const all = el('th', 'sticky top-0 left-0 z-(--z-sticky) border-b border-border bg-surface-subtle px-0 text-center font-normal not-last:border-r not-last:border-r-border-subtle');
+    const selectAll = checkbox('Select all keywords', items.length > 0 && chosen.length === items.length, chosen.length > 0 && chosen.length < items.length);
+    selectAll.box.dataset.pick = items.map((keyword) => keyword.id).join(',');
+    const holder = el('div', 'flex min-w-0 flex-col items-center justify-center');
+    holder.append(selectAll.wrap);
+    all.append(holder);
+    const identity = el('th', 'sticky top-0 left-10 z-(--z-sticky) border-b border-border bg-surface-subtle px-3 text-left font-normal not-last:border-r not-last:border-r-border-subtle');
+    identity.append(headerContent({ id: 'name', label: grouped ? 'Keyword' : 'Keyword', sort: 'name' }, !grouped));
+    row.append(all, identity, ...columns.map((column) => headerCell(column, !grouped && Boolean(column.sort))));
+    if (grouped) row.append(el('th', 'sticky top-0 z-(--z-table-header) border-b border-border bg-surface-subtle', ''));
+    if (grouped) row.lastChild.append(el('span', 'sr-only', 'Actions'));
     head.append(row);
-    table.append(widths, head, tableBody(grouped, columns, items));
+    table.append(cols, head, tableBody(grouped, columns, items));
     scroller.append(table);
   }
-  const m = measures(items);
-  const foot = el('div', 'px-4 py-2 border-t border-border-subtle type-meta');
-  foot.textContent = grouped ? `${plural(items.length, 'keyword')}. Numbers are for the devices chosen.` : `${plural(items.length, 'keyword')}, ${m.tracked} tracked on the devices chosen.`;
+  const foot = el('div', 'flex h-12 shrink-0 items-center gap-3 border-t border-border-subtle px-3');
+  foot.append(el('p', 'num type-meta', plural(items.length, 'keyword')));
   panel.append(scroller, foot);
   closePages();
   const typing = document.activeElement?.dataset?.search !== undefined;
-  view.replaceChildren(pageRow(items), panel);
+  const body = el('div', 'flex min-h-0 flex-1 flex-col');
+  body.append(panel);
+  view.replaceChildren(pageRow(items), body);
   if (typing) {
     const input = view.querySelector('[data-search]');
     input.focus();
@@ -483,98 +459,82 @@ function render() {
 
 function strip(items) {
   const m = measures(items);
-  const wrap = el('div', 'flex h-control-sm items-center gap-4');
+  const outer = el('div', 'flex h-control-sm items-center');
+  const column = el('div', 'flex flex-col gap-2');
+  const box = el('div', '');
+  const list = el('dl', 'flex items-baseline gap-x-5 gap-y-1 flex-wrap');
   [['Keywords', m.tracked], ['Top 3', m.top3], ['Top 10', m.top10], ['Top 20', m.top20]].forEach(([label, value]) => {
-    const item = el('span', 'flex items-baseline gap-1.5');
-    item.append(el('span', 'type-meta text-foreground-secondary', label), el('span', 'type-body-strong num text-foreground', value.toLocaleString('en-US')));
-    wrap.append(item);
+    const item = el('div', 'flex min-w-0 items-baseline gap-1.5');
+    const term = el('dt', 'type-meta text-foreground-tertiary', label);
+    const data = el('dd', 'flex items-baseline gap-1.5');
+    data.append(el('span', 'num type-body-strong text-foreground', value.toLocaleString('en-US')));
+    item.append(term, data);
+    list.append(item);
   });
-  return wrap;
-}
-
-function deviceControl() {
-  const group = el('div', 'inline-flex');
-  group.setAttribute('role', 'radiogroup');
-  group.setAttribute('aria-label', 'Device');
-  DEVICES.forEach(([value, label, name], index) => {
-    const checked = state.device === value;
-    const node = el('button', `size-control-sm flex items-center justify-center border ${index > 0 ? '-ml-px' : ''} ${index === 0 ? 'rounded-l-md' : ''} ${index === DEVICES.length - 1 ? 'rounded-r-md' : ''} ${checked ? 'relative border-primary-border bg-primary-subtle text-primary-text' : 'border-border bg-surface text-foreground-secondary hover:bg-surface-hover hover:text-foreground'}`);
-    node.type = 'button';
-    node.setAttribute('role', 'radio');
-    node.setAttribute('aria-checked', String(checked));
-    node.setAttribute('aria-label', label);
-    node.dataset.tip = label;
-    node.dataset.device = value;
-    node.append(icon(name, 'size-icon-sm'));
-    group.append(node);
-  });
-  return group;
-}
-
-function labelled(label, iconName, trailing = true) {
-  const node = el('button', BUTTON_SM);
-  node.type = 'button';
-  node.append(icon(iconName, 'size-icon-sm text-foreground-tertiary'), el('span', '', label));
-  if (trailing) node.append(icon('chevron-down', 'size-icon-sm text-foreground-tertiary'));
-  return node;
+  box.append(list);
+  column.append(box);
+  outer.append(column);
+  return outer;
 }
 
 function chips() {
   return state.filters.map((filter) => {
-    const chip = el('button', 'h-control-sm pl-2 pr-1 rounded-md border border-border bg-surface flex items-center gap-1 whitespace-nowrap type-body text-foreground hover:bg-surface-hover');
-    chip.type = 'button';
+    const chip = button(SECONDARY, 'h-control-sm pl-2 pr-1', [el('span', '', filter.label), icon('x', 'shrink-0 size-icon-sm text-foreground-tertiary')]);
     chip.dataset.removeFilter = `${filter.field}:${filter.value}`;
     chip.setAttribute('aria-label', `Remove filter ${filter.label}`);
-    chip.append(el('span', '', filter.label), icon('x', 'size-icon-sm text-foreground-tertiary'));
     return chip;
   });
 }
 
+/** "Updated Nov 4, 06:12": the time of the last check as a date, as the app says it. */
+const updatedText = () => `Updated ${store.updated === 'Updated just now' ? 'Nov 4, 14:30' : 'Nov 4, 06:12'}`;
+
 function pageRow(items) {
+  const wrap = el('div', '@container flex flex-col gap-3');
   const row = el('div', 'flex flex-wrap items-start gap-x-4 gap-y-2');
-  const left = el('div', 'order-1 min-w-0 flex-1 basis-96 flex flex-wrap items-center gap-x-4 gap-y-2');
-  const filter = el('button', 'h-control-sm px-2 rounded-md flex items-center gap-1.5 whitespace-nowrap type-body text-foreground-secondary hover:bg-surface-hover');
-  filter.type = 'button';
-  filter.append(icon('plus', 'size-icon-sm'), el('span', '', 'Filter'));
+  const title = el('h1', 'sr-only outline-none', 'Keywords');
+  const left = el('div', 'order-1 min-w-0 flex-1 basis-96');
+  const inner = el('div', 'flex flex-wrap items-center gap-x-4 gap-y-2');
+  const device = segmented(DEVICES, state.device, 'Device', (value) => {
+    state.device = value;
+    refresh();
+  });
+  const filters = el('div', 'min-w-0 flex-1 basis-24');
+  const filterLine = el('div', 'flex items-start gap-4');
+  const chipLine = el('div', 'flex min-w-0 flex-1 items-center gap-2 flex-wrap');
+  const filter = button(GHOST, 'h-control px-3', [icon('plus', 'shrink-0 size-icon'), document.createTextNode('Filter')], 'Add a filter');
   filterMenu(filter);
-  left.append(strip(items), deviceControl(), filter, ...chips());
+  chipLine.append(filter, ...chips());
   if (state.archived) {
-    const archived = el('button', BUTTON_SM);
-    archived.type = 'button';
+    const archived = button(SECONDARY, SIZE_SM, [icon('x', 'shrink-0 size-icon-sm'), document.createTextNode('Archived keywords')], 'Show tracked keywords');
     archived.dataset.leaveArchived = '';
-    archived.setAttribute('aria-label', 'Show tracked keywords');
-    archived.append(icon('x', 'size-icon-sm'), el('span', '', 'Archived keywords'));
-    left.append(archived);
+    chipLine.append(archived);
   }
   if (state.filters.length > 0) {
-    const clear = el('button', 'type-body text-link hover:underline');
+    const clear = el('button', 'type-body text-link hover:underline', 'Clear filters');
     clear.type = 'button';
     clear.dataset.clearFilters = '';
-    clear.textContent = 'Clear filters';
-    left.append(clear);
+    chipLine.append(clear);
   }
-  const right = el('div', 'order-2 ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2');
-  const more = el('button', 'size-control-sm rounded-md border border-border bg-surface flex items-center justify-center text-foreground-secondary hover:bg-surface-hover aria-expanded:bg-surface-selected');
-  more.type = 'button';
-  more.setAttribute('aria-label', 'More actions');
-  more.append(icon('ellipsis', 'size-icon'));
+  filterLine.append(chipLine);
+  filters.append(filterLine);
+  inner.append(strip(items), device, filters);
+  left.append(inner);
+  const right = el('div', 'order-2 ml-auto flex h-control-sm max-w-full min-w-0 items-center gap-3');
+  const more = button(SECONDARY, ICON_SM, [icon('ellipsis', 'shrink-0 size-icon-sm')], 'More actions');
   moreMenu(more);
-  const exportButton = labelled('Export', 'download', false);
+  const exportButton = button(SECONDARY, SIZE_SM, [icon('download', 'shrink-0 size-icon-sm'), document.createTextNode('Export')]);
   exportMenu(exportButton);
-  const add = el('button', 'h-control-sm px-2 rounded-l-md bg-primary text-primary-foreground type-body-strong flex items-center gap-1.5 whitespace-nowrap hover:bg-primary-hover');
-  add.type = 'button';
+  const add = button(PRIMARY, `${SIZE_SM} rounded-r-none`, [icon('plus', 'shrink-0 size-icon-sm'), document.createTextNode('Add keywords')]);
   add.dataset.add = '';
-  add.append(icon('plus', 'size-icon-sm'), el('span', '', 'Add keywords'));
-  const arrow = el('button', 'size-control-sm -ml-px rounded-r-md border-l border-l-primary-hover bg-primary text-primary-foreground flex items-center justify-center hover:bg-primary-hover');
-  arrow.type = 'button';
-  arrow.setAttribute('aria-label', 'More ways to add keywords');
-  arrow.append(icon('chevron-down', 'size-icon-sm'));
+  const arrow = button(PRIMARY, `${ICON_SM} -ml-px rounded-l-none border-l border-l-primary-hover`, [icon('chevron-down', 'shrink-0 size-icon-sm')], 'More ways to add keywords');
   addMenu(arrow);
-  const split = el('div', 'inline-flex shrink-0');
+  const split = el('div', 'inline-flex');
   split.append(add, arrow);
-  right.append(el('span', 'type-meta whitespace-nowrap', store.updated), more, exportButton, split);
-  row.append(left, right);
-  return row;
+  right.append(el('p', 'min-w-0 type-meta md:whitespace-nowrap', updatedText()), more, exportButton, split);
+  row.append(title, left, right);
+  wrap.append(row);
+  return wrap;
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -595,23 +555,13 @@ view.addEventListener('change', (event) => {
 });
 
 view.addEventListener('click', (event) => {
-  const target = event.target.closest('button, a, input, tr[data-group], tr[data-keyword]');
-  if (!target || target.matches('input[data-pick]')) return;
+  const target = event.target.closest('button, a, input, label, tr[data-group], tr[data-keyword]');
+  if (!target || target.matches('input[data-pick], label')) return;
   const data = target.dataset;
-  if (data.mode) {
-    state.mode = data.mode;
-    state.sort = { key: 'order', dir: 'asc' };
-    refresh();
-  } else if (data.device) {
-    state.device = data.device;
-    refresh();
-  } else if (data.sort) {
+  if (data.sort) {
     const same = state.sort.key === data.sort;
     const smaller = ['rank', 'name', 'best'].includes(data.sort);
     state.sort = { key: data.sort, dir: same ? (state.sort.dir === 'asc' ? 'desc' : 'asc') : smaller ? 'asc' : 'desc' };
-    refresh();
-  } else if (data.expandAll) {
-    state.expanded = new Set(data.expandAll === 'true' ? store.groups.map((group) => group.name).concat(UNGROUPED) : []);
     refresh();
   } else if (data.more) {
     if (!state.showAll.delete(data.more)) state.showAll.add(data.more);
@@ -636,6 +586,21 @@ view.addEventListener('click', (event) => {
   } else if (target.matches('tr[data-keyword]')) {
     openKeyword(data.keyword);
   }
+});
+
+// Without an actions column (All keywords), the menu of a row opens where it is right-clicked
+view.addEventListener('contextmenu', (event) => {
+  const row = event.target.closest('tr[data-keyword]');
+  const keyword = row && store.keywords.find((candidate) => candidate.id === row.dataset.keyword);
+  if (!keyword) return;
+  event.preventDefault();
+  const anchor = el('button', 'fixed size-0');
+  anchor.style.left = `${event.clientX}px`;
+  anchor.style.top = `${event.clientY}px`;
+  document.body.append(anchor);
+  keywordMenu(anchor, keyword);
+  anchor.click();
+  setTimeout(() => anchor.remove(), 0);
 });
 
 view.addEventListener('input', (event) => {
@@ -672,14 +637,12 @@ let countryButton = null;
 
 /**
  * The country button of the top bar says the country the table shows, and lists only the countries the project has
- * keywords in. With one country it is a label, since there is nothing to choose.
+ * keywords in, as the app's location select does.
  */
 function syncCountry() {
   if (!countryButton) return;
-  const several = usedCountries().length > 1;
-  countryButton.replaceChildren(icon('map-pin', 'size-icon text-foreground-tertiary'), el('span', '', state.country), ...(several ? [icon('chevron-down', 'size-icon-sm text-foreground-tertiary')] : []));
+  countryButton.replaceChildren(icon('map-pin', 'shrink-0 size-icon-sm text-foreground-tertiary'), el('span', '', state.country), icon('chevron-down', 'shrink-0 size-icon-sm text-foreground-tertiary'));
   countryButton.setAttribute('aria-label', `Location: ${state.country}`);
-  countryButton.disabled = !several;
 }
 
 function appChrome(on) {
@@ -696,7 +659,7 @@ function appChrome(on) {
   countryButton = null;
   if (on) {
     // The country is a choice of the top bar, as in the preview's own: its button takes the place of the location one
-    countryButton = el('button', 'hidden md:flex h-control shrink-0 whitespace-nowrap px-3 rounded-md border border-border bg-surface items-center gap-2 type-body text-foreground hover:bg-surface-hover');
+    countryButton = el('button', `hidden md:inline-flex ${SECONDARY} ${SIZE_SM}`);
     countryButton.type = 'button';
     countryButton.dataset.country = '';
     topbarExtras[1]?.before(countryButton);
