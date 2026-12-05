@@ -30,6 +30,10 @@ left as they are. Update the test that expects the first competitor visible.
 | "Configuration history" card | Removed from the drawer (`history-section.tsx`). Nothing editable is lost. |
 | Group chip | Next to the keyword in the drawer header (the header's `badges` slot or beside the title): the first group's name, then a muted "+N" when the keyword is in more groups, with every group named in the tooltip. |
 | Chip click | Opens the group picker the card used (`groups/group-picker.tsx`) to move this keyword to another group, and saves the same way the card did. |
+| "Tracking" card | Removed. The drawer's "..." menu gets "Edit tracking settings", which opens a dialog with the card's existing edit form (target URL, priority, intent, funnel stage, schedule). Depth stays on the header chip. |
+| "Competitors" card | Lists the brands that rank for the keyword, best rank first, with the rank (the Brands column's data, `rankedBrands()`). No explanation line, no Edit. The per-keyword competitor override loses its only UI; the API keeps it. |
+| Ranking pages popover | No heading, no footer note. The link icon always opens the popover, with one page or several; the URLs inside are the links. |
+| Rank history chart | No "Top 3" / "Top 20" labels at the right edge; the dashed threshold lines stay unlabelled. |
 | No group | No chip. Grouping such a keyword happens through the bulk action Move to group. |
 
 Remove the code and strings the two cards leave unused, including their queries in `inspector-queries.ts` if nothing else reads them, and their tests.

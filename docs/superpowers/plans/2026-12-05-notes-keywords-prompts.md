@@ -16,6 +16,12 @@ exactly like the Notes tab of the Pages drawer, file attachments included.
 
 Mentions are `page`, `user`, `issue` and `keyword` (`api/schemas/page_notes.py`).
 
+## Phase 0: design preview first (owner's order, 2026-12-05)
+
+The owner reviews every UI change in the design preview before the app is built. Build the Notes tabs of the
+keyword drawer and the prompts drawer in the preview first (as Phase 3 describes), get the owner's
+approval, then run Phases 1 and 2. Phase 3 then only checks the preview still matches the finished app.
+
 ## Phase 1: backend (one session)
 
 Follow the existing per-entity pattern. Do not invent a generic notes table.
