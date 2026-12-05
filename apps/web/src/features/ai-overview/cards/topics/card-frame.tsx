@@ -228,7 +228,10 @@ function ExportRegistration({
   title: string;
   ready: boolean;
 }): null {
-  useExportBlock(exportBlock.id, () => (ready ? { ...exportBlock.build(), title } : null));
+  useExportBlock(exportBlock.id, () => {
+    const block = ready ? exportBlock.build() : null;
+    return block === null ? null : { ...block, title };
+  });
   return null;
 }
 

@@ -164,7 +164,7 @@ describe('buildExport', () => {
 describe('buildGroupExports', () => {
   const inGroups = (text: string, paths: readonly string[]): PairedRow => {
     const row = paired(ranked(2), null, text);
-    row.groups = paths.map((path) => ({ group_id: path, name: path, path })) as PairedRow['groups'];
+    row.groups = paths.map((path) => ({ group_id: path, name: path, path })) as NonNullable<PairedRow['groups']>;
     return row;
   };
 

@@ -9,7 +9,7 @@ import { toast } from '@/components/ui/toast';
 import { csvBlob, downloadBlob } from '@/lib/csv/csv-write';
 import { sheetFromTable, sumOf } from '@/lib/export/infer-columns';
 import { saveWorkbook, workbookNameOf } from '@/lib/export/save-workbook';
-import { useExportWords } from '@/lib/export/use-export-words';
+import { useExportLabels, useExportWords } from '@/lib/export/use-export-words';
 import { formatInteger } from '@/lib/format';
 
 /**
@@ -33,6 +33,7 @@ const COLUMN = { keyword: 0, pages: 3, impressions: 4, clicks: 5, position: 6 } 
 export function useCannExport(spec: ExportSpec | null): TopBarMenuAction {
   const t = useTranslations('cannibalization');
   const words = useExportWords();
+  const labels = useExportLabels();
   const save = async (format: typeof EXPORT_CSV | typeof EXPORT_XLSX): Promise<void> => {
     if (spec === null) return;
     try {
@@ -86,7 +87,7 @@ export function useCannExport(spec: ExportSpec | null): TopBarMenuAction {
     label: t('toolbar.export'),
     disabled: spec === null,
     items: [
-      { id: EXPORT_XLSX, label: t('toolbar.exportXlsx'), onSelect: () => void save(EXPORT_XLSX) },
+      { id: EXPORT_XLSX, label: labels.xlsx, onSelect: () => void save(EXPORT_XLSX) },
       { id: EXPORT_CSV, label: t('toolbar.exportCsv'), onSelect: () => void save(EXPORT_CSV) },
     ],
   };
