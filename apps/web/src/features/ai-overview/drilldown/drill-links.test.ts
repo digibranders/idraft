@@ -29,7 +29,7 @@ const NO_SUPPORT: DrillSupport = {
 function scopeOf(patch: Partial<OverviewScope> = {}): OverviewScope {
   return {
     range: { from: '2026-10-16', to: '2026-11-12', days: 28 },
-    rangeValue: { kind: 'preset', preset: '28d' },
+    rangeValue: { kind: 'preset', preset: '30d' },
     compare: true,
     compareKind: 'previous_period',
     previous: { from: '2026-09-18', to: '2026-10-15' },
@@ -124,10 +124,12 @@ describe('drillHref carries the scope', () => {
     expect(drillHref('citations', scopeOf({ branded: 'included' }), {}, PROJECT)).toBeNull();
   });
 
-  it('writes a preset window as win, and nothing for the default 28 days', () => {
+  it('writes a preset window as win, and nothing for the default 30 days', () => {
     expect(
-      queryOf(drillHref('prompts', scopeOf({ rangeValue: { kind: 'preset', preset: '7d' } }), {}, PROJECT)).get('win'),
-    ).toBe('7d');
+      queryOf(drillHref('prompts', scopeOf({ rangeValue: { kind: 'preset', preset: 'this_month' } }), {}, PROJECT)).get(
+        'win',
+      ),
+    ).toBe('this_month');
     expect(queryOf(drillHref('prompts', scopeOf(), {}, PROJECT)).get('win')).toBeNull();
   });
 

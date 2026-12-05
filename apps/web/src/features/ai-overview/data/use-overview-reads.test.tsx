@@ -48,7 +48,7 @@ const PROJECT_PATH = '*/api/v1/workspaces/:w/projects/:p';
 function scopeOf(patch: Partial<OverviewScope> = {}): OverviewScope {
   return {
     range: { from: '2026-10-16', to: '2026-11-12', days: 28 },
-    rangeValue: { kind: 'preset', preset: '28d' },
+    rangeValue: { kind: 'preset', preset: '30d' },
     compare: true,
     compareKind: 'previous_period',
     previous: { from: '2026-09-18', to: '2026-10-15' },

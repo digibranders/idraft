@@ -12,13 +12,11 @@ import {
   type CompetitorTab,
   type TopicMetric,
 } from './scope-model';
+import { CEILING_RANGE_DAYS } from '@/components/app/date-range/range-model';
 import { useDateRangeParams, type DateRangeParamsState } from '@/components/app/date-range/use-date-range-params';
 import type { EngineCode } from '@/lib/api/types';
 import { cmpParam } from '@/lib/compare/compare-model';
 import { useZoneDay } from '@/lib/dom/use-zone-day';
-
-/** The longest window the reads accept, in project days. */
-export const MAX_DAYS = 92;
 
 /** The first and last day of the window, in the project's zone. */
 export interface DateWindow {
@@ -66,7 +64,7 @@ export function useCompetitorsScope(timeZone: string, enabledEngines: readonly E
   const scope = useMemo(() => parseScope(search, enabledEngines), [search, enabledEngines]);
   // `today` is a day of the project's zone: the one place the clock is read
   const today = useZoneDay(timeZone);
-  const picked = useDateRangeParams({ today, maxDays: MAX_DAYS });
+  const picked = useDateRangeParams({ today, maxDays: CEILING_RANGE_DAYS });
   const range = useMemo((): DateWindow => ({ from: picked.range.from, to: picked.range.to }), [picked.range]);
 
   const setScope = useCallback(

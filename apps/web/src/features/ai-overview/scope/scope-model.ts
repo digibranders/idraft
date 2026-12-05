@@ -1,5 +1,5 @@
-import { addDays, addMonths, daysInclusive, type BusinessDate } from '@/components/app/date-range/business-date';
-import type { DateRangeValue, ResolvedRange } from '@/components/app/date-range/range-model';
+import { addMonths, type BusinessDate } from '@/components/app/date-range/business-date';
+import { compareRange, type DateRangeValue, type ResolvedRange } from '@/components/app/date-range/range-model';
 import type { CompareKind } from '@/lib/compare/compare-model';
 
 /**
@@ -37,7 +37,7 @@ export interface OverviewScope {
   compare: boolean;
   /** What the comparison is with (`cmp=year` is the same dates a year earlier); the period before otherwise. */
   compareKind: CompareKind;
-  /** The window `compare` reads: just before `range`, as long as it, or the same dates a year earlier; present even when off. */
+  /** The window `compare` reads (`compareRange`: the month before for a month, the same days of it for a month to date, else as many days just before), or the same dates a year earlier; present even when off. */
   previous: DateWindow;
   /** An ISO 3166 alpha-2 code, or `null` for every country. */
   country: string | null;
@@ -64,16 +64,6 @@ export interface ScopePatch {
   metric?: ScopeMetric;
 }
 
-/**
- * The window of as many days just before `from`, the rule of the summary's `compare_window`
- * (docs/ai-visibility/contracts/c2-summary.md): Oct 16 to Nov 12 gives Sep 18 to Oct 15.
- */
-export function previousWindow(from: BusinessDate, to: BusinessDate): DateWindow {
-  const days = daysInclusive(from, to);
-  if (days < 1) throw new RangeError(`previousWindow: "${to}" is before "${from}"`);
-  return { from: addDays(from, -days), to: addDays(from, -1) };
-}
-
 /** The same dates a year earlier, the rule of `compare=previous_year` (29 February becomes 28 February). */
 export const previousYearWindow = (from: BusinessDate, to: BusinessDate): DateWindow => ({
   from: addMonths(from, -12),
@@ -91,7 +81,7 @@ export const compareWord = (scope: Pick<OverviewScope, 'compareKind'>): CompareW
 
 /** The window a comparison of `kind` reads. */
 export const comparedWindowOf = (kind: CompareKind, from: BusinessDate, to: BusinessDate): DateWindow =>
-  kind === 'previous_year' ? previousYearWindow(from, to) : previousWindow(from, to);
+  kind === 'previous_year' ? previousYearWindow(from, to) : compareRange(from, to);
 
 /** Two capital letters, the form `filter[country_iso]` takes. Anything else reads as every country. */
 export const parseCountry = (value: string | null): string | null =>

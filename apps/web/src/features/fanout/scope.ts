@@ -4,6 +4,7 @@ import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useRead, type FanoutRead } from './reads';
+import { CEILING_RANGE_DAYS } from '@/components/app/date-range/range-model';
 import { useDateRangeParams } from '@/components/app/date-range/use-date-range-params';
 import type { DateRangeParamsState } from '@/components/app/date-range/use-date-range-params';
 import type { QueryKey } from '@/lib/api/keys';
@@ -18,8 +19,6 @@ import {
   type FanoutOverview,
 } from '@/lib/fanout';
 
-/** The longest window the fan-out reads accept, in project days. */
-export const MAX_DAYS = 92;
 const STALE_MS = 5 * 60_000;
 const IDLE_KEY: QueryKey = ['ai', 'fanout-overview', 'idle'];
 
@@ -45,7 +44,7 @@ export interface FanoutScope {
  */
 export function useFanoutScope(source: SourceScope, timeZone: string): FanoutScope {
   const today = useZoneDay(timeZone);
-  const picked = useDateRangeParams({ today, maxDays: MAX_DAYS });
+  const picked = useDateRangeParams({ today, maxDays: CEILING_RANGE_DAYS });
   const engines = useRead(useQuery(projectEnginesQuery(source)));
   const list = engines.data?.data;
   const { exposing, without } = useMemo(() => engineSplit(list ?? [], []), [list]);

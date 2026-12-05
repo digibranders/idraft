@@ -22,7 +22,7 @@ const [fynix] = MOCK_PROJECTS;
 if (fynix === undefined) throw new Error('The Fynix project fixture is missing');
 const scope: SourceScope = { workspaceId: MOCK_WORKSPACE.workspace_id, projectId: fynix.project_id };
 const FILTERS: FanoutFilters = { from: '2026-10-16', to: '2026-11-12', engine: ENGINE_FACTS.chatgpt_web };
-const OPTIONS = { minSupport: 2, limit: 10, previous: true } as const;
+const OPTIONS = { minSupport: 2, limit: 10, previous: { from: '2026-09-18', to: '2026-10-15' } } as const;
 /** Thursday 12 November 2026, noon UTC. */
 const NOW = Date.parse('2026-11-12T12:00:00Z');
 const FANOUT = mswPath('/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/fanout-queries');

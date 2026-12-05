@@ -4,7 +4,6 @@ import {
   STALE_AFTER_DAYS,
   listCut,
   newVerdict,
-  previousWindow,
   rowKey,
   staleAt,
   timesUsedOf,
@@ -52,36 +51,6 @@ const page = (
 const ready = (data: FanoutQueryPage): PreviousRead => ({ status: 'ready', data, refreshing: false });
 
 /** Whole days from the first to the last day, both counted. */
-const daysIn = ({ from, to }: { from: string; to: string }): number =>
-  (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000 + 1;
-
-describe('previousWindow', () => {
-  it('is the same number of days ending the day before from', () => {
-    expect(previousWindow({ from: '2026-10-16', to: '2026-11-12' })).toEqual({ from: '2026-09-18', to: '2026-10-15' });
-  });
-
-  it('is the day before for a one day window', () => {
-    expect(previousWindow({ from: '2026-11-12', to: '2026-11-12' })).toEqual({ from: '2026-11-11', to: '2026-11-11' });
-  });
-
-  it('crosses a month and a year end', () => {
-    expect(previousWindow({ from: '2026-01-01', to: '2026-01-31' })).toEqual({ from: '2025-12-01', to: '2025-12-31' });
-    expect(previousWindow({ from: '2026-03-01', to: '2026-03-07' })).toEqual({ from: '2026-02-22', to: '2026-02-28' });
-  });
-
-  it('is never more than 92 days when the window is 92', () => {
-    const window = { from: '2026-08-13', to: '2026-11-12' };
-    expect(daysIn(window)).toBe(92);
-    const before = previousWindow(window);
-    expect(daysIn(before)).toBe(92);
-    expect(before.to).toBe('2026-08-12');
-  });
-
-  it('is not moved by a daylight saving change, because it counts days and not hours', () => {
-    expect(previousWindow({ from: '2026-11-02', to: '2026-11-08' })).toEqual({ from: '2026-10-26', to: '2026-11-01' });
-  });
-});
-
 describe('rowKey', () => {
   it('is the engine and the normalized text, so two engines never merge', () => {
     const chat = row({ engine_code: 'chatgpt_web' });

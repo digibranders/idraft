@@ -8,14 +8,14 @@ import { BreakdownTabs } from './breakdown-tabs';
 import { MetricCharts } from './metric-charts';
 import { MetricTiles } from './metric-tiles';
 import { Busy, LoadError, NotConnected, NotLive, Pending, StaleBanner } from './panel-states';
-import { MAX_PERIOD_DAYS, PeriodControls } from './period-controls';
+import { PeriodControls } from './period-controls';
 import { usePanelState } from './use-panel-state';
 import { Verdict } from './verdict';
 import { periodParams, periodValue } from '../period';
 import { pageSearchQuery } from '../queries';
 import type { PeriodParams } from '../types';
 import { InspectorSection } from '@/components/app/inspector/inspector-section';
-import { readRangeParams, type DateRangeValue } from '@/components/app/date-range/range-model';
+import { CEILING_RANGE_DAYS, readRangeParams, type DateRangeValue } from '@/components/app/date-range/range-model';
 import { EmptyState } from '@/components/app/status/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatBusinessDate } from '@/lib/format';
@@ -53,39 +53,28 @@ function PanelSkeleton(): ReactElement {
   );
 }
 
-/** The period of the address, or `null` for the default month: a range the app refuses is the default too. */
+/** The period of the address, or `null` for the default (Last 30 days): a range the app refuses is the default too. */
 function addressPeriod(
   address: { win: string | null; from: string | null; to: string | null },
   finalThrough: string,
 ): DateRangeValue | null {
-  const { value, dropped } = readRangeParams(address, { today: finalThrough, maxDays: MAX_PERIOD_DAYS });
+  const { value, dropped } = readRangeParams(address, { today: finalThrough, maxDays: CEILING_RANGE_DAYS });
   return dropped === null ? value : null;
 }
 
-function LivePanel({
-  workspaceId,
-  projectId,
-  workspaceSlug,
-  projectSlug,
-  urlId,
-  timeZone,
-}: PageSearchPanelProps): ReactElement {
+function LivePanel({ workspaceId, projectId, workspaceSlug, projectSlug, urlId }: PageSearchPanelProps): ReactElement {
   const t = useTranslations('pageSearch');
   const scope = useMemo(() => ({ workspaceId, projectId }), [workspaceId, projectId]);
   const state = usePanelState();
 
-  // The read with no dates is the default month; it also tells the last final day, which the address's period needs
-  // With a period in the address the read with no dates only tells the last final day, so the comparison does not matter
-  const defaults: PeriodParams = { compare: state.hasPeriod ? 'none' : state.compare };
+  // The read with no dates only tells the last final day, which every period ends on, so the comparison does not matter
+  const defaults: PeriodParams = { compare: 'none' };
   const probe = useQuery(pageSearchQuery(scope, urlId, defaults));
   const finalThrough = probe.data?.meta.final_through ?? null;
-  const range = state.hasPeriod && finalThrough !== null ? addressPeriod(state.address, finalThrough) : null;
-  const params =
-    range === null || finalThrough === null
-      ? { compare: state.compare }
-      : periodParams(range, state.compare, finalThrough);
-  // A period in the address cannot be sent before the last final day is known
-  const waiting = state.hasPeriod && probe.data === undefined;
+  const range = finalThrough === null ? null : addressPeriod(state.address, finalThrough);
+  const params = finalThrough === null ? defaults : periodParams(range, state.compare, finalThrough);
+  // A period cannot be sent before the last final day is known
+  const waiting = probe.data === undefined;
   const read = useQuery({
     ...pageSearchQuery(scope, urlId, params),
     enabled: !waiting,
@@ -97,12 +86,11 @@ function LivePanel({
   const controls =
     finalThrough === null ? null : (
       <PeriodControls
-        value={periodValue(range, finalThrough)}
+        value={periodValue(range)}
         onValueChange={state.setPeriod}
         compare={state.compare}
         onCompareChange={state.setCompare}
         finalThrough={finalThrough}
-        timeZone={timeZone}
       />
     );
   if (answer === undefined) {

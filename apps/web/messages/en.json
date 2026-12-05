@@ -10152,12 +10152,6 @@
     "notCollectedReason": "Google Analytics is connected, and its first collection has not finished. There are no visits to show yet.",
     "errorTitle": "Traffic did not load",
     "errorReason": "The visits could not be read. Nothing else changed.",
-    "period": {
-      "label": "Period",
-      "days7": "7 days",
-      "days28": "28 days",
-      "days90": "90 days"
-    },
     "tiles": {
       "label": "Traffic of the period",
       "visits": "Visits",

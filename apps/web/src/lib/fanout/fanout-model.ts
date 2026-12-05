@@ -11,25 +11,6 @@ export const STALE_AFTER_DAYS = 7;
 
 const DAY_MS = 86_400_000;
 
-/** A window as the route takes it: the first and the last day, `YYYY-MM-DD` in the project's zone. */
-export interface DayWindow {
-  from: string;
-  to: string;
-}
-
-const dayNumber = (isoDay: string): number => Math.round(Date.parse(`${isoDay}T00:00:00Z`) / DAY_MS);
-const isoDayOf = (days: number): string => new Date(days * DAY_MS).toISOString().slice(0, 10);
-
-/**
- * The period before a window: the same number of days, ending the day before `from`. Days are counted on the UTC
- * calendar, because a business date carries no zone and a daylight saving change must not move it.
- */
-export function previousWindow({ from, to }: DayWindow): DayWindow {
-  const start = dayNumber(from);
-  const length = dayNumber(to) - start + 1;
-  return { from: isoDayOf(start - length), to: isoDayOf(start - 1) };
-}
-
 /** What a query is told apart by: its engine and its normalized text, so the queries of two engines never merge. */
 export const rowKey = (row: Pick<FanoutQueryRow, 'engine_code' | 'normalized_text'>): string =>
   `${row.engine_code}:${row.normalized_text}`;

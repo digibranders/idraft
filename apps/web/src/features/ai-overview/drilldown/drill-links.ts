@@ -1,7 +1,7 @@
 import type { Route } from 'next';
 
 import { MAX_RANGE_DAYS, writeRangeParams } from '@/components/app/date-range/range-model';
-import { CMP_YEAR, cmpParam } from '@/lib/compare/compare-model';
+import { cmpParam } from '@/lib/compare/compare-model';
 import { formatInspectTarget, type InspectorTarget } from '@/lib/inspector/placement';
 import { NAVIGATION, type NavKey } from '@/lib/navigation/registry';
 import { projectPath, withQuery } from '@/lib/routes/paths';
@@ -85,12 +85,6 @@ interface Destination {
   country: boolean;
   /** The value of `branded` for each choice; a choice missing here cannot be expressed on the page. */
   branded: Partial<Record<Branded, string | null>>;
-  /**
-   * How the page reads `cmp`. The Prompts page opens with no comparison and turns it on only for `cmp=previous`; the
-   * other pages compare by default and turn it off with `cmp=off`. The link writes what makes the page open as the
-   * Overview is: comparing, or not.
-   */
-  compare: 'previous-turns-on' | 'off-turns-off';
 }
 
 /** The pages other than Citations have one Branded choice, `include`; excluded is the default and is not written. */
@@ -98,24 +92,17 @@ const BRANDED_INCLUDE: Destination['branded'] = { excluded: null, included: 'inc
 /** The Prompts page has `Only` too (`branded=only`: the branded prompts alone). */
 const BRANDED_PROMPTS: Destination['branded'] = { ...BRANDED_INCLUDE, only: 'only' };
 
-/** The `cmp` that makes `page` open as the Overview is: the period before, last year, or no comparison. */
-function cmpOf(page: Destination['compare'], scope: OverviewScope): string | null {
-  if (page === 'off-turns-off') return cmpParam(scope.compare);
-  if (!scope.compare) return null;
-  return scope.compareKind === 'previous_year' ? CMP_YEAR : 'previous';
-}
-
 // competitors is live since WP-39: its keys are to be checked against the page's own parser
 const DESTINATIONS: Readonly<Record<DrillKind, Destination>> = {
-  prompts: { nav: 'prompts', scoped: true, country: true, branded: BRANDED_PROMPTS, compare: 'previous-turns-on' },
-  topic: { nav: 'prompts', scoped: true, country: true, branded: BRANDED_PROMPTS, compare: 'previous-turns-on' },
-  topicDrawer: { nav: 'prompts', scoped: true, country: true, branded: BRANDED_PROMPTS, compare: 'previous-turns-on' },
-  prompt: { nav: 'prompts', scoped: true, country: true, branded: BRANDED_PROMPTS, compare: 'previous-turns-on' },
+  prompts: { nav: 'prompts', scoped: true, country: true, branded: BRANDED_PROMPTS },
+  topic: { nav: 'prompts', scoped: true, country: true, branded: BRANDED_PROMPTS },
+  topicDrawer: { nav: 'prompts', scoped: true, country: true, branded: BRANDED_PROMPTS },
+  prompt: { nav: 'prompts', scoped: true, country: true, branded: BRANDED_PROMPTS },
   // The Citations page counts non-branded prompts only: an included scope has no link
-  citations: { nav: 'citations', scoped: true, country: false, branded: { excluded: null }, compare: 'off-turns-off' },
-  competitors: { nav: 'competitors', scoped: true, country: true, branded: BRANDED_INCLUDE, compare: 'off-turns-off' },
+  citations: { nav: 'citations', scoped: true, country: false, branded: { excluded: null } },
+  competitors: { nav: 'competitors', scoped: true, country: true, branded: BRANDED_INCLUDE },
   // Runs reads a month, not a window: the scope means nothing there
-  runs: { nav: 'runs', scoped: false, country: false, branded: BRANDED_INCLUDE, compare: 'off-turns-off' },
+  runs: { nav: 'runs', scoped: false, country: false, branded: BRANDED_INCLUDE },
 };
 
 const termTarget = (id: string | null | undefined): InspectorTarget | null =>
@@ -193,7 +180,8 @@ export function drillHref(
   put('win', win);
   put('from', from);
   put('to', to);
-  put('cmp', cmpOf(destination.compare, scope));
+  // Every page with a period compares by default and turns it off with `cmp=off`
+  put('cmp', cmpParam(scope.compare, scope.compareKind));
   put('country', scope.country);
   const engines = extra.engine === undefined ? scope.engines : [extra.engine];
   put('engine', engines === null ? null : engines.join(','));

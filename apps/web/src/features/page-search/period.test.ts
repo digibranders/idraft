@@ -1,24 +1,27 @@
 import { describe, expect, it } from 'vitest';
 
-import { compareWindow, lastFullMonth, periodParams, periodValue } from './period';
+import { compareWindow, periodParams, periodValue } from './period';
 
 describe('period', () => {
-  it('finds the last full month on or before the last final day', () => {
-    expect(lastFullMonth('2026-11-22')).toEqual({ from: '2026-10-01', to: '2026-10-31' });
-    expect(lastFullMonth('2026-11-30')).toEqual({ from: '2026-11-01', to: '2026-11-30' });
-    expect(lastFullMonth('2026-01-03')).toEqual({ from: '2025-12-01', to: '2025-12-31' });
+  it('opens on Last 30 days when the address says nothing', () => {
+    expect(periodValue(null)).toEqual({ kind: 'preset', preset: '30d' });
+    expect(periodValue({ kind: 'preset', preset: 'last_month' })).toEqual({ kind: 'preset', preset: 'last_month' });
   });
 
-  it('opens on the last full month when the address says nothing', () => {
-    expect(periodValue(null, '2026-11-22')).toEqual({ kind: 'custom', from: '2026-10-01', to: '2026-10-31' });
-    expect(periodValue({ kind: 'preset', preset: '7d' }, '2026-11-22')).toEqual({ kind: 'preset', preset: '7d' });
-  });
-
-  it('sends no dates for the default, so the server picks the same month', () => {
-    expect(periodParams(null, 'previous_period', '2026-11-22')).toEqual({ compare: 'previous_period' });
-    expect(periodParams({ kind: 'preset', preset: '7d' }, 'none', '2026-11-22')).toEqual({
-      from: '2026-11-16',
+  it('sends the dates of the period, which end on the last final day', () => {
+    expect(periodParams(null, 'previous_period', '2026-11-22')).toEqual({
+      from: '2026-10-24',
       to: '2026-11-22',
+      compare: 'previous_period',
+    });
+    expect(periodParams({ kind: 'preset', preset: 'this_month' }, 'none', '2026-11-22')).toEqual({
+      from: '2026-11-01',
+      to: '2026-11-22',
+      compare: 'none',
+    });
+    expect(periodParams({ kind: 'preset', preset: 'last_month' }, 'none', '2026-11-22')).toEqual({
+      from: '2026-10-01',
+      to: '2026-10-31',
       compare: 'none',
     });
   });
@@ -31,6 +34,10 @@ describe('period', () => {
     expect(compareWindow('2026-10-05', '2026-10-11', 'previous_period')).toEqual({
       from: '2026-09-28',
       to: '2026-10-04',
+    });
+    expect(compareWindow('2026-12-01', '2026-12-05', 'previous_period')).toEqual({
+      from: '2026-11-01',
+      to: '2026-11-05',
     });
     expect(compareWindow('2028-02-01', '2028-02-29', 'previous_year')).toEqual({
       from: '2027-02-01',

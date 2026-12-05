@@ -4,13 +4,13 @@ import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { useRead } from '../reads';
+import { compareRange } from '@/components/app/date-range/range-model';
 import { useErrorId, type ErrorIdWords } from '@/lib/api/use-error-id';
 import type { SourceScope } from '@/lib/citations/types';
 import {
   PREVIOUS_LIMIT,
   fanoutQuery,
   newVerdict,
-  previousWindow,
   type FanoutFilters,
   type FanoutMeta,
   type FanoutOwnState,
@@ -76,7 +76,7 @@ export function useQueryRows(source: SourceScope, filters: FanoutFilters, params
   });
   const previousOptions = fanoutQuery(
     source,
-    { ...filters, ...previousWindow(filters) },
+    { ...filters, ...compareRange(filters.from, filters.to) },
     { minSupport: 1, limit: PREVIOUS_LIMIT, retrieval: true },
   );
   const previousQuery = useQuery({

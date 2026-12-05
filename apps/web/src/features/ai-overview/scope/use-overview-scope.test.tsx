@@ -37,7 +37,7 @@ describe('useOverviewScope', () => {
     const { result, updates } = setup('');
     expect(result.current.scope).toEqual({
       range: { from: '2026-10-17', to: '2026-11-13', days: 28 },
-      rangeValue: { kind: 'preset', preset: '28d' },
+      rangeValue: { kind: 'preset', preset: '30d' },
       compare: true,
       compareKind: 'previous_period',
       previous: { from: '2026-09-19', to: '2026-10-16' },
@@ -155,7 +155,7 @@ describe('useOverviewScope', () => {
 
   it('a range the picker refuses falls back and reports dropped', () => {
     const { result } = setup('?from=2026-01-01&to=2026-11-13');
-    expect(result.current.scope.rangeValue).toEqual({ kind: 'preset', preset: '28d' });
+    expect(result.current.scope.rangeValue).toEqual({ kind: 'preset', preset: '30d' });
     expect(result.current.scope.range.days).toBe(28);
     expect(result.current.dropped).toEqual({ code: 'too_long', days: 317, max: 92 });
   });

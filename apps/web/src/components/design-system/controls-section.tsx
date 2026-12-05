@@ -802,7 +802,7 @@ export function SavedViewStatesGroup(): ReactNode {
 /** The picker never reads the clock: every specimen is given this day and this zone. */
 const TODAY: BusinessDate = '2026-11-13';
 const ZONE = 'Europe/Amsterdam';
-const LAST_28: DateRangeValue = { kind: 'preset', preset: '28d' };
+const LAST_30: DateRangeValue = { kind: 'preset', preset: '30d' };
 
 /** The address keys a value writes, as `key=value` text; the default writes none. */
 function addressKeys(value: DateRangeValue): string {
@@ -862,7 +862,7 @@ function PickerSpecimen({ name, label, reason, ...picker }: PickerSpecimenProps)
 
 /** A picker in a box of a fixed width, so the popover that opens from it is seen against a narrow screen. */
 function FramedPicker({ px, className }: { px: number; className: string }): ReactElement {
-  const [value, setValue] = useState<DateRangeValue>(LAST_28);
+  const [value, setValue] = useState<DateRangeValue>(LAST_30);
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <span className="num type-meta">{`${formatInteger(px)} px`}</span>
@@ -883,10 +883,10 @@ export function DateRangeGroup(): ReactNode {
   return (
     <SpecimenGroup
       title="DateRangePicker"
-      note="10 section 10.2 and 23 section 15. Today is fixed at Nov 13, 2026 in Europe/Amsterdam. Presets are 7, 28 and 90 days; Custom range has typed dates and a calendar, and nothing applies until Apply. A range that is too long, too early, in the future or in the wrong order is refused in words and never clamped."
+      note="10 section 10.2 and 23 section 15. Today is fixed at Nov 13, 2026 in Europe/Amsterdam. Presets are This month, Last month, Last 30 days and Last 90 days; Custom range has typed dates and a calendar, and nothing applies until Apply. A range that is too long, too early, in the future or in the wrong order is refused in words and never clamped."
     >
       <div className="flex flex-col gap-4">
-        <PickerSpecimen name="date-default" label="Default, the last 28 days" initial={LAST_28} />
+        <PickerSpecimen name="date-default" label="Default, Last 30 days" initial={LAST_30} />
         <PickerSpecimen
           name="date-custom"
           label="A custom range"
@@ -911,7 +911,7 @@ export function DateRangeGroup(): ReactNode {
           initial={{ kind: 'custom', from: '2026-11-07', to: '2026-11-13' }}
           reason="An end after today is refused with: Dates after today, Nov 13, 2026, are not available. Days after today are disabled and Next month stops at November."
         />
-        <PickerSpecimen name="date-small" label="Small, for forms" initial={LAST_28} size="sm" />
+        <PickerSpecimen name="date-small" label="Small, for forms" initial={LAST_30} size="sm" />
         <div className="flex flex-col gap-1">
           <span className="type-label">In a narrow box, opened to see where the popover sits</span>
           <div className="flex flex-col gap-4">
@@ -935,7 +935,7 @@ const BAR_FRAMES = [
 
 /** The 52 px bar: the breadcrumb takes the room that is left, the picker and a location button keep theirs. */
 function BarSpecimen({ px, className }: { px: number; className: string }): ReactElement {
-  const [value, setValue] = useState<DateRangeValue>(LAST_28);
+  const [value, setValue] = useState<DateRangeValue>(LAST_30);
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <span className="num type-meta">{`${formatInteger(px)} px`}</span>
@@ -962,7 +962,7 @@ export function TopBarGroup(): ReactNode {
   return (
     <SpecimenGroup
       title="Date range in the top bar"
-      note="11 section 4. The picker sits beside the page's other controls. It shows Last 28 days from a 640 px window and 28d below it, so the short form is seen in a window narrower than 640 px; the box is 320, 390 and 768 px."
+      note="11 section 4. The picker sits beside the page's other controls. It shows Last 30 days from a 640 px window and 30d below it, so the short form is seen in a window narrower than 640 px; the box is 320, 390 and 768 px."
     >
       <div className="flex flex-col gap-4">
         {BAR_FRAMES.map(({ px, className }) => (

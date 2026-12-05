@@ -76,7 +76,7 @@ describe('CompareSelect', () => {
     });
   });
 
-  it('names the two windows in words at the head of the menu, the previous one from previousWindow', async () => {
+  it('names the two windows in words at the head of the menu, the previous one from compareRange', async () => {
     const { user } = renderWithProviders(<Wired />);
     await user.click(await trigger('Compare with: vs previous period'));
     // 28 days from Oct 17: the 28 days before are Sep 19 to Oct 16

@@ -1,5 +1,6 @@
 'use client';
 
+import { CEILING_RANGE_DAYS } from '@/components/app/date-range/range-model';
 import { Undo2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useMemo, useRef, type ReactElement } from 'react';
@@ -14,7 +15,6 @@ import { PlatformSelect, type PlatformChoice } from './platform-select';
 import { useGroupTerms } from './use-group-terms';
 import { canResetScope, changedFilterCount, RESET_PATCH } from './scope-model';
 import { topicField } from './topic-options';
-import { MAX_DAYS } from './use-overview-scope';
 import { useTopicTree } from './use-topic-tree';
 import { DateRangePicker } from '@/components/app/date-range/date-range-picker';
 import { byEngineOrder } from '@/components/app/engine/order';
@@ -130,7 +130,7 @@ export function ScopeBar(): ReactElement {
       onValueChange={(range) => setScope({ range })}
       today={today}
       timeZone={project.timeZone}
-      maxDays={MAX_DAYS}
+      maxDays={CEILING_RANGE_DAYS}
       word={t('window')}
     />
   );
