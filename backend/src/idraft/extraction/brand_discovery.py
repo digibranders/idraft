@@ -53,7 +53,9 @@ _STOP: Final = frozenset(
     examples cost costs benefits benefit drawbacks advantages disadvantages considerations
     consideration recommendation recommendations comparison comparisons alternatives alternative
     key takeaways takeaway final thoughts bottom line top picks pick best better good great overall
-    strengths strength weaknesses weakness limitations limitation compare
+    strengths strength weaknesses weakness limitations limitation compare capabilities capability
+    many most some while both other several consider pick select today currently typically
+    often usually generally
     verdict faq faqs usage use cases case integrations integration support security performance
     reviews review rating ratings ease setup a an the and or but if so for to of in on at by with
     from this that these those it its they their we you i your our my yes no not also however
@@ -113,6 +115,11 @@ _ITEM = re.compile(
     re.MULTILINE,
 )
 _SPLIT_LEAD = re.compile(r"\s*[:\u2013\u2014]\s*|\s+-\s+")
+# A numbered line that is only bold text (`**1\. Tata Consultancy Services (TCS)**`): a heading
+_BOLD_HEADING = re.compile(
+    r"^[ \t]*(?:\#{1,6}[ \t]+)?\*\*\d{1,2}\\?[.)][ \t]+(?P<name>[^*\n]{2,70}?)\*\*[ \t]*$",
+    re.MULTILINE,
+)
 # A short Title Case run at the start of an item, ended by a colon or a dash.
 _PLAIN_LEAD = re.compile(rf"^(?P<name>{_NAME})[ ]*(?::|\u2013|\u2014|[ ]-[ ])")
 # The name of a numbered heading: the whole heading, or what comes before a colon or a dash.
@@ -252,7 +259,10 @@ def _bold_lead(group: str, start: int) -> _Candidate:
 
 
 def _list_leads(text: str) -> list[_Candidate]:
-    found: list[_Candidate] = []
+    found: list[_Candidate] = [
+        _Candidate("list_lead", m.group("name"), m.start("name"), m.end("name"))
+        for m in _BOLD_HEADING.finditer(text)
+    ]
     for item in _ITEM.finditer(text):
         rest = item.group("rest")
         base = item.start("rest")
@@ -291,7 +301,10 @@ def _is_term(word: str) -> bool:
     return word.isupper() and len(word) <= 4
 
 
-def _proper_nouns(text: str) -> list[_Candidate]:
+def _proper_nouns(text: str, common: frozenset[str]) -> list[_Candidate]:
+    """`common` holds the words the answer writes in lower case, with `_STOP`: the first word of a
+    sentence is dropped when it is one of them (`Today Wipro`, `Choose Wipro`), and kept when it is
+    not (`Tata Communications`, `Palo Alto Networks`), because then it belongs to the name."""
     found: list[_Candidate] = []
     for match in _PROPER.finditer(text):
         run = match.group()
@@ -300,9 +313,14 @@ def _proper_nouns(text: str) -> list[_Candidate]:
         if not _starts_sentence(text, match.start()):
             found.append(_Candidate("proper_noun", run, match.start(), match.end()))
             continue
-        # The first word of a sentence or a line is capitalised anyway: it says nothing
         first, _, rest = run.partition(" ")
-        # A lone suffix (`Technologies` of `Sify Technologies`) is the rest of a company, not one
+        if rest and _is_term(rest):
+            continue
+        if rest and first.casefold() not in common:
+            found.append(_Candidate("proper_noun", run, match.start(), match.end()))
+            continue
+        # A common first word is capitalised anyway: it says nothing. A lone suffix
+        # (`Technologies` of `Cloud Technologies`) is the rest of a company, not one
         if rest and not _is_term(rest) and rest.casefold() not in _COMPANY_SUFFIX:
             found.append(
                 _Candidate("proper_noun", rest, match.start() + len(first) + 1, match.end())
@@ -318,9 +336,12 @@ def discover_brands(shown: str, claimed: Sequence[tuple[int, int]]) -> tuple[Bra
     lead_spans = _Spans([(lead.start, lead.end) for lead in leads])
     claimed_spans = _Spans([*claimed, *(m.span() for m in _IMAGE_ALT.finditer(shown))])
     lowercase = _lowercase_phrases(shown)
+    common = _STOP | _GENERIC_HEAD | lowercase
     # A name the list rule found is not counted again by the proper noun rule
     candidates = leads + [
-        noun for noun in _proper_nouns(shown) if not lead_spans.touches(noun.start, noun.end)
+        noun
+        for noun in _proper_nouns(shown, common)
+        if not lead_spans.touches(noun.start, noun.end)
     ]
     found: dict[str, BrandFact] = {}
     for candidate in sorted(candidates, key=lambda c: (_RANK[c.rule], c.start)):

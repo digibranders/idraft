@@ -480,10 +480,53 @@ def test_a_label_a_field_term_a_sector_a_regulator_or_a_standard_is_not_a_brand(
     assert brand_key(name) is None
 
 
-def test_the_tail_of_a_name_that_starts_a_sentence_is_not_a_name_alone() -> None:
-    # "Sify Technologies ..." starts the sentence: its first word is capitalised anyway, but the
-    # tail `Technologies` is a suffix of a company, not a company
-    assert _keys("Sify Technologies runs a SOC. Tata Communications runs one too.") == []
+def test_a_sentence_start_name_is_whole_when_its_first_word_is_not_common() -> None:
+    # `Sify` and `Tata` are not words the answer writes in lower case: they are part of the name
+    text = (
+        "Sify Technologies runs a SOC. Tata Communications runs one too. Palo Alto Networks leads."
+    )
+
+    assert _keys(text) == ["sify technologies", "tata communications", "palo alto networks"]
+
+
+def test_the_first_word_of_a_sentence_start_run_goes_when_it_is_a_common_word() -> None:
+    # `Cloud` and `Managed` are words (the answer writes them in lower case): dropped, and what is
+    # left is a lone company suffix, which is not a name
+    text = "Cloud Security is key; cloud tools and managed services help. Managed Services grow."
+
+    assert _keys(text) == []
+
+
+def test_an_opening_verb_or_word_is_dropped_before_the_name_it_leads() -> None:
+    assert _keys("Pick Wipro or Infosys. Consider Zscaler.") == [
+        "wipro",
+        "infosys",
+        "zscaler",
+    ]
+
+
+def test_a_bold_numbered_line_on_its_own_is_a_list_lead_without_its_number_or_abbreviation() -> (
+    None
+):
+    text = "\n\n**1\\. Tata Consultancy Services (TCS)**\n\n- Managed SOC and MDR services\n"
+
+    (fact,) = discover_brands(text, [])
+
+    assert (fact.brand_key, fact.display_name, fact.rule) == (
+        "tata consultancy services",
+        "Tata Consultancy Services",
+        "list_lead",
+    )
+
+
+def test_a_name_in_a_table_cell_comes_out_whole() -> None:
+    text = (
+        "![Tata Consultancy Services (TCS)](   )\n"
+        "| # | Provider | Size |\n|---|---|---|\n"
+        "| 1 | Tata Consultancy Services (TCS) | Large IT services |\n"
+    )
+
+    assert _keys(text) == ["tata consultancy services"]
 
 
 def test_the_name_after_a_sentence_opening_word_is_still_found() -> None:
