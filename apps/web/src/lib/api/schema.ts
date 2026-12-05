@@ -3194,7 +3194,7 @@ export interface paths {
         };
         /**
          * Keyword groups as a tree or flat
-         * @description In path order. `flat` lists every group with empty `children`. `keyword_count` counts the active tracked keywords in the group or under it, once each.
+         * @description In path order. `flat` lists every group with empty `children`. `keyword_count` counts the active tracked keywords in the group or under it, once each. With `filter[search_engine]` only that search engine's keywords count.
          */
         get: operations["list_groups_api_v1_workspaces__workspace_id__projects__project_id__keyword_groups_get"];
         put?: never;
@@ -4122,7 +4122,7 @@ export interface paths {
         };
         /**
          * The project's rank events
-         * @description Newest first. `from` and `to` take dates or timestamps. A cursor is bound to its filters (`400 invalid_cursor` otherwise).
+         * @description Newest first. `from` and `to` take dates or timestamps. A cursor is bound to its filters (`400 invalid_cursor` otherwise). Google keywords only, unless `filter[search_engine]` or `filter[tracked_keyword_id]` says otherwise.
          */
         get: operations["rank_events_api_v1_workspaces__workspace_id__projects__project_id__seo_rank_events_get"];
         put?: never;
@@ -18786,6 +18786,11 @@ export interface components {
              */
             project_id: string;
             /**
+             * Search Engine
+             * @enum {string}
+             */
+            search_engine: "google" | "bing";
+            /**
              * Tracked Keyword Id
              * Format: uuid
              */
@@ -26543,6 +26548,8 @@ export interface operations {
         parameters: {
             query?: {
                 format?: "tree" | "flat";
+                /** @description Count only the keywords of this search engine. Left out: both. */
+                "filter[search_engine]"?: ("google" | "bing") | null;
             };
             header?: never;
             path: {
@@ -28749,6 +28756,8 @@ export interface operations {
                 "filter[entity_id]"?: string | null;
                 "filter[group]"?: string | null;
                 "filter[term]"?: string | null;
+                /** @description The search engine of the events' keywords. Left out: Google, unless `filter[tracked_keyword_id]` names a keyword, whose events are then listed whatever its search engine. */
+                "filter[search_engine]"?: ("google" | "bing") | null;
                 /** @description `page.next_cursor` of the previous page. */
                 cursor?: string | null;
                 limit?: number;
@@ -30379,6 +30388,7 @@ export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idInternalLinksPage
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idInternalLinksTierFlowGetParametersQueryScopeValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/internal-links/tier-flow"]["get"]["parameters"]["query"]["scope"]> = ["editorial", "auto_generated", "template", "all"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idIssuesGetParametersQueryFormatValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/issues"]["get"]["parameters"]["query"]["format"]> = ["json", "csv"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idKeywordGroupsGetParametersQueryFormatValues: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/keyword-groups"]["get"]["parameters"]["query"]["format"]> = ["tree", "flat"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idKeywordGroupsGetParametersQueryFilterSearch_engineAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/keyword-groups"]["get"]["parameters"]["query"]["filter[search_engine]"]> = ["google", "bing"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idKeywordImportsGetParametersQueryFilterStatusAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/keyword-imports"]["get"]["parameters"]["query"]["filter[status]"]> = ["uploaded", "parsing", "needs_mapping", "preview_ready", "writing", "completed", "completed_with_errors", "failed", "cancelled", "expired"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idKeywordImportsImport_idRowsGetParametersQueryFilterOutcome_inAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/keyword-imports/{import_id}/rows"]["get"]["parameters"]["query"]["filter[outcome_in]"]> = ["new", "duplicate", "variant", "conflict", "invalid"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idKeywordImportsImport_idRowsGetParametersQueryFilterActionAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/keyword-imports/{import_id}/rows"]["get"]["parameters"]["query"]["filter[action]"]> = ["create", "skip", "merge", "force_separate"];
@@ -30392,6 +30402,7 @@ export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idRunsGetParameters
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idRunsGetParametersQueryFilterStatus_inAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/runs"]["get"]["parameters"]["query"]["filter[status_in]"]> = ["planned", "running", "completed", "completed_with_errors", "failed", "cancelled", "budget_blocked"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idRunsGetParametersQueryFilterTrigger_inAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/runs"]["get"]["parameters"]["query"]["filter[trigger_in]"]> = ["schedule", "manual", "backfill", "retry"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idSchedulesGetParametersQueryFilterWorkloadAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/schedules"]["get"]["parameters"]["query"]["filter[workload]"]> = ["seo_rank", "ai_prompt", "ai_mode_keyword", "keyword_metrics", "discovery", "ai_benchmark", "gsc_sync", "bing_sync", "ga4_sync", "cloudflare_sync"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idSeoRankEventsGetParametersQueryFilterSearch_engineAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/seo/rank-events"]["get"]["parameters"]["query"]["filter[search_engine]"]> = ["google", "bing"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idTrackedKeywordsGetParametersQueryIncludeAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords"]["get"]["parameters"]["query"]["include"]> = ["metrics", "groups", "terms", "competitors", "sparkline", "competitor_ranks", "ranking_urls", "gsc", "features", "aio", "counts"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idTrackedKeywordsGetParametersQueryFilterDeviceAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords"]["get"]["parameters"]["query"]["filter[device]"]> = ["desktop", "mobile"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idTrackedKeywordsGetParametersQueryFilterSearch_engineAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords"]["get"]["parameters"]["query"]["filter[search_engine]"]> = ["google", "bing"];
@@ -30763,6 +30774,7 @@ export const trackedKeywordRowSourceValues: ReadonlyArray<FlattenedDeepRequired<
 export const trackedPageRowHistoryValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackedPageRow"]["history"]> = ["ready", "loading"];
 export const trackedPagesMetaStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackedPagesMeta"]["state"]> = ["ok", "pending", "not_connected", "reauth_required", "no_access"];
 export const trackedVariantDeviceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackedVariant"]["device"]> = ["desktop", "mobile"];
+export const trackedVariantSearch_engineValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackedVariant"]["search_engine"]> = ["google", "bing"];
 export const vocabularyKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Vocabulary"]["kind"]> = ["topic", "cluster", "product", "service", "market", "campaign", "persona", "tag", "custom"];
 export const vocabularyCreateKindValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["VocabularyCreate"]["kind"]> = ["topic", "cluster", "product", "service", "market", "campaign", "persona", "tag", "custom"];
 export const workspaceStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Workspace"]["status"]> = ["active", "suspended", "deleting"];
