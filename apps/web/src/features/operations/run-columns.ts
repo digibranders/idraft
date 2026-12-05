@@ -7,7 +7,7 @@ import { RUN_STATUS_KEYS, runDurationMs, TRIGGER_KEYS } from './run-model';
 import { col } from '@/components/app/data-table/columns';
 import type { DataTableColumn } from '@/components/app/data-table/types';
 import type { Run } from '@/lib/api/types';
-import { EMPTY_VALUE, formatInteger, formatTableDateTime } from '@/lib/format';
+import { EMPTY_VALUE, formatInteger, formatLogDateTime } from '@/lib/format';
 import { money } from '@/lib/format/money';
 import { collectionStatusOf } from '@/lib/runs/run-status';
 import { taskSummary } from '@/lib/runs/task-summary';
@@ -63,6 +63,7 @@ export function useRunColumns(timeZone: string): RunColumns {
         header: t('columns.created'),
         headerTooltip: common('timesIn', { timeZone }),
         timeZone,
+        withTime: true,
       }),
       col.duration<Run>('duration', runDurationMs, {
         header: t('columns.duration'),
@@ -101,8 +102,8 @@ export function useRunColumns(timeZone: string): RunColumns {
         'window',
         (row) =>
           t('window', {
-            start: formatTableDateTime(row.window_start, timeZone),
-            end: formatTableDateTime(row.window_end, timeZone),
+            start: formatLogDateTime(row.window_start, timeZone),
+            end: formatLogDateTime(row.window_end, timeZone),
           }),
         {
           header: t('columns.window'),
@@ -117,6 +118,7 @@ export function useRunColumns(timeZone: string): RunColumns {
         headerTooltip: common('timesIn', { timeZone }),
         priority: 4,
         timeZone,
+        withTime: true,
         secondary: true,
       }),
     ];
@@ -124,7 +126,7 @@ export function useRunColumns(timeZone: string): RunColumns {
       columns,
       searchText: (row) => `${workloadName(row.workload)} ${statusLabel(row)} ${triggerLabel(row)}`,
       rowName: (row) =>
-        t('rowName', { workload: workloadName(row.workload), started: formatTableDateTime(row.created_at, timeZone) }),
+        t('rowName', { workload: workloadName(row.workload), started: formatLogDateTime(row.created_at, timeZone) }),
     };
   }, [t, common, workloadName, timeZone]);
 }

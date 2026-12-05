@@ -12,7 +12,7 @@ import { useNoteFileBox, type NoteFileBox } from './use-note-file-box';
 import { Avatar } from '@/components/ui/avatar';
 import { IconButton } from '@/components/ui/icon-button';
 import { Tooltip } from '@/components/ui/tooltip';
-import { browserTimeZone, formatDetailDateTime } from '@/lib/format';
+import { browserTimeZone, formatFullDateTime } from '@/lib/format';
 import type { PageNote } from '@/lib/internal-links/types';
 import type { NoteMention } from '@/lib/pages/note-mentions';
 
@@ -93,7 +93,7 @@ export function NoteItem({
   const t = useTranslations('pages.drawer.notes');
   const timeZone = browserTimeZone();
   const editedAt =
-    note.edited_at === null ? '' : t('editedAt', { when: formatDetailDateTime(note.edited_at, timeZone) });
+    note.edited_at === null ? '' : t('editedAt', { when: formatFullDateTime(note.edited_at, timeZone) });
   return (
     <li data-note-id={note.id} tabIndex={-1} className="flex flex-col gap-2 py-3 outline-none">
       <div className="flex items-center gap-2">
@@ -101,7 +101,7 @@ export function NoteItem({
         <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
           <span className="type-body-strong text-foreground">{note.author.name}</span>
           <time dateTime={note.created_at} className="num type-meta text-foreground-secondary">
-            {formatDetailDateTime(note.created_at, timeZone)}
+            {formatFullDateTime(note.created_at, timeZone)}
           </time>
           {note.edited_at === null ? null : (
             // The time is read from the hidden text in the flow of the page; the tooltip is for the pointer only

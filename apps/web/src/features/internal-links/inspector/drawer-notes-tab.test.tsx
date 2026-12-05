@@ -11,7 +11,7 @@ import { InspectorLayout } from '@/components/app/inspector/inspector-layout';
 import { InspectorBody } from '@/components/app/inspector/inspector-tabs';
 import { announce } from '@/lib/a11y/announcer';
 import type { Role } from '@/lib/api/types';
-import { browserTimeZone, formatDetailDateTime, formatTableDate } from '@/lib/format';
+import { browserTimeZone, formatFullDateTime, formatTableDate } from '@/lib/format';
 import type { PageNote } from '@/lib/internal-links/types';
 import { clearAllNoteDrafts, noteDraft } from '@/lib/pages/note-drafts';
 import { MOCK_WORKSPACE, mockUser } from '@/mocks/fixtures';
@@ -123,7 +123,7 @@ const PRIYA_NOTE = 'Rewrote the title and the first heading to name the three pl
 const TOMAS_NOTE = 'Plan table moved above the fold.';
 /** A toast names itself twice (its title and a hidden copy for assistive technology). */
 const toasted = async (text: string): Promise<HTMLElement | undefined> => (await screen.findAllByText(text))[0];
-const detailTime = (instant: string): string => formatDetailDateTime(instant, browserTimeZone());
+const detailTime = (instant: string): string => formatFullDateTime(instant, browserTimeZone());
 
 /** The list read, once the seeded notes are in. */
 const loaded = async (): Promise<void> => {

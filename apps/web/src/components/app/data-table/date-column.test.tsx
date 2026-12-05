@@ -7,20 +7,21 @@ interface Row {
   at: string;
 }
 
-const draw = (dateOnly: boolean): void => {
-  const column = col.date<Row>('at', (row) => row.at, { header: 'Updated', timeZone: 'Asia/Kolkata', dateOnly });
+const draw = (withTime: boolean): void => {
+  const column = col.date<Row>('at', (row) => row.at, { header: 'Updated', timeZone: 'Asia/Kolkata', withTime });
   render(<>{column.cell({ at: '2026-09-29T13:02:00Z' })}</>);
 };
 
 describe('col.date', () => {
-  it('shows the date and the time by default', () => {
+  it('shows the date only by default and the full timestamp on hover', () => {
     draw(false);
-    expect(screen.getByText(/^Sep 29.*18:32$/)).toBeInTheDocument();
+    const date = screen.getByText(/^Sep 29/);
+    expect(date).not.toHaveTextContent('18:32');
+    expect(date).toHaveAttribute('title', 'Sep 29, 2026, 18:32 GMT+5:30');
   });
 
-  it('shows the date only with dateOnly', () => {
+  it('shows the time too with withTime', () => {
     draw(true);
-    expect(screen.getByText(/^Sep 29/)).toBeInTheDocument();
-    expect(screen.queryByText(/18:32/)).toBeNull();
+    expect(screen.getByText(/^Sep 29.*18:32$/)).toBeInTheDocument();
   });
 });

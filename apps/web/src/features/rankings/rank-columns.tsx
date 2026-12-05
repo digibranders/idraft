@@ -203,7 +203,6 @@ export function useRankColumns(timeZone: string): RankColumns {
         priority: 4,
         timeZone,
         secondary: true,
-        dateOnly: true,
         width: 104,
         // The marker follows the API's `is_stale` and nothing else
         marker: (row) => (row.state.is_stale ? <StaleMarker /> : null),

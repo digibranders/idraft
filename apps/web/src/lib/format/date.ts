@@ -74,14 +74,28 @@ export function formatFullDateTime(instant: Date | string, timeZone: string, loc
  * Beyond 7 days it falls back to the table date.
  */
 export function formatRelative(instant: Date | string, timeZone: string, now: Date = new Date()): string {
+  return relative(instant, timeZone, now, formatTableDateTime);
+}
+
+/** `formatRelative` for logs: beyond 7 days it falls back to the log timestamp, which keeps the time. */
+export function formatRelativeLog(instant: Date | string, timeZone: string, now: Date = new Date()): string {
+  return relative(instant, timeZone, now, formatLogDateTime);
+}
+
+function relative(
+  instant: Date | string,
+  timeZone: string,
+  now: Date,
+  absolute: (instant: Date, timeZone: string, now: Date) => string,
+): string {
   const d = typeof instant === 'string' ? parseISO(instant) : instant;
   const s = differenceInSeconds(now, d);
-  if (s < 0) return formatTableDateTime(d, timeZone, now);
+  if (s < 0) return absolute(d, timeZone, now);
   if (s < 60) return 'just now';
   if (s < 3600) return `${Math.floor(s / 60)}m ago`;
   if (s < 86_400) return `${Math.floor(s / 3600)}h ago`;
   if (s < 7 * 86_400) return `${Math.floor(s / 86_400)}d ago`;
-  return formatTableDateTime(d, timeZone, now);
+  return absolute(d, timeZone, now);
 }
 
 /** Business date (already in project timezone): "2026-09-29" -> "Sep 29, 2026". No timezone conversion. */
