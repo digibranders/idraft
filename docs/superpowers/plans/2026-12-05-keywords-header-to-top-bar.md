@@ -15,6 +15,13 @@ reaches the other pages. The real app changes first; the design preview copies i
 | "..." menu | Stays in the page header (Manage groups, Show archived, Check now). |
 | Table footer | Keywords only: hidden when it would show only the count. It stays when it has page controls (the All keywords view with server paging) or a note. Other tables keep their footer until the owner reviews them one by one. |
 
+## Competitor rank columns
+
+Every competitor rank column is hidden by default (`useCompetitorColumns` in
+`features/rankings/rank-columns.tsx`: `defaultVisible: false` for all, not only after the first). They stay in
+the column chooser. The Brands column already lists every competitor that ranks. Saved column choices are
+left as they are. Update the test that expects the first competitor visible.
+
 ## Keyword drawer (same branch)
 
 | Topic | Decision |
