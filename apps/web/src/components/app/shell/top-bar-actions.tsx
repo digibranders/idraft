@@ -15,6 +15,8 @@ export interface TopBarMenuAction {
   label: string;
   items: readonly MenuItemDef[];
   disabled?: boolean | undefined;
+  /** Open state kept by the page, for one that opens its menu from a key (the AI Overview's `e`); leave out to let the menu keep its own. */
+  open?: boolean | undefined;
   /** Called as the menu opens or closes, for a page that loads what the choices need on first open. */
   onOpenChange?: ((open: boolean) => void) | undefined;
 }
@@ -78,6 +80,7 @@ export function TopBarActions({
             />
           }
           items={exportItems}
+          open={exportAction.open}
           onOpenChange={exportAction.onOpenChange}
         />
       )}
@@ -96,6 +99,7 @@ export function TopBarActions({
             />
           }
           items={addItems}
+          open={add.open}
           onOpenChange={add.onOpenChange}
         />
       )}
