@@ -278,14 +278,15 @@ describe('the headline of the AI visibility page', () => {
       onUrlUpdate: (event) => urls.push(event.queryString),
     });
     await heroOf();
-    await user.click(await screen.findByRole('combobox', { name: 'Platform: All platforms' }));
-    await user.click(await screen.findByRole('option', { name: 'Gemini' }));
+    await user.click(await screen.findByRole('button', { name: 'Add a filter' }));
+    await user.click(await screen.findByRole('button', { name: 'Platform' }));
+    await user.click(await screen.findByRole('radio', { name: 'Gemini' }));
     await waitFor(() => {
       expect(urls.at(-1)).toBe('?engine=gemini_web');
     });
     // One platform names its counts, which the average of All platforms does not have
     await waitFor(() => {
-      expect(screen.getByRole('combobox', { name: 'Platform: Gemini' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Platform: Gemini. Edit filter' })).toBeInTheDocument();
     });
     await waitFor(() => {
       const figure = screen.getByRole('region', { name: HERO }).querySelector('.type-metric');

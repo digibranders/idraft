@@ -9,16 +9,14 @@ import { BrandedFilter, PAGE_CONTROLS } from './branded-filter';
 import { CompareSelect } from './compare-select';
 import { CountryControl } from './country-control';
 import { FiltersSheet, SheetRow } from './filters-sheet';
-import { GroupSelect } from './group-select';
-import { PlatformSelect, type PlatformChoice } from './platform-select';
-import { useGroupTerms } from './use-group-terms';
-import { canResetScope, changedFilterCount, RESET_PATCH } from './scope-model';
+import { canResetScope, changedFilterCount, RESET_PATCH, singlePlatform } from './scope-model';
 import { topicField } from './topic-options';
 import { MAX_DAYS } from './use-overview-scope';
 import { useTopicTree } from './use-topic-tree';
 import { DateRangePicker } from '@/components/app/date-range/date-range-picker';
 import { byEngineOrder } from '@/components/app/engine/order';
-import type { FilterField } from '@/components/app/filters/types';
+import { FilterBar } from '@/components/app/filters/filter-bar';
+import type { FilterField, FilterValues } from '@/components/app/filters/types';
 import { useUrlFilters } from '@/components/app/filters/use-url-filters';
 import { TopBarPortal } from '@/components/app/shell/top-bar-slot';
 import { IconButton } from '@/components/ui/icon-button';
@@ -26,9 +24,10 @@ import { toast } from '@/components/ui/toast';
 import { useMediaQuery } from '@/lib/dom/use-media-query';
 import { useZoneDay } from '@/lib/dom/use-zone-day';
 import { formatList } from '@/lib/format';
+import { enumValuesOf } from '@/lib/filters/filter-values';
 
 /**
- * The scope controls of the page: Platform, Group and Compare, each with its name before the value, then Reset scope
+ * The scope controls of the page: the filter bar (Platform and Group are its fields, as chips), Compare, then Reset scope
  * (always in its place, invisible while the scope is the default), then the Branded filter ("Branded: Excluded" is a
  * chip from the default; "+ Filter" shows only while the chip is removed). The served preview has no Branded control:
  * the real app keeps it, with the `branded` URL key, by the owner's decision (OV-SCOPE-10, OV-SCOPE-11 differ). The
@@ -44,11 +43,10 @@ export function ScopeBar(): ReactElement {
   const onPage = useMediaQuery(PAGE_CONTROLS);
   const today = useZoneDay(project.timeZone);
   const { tree, pending } = useTopicTree();
-  const groups = useGroupTerms();
   const barRef = useRef<HTMLDivElement>(null);
 
   const choices = useMemo(
-    (): PlatformChoice[] =>
+    (): { code: string; label: string }[] =>
       byEngineOrder(
         (engines.data ?? []).filter((engine) => engine.is_enabled),
         (engine) => engine.engine.engine_code,
@@ -88,6 +86,40 @@ export function ScopeBar(): ReactElement {
       }),
   });
 
+  // Platform and Group narrow the numbers, so they are filters of the "+ Filter" bar (the page-headers rule), under the
+  // same URL keys as before: `engine` (one platform) and `topic` (the topic and the topics below it)
+  const barFields = useMemo(
+    (): FilterField[] => [
+      {
+        id: 'engine',
+        kind: 'enum',
+        label: tShell('platform'),
+        multi: false,
+        optionsLoading: engines.data === undefined,
+        options: choices.map((choice) => ({ value: choice.code, label: choice.label })),
+      },
+      topic,
+    ],
+    [tShell, engines.data, choices, topic],
+  );
+  const platform = singlePlatform(scope);
+  const barValues = useMemo(
+    (): FilterValues => ({
+      ...(platform === null ? {} : { engine: { kind: 'enum', values: [platform] } }),
+      ...(scope.topic === null ? {} : { topic: { kind: 'enum', values: [scope.topic] } }),
+    }),
+    [platform, scope.topic],
+  );
+  // Only what the person changed is written: a link that names several platforms is not undone by choosing a group
+  const changeBar = (next: FilterValues): void => {
+    const nextPlatform = enumValuesOf(next.engine)[0] ?? null;
+    const nextTopic = enumValuesOf(next.topic)[0] ?? null;
+    setScope({
+      ...(nextPlatform === platform ? {} : { engines: nextPlatform === null ? null : [nextPlatform] }),
+      ...(nextTopic === scope.topic ? {} : { topic: nextTopic }),
+    });
+  };
+
   const changed = changedFilterCount(scope);
   const reset = (): void => {
     setScope(RESET_PATCH);
@@ -97,20 +129,9 @@ export function ScopeBar(): ReactElement {
 
   const controls = (
     <div ref={barRef} className="flex flex-wrap items-center gap-2">
-      <PlatformSelect
-        platforms={choices}
-        selected={scope.engines?.[0] ?? null}
-        onChange={(code) => setScope({ engines: code === null ? null : [code] })}
-        className="w-full sm:w-48"
-      />
-      <GroupSelect
-        tree={tree}
-        groups={groups}
-        pending={pending}
-        selected={scope.topic}
-        onChange={(topicId) => setScope({ topic: topicId })}
-        className="w-full sm:w-48"
-      />
+      <div className="min-w-0">
+        <FilterBar fields={barFields} values={barValues} onChange={changeBar} hideClear />
+      </div>
       <CompareSelect scope={scope} onCompareChange={setScope} />
       {/* Always in its place, invisible (and out of the tab order) while the scope is the default, so it never moves the row */}
       <IconButton

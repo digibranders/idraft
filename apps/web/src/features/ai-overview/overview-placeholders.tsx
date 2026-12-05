@@ -14,18 +14,14 @@ import { SCREENS } from '@/lib/layouts';
  */
 
 /**
- * The row of the scope controls at its finished size: the Platform, Group and Compare selects at their fixed width
+ * The row of the scope controls at its finished size: "+ Filter" and the Compare select at their fixed width
  * and the place of the Reset button, so nothing moves when the controls arrive.
  */
 export function ScopeBarPlaceholder(): ReactElement {
   return (
     <div aria-hidden="true" data-slot="scope-bar-placeholder" className="flex flex-wrap items-center gap-2">
-      {[0, 1, 2].map((select) => (
-        <span
-          key={select}
-          className="h-control w-full animate-skeleton-pulse rounded-md border border-border bg-surface sm:w-60"
-        />
-      ))}
+      <span className="h-control w-24 animate-skeleton-pulse rounded-md bg-surface-subtle" />
+      <span className="h-control w-full animate-skeleton-pulse rounded-md border border-border bg-surface sm:w-52" />
       <span className="size-control shrink-0" />
     </div>
   );
