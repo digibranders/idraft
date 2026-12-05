@@ -177,3 +177,16 @@ def test_an_empty_result_is_not_a_failure_and_the_arguments_are_checked() -> Non
         decide(K.TIMEOUT, attempts=0, jitter=0.0)
     with pytest.raises(ValueError, match="jitter"):
         decide(K.TIMEOUT, attempts=1, jitter=1.0)
+
+
+def test_bing_no_search_results_is_tried_three_times_with_growing_waits() -> None:
+    first = decide(K.NO_SEARCH_RESULTS, attempts=1, jitter=0.0)
+    second = decide(K.NO_SEARCH_RESULTS, attempts=2, jitter=0.0)
+    third = decide(K.NO_SEARCH_RESULTS, attempts=3, jitter=0.0)
+
+    assert first == RetryDecision(status="pending", delay=timedelta(minutes=15))
+    assert second == RetryDecision(status="pending", delay=timedelta(minutes=30))
+    assert third == RetryDecision(status="failed")
+    spread = decide(K.NO_SEARCH_RESULTS, attempts=1, jitter=0.999).delay
+    assert spread is not None
+    assert timedelta(minutes=15) < spread < timedelta(minutes=15) * (1 + JITTER_SHARE)
