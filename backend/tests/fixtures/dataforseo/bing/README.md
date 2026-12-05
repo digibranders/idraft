@@ -44,3 +44,9 @@ unchanged.
 Four standard tasks came back with status 40102 "No Search Results." and are not kept:
 `std_us_zero_trust`, `std_us_crm`, `std_de_zero_trust` and `std_ae_dubai`. Each was charged
 0.0006 USD. All four kept answers hold only `organic` items.
+
+## Synthetic
+
+| File | Origin |
+|---|---|
+| `task_get_advanced_no_results.json` | Written by hand for phase 2 tests, from the shape of `../serp/serp_no_results.json` and the echo of `task_get_advanced_std_us_iphone.json`; the real 40102 answers were not kept. It is in neither registry. |
