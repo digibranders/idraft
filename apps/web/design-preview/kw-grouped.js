@@ -36,6 +36,8 @@ const rowHeight = () => (state.density === 'compact' ? 'h-row-compact' : 'h-row'
 // -------------------------------------------------------------------------------------------------
 // Cells
 
+/** "Nov 3, 06:40" as "Nov 3": the table says the day, not the time. */
+const dateOnly = (text) => text.replace(/,\s*\d{1,2}:\d{2}.*$/, '');
 const muted = (text) => el('span', 'text-foreground-tertiary', text);
 const num = (text) => el('span', 'num', text);
 const clip = (text, className = '') => el('span', `block truncate ${className}`, text);
@@ -128,8 +130,8 @@ function keywordRow(keyword, columns, grouped) {
     group: () => td(keyword.group ? clip(keyword.group) : muted('None')),
     tags: () => td(muted('None')),
     best: () => td(top === Infinity ? muted('Not known') : num(String(top))),
-    updated: () => td(el('span', 'num text-foreground-tertiary', info.updated)),
-    added: () => td(el('span', 'num text-foreground-tertiary', info.added)),
+    updated: () => td(el('span', 'num text-foreground-tertiary', dateOnly(info.updated))),
+    added: () => td(el('span', 'num text-foreground-tertiary', dateOnly(info.added))),
   };
   row.append(selectCell(`Select ${keyword.keyword}, ${keyword.country}`, [keyword.id], ''), name, ...columns.map((column) => cells[column.id]()));
   if (grouped) row.append(td(menuButton(`Actions for ${keyword.keyword}`, (node) => keywordMenu(node, keyword), false), 'px-0 text-center'));
@@ -185,7 +187,7 @@ function groupRow(group, items, columns) {
     aio: () => figure(`${m.cited} cited`, m.cited === 0),
     priority: () => td(),
     best: () => td(),
-    updated: () => td(m.updated === null ? el('span', 'block truncate text-foreground-tertiary', 'Not known') : el('span', 'block truncate num text-foreground-tertiary', m.updated)),
+    updated: () => td(m.updated === null ? el('span', 'block truncate text-foreground-tertiary', 'Not known') : el('span', 'block truncate num text-foreground-tertiary', dateOnly(m.updated))),
     added: () => td(),
   };
   row.append(selectCell(`Select ${group.name}, ${plural(items.length, 'keyword')}`, ids, ''), name, ...columns.map((column) => cells[column.id]()), td(menuButton(`Actions for ${group.name}`, (node) => groupMenu(node, group.name), true), 'px-0 text-center'));
