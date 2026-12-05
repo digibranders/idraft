@@ -7,7 +7,8 @@ One Google organic task per active tracked keyword (and device) of a project tha
 nothing else (no resolving pass). The answer is read for the overview only: it becomes an
 `ai.observations` row and its facts (`ai_overview_ingest.write_observation`) and the
 `aio_*` columns of the keyword's state. It is never a rank: no rank observation, no current
-results, no rank event (only the four AI Overview events), no drop confirmation, and no rank column of the state moves. The
+results, no rank event (only the four AI Overview events), no drop confirmation, and no rank
+column of the state moves. The
 snapshot it leaves is marked `inconclusive` with the reason `ai_overview_check`, as the live
 diagnostic is, because a top 10 that lacks the site says nothing about where the site ranks.
 
