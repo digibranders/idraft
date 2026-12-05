@@ -752,6 +752,39 @@ class BulkDeleteResponse(BaseModel):
     data: BulkDeleteResult
 
 
+class TrackedKeywordBulkTrackOn(Selection):
+    """Track the chosen keywords on another search engine too."""
+
+    search_engine: SearchEngine
+    dry_run: bool = Field(
+        default=False, description="Count what would be added, with the quota; write nothing."
+    )
+
+
+TrackOnRefusal = Literal[
+    "same_search_engine", "archived", "location_not_on_bing", "language_not_on_bing"
+]
+
+
+class BulkTrackOnRejected(BaseModel):
+    tracked_keyword_id: UUID
+    code: TrackOnRefusal
+
+
+class BulkTrackOnResult(BaseModel):
+    matched: int
+    would_add: int = Field(description="Rows this request adds, or would add with `dry_run`.")
+    added: list[UUID] = Field(description="The new rows; empty with `dry_run`.")
+    already_tracked: int = Field(description="Chosen rows whose copy the project tracks already.")
+    rejected: list[BulkTrackOnRejected]
+    limit: int = Field(description="The workspace's tracked keyword limit.")
+    used: int = Field(description="Tracked keywords in use before this request.")
+
+
+class BulkTrackOnResponse(BaseModel):
+    data: BulkTrackOnResult
+
+
 class ConfigVersion(BaseModel):
     config_version: int
     depth_profile: DepthProfile

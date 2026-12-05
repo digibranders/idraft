@@ -4034,6 +4034,98 @@
         "title": "BulkSkipped",
         "type": "object"
       },
+      "BulkTrackOnRejected": {
+        "properties": {
+          "code": {
+            "enum": [
+              "same_search_engine",
+              "archived",
+              "location_not_on_bing",
+              "language_not_on_bing"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "tracked_keyword_id": {
+            "format": "uuid",
+            "title": "Tracked Keyword Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tracked_keyword_id",
+          "code"
+        ],
+        "title": "BulkTrackOnRejected",
+        "type": "object"
+      },
+      "BulkTrackOnResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/BulkTrackOnResult"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "BulkTrackOnResponse",
+        "type": "object"
+      },
+      "BulkTrackOnResult": {
+        "properties": {
+          "added": {
+            "description": "The new rows; empty with `dry_run`.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Added",
+            "type": "array"
+          },
+          "already_tracked": {
+            "description": "Chosen rows whose copy the project tracks already.",
+            "title": "Already Tracked",
+            "type": "integer"
+          },
+          "limit": {
+            "description": "The workspace's tracked keyword limit.",
+            "title": "Limit",
+            "type": "integer"
+          },
+          "matched": {
+            "title": "Matched",
+            "type": "integer"
+          },
+          "rejected": {
+            "items": {
+              "$ref": "#/components/schemas/BulkTrackOnRejected"
+            },
+            "title": "Rejected",
+            "type": "array"
+          },
+          "used": {
+            "description": "Tracked keywords in use before this request.",
+            "title": "Used",
+            "type": "integer"
+          },
+          "would_add": {
+            "description": "Rows this request adds, or would add with `dry_run`.",
+            "title": "Would Add",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "matched",
+          "would_add",
+          "added",
+          "already_tracked",
+          "rejected",
+          "limit",
+          "used"
+        ],
+        "title": "BulkTrackOnResult",
+        "type": "object"
+      },
       "BulkUpdateResponse": {
         "properties": {
           "data": {
@@ -34277,6 +34369,58 @@
         "title": "TrackedKeywordBulkDelete",
         "type": "object"
       },
+      "TrackedKeywordBulkTrackOn": {
+        "additionalProperties": false,
+        "description": "Track the chosen keywords on another search engine too.",
+        "properties": {
+          "dry_run": {
+            "default": false,
+            "description": "Count what would be added, with the quota; write nothing.",
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "filter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrackedKeywordFilter"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 5000,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ids"
+          },
+          "search_engine": {
+            "enum": [
+              "google",
+              "bing"
+            ],
+            "title": "Search Engine",
+            "type": "string"
+          }
+        },
+        "required": [
+          "search_engine"
+        ],
+        "title": "TrackedKeywordBulkTrackOn",
+        "type": "object"
+      },
       "TrackedKeywordBulkUpdate": {
         "additionalProperties": false,
         "description": "At least one of `set` and the group and term lists. `add_term_ids` with a term of a\nsingle-valued vocabulary replaces the keyword's other term of that vocabulary.",
@@ -63483,6 +63627,70 @@
           }
         },
         "summary": "Delete tracked keywords",
+        "tags": [
+          "keywords"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/bulk-track-on": {
+      "post": {
+        "description": "Exactly one of `ids` and `filter`. Each chosen row gets a copy on `search_engine` with its location, language, device, depth profile, schedule, target URL, intent, groups and terms. A copy the project tracks already is counted in `already_tracked`; rows that cannot be copied are in `rejected` with their code. `dry_run` writes nothing and gives `would_add` with the quota's `limit` and `used`, for a confirm step. Each copy counts against the limit: over it, nothing is written (`422 quota_exceeded`).",
+        "operationId": "bulk_track_on_tracked_keywords_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords_bulk_track_on_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackedKeywordBulkTrackOn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkTrackOnResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "Track the chosen keywords on another search engine too",
         "tags": [
           "keywords"
         ]

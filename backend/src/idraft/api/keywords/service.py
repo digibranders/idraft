@@ -13,7 +13,7 @@ from collections.abc import Collection, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
-from typing import Final
+from typing import Final, cast
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -62,9 +62,11 @@ from idraft.api.schemas.keywords import (
     TrackedKeywordBulkArchive,
     TrackedKeywordBulkCreate,
     TrackedKeywordBulkDelete,
+    TrackedKeywordBulkTrackOn,
     TrackedKeywordBulkUpdate,
     TrackedKeywordCreate,
     TrackedKeywordFilter,
+    TrackOnRefusal,
 )
 from idraft.api.schemas.operations import SeoSettings
 from idraft.api.workspaces.access import WorkspaceAccess
@@ -170,6 +172,17 @@ class BulkOutcome:
 
 
 @dataclass(frozen=True, slots=True)
+class BulkTrackOnOutcome:
+    matched: int
+    would_add: int
+    added: list[UUID]
+    already_tracked: int
+    rejected: list[tuple[UUID, TrackOnRefusal]]  # (tracked keyword, code)
+    limit: int
+    used: int
+
+
+@dataclass(frozen=True, slots=True)
 class TrackedDetail:
     record: TrackedRecord
     metrics: MetricsRecord | None
@@ -240,6 +253,41 @@ class KeywordDetailResult:
     keyword: KeywordRecord
     metrics: list[MetricsRecord]
     variants: list[VariantRecord]
+
+
+def _track_on_refusal(
+    source: repository.TrackOnSource, engine: str, bing_places: Collection[int]
+) -> TrackOnRefusal | None:
+    """Why a chosen row cannot be copied to `engine`, or None."""
+    if source.search_engine == engine:
+        return "same_search_engine"
+    if not source.is_active:
+        return "archived"
+    if engine == "bing" and source.location_id not in bing_places:
+        return "location_not_on_bing"
+    if engine == "bing" and source.language_code not in BING_LANGUAGES:
+        return "language_not_on_bing"
+    return None
+
+
+def _copy_of(source: repository.TrackOnSource, engine: str) -> writer.NewTrackedKeyword:
+    return writer.NewTrackedKeyword(
+        text=source.text,
+        location_id=source.location_id,
+        language_code=source.language_code,
+        device=cast(writer.Device, source.device),
+        search_engine=engine,
+        os=source.os,
+        depth_profile=source.depth_profile,
+        target_url_id=source.target_url_id,
+        intent=source.intent,
+        intent_source=source.intent_source,
+        funnel_stage=source.funnel_stage,
+        priority=source.priority,
+        business_value=source.business_value,
+        frequency=source.frequency,
+        schedule_id=source.schedule_id,
+    )
 
 
 def _quota(limit: int, used: int, requested: int) -> QuotaExceededError:
@@ -993,6 +1041,88 @@ class KeywordService:
                 ],
             )
         return len(ids), len(deleted)
+
+    async def bulk_track_on(
+        self,
+        access: WorkspaceAccess,
+        project_id: UUID,
+        body: TrackedKeywordBulkTrackOn,
+        info: RequestInfo,
+    ) -> BulkTrackOnOutcome:
+        """The chosen rows on another search engine too: same settings, groups and terms. A
+        copy the project tracks already is skipped; a deleted one comes back with its own
+        settings. Each copy counts against the quota. With `dry_run` nothing is written."""
+        engine = body.search_engine
+        if engine == "bing" and not self._bing_enabled:
+            raise invalid_fields(
+                [
+                    FieldError(
+                        "search_engine",
+                        "search_engine_not_enabled",
+                        "Bing tracking is not turned on.",
+                    )
+                ]
+            )
+        now = datetime.now(UTC)
+        async with self._transaction(access) as db:
+            await self._defaults(db, access, project_id)
+            ids = await self._subjects(db, access, project_id, body.ids, body.filter)
+            sources = await repository.track_on_sources(db, access.workspace_id, ids, engine)
+            bing_places = (
+                await repository.bing_locations(db, {source.location_id for source in sources})
+                if engine == "bing"
+                else set()
+            )
+            rejected: list[tuple[UUID, TrackOnRefusal]] = []
+            wanted: list[repository.TrackOnSource] = []
+            taken = 0
+            for source in sources:
+                code = _track_on_refusal(source, engine, bing_places)
+                if code is not None:
+                    rejected.append((source.tracked_keyword_id, code))
+                elif source.taken:
+                    taken += 1
+                else:
+                    wanted.append(source)
+            limit, used = await writer.quota_usage(db, access.workspace_id)
+            if body.dry_run:
+                return BulkTrackOnOutcome(
+                    len(sources), len(wanted), [], taken, rejected, limit, used
+                )
+            created: list[tuple[repository.TrackOnSource, writer.Created]] = []
+            for start in range(0, len(wanted), writer.WRITE_MAX):
+                chunk = wanted[start : start + writer.WRITE_MAX]
+                try:
+                    result = await writer.write_tracked_keywords(
+                        db,
+                        workspace_id=access.workspace_id,
+                        project_id=project_id,
+                        items=[_copy_of(source, engine) for source in chunk],
+                        source="manual",
+                        created_by=access.user_id,
+                        now=now,
+                    )
+                except writer.QuotaExceededError as error:
+                    # The quota counts what earlier chunks of this request wrote as used.
+                    raise _quota(
+                        error.limit, error.used - len(created), error.requested + len(created)
+                    ) from None
+                except writer.ProjectGoneError:
+                    raise NotFoundError from None
+                created.extend((chunk[entry.index], entry) for entry in result.created)
+            await repository.copy_links(
+                db,
+                access.workspace_id,
+                [
+                    (source.tracked_keyword_id, entry.tracked_keyword_id)
+                    for source, entry in created
+                    if not entry.restored
+                ],
+            )
+            new_ids = [entry.tracked_keyword_id for _, entry in created]
+            records = await repository.tracked_by_ids(db, access.workspace_id, new_ids)
+            await self._audit_created(db, access, records, [entry for _, entry in created], info)
+        return BulkTrackOnOutcome(len(sources), len(created), new_ids, taken, rejected, limit, used)
 
     async def assign_terms(
         self,

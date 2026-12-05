@@ -31,6 +31,7 @@ from sqlalchemy import (
     literal,
     or_,
     select,
+    text,
     tuple_,
     update,
 )
@@ -277,6 +278,109 @@ async def bing_locations(db: AsyncSession, location_ids: Collection[int]) -> set
         )
     )
     return {row.location_id for row in rows}
+
+
+@dataclass(frozen=True, slots=True)
+class TrackOnSource:
+    tracked_keyword_id: UUID
+    text: str
+    search_engine: str
+    location_id: int
+    language_code: str
+    device: str
+    os: str | None
+    depth_profile: str
+    target_url_id: int | None
+    intent: str
+    intent_source: str | None
+    funnel_stage: str
+    priority: int
+    business_value: Decimal | None
+    frequency: str
+    schedule_id: UUID | None
+    is_active: bool
+    # The project tracks this row's copy on the target search engine already (live or archived).
+    taken: bool
+
+
+async def track_on_sources(
+    db: AsyncSession, workspace_id: UUID, ids: Sequence[UUID], engine: str
+) -> list[TrackOnSource]:
+    """The chosen live rows with what a copy on `engine` takes from them."""
+    t, k = tracked_keywords.c, keywords.c
+    twin = tracked_keywords.alias("twin")
+    taken = exists().where(
+        twin.c.workspace_id == t.workspace_id,
+        twin.c.project_id == t.project_id,
+        twin.c.keyword_id == t.keyword_id,
+        twin.c.search_engine == engine,
+        twin.c.location_id == t.location_id,
+        twin.c.language_code == t.language_code,
+        twin.c.device == t.device,
+        twin.c.deleted_at.is_(None),
+    )
+    rows = await db.execute(
+        select(
+            t.id,
+            k.text,
+            t.search_engine,
+            t.location_id,
+            t.language_code,
+            t.device,
+            t.os,
+            t.depth_profile,
+            t.target_url_id,
+            t.intent,
+            t.intent_source,
+            t.funnel_stage,
+            t.priority,
+            t.business_value,
+            t.frequency,
+            t.schedule_id,
+            t.is_active,
+            taken.label("taken"),
+        )
+        .select_from(
+            tracked_keywords.join(
+                keywords, and_(k.id == t.keyword_id, k.workspace_id == t.workspace_id)
+            )
+        )
+        .where(t.workspace_id == workspace_id, among_ids(t.id, ids), t.deleted_at.is_(None))
+        .order_by(t.id)
+    )
+    return [TrackOnSource(*row) for row in rows]
+
+
+_COPY_GROUPS = text(
+    "INSERT INTO seo.keyword_group_members (group_id, tracked_keyword_id, project_id, "
+    "workspace_id) SELECT m.group_id, pair.new_id, m.project_id, m.workspace_id "
+    "FROM seo.keyword_group_members m "
+    "JOIN unnest(CAST(:sources AS uuid[]), CAST(:targets AS uuid[])) "
+    "AS pair(source_id, new_id) ON m.tracked_keyword_id = pair.source_id "
+    "WHERE m.workspace_id = :workspace ON CONFLICT DO NOTHING"
+)
+_COPY_TERMS = text(
+    "INSERT INTO seo.tracked_keyword_terms (tracked_keyword_id, term_id, workspace_id) "
+    "SELECT pair.new_id, a.term_id, a.workspace_id FROM seo.tracked_keyword_terms a "
+    "JOIN unnest(CAST(:sources AS uuid[]), CAST(:targets AS uuid[])) "
+    "AS pair(source_id, new_id) ON a.tracked_keyword_id = pair.source_id "
+    "WHERE a.workspace_id = :workspace ON CONFLICT DO NOTHING"
+)
+
+
+async def copy_links(
+    db: AsyncSession, workspace_id: UUID, pairs: Sequence[tuple[UUID, UUID]]
+) -> None:
+    """Gives each new row (second of a pair) the groups and terms of its source (first)."""
+    if not pairs:
+        return
+    arguments = {
+        "workspace": workspace_id,
+        "sources": [source for source, _ in pairs],
+        "targets": [target for _, target in pairs],
+    }
+    await db.execute(_COPY_GROUPS, arguments)
+    await db.execute(_COPY_TERMS, arguments)
 
 
 async def rank_schedules(
