@@ -158,16 +158,24 @@ function dates() {
   });
 }
 
+/** The days of the history on which the own site was not checked: a few at the start, as for a keyword added later. */
+function unchecked(keyword) {
+  const seed = [...keyword.keyword].reduce((total, letter) => (total * 31 + letter.charCodeAt(0)) % 9973, 7);
+  return new Set(Array.from({ length: seed % 4 }, (_, at) => at));
+}
+
+/** The rank history chart of the app (lib/charts/rank-chart.ts): ranks 1 to 100 on a linear axis, 1 at the top. */
 function rankHistory(keyword) {
   const own = keyword.ranks[state.device];
   const days = dates();
   const rivals = rankedBrands(keyword).filter((brand) => !brand.own);
-  const shapes = ['circle', 'rect', 'diamond', 'triangle', 'roundRect'];
   const seeds = rivals.map((brand, at) => [brand, series(brand.rank, keyword.keyword.length + at * 5)]);
-  const ownSeries = isRank(own) ? series(own, keyword.keyword.length) : null;
-  const ranked = ownSeries === null ? 0 : ownSeries.length - 1;
+  const missing = unchecked(keyword);
+  const ownValues = isRank(own) ? series(own, keyword.keyword.length).map((value, at) => (missing.has(at) ? null : Math.round(value))) : null;
+  const ranked = ownValues === null ? 0 : ownValues.filter((value) => value !== null).length;
+  const checks = ownValues === null ? days.length : days.length - missing.size;
   const names = [{ name: 'Eventus Security (you)', color: 1 }, ...rivals.map((brand) => ({ name: brand.name, color: brand.color }))];
-  const legend = el('ul', 'flex flex-wrap items-center gap-3');
+  const legend = el('ul', 'flex basis-full flex-wrap items-center gap-3');
   legend.setAttribute('aria-label', 'Series in Rank history');
   const hidden = new Set();
   let redraw = () => {};
@@ -189,35 +197,69 @@ function rankHistory(keyword) {
   const chartArea = el('div', 'relative min-h-0 flex-1');
   const chart = chartHost(180, 'Rank history');
   chartArea.append(chart);
-  const rows = days.map((day, at) => [text(day), ...[ownSeries?.[at], ...seeds.map(([, values]) => values[at])].map((value) => (value === undefined ? text('Not known') : el('span', 'num', String(Math.round(value)))))]);
+  const rows = days.map((day, at) => [text(day), ...[ownValues?.[at], ...seeds.map(([, values]) => values[at])].map((value) => (value === undefined || value === null ? text('Not known') : el('span', 'num', String(Math.round(value)))))]);
   const table = plainTable(['Date', 'You', ...rivals.map((brand) => brand.name)], rows);
   table.hidden = true;
   chartArea.append(table);
   const charts = window.PreviewCharts;
   const build = () => {
     const axes = charts.axisTheme();
-    // Ranks are drawn on a square-root scale, so the top of the list has the room: 1 is first
-    const place = (rank) => Math.sqrt(rank);
-    const line = (name, color, values, symbol) => ({
+    const label = { color: charts.token('chart-label'), fontFamily: charts.fontFamily(), fontSize: 12 };
+    const line = (name, color, values, own) => ({
       name,
       type: 'line',
       color: charts.token(`chart-${color}`),
-      data: values.map((value) => (value === undefined ? null : place(value))),
-      symbol,
-      symbolSize: 5,
-      lineStyle: { width: name.endsWith('(you)') ? 1.5 : 1, opacity: name.endsWith('(you)') ? 1 : 0.6 },
+      data: values,
+      symbol: 'circle',
+      symbolSize: 4,
+      showSymbol: true,
+      connectNulls: false,
+      lineStyle: { width: own ? 1.5 : 1, opacity: own ? 1 : 0.7 },
+      endLabel: { show: true, formatter: (params) => String(params.value), color: charts.token(`chart-${color}`), fontSize: 12, fontFamily: charts.fontFamily() },
       emphasis: { disabled: true },
     });
+    const shown = [
+      ...(ownValues && !hidden.has(names[0].name) ? [line(names[0].name, 1, ownValues, true)] : []),
+      ...seeds.filter(([brand]) => !hidden.has(brand.name)).map(([brand, values]) => line(brand.name, brand.color, values.map((value) => Math.round(value)), false)),
+    ];
+    const first = shown[0] ?? line('none', 1, [], true);
+    first.markLine = {
+      silent: true,
+      symbol: 'none',
+      data: [3, 10, 20].map((rank) => ({
+        yAxis: rank,
+        name: `Top ${rank}`,
+        lineStyle: { type: 'dashed', width: 1, color: charts.token('chart-axis') },
+        // The labels of Top 3 and Top 20 only: Top 10 is within 16 px of Top 20
+        label: { show: rank !== 10, position: 'end', formatter: `Top ${rank}`, ...label },
+      })),
+    };
+    // The days that were not checked are bands from the top of the plot to the bottom
+    if (missing.size > 0) {
+      first.markArea = {
+        silent: true,
+        itemStyle: { color: charts.token('chart-other', 0.22) },
+        data: [...missing].map((at) => [{ xAxis: Math.max(0, at - 0.5) }, { xAxis: at + 0.5 }]),
+      };
+    }
     return {
       animation: false,
-      grid: { ...charts.GRID, top: 24 },
+      grid: { ...charts.GRID, top: 24, right: 52 },
       xAxis: { type: 'category', data: days, boundaryGap: false, ...axes.x, axisLabel: { ...axes.x.axisLabel, interval: 3 } },
-      yAxis: { type: 'value', inverse: true, min: 1, max: 10, interval: 3, ...axes.y, axisLabel: { ...axes.y.axisLabel, formatter: (value) => (value === 1 ? '1' : String(Math.round(value * value))) } },
-      tooltip: charts.tooltipTheme((list) => list.map((item) => ({ color: item.color, name: item.seriesName, value: String(Math.round(item.value * item.value)) }))),
-      series: [
-        ...(ownSeries && !hidden.has(names[0].name) ? [line(names[0].name, 1, ownSeries, 'circle')] : []),
-        ...seeds.filter(([brand]) => !hidden.has(brand.name)).map(([brand, values], at) => line(brand.name, brand.color, values, shapes[(at + 1) % shapes.length])),
-      ],
+      yAxis: {
+        type: 'value',
+        inverse: true,
+        min: 1,
+        max: 100,
+        name: 'Rank (1 = best)',
+        nameLocation: 'start',
+        nameGap: 8,
+        nameTextStyle: { ...label, align: 'left' },
+        ...axes.y,
+        axisLabel: { ...axes.y.axisLabel, customValues: [1, 20, 50, 100] },
+      },
+      tooltip: charts.tooltipTheme((list) => list.map((item) => ({ color: item.color, name: item.seriesName, value: String(item.value) }))),
+      series: shown,
     };
   };
   disposers.push(mountChart(chart, build, { onChart: (instance) => { redraw = () => instance.setOption(build(), true); } }));
@@ -227,7 +269,8 @@ function rankHistory(keyword) {
     table.hidden = !on;
     chart.hidden = on;
   }]]);
-  const meta = `Last 90 days · ${days.length} checks, ${ranked} ranked`;
+  views.classList.add('basis-full');
+  const meta = `Last 90 days · ${checks} checks, ${ranked} ranked`;
   return chartCard({ title: 'Rank history', meta, info: 'How the rank of this keyword changed over the period. 1 is first.', legend, views, body: chartArea });
 }
 
