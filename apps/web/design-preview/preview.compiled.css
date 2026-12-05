@@ -3142,11 +3142,6 @@
   .data-\[active\=true\]\:bg-surface-selected[data-active="true"] {
     background-color: var(--surface-selected);
   }
-  @media (width < 64rem) {
-    .max-lg\:hidden {
-      display: none;
-    }
-  }
   @media (width < 48rem) {
     .max-md\:w-full {
       width: 100%;
@@ -3180,12 +3175,6 @@
     }
     .sm\:table-cell {
       display: table-cell;
-    }
-    .sm\:w-36 {
-      width: calc(var(--spacing) * 36);
-    }
-    .sm\:w-44 {
-      width: calc(var(--spacing) * 44);
     }
     .sm\:w-48 {
       width: calc(var(--spacing) * 48);
@@ -3331,12 +3320,6 @@
     }
     .lg\:flex-row {
       flex-direction: row;
-    }
-    .lg\:flex-wrap {
-      flex-wrap: wrap;
-    }
-    .lg\:items-center {
-      align-items: center;
     }
     .lg\:items-start {
       align-items: flex-start;
