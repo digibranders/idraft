@@ -30,7 +30,8 @@ from dataclasses import dataclass
 from typing import Final, Literal, NamedTuple
 
 # 1: list lead and proper noun rules. 2: `_NOT_BRANDS` (places, terms of the field, an agency).
-DISCOVERY_VERSION: Final = 2
+# 3: no backslash escape in a name; a single word the answer also writes in lower case is a word.
+DISCOVERY_VERSION: Final = 3
 MAX_BRANDS_PER_ANSWER: Final = 40
 _MIN_KEY: Final = 2
 _MAX_KEY: Final = 60
@@ -74,8 +75,9 @@ _GENERIC_TAIL: Final = frozenset(
 )
 # Whole names (as `brand_key` writes them) that answers present like a brand and are not one, found
 # on the real answers of a project (Eventus Security, 2026-12-04): places and nationalities, terms
-# of the field and labels of a list, and a national agency. A name that merely holds one of these
-# words (`Tata Communications`, `Response Force Security`) is not affected.
+# of the field and labels of a list, a national agency, and the bare name of a group (`Tata`: its
+# companies are the vendors). A name that merely holds one of these words (`Tata Communications`,
+# `Response Force Security`) is not affected.
 _NOT_BRANDS: Final = frozenset(
     name.strip()
     for name in """
@@ -85,6 +87,7 @@ _NOT_BRANDS: Final = frozenset(
     |managed detection|managed detection and response|mdr|mssp|mssps|managed soc|soc|siem|edr|xdr
     |security operations center|security operations centre|soc as a service
     |cert in
+    |tata
     """.replace("\n", "").split("|")
 )
 _DOMAIN = r"\.(?:com|io|ai|net|org|co|app|dev)\b"
@@ -161,7 +164,8 @@ def brand_key(name: str) -> str | None:
 
 
 def _clean(name: str) -> str:
-    return _PAREN.sub("", name).strip(" \t:.-\u2013\u2014*_`\"'")
+    # A backslash is a markdown escape the model left in bold or link text (`**Wipro\**`)
+    return _PAREN.sub("", name).strip(" \t:.-\u2013\u2014*_`\"'\\")
 
 
 def _usable(name: str) -> bool:
@@ -221,6 +225,11 @@ def _starts_sentence(text: str, start: int) -> bool:
     return start == 0 or _SENTENCE_END.search(text[max(0, start - 4) : start]) is not None
 
 
+def _lowercase_words(text: str) -> frozenset[str]:
+    """The words the answer writes in lower case: a word it writes both ways is a common word."""
+    return frozenset(re.findall(r"(?<!\w)[a-z]+(?!\w)", text))
+
+
 def _is_term(word: str) -> bool:
     """`CRM`, `API`, `SEO`: a short all-capitals word in running text is a term, not a brand."""
     return word.isupper() and len(word) <= 4
@@ -251,6 +260,7 @@ def discover_brands(shown: str, claimed: Sequence[tuple[int, int]]) -> tuple[Bra
     leads = _list_leads(shown)
     lead_spans = _Spans([(lead.start, lead.end) for lead in leads])
     claimed_spans = _Spans(claimed)
+    lowercase = _lowercase_words(shown)
     # A name the list rule found is not counted again by the proper noun rule
     candidates = leads + [
         noun for noun in _proper_nouns(shown) if not lead_spans.touches(noun.start, noun.end)
@@ -262,6 +272,10 @@ def discover_brands(shown: str, claimed: Sequence[tuple[int, int]]) -> tuple[Bra
         # The key can be longer than the name shown (`Æ` is "ae"): the table keeps names of
         # at least `_MIN_KEY` characters, so a shorter one is never a brand
         if key is None or len(name) < _MIN_KEY:
+            continue
+        # `Cyber` or `Incident` in running text, when the same answer also says "cyber" and
+        # "incident", is a word of the field; a list lead is presented as an item, so it stays
+        if candidate.rule == "proper_noun" and name.isalpha() and name.casefold() in lowercase:
             continue
         # The offset is where the name shown starts, after anything `_clean` trimmed
         start = candidate.start + candidate.raw.index(name)

@@ -252,3 +252,60 @@ def test_a_list_lead_of_a_term_is_skipped_and_the_vendors_beside_it_stay() -> No
         "3. **Wipro**: an Indian firm in Bengaluru.\n"
     )
     assert _keys(text) == ["crowdstrike", "wipro"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # Markdown escapes the model leaves inside bold text and link text
+        "1. **CrowdStrike\\**: a platform.\n",
+        "1. **CrowdStrike\\: endpoint leader**\n",
+        "1. [CrowdStrike\\](https://example.com/falcon) - a platform.\n",
+    ],
+)
+def test_a_backslash_escape_never_stays_in_a_display_name(text: str) -> None:
+    (fact,) = discover_brands(text, [])
+
+    assert (fact.brand_key, fact.display_name) == ("crowdstrike", "CrowdStrike")
+    assert text[fact.spans[0][0] : fact.spans[0][1]] == "CrowdStrike"
+
+
+def test_a_brand_written_with_and_without_a_backslash_keeps_one_clean_name() -> None:
+    text = "1. **Wipro\\**: managed SOC.\nIn the market, Wipro is also a big name.\n"
+
+    (fact,) = discover_brands(text, [])
+
+    assert (fact.display_name, fact.mention_count) == ("Wipro", 2)
+
+
+def test_a_single_word_that_the_answer_also_writes_in_lower_case_is_not_a_brand() -> None:
+    # `Cyber` and `Incident` are words of the field: the same answer says "cyber" and "incident"
+    text = (
+        "Firms that sell Cyber services also handle every incident for you. "
+        "A Cyber team works on incident response, and cyber risk grows. "
+        "Teams that suffer an Incident call CrowdStrike."
+    )
+
+    assert _keys(text) == ["crowdstrike"]
+
+
+def test_a_single_word_brand_the_answer_never_writes_in_lower_case_is_still_found() -> None:
+    assert _keys("Teams that need endpoint cover pick Wipro or Notion for notes.") == [
+        "wipro",
+        "notion",
+    ]
+
+
+def test_a_single_word_rule_does_not_touch_a_list_lead_or_a_name_of_several_words() -> None:
+    text = (
+        "1. **Notion**: a workspace, a notion that works.\n"
+        "Teams like Cyber Defence Group because every cyber budget is tight.\n"
+    )
+
+    assert _keys(text) == ["notion", "cyber defence group"]
+
+
+def test_the_bare_group_name_tata_is_not_a_brand_but_its_companies_are() -> None:
+    text = "Buyers compare Tata, Tata Communications and Tata Consultancy Services."
+
+    assert _keys(text) == ["tata communications", "tata consultancy services"]
