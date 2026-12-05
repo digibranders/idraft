@@ -3,7 +3,7 @@
 import { parseAsString, useQueryStates } from 'nuqs';
 import { useCallback, useMemo } from 'react';
 
-import { isDefaultScope, parseCann, writeCann, type CannState } from './cann-model';
+import { parseCann, writeCann, type CannState } from './cann-model';
 
 /** The keys the page keeps in its address: the scope, the filter and the search. */
 const KEYS = ['device', 'group', 'days', 'show', 'q'] as const;
@@ -16,9 +16,6 @@ export interface CannStateResult {
   state: CannState;
   /** Writes a change with history replace; defaults are never written. */
   set: (patch: Partial<CannState>) => void;
-  /** Device, Group and Period back to their defaults. */
-  resetScope: () => void;
-  isDefaultScope: boolean;
 }
 
 export function useCannState(): CannStateResult {
@@ -31,6 +28,5 @@ export function useCannState(): CannStateResult {
     },
     [setSearch],
   );
-  const resetScope = useCallback((): void => set({ device: 'desktop', group: 'all', days: 30 }), [set]);
-  return { state, set, resetScope, isDefaultScope: isDefaultScope(state) };
+  return { state, set };
 }

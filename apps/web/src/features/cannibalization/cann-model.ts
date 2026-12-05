@@ -1,5 +1,7 @@
-import type { CannConflictList, CannCount, CannKeyword, CannMeta, CannPage, CannStripCell } from '@/lib/api/types';
-import { formatPercent, formatSignedInteger } from '@/lib/format';
+import type { FilterValues } from '@/components/app/filters/types';
+import type { CannConflictList, CannKeyword, CannMeta, CannPage, CannStripCell } from '@/lib/api/types';
+import { enumValuesOf } from '@/lib/filters/filter-values';
+import { formatPercent } from '@/lib/format';
 
 /**
  * The pure parts of the Cannibalization page (docs/33 section 7): the address vocabulary, the filters of the tables,
@@ -73,8 +75,12 @@ export function writeCann(state: CannState): Record<string, string | null> {
   };
 }
 
-export const isDefaultScope = (state: CannState): boolean =>
-  state.device === 'desktop' && state.group === 'all' && state.days === DEFAULT_PERIOD;
+/** The Group filter's chip for a group: none while every group shows. */
+export const groupFilterValues = (group: string): FilterValues =>
+  group === 'all' ? {} : { group: { kind: 'enum', values: [group] } };
+
+/** The group a filter bar's values name; every group when it holds no chip. */
+export const groupFromFilterValues = (values: FilterValues): string => enumValuesOf(values['group'])[0] ?? 'all';
 
 // -------------------------------------------------------------------------------------------------
 // Pages of a keyword
@@ -150,12 +156,6 @@ export function tooEarly(
 
 // -------------------------------------------------------------------------------------------------
 // Figures
-
-/** A change of a count against the previous period: neutral, so a number and its sign. `null` when unknown or unchanged. */
-export function countChange(count: CannCount, hasPrevious: boolean): { text: string; before: number } | null {
-  if (!hasPrevious || count.before === null || count.before === count.value) return null;
-  return { text: formatSignedInteger(count.value - count.before), before: count.before };
-}
 
 /** What a history strip is made of: the checks per page (in the order of the letters) and the switches. */
 export interface StripFacts {

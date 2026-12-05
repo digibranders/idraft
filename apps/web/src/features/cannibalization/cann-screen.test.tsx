@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CannScreen, type CannScreenProps } from './cann-screen';
+import { TopBarSlotProvider, TopBarSlotTarget } from '@/components/app/shell/top-bar-slot';
 import { PermissionProvider } from '@/lib/permissions';
 import { cannConflicts, cannKeyword, cannPage } from '@/mocks/cannibalization-fixture';
 import { membershipFactory } from '@/mocks/factories/identity';
@@ -72,7 +73,10 @@ function serve(): { asked: URL[] } {
 function render(options: ProvidedRenderOptions = {}) {
   return renderWithProviders(
     <PermissionProvider membership={membershipFactory('editor')}>
-      <CannScreen {...PROPS} />
+      <TopBarSlotProvider>
+        <TopBarSlotTarget />
+        <CannScreen {...PROPS} />
+      </TopBarSlotProvider>
     </PermissionProvider>,
     options,
   );
@@ -89,12 +93,9 @@ afterEach(() => {
 });
 
 describe('the Cannibalization screen', () => {
-  it('shows the strip with changes, the conflicts on their chip and the text alternative of a history strip', async () => {
+  it('shows the conflicts on their chip and the text alternative of a history strip', async () => {
     const { asked } = serve();
     const { container } = render({ searchParams: 'show=conflicts' });
-    // Six figures; the change against the period before is shown where the API has one
-    expect(await screen.findByLabelText(/^Keywords with a conflict: 2, −2\. /)).toBeVisible();
-    expect(screen.getByLabelText(/^Co-ranking: 1\. /)).toBeVisible();
     const table = await screen.findByRole('table', { name: TABLE });
     expect(within(table).getByRole('button', { name: 'Open alpha' })).toBeVisible();
     expect(within(table).getByRole('button', { name: 'Open beta' })).toBeVisible();
@@ -106,7 +107,6 @@ describe('the Cannibalization screen', () => {
       }),
     ).toBeVisible();
     expect(within(table).getByText('Not the target page')).toBeInTheDocument();
-    expect(screen.getByText('1 too early to judge', { exact: false })).toBeVisible();
     // the scope is sent as the address holds it: 30 days, desktop, every keyword
     const query = asked[0]?.searchParams;
     expect(query?.get('days')).toBe('30');
@@ -202,7 +202,6 @@ describe('the Cannibalization screen: before the first verdicts', () => {
     expect(screen.getByRole('button', { name: /^Early signs/ })).toHaveAttribute('aria-pressed', 'true');
     expect(within(table).queryByRole('button', { name: 'Open plain one' })).toBeNull();
     expect(within(table).queryByRole('columnheader', { name: /Rank gap|Switches|Together/ })).toBeNull();
-    expect(screen.getByText('2 too early to judge', { exact: false })).toBeVisible();
   });
 });
 
@@ -218,7 +217,8 @@ describe('the Cannibalization screen: export, widths, period notes and the live 
     const { user } = render({ searchParams: 'show=conflicts' });
     await screen.findByRole('table', { name: TABLE });
     expect(screen.getByText('Showing the first 4 of 812 keywords')).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Export this table as CSV' }));
+    await user.click(screen.getByRole('button', { name: 'Export' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'CSV, table only' }));
     expect(saved.blobs).toHaveLength(1);
     expect(saved.blobs[0]?.name).toBe('cannibalization-keywords-desktop-30d-2026-11-26.csv');
     const text = await saved.blobs[0]?.blob.text();
@@ -226,18 +226,19 @@ describe('the Cannibalization screen: export, widths, period notes and the live 
     expect(text).toContain('alpha,India,2,A /a; B /b,1200,34,6.3,/a');
     expect(text).not.toContain('Volume');
     expect(text).not.toContain('gamma');
-    expect(screen.getByText(/^Exported 2 rows/)).toHaveTextContent(
-      'Exported 2 rows as cannibalization-keywords-desktop-30d-2026-11-26.csv. The page read the first 4 of 812 keywords, so the file does not hold the rest.',
+    expect(await screen.findByText(/^Exported 2 rows/)).toHaveTextContent(
+      'Exported 2 rows as cannibalization-keywords-desktop-30d-2026-11-26.csv.',
     );
+    expect(screen.getByText(/^The page read the first 4 of 812 keywords/)).toBeVisible();
   });
 
   it('puts the date range of each period under its option', async () => {
     serve();
     const { user } = render();
     await screen.findByRole('table', { name: TABLE });
-    await user.click(screen.getByRole('combobox', { name: 'Period: Last 30 days' }));
+    await user.click(screen.getByRole('button', { name: 'Period: Last 30 days' }));
     expect(await screen.findByText('Oct 28 to Nov 26, 2026')).toBeVisible();
-    expect(screen.getByText('Nov 13 to Nov 26, 2026')).toBeVisible();
+    expect(await screen.findByText('Nov 13 to Nov 26, 2026')).toBeVisible();
   });
 
   it('offers Reset column widths only while a column differs, and takes it back', async () => {
@@ -257,12 +258,15 @@ describe('the Cannibalization screen: export, widths, period notes and the live 
     expect(screen.queryByRole('button', { name: 'Reset column widths' })).toBeNull();
   });
 
-  it('carries this period numbers in the strip tooltips', async () => {
-    serve();
-    render();
-    expect(
-      await screen.findByLabelText(/^Keywords with a conflict: 2, .*2 of 3 keywords with a verdict have a conflict\./),
-    ).toBeVisible();
+  it('reads the other device and period from the top bar and header, and sends them to the API', async () => {
+    const { asked } = serve();
+    const { user } = render();
+    await screen.findByRole('table', { name: TABLE });
+    await user.click(screen.getByRole('radio', { name: 'Mobile' }));
+    await waitFor(() => expect(asked.at(-1)?.searchParams.get('device')).toBe('mobile'));
+    await user.click(screen.getByRole('button', { name: 'Period: Last 30 days' }));
+    await user.click(await screen.findByRole('menuitemradio', { name: /Last 14 days/ }));
+    await waitFor(() => expect(asked.at(-1)?.searchParams.get('days')).toBe('14'));
   });
 
   it('says Not known and why in the header when the project has no Search Console numbers', async () => {

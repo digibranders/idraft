@@ -8755,24 +8755,17 @@
     "noAccessReason": "Ask a project owner to give you access to the project data.",
     "toolbar": {
       "label": "Scope and actions",
-      "scope": "Scope",
       "trigger": "{name}: {value}",
       "device": "Device",
       "desktop": "Desktop",
       "mobile": "Mobile",
       "group": "Group",
-      "allGroups": "All groups",
-      "groupSearch": "Search groups",
-      "groupEmpty": "No group matches “{query}”",
-      "groupClear": "Clear the search",
-      "groupOpen": "Show the groups",
       "period": "Period",
       "days14": "Last 14 days",
       "days30": "Last 30 days",
       "days90": "Last 90 days",
-      "reset": "Reset scope",
       "export": "Export",
-      "exportLabel": "Export this table as CSV"
+      "exportCsv": "CSV, table only"
     },
     "show": {
       "label": "Show",
@@ -8827,47 +8820,6 @@
         "what": "A second page ranked beside the page to compare with, or the ranking page changed. Too early for a verdict."
       },
       "tip": "{label}. {what}"
-    },
-    "measures": {
-      "label": "Cannibalization measures",
-      "aria": "{label}: {value}. {hint}",
-      "change": "{before} in the {days} days before. Counts are not tested for detectability.",
-      "places": "{count, plural, one {# place} other {# places}}",
-      "conflicts": {
-        "label": "Keywords with a conflict",
-        "what": "How many keywords that have a verdict have two or more of your pages in conflict.",
-        "how": "Likely cannibalization, co-ranking and unstable page together. A keyword has a verdict from 10 ranked checks in the period, and only while its ranking page sits within the top 30.",
-        "whatLive": "{count} of {ranked} keywords with a verdict have a conflict."
-      },
-      "likely": {
-        "label": "Likely cannibalization",
-        "what": "Keywords where two or more of your pages swap the best rank and the keyword ranks 3 or more places worse when the other page ranks.",
-        "how": "Evidence of competition, not proof of cause."
-      },
-      "together": {
-        "label": "Co-ranking",
-        "what": "Keywords where two of your pages are both in the top 20 on at least half of the checks.",
-        "how": "A page nested under another of your results (a sub-result) does not count."
-      },
-      "unstable": {
-        "label": "Unstable page",
-        "what": "Keywords where the ranking page changes often and the rank does not get worse for it.",
-        "how": "The ranking page changed on at least 2 of every 10 checks, and the rank did not get worse."
-      },
-      "volume": {
-        "label": "Search volume at risk",
-        "what": "Monthly searches of the keywords with likely cannibalization.",
-        "how": "The sum of the keyword search volumes, as the provider reports them. It sizes the problem and does not estimate lost clicks.",
-        "whatLive": "Monthly searches of the {count, plural, one {# keyword} other {# keywords}} with likely cannibalization."
-      },
-      "gap": {
-        "label": "Typical rank gap",
-        "what": "How many places lower a keyword ranks, in the middle of the likely cases, when another page is the ranking page.",
-        "how": "The median over the keywords with likely cannibalization in the period.",
-        "howLive": "The median over {count, plural, one {# keyword} other {# keywords}} with likely cannibalization, in the last {days} days.",
-        "none": "None yet"
-      },
-      "notKnown": "Not known"
     },
     "columns": {
       "keyword": "Keyword",
@@ -8928,8 +8880,6 @@
     "keywordTable": {
       "caption": "Tracked keywords and the pages of yours that rank for them",
       "rowLabel": "Open {keyword}",
-      "footer": "{count, plural, one {# keyword} other {# keywords}}",
-      "updated": "Updated {date} · daily checks",
       "emptyTitle": "No conflicts in this scope",
       "emptyReason": "No keyword in the last {days} days has two of your pages competing. Choose a longer period, or look at all keywords.",
       "showAll": "Show all keywords",
@@ -8937,8 +8887,6 @@
       "noMatchSearch": "No keyword contains “{query}”.",
       "clearSearch": "Clear search",
       "truncated": "Showing the first {read} of {total} keywords",
-      "tooEarly": "{count} too early to judge",
-      "tooDeep": "{count} not ranking high enough to judge",
       "tooEarlyLine": "{collected} of {min} checks collected. Verdicts start when a keyword has {min} ranked checks, in about {days, plural, one {# day} other {# days}}.",
       "tooEarlyDone": "{collected} of {min} checks collected. Verdicts start when a keyword has {min} ranked checks."
     },

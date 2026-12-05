@@ -24,14 +24,12 @@ export interface CannPanelProps {
   /** Shown while a column has a width other than its default: puts the widths back. */
   onResetWidths?: (() => void) | undefined;
   refetching: boolean;
-  footerText: string | null;
-  updated: string | null;
   /** The table, its empty state, its error or its skeleton. */
   children: ReactNode;
 }
 
 /**
- * The table panel (docs/33 section 7.2): at least 384 px tall, so a phone still shows rows. Its toolbar holds the search (`/` focuses it) and the controls; its footer the count and the freshness.
+ * The table panel (docs/33 section 7.2): at least 384 px tall, so a phone still shows rows. Its toolbar holds the search (`/` focuses it) and the controls.
  */
 export function CannPanel({
   search,
@@ -42,8 +40,6 @@ export function CannPanel({
   notice,
   onResetWidths,
   refetching,
-  footerText,
-  updated,
   children,
 }: CannPanelProps): ReactElement {
   const t = useTranslations('cannibalization.search');
@@ -89,10 +85,6 @@ export function CannPanel({
       {notice === undefined || notice === null ? null : (
         <p className="shrink-0 border-t border-border-subtle px-3 py-2 type-meta">{notice}</p>
       )}
-      <div className="flex h-12 shrink-0 items-center gap-3 border-t border-border-subtle px-3">
-        <span className="num type-meta">{footerText}</span>
-        {updated === null ? null : <span className="ml-auto type-meta whitespace-nowrap">{updated}</span>}
-      </div>
     </section>
   );
 }

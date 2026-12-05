@@ -202,7 +202,8 @@ function renderScope() {
   deviceHost.replaceChildren(segmented(DEVICE_OPTIONS, state.device, 'Device', (id) => set({ device: id })));
   const chips = state.group === 'all' ? [] : [button(SECONDARY, 'h-control-sm pl-2 pr-1', [el('span', '', state.group), icon('x', 'shrink-0 size-icon-sm text-foreground-tertiary')], `Remove filter ${state.group}`)];
   chips.forEach((chip) => chip.addEventListener('click', () => set({ group: 'all' })));
-  filterLine.replaceChildren(filterButton, ...chips);
+  // As the app's bar (hideAddWhenFull): the Group filter is the only field, so "+ Filter" leaves while its chip shows
+  filterLine.replaceChildren(...(chips.length === 0 ? [filterButton] : []), ...chips);
   if (chips.length > 0) {
     const clear = el('button', 'type-body text-link hover:underline', 'Clear filters');
     clear.type = 'button';
@@ -227,8 +228,7 @@ exportButton.dataset.tip = 'Export';
 popover(exportButton, (panel, api) => {
   panel.classList.add('p-1', 'flex', 'flex-col');
   const note = (name) => () => ui.toast({ title: `${name} is not in this preview`, description: 'The export is built in the app.', tone: 'info' });
-  menuItem(panel, api, 'Excel workbook with summary', { iconName: 'file-chart-column', run: note('The Excel export') });
-  menuItem(panel, api, 'CSV, table only', { iconName: 'file-text', run: note('The CSV export') });
+  menuItem(panel, api, 'CSV, table only', { run: note('The CSV export') });
 }, { label: 'Export' });
 
 const barActions = el('span', 'flex items-center gap-1 sm:gap-3');

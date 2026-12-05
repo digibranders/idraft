@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
   chipCount,
-  countChange,
   daySlots,
   evidenceLine,
   filterKeywords,
+  groupFilterValues,
+  groupFromFilterValues,
   hasVerdict,
   isKeywordGone,
   messageKey,
@@ -72,18 +73,6 @@ describe('filterKeywords', () => {
   });
   it('searches the keyword text without case', () => {
     expect(names(filterKeywords(ROWS, { ...filters, search: 'ALP' }))).toEqual(['alpha']);
-  });
-});
-
-describe('countChange', () => {
-  it('is a signed number against the period before', () => {
-    expect(countChange({ value: 12, before: 9 }, true)).toEqual({ text: '+3', before: 9 });
-    expect(countChange({ value: 4, before: 9 }, true)?.text).toBe('−5');
-  });
-  it('is nothing when unchanged, unknown, or the period before has no keyword with enough checks', () => {
-    expect(countChange({ value: 4, before: 4 }, true)).toBeNull();
-    expect(countChange({ value: 4, before: null }, true)).toBeNull();
-    expect(countChange({ value: 4, before: 2 }, false)).toBeNull();
   });
 });
 
@@ -349,5 +338,23 @@ describe('evidenceLine', () => {
       expect(Object.keys(values)).not.toContain('places');
       expect(Object.keys(values)).not.toContain('share');
     }
+  });
+});
+
+describe('the Group filter of the filter bar', () => {
+  const GROUP = '0b1c2d3e-0000-4000-8000-000000000001';
+  it('has no chip while every group shows', () => {
+    expect(groupFilterValues('all')).toEqual({});
+  });
+  it('has one chip with the group id as its value', () => {
+    expect(groupFilterValues(GROUP)).toEqual({ group: { kind: 'enum', values: [GROUP] } });
+  });
+  it('reads a chip back as the group, and no chip as every group', () => {
+    expect(groupFromFilterValues({ group: { kind: 'enum', values: [GROUP] } })).toBe(GROUP);
+    expect(groupFromFilterValues({})).toBe('all');
+    expect(groupFromFilterValues({ group: { kind: 'enum', values: [] } })).toBe('all');
+  });
+  it('ignores a value that is not an enum choice', () => {
+    expect(groupFromFilterValues({ group: { kind: 'text', operator: 'contains', text: 'x' } })).toBe('all');
   });
 });
