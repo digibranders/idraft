@@ -1067,6 +1067,9 @@
   .w-44 {
     width: calc(var(--spacing) * 44);
   }
+  .w-48 {
+    width: calc(var(--spacing) * 48);
+  }
   .w-50 {
     width: calc(var(--spacing) * 50);
   }
@@ -1427,6 +1430,9 @@
   }
   .scrollbar-none {
     scrollbar-width: none;
+  }
+  .list-disc {
+    list-style-type: disc;
   }
   .appearance-none {
     appearance: none;
@@ -2984,9 +2990,6 @@
     }
     .disabled\:hover\:bg-transparent:disabled:hover {
       background-color: transparent;
-    }
-    .disabled\:hover\:text-foreground-tertiary:disabled:hover {
-      color: var(--foreground-tertiary);
     }
   }
   .has-focus-visible\:focus-ring-inset:has(:focus-visible) {
