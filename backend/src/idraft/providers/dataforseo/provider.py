@@ -13,7 +13,7 @@ ledger to resolve.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_UP, Decimal
@@ -38,7 +38,7 @@ from idraft.providers.contract import (
 from idraft.providers.dataforseo import ai, labs, serp
 from idraft.providers.dataforseo.client import Answered, DataForSeoClient, TaskAnswer
 from idraft.providers.dataforseo.endpoint import TaskEndpoint
-from idraft.providers.dataforseo.errors import Answer, read_status
+from idraft.providers.dataforseo.errors import MESSAGE_MAX, Answer, read_status
 from idraft.providers.dataforseo.tags import INSTALLATION, make_tag, read_tag
 
 K = ProviderErrorKind
@@ -47,10 +47,23 @@ CODE: Final = "dataforseo"
 # Tasks in one `task_post` (DataForSEO refuses more with 40006).
 BATCH_SIZE: Final = 100
 ENDPOINTS: Final[Mapping[str, TaskEndpoint]] = MappingProxyType(
-    {serp.SERP_ORGANIC: serp.ENDPOINT, **ai.ENDPOINTS}
+    {serp.SERP_ORGANIC: serp.ENDPOINT, serp.SERP_BING_ORGANIC: serp.BING_ENDPOINT, **ai.ENDPOINTS}
+)
+# Each live SERP endpoint: its path, its body, and the task endpoint its answers are shaped like.
+_SERP_LIVE: Final[
+    Mapping[str, tuple[str, Callable[[CanonicalRequest], dict[str, object]], TaskEndpoint]]
+] = MappingProxyType(
+    {
+        serp.SERP_ORGANIC_LIVE: (serp.LIVE_PATH, serp.live_body, serp.ENDPOINT),
+        serp.SERP_BING_ORGANIC_LIVE: (
+            serp.BING_LIVE_PATH,
+            serp.bing_live_body,
+            serp.BING_ENDPOINT,
+        ),
+    }
 )
 # Endpoints answered in the call itself.
-LIVE_ENDPOINTS: Final = frozenset({labs.KEYWORD_OVERVIEW, serp.SERP_ORGANIC_LIVE})
+LIVE_ENDPOINTS: Final = frozenset({labs.KEYWORD_OVERVIEW, *_SERP_LIVE})
 # `id_list` gives up to 1,000 tasks a call. A look at a period makes at most this many calls;
 # a period that needs more is refused rather than read in part.
 ID_LIST_LIMIT: Final = 1_000
@@ -172,37 +185,40 @@ class DataForSeo:
         return False
 
     def batch_size(self, endpoint: str) -> int:
-        if endpoint == serp.SERP_ORGANIC_LIVE:
+        if endpoint in _SERP_LIVE:
             return 1  # a live SERP call is one search
         if self.is_live(endpoint):
             return labs.BATCH_SIZE
         return BATCH_SIZE
 
     def result_lifetime(self, endpoint: str) -> timedelta:
-        if endpoint == serp.SERP_ORGANIC_LIVE:
+        if endpoint in _SERP_LIVE:
             return labs.RESULT_LIFETIME
         if self.is_live(endpoint):
             return labs.RESULT_LIFETIME
         return self._endpoint(endpoint).result_lifetime
 
     def payload_slug(self, endpoint: str) -> str:
-        if endpoint == serp.SERP_ORGANIC_LIVE:
+        if endpoint in _SERP_LIVE:
             # The answer has the shape of `task_get/advanced`, so it is kept as one.
-            return serp.ENDPOINT.payload_slug
+            return _SERP_LIVE[endpoint][2].payload_slug
         if self.is_live(endpoint):
             return labs.PAYLOAD_SLUG
         return self._endpoint(endpoint).payload_slug
 
-    async def _serp_live(self, requests: Sequence[CanonicalRequest]) -> list[LiveResult]:
+    async def _serp_live(
+        self, endpoint: str, requests: Sequence[CanonicalRequest]
+    ) -> list[LiveResult]:
         """One live search a call. A request that cannot be sent fails on its own; a call that
         fails fails its request, and the others keep theirs."""
+        path, build, _ = _SERP_LIVE[endpoint]
         results: list[LiveResult] = []
         seen: set[str] = set()
         for request in requests:
             try:
                 if request.task_id in seen:
                     raise ValueError("the task is already in this call")
-                body = serp.live_body(request)
+                body = build(request)
             except (TypeError, ValueError) as error:
                 refusal = ProviderError(kind=K.INVALID_REQUEST, message=f"not sent: {error}")
                 results.append(_failed(request.task_id, refusal))
@@ -210,7 +226,7 @@ class DataForSeo:
             seen.add(request.task_id)
             try:
                 answered = await self._client.call(
-                    "POST", serp.LIVE_PATH, family=serp.LIVE_FAMILY, sending=True, body=[body]
+                    "POST", path, family=serp.LIVE_FAMILY, sending=True, body=[body]
                 )
             except ProviderCallError as error:
                 results.append(_failed(request.task_id, error.error))
@@ -255,10 +271,10 @@ class DataForSeo:
         does not take. A call that fails fails its requests; the other calls keep theirs."""
         if endpoint not in LIVE_ENDPOINTS:
             raise _invalid(f"{endpoint!r} is not a live DataForSEO endpoint")
-        if endpoint == serp.SERP_ORGANIC_LIVE:
+        if endpoint in _SERP_LIVE:
             if len(requests) > 1:
                 raise _invalid(f"{len(requests)} searches in one live call; it takes one")
-            return await self._serp_live(requests)
+            return await self._serp_live(endpoint, requests)
         if len(requests) > labs.BATCH_SIZE:
             raise _invalid(f"{len(requests)} keywords in one call; Labs takes {labs.BATCH_SIZE}")
         results: list[LiveResult] = []
@@ -441,6 +457,18 @@ class DataForSeo:
                 provider_task_id=provider_task_id,
                 status="expired" if expired else "failed",
                 error=outcome,
+            )
+        if outcome is Answer.NO_RESULTS and endpoint == serp.SERP_BING_ORGANIC:
+            # Bing answers 40102 now and then for a search that has results (phase 0: 4 of 6
+            # standard tasks). The task was charged at posting; this try failed and is sent again.
+            return FetchResult(
+                provider_task_id=provider_task_id,
+                status="failed",
+                error=ProviderError(
+                    kind=K.NO_SEARCH_RESULTS,
+                    message=(task.status_message or "No Search Results.")[:MESSAGE_MAX],
+                    provider_status=task.status_code,
+                ),
             )
         # A search with no results is a result too, and is kept like any other.
         return FetchResult(

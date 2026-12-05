@@ -18,8 +18,10 @@ from idraft.providers.contract import CanonicalRequest, Contract, ProviderCallEr
 from idraft.providers.dataforseo.client import FAMILY_LIMITS, DataForSeoClient
 from idraft.providers.dataforseo.provider import DataForSeo
 from idraft.providers.dataforseo.serp import (
+    BING_LIVE_PATH,
     LIVE_FAMILY,
     LIVE_PATH,
+    SERP_BING_ORGANIC_LIVE,
     SERP_ORGANIC,
     SERP_ORGANIC_LIVE,
     SerpOrganicParams,
@@ -213,3 +215,40 @@ async def test_task_calls_refuse_the_live_serp(dataforseo: DataForSeo, api: Api)
     with pytest.raises(ProviderCallError):
         await dataforseo.submit(SERP_ORGANIC_LIVE, [_request()])
     assert api.requests == []
+
+
+# Bing.
+
+
+async def test_a_live_bing_call_posts_once_to_the_bing_path_without_google_only_fields(
+    dataforseo: DataForSeo, api: Api, events: list[str]
+) -> None:
+    api.answer("POST", BING_LIVE_PATH, _answered(cost=0.004))
+
+    (result,) = await dataforseo.live(SERP_BING_ORGANIC_LIVE, [_request()])
+
+    (body,) = api.posted()
+    assert events == [f"turn {LIVE_FAMILY}", f"call POST {BING_LIVE_PATH}"]
+    assert set(body) == {"keyword", "location_code", "language_code", "device", "depth"}
+    for field in (
+        "load_async_ai_overview",
+        "group_organic_results",
+        "resolve_poisoned_results",
+        "tag",
+        "priority",
+    ):
+        assert field not in body
+    assert (result.task_id, result.status, result.cost_usd) == ("1", "ready", Decimal("0.004"))
+
+
+async def test_a_live_bing_no_search_results_answer_is_kept_as_a_diagnostic(
+    dataforseo: DataForSeo, api: Api
+) -> None:
+    empty = envelope([task_answer(status_code=40102, message="No Search Results.", cost=0.002)])
+    api.answer("POST", BING_LIVE_PATH, empty)
+
+    (result,) = await dataforseo.live(SERP_BING_ORGANIC_LIVE, [_request()])
+
+    assert (result.status, result.cost_usd) == ("ready", Decimal("0.002"))
+    assert result.body is not None
+    assert json.loads(result.body)["tasks"][0]["status_code"] == 40102
