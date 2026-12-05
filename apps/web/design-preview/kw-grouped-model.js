@@ -59,6 +59,8 @@ export function rankedBrands(keyword) {
   return [...rivals, ...mine].sort((a, b) => a.rank - b.rank);
 }
 export const OWN_NAME = 'Your site';
+/** Every competitor of the project, which the keyword drawer lists. */
+export const COMPETITOR_NAMES = COMPETITORS;
 export const BRANDS_NAMES_SHOWN = BRANDS_SHOWN;
 /** The first competitor, which has a column of its own in the flat view. */
 export const FIRST_COMPETITOR = COMPETITORS[0];

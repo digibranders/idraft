@@ -282,6 +282,9 @@
   .top-full {
     top: 100%;
   }
+  .top-inspector-top {
+    top: var(--size-inspector-top);
+  }
   .-right-1\.25 {
     right: calc(var(--spacing) * -1.25);
   }
@@ -419,6 +422,12 @@
   }
   .col-span-2 {
     grid-column: span 2 / span 2;
+  }
+  .col-span-3 {
+    grid-column: span 3 / span 3;
+  }
+  .col-span-5 {
+    grid-column: span 5 / span 5;
   }
   .col-start-1 {
     grid-column-start: 1;
@@ -1212,6 +1221,9 @@
   .max-w-md {
     max-width: var(--container-md);
   }
+  .max-w-menu-max {
+    max-width: var(--size-menu-max);
+  }
   .max-w-reading {
     max-width: 45rem;
   }
@@ -1284,6 +1296,9 @@
   .min-w-full {
     min-width: 100%;
   }
+  .min-w-menu-min {
+    min-width: var(--size-menu-min);
+  }
   .min-w-px {
     min-width: 1px;
   }
@@ -1313,6 +1328,9 @@
   }
   .basis-24 {
     flex-basis: calc(var(--spacing) * 24);
+  }
+  .basis-56 {
+    flex-basis: calc(var(--spacing) * 56);
   }
   .basis-60 {
     flex-basis: calc(var(--spacing) * 60);
@@ -1420,6 +1438,9 @@
   .grid-cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  .grid-cols-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
   .grid-cols-7 {
     grid-template-columns: repeat(7, minmax(0, 1fr));
   }
@@ -1449,6 +1470,9 @@
   }
   .grid-cols-\[minmax\(6rem\,0\.6fr\)_repeat\(4\,minmax\(12\.5rem\,1fr\)\)\] {
     grid-template-columns: minmax(6rem,0.6fr) repeat(4,minmax(12.5rem,1fr));
+  }
+  .grid-cols-subgrid {
+    grid-template-columns: subgrid;
   }
   .flex-col {
     flex-direction: column;
@@ -1518,6 +1542,9 @@
   }
   .gap-x-1 {
     column-gap: var(--spacing);
+  }
+  .gap-x-1\.5 {
+    column-gap: calc(var(--spacing) * 1.5);
   }
   .gap-x-2 {
     column-gap: calc(var(--spacing) * 2);
@@ -1925,17 +1952,11 @@
   .bg-neutral-subtle {
     background-color: var(--neutral-subtle);
   }
-  .bg-neutral-text {
-    background-color: var(--neutral-text);
-  }
   .bg-positive-solid {
     background-color: var(--positive-solid);
   }
   .bg-positive-subtle {
     background-color: var(--positive-subtle);
-  }
-  .bg-positive-text {
-    background-color: var(--positive-text);
   }
   .bg-primary {
     background-color: var(--primary);
@@ -2748,9 +2769,28 @@
     content: var(--tw-content);
     inset: 0px;
   }
+  .after\:inset-x-0::after {
+    content: var(--tw-content);
+    inset-inline: 0px;
+  }
+  .after\:bottom-0::after {
+    content: var(--tw-content);
+    bottom: 0px;
+  }
+  .after\:h-0\.5::after {
+    content: var(--tw-content);
+    height: calc(var(--spacing) * 0.5);
+  }
+  .after\:bg-primary::after {
+    content: var(--tw-content);
+    background-color: var(--primary);
+  }
   .first\:border-t-0:first-child {
     border-top-style: var(--tw-border-style);
     border-top-width: 0px;
+  }
+  .first\:px-4:first-child {
+    padding-inline: calc(var(--spacing) * 4);
   }
   .first\:pt-0:first-child {
     padding-top: 0px;
@@ -2766,11 +2806,17 @@
     border-bottom-style: var(--tw-border-style);
     border-bottom-width: 0px;
   }
+  .last\:px-4:last-child {
+    padding-inline: calc(var(--spacing) * 4);
+  }
   .last\:pr-0:last-child {
     padding-right: 0px;
   }
   .last\:pr-4:last-child {
     padding-right: calc(var(--spacing) * 4);
+  }
+  .last\:pb-0:last-child {
+    padding-bottom: 0px;
   }
   .first-of-type\:rounded-l-md:first-of-type {
     border-top-left-radius: var(--radius-md);
@@ -2871,6 +2917,9 @@
   }
   .focus-visible\:bg-primary-subtle:focus-visible {
     background-color: var(--primary-subtle);
+  }
+  .focus-visible\:bg-surface-elevated-hover:focus-visible {
+    background-color: var(--surface-elevated-hover);
   }
   .focus-visible\:bg-surface-hover:focus-visible {
     background-color: var(--surface-hover);
@@ -3049,6 +3098,12 @@
   }
   .aria-selected\:bg-surface-selected[aria-selected="true"] {
     background-color: var(--surface-selected);
+  }
+  .aria-\[pressed\=false\]\:text-foreground-tertiary[aria-pressed="false"] {
+    color: var(--foreground-tertiary);
+  }
+  .aria-\[pressed\=false\]\:line-through[aria-pressed="false"] {
+    text-decoration-line: line-through;
   }
   .data-open\:fixed[data-open] {
     position: fixed;
