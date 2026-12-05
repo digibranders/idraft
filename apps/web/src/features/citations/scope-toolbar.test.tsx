@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { parseBoard } from './board-state';
-import { ScopeToolbar, type ScopeToolbarProps } from './scope-toolbar';
+import { ScopeToolbar, scopeFilterValues, scopeFromFilterValues, type ScopeToolbarProps } from './scope-toolbar';
 import { axe } from '@/test/axe';
 import { renderWithProviders } from '@/test/render';
 
@@ -12,13 +12,10 @@ const TRACKED = ['HubSpot', 'Pipedrive', 'Salesforce', 'Zoho', 'Freshsales', 'Cl
   colorIndex: index + 2,
   domain: `${name.toLowerCase()}.com`,
 }));
-const DAYS = ['09-28', '09-21', '09-14', '09-07', '08-31', '08-24', '08-17', '08-10'];
-const TREND = [8, 7, 6, 5, 4, 3, 2, 1].map((slot) => ({
-  slot,
-  first_at: `2026-${DAYS[slot - 1] ?? ''}T00:10:00.000Z`,
-  last_at: `2026-${DAYS[slot - 1] ?? ''}T00:15:00.000Z`,
-  answers: 10,
-}));
+const ENGINES = [
+  { code: 'chatgpt_web', label: 'ChatGPT' },
+  { code: 'gemini_web', label: 'Gemini' },
+] as const;
 
 function setup(overrides: Partial<ScopeToolbarProps> = {}) {
   const onChange = vi.fn();
@@ -27,21 +24,10 @@ function setup(overrides: Partial<ScopeToolbarProps> = {}) {
       {},
       { engines: ['chatgpt_web', 'gemini_web'], terms: new Set(['t1']), tracked: TRACKED.map((c) => c.id) },
     ),
-    engines: [
-      { code: 'chatgpt_web', label: 'ChatGPT' },
-      { code: 'gemini_web', label: 'Gemini' },
-    ],
+    engines: ENGINES,
     terms: [{ id: 't1', name: 'Pricing' }],
     tracked: TRACKED,
-    trend: TREND,
-    timeZone: 'Europe/Berlin',
-    latest: '2026-09-28T00:15:00.000Z',
-    isDefaultScope: true,
     onChange,
-    onReset: vi.fn(),
-    onExport: vi.fn(),
-    exporting: false,
-    canExport: true,
     pickerOpen: false,
     onPickerOpenChange: vi.fn(),
     ...overrides,
@@ -49,47 +35,30 @@ function setup(overrides: Partial<ScopeToolbarProps> = {}) {
   return { onChange, props, ...renderWithProviders(<ScopeToolbar {...props} />) };
 }
 
-describe('the Citations toolbar', () => {
-  it('names the page and its three selects after their choice', () => {
+describe('the Citations header row', () => {
+  it('names the page for screen readers and draws no selects: Platform and Group are filters', () => {
     setup();
     expect(screen.getByRole('heading', { level: 1, name: 'Citations' })).toHaveClass('sr-only');
-    const scope = screen.getByRole('group', { name: 'Scope' });
-    expect(within(scope).getByRole('combobox', { name: 'Platform: All platforms' })).toBeVisible();
-    // The Combobox trigger is a combobox for assistive technology, though it draws as a button
-    expect(within(scope).getByRole('combobox', { name: 'Group: All groups' })).toBeVisible();
-    expect(within(scope).getByRole('combobox', { name: 'Runs: Last 4 runs' })).toBeVisible();
-    // The trigger shows the choice alone, with no "Platform:" before it
-    expect(within(scope).getByRole('combobox', { name: 'Platform: All platforms' })).toHaveTextContent(
-      /^All platforms$/,
-    );
-    expect(within(scope).getByRole('combobox', { name: 'Group: All groups' })).toHaveTextContent(/^All groups$/);
+    expect(screen.getByRole('button', { name: 'Add a filter' })).toBeVisible();
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Export' })).toBeNull();
   });
 
-  it('gives every trigger the hover and open states of the preview', () => {
-    setup();
-    const scope = screen.getByRole('group', { name: 'Scope' });
-    for (const name of ['Platform: All platforms', 'Group: All groups', 'Runs: Last 4 runs']) {
-      expect(within(scope).getByRole('combobox', { name })).toHaveClass(
-        'whitespace-nowrap',
-        'hover:bg-surface-hover',
-        'aria-expanded:bg-surface-hover',
-      );
-    }
+  it('shows the scope as chips and clears it', async () => {
+    const { user, onChange } = setup({
+      state: { ...parseBoard({}, { engines: null, terms: null, tracked: null }), platform: 'gemini_web', group: 't1' },
+    });
+    expect(screen.getByRole('button', { name: 'Platform: Gemini. Edit filter' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(onChange).toHaveBeenCalledWith({ platform: 'all', group: 'all' });
   });
 
-  it('notes the runs choices with their dates (C 116)', async () => {
-    const { user } = setup();
-    await user.click(screen.getByRole('combobox', { name: 'Runs: Last 4 runs' }));
-    expect(await screen.findByRole('option', { name: /Last 4 runs/ })).toHaveTextContent('28 days');
-    expect(screen.getByRole('option', { name: /Last 2 runs/ })).toHaveTextContent('Sep 21 to Sep 28');
-    expect(screen.getByRole('option', { name: /Last run/ })).toHaveTextContent('Sep 28');
-  });
-
-  it('chooses a platform', async () => {
-    const { user, onChange } = setup();
-    await user.click(screen.getByRole('combobox', { name: 'Platform: All platforms' }));
-    await user.click(await screen.findByRole('option', { name: /Gemini/ }));
-    expect(onChange).toHaveBeenCalledWith({ platform: 'gemini_web' });
+  it('reads an unknown platform as every platform', () => {
+    expect(scopeFromFilterValues({ platform: { kind: 'enum', values: ['nope'] } }, ENGINES)).toEqual({
+      platform: 'all',
+      group: 'all',
+    });
+    expect(scopeFilterValues({ platform: 'all', group: 'all' })).toEqual({});
   });
 
   it('says the first two competitors and how many more (C 135 to 140)', () => {
@@ -134,41 +103,8 @@ describe('the Citations toolbar', () => {
     expect(screen.getByRole('checkbox', { name: 'HubSpot' })).not.toHaveAttribute('aria-disabled', 'true');
   });
 
-  it('keeps Reset in the row but out of reach at the default scope, and shows it otherwise (C 696 to 698)', () => {
-    const { unmount } = setup();
-    expect(screen.queryByRole('button', { name: 'Reset scope' })).not.toBeInTheDocument();
-    const hidden = screen.getByRole('button', { name: 'Reset scope', hidden: true });
-    expect(hidden).toBeDisabled();
-    expect(hidden).toHaveAttribute('tabindex', '-1');
-    unmount();
-    setup({ isDefaultScope: false });
-    expect(screen.getByRole('button', { name: 'Reset scope' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Reset scope' })).toBeEnabled();
-  });
-
-  it('moves focus to the Platform select when Reset is used, as the button leaves the row', async () => {
-    const { user, props } = setup({ isDefaultScope: false });
-    await user.click(screen.getByRole('button', { name: 'Reset scope' }));
-    expect(props.onReset).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('combobox', { name: 'Platform: All platforms' })).toHaveFocus();
-  });
-
-  it('draws Reset as a plain 36 px box and the Export icon at 14 px, as the preview does', () => {
-    setup({ isDefaultScope: false });
-    const reset = screen.getByRole('button', { name: 'Reset scope' });
-    expect(reset).toHaveClass('border-0', 'type-body');
-    expect(reset).not.toHaveClass('border', 'type-body-strong');
-    const icon = screen.getByRole('button', { name: 'Export' }).querySelector('svg');
-    expect(icon).toHaveClass('size-icon-sm');
-  });
-
-  it('disables Export until the engines are known', () => {
-    setup({ canExport: false });
-    expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled();
-  });
-
   it('is accessible', async () => {
-    const { container } = setup({ isDefaultScope: false });
+    const { container } = setup();
     expect(await axe(container)).toHaveNoViolations();
   });
 });

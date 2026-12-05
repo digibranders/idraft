@@ -8406,18 +8406,13 @@
     "noAccessTitle": "You cannot open citations",
     "noAccessReason": "Your role cannot read AI data in this project.",
     "toolbar": {
-      "label": "Scope and actions",
-      "scope": "Scope",
+      "label": "Scope",
       "trigger": "{name}: {value}",
       "platform": "Platform",
       "allPlatforms": "All platforms",
       "group": "Group",
       "allGroups": "All groups",
       "noGroup": "No group",
-      "groupSearch": "Search groups",
-      "groupEmpty": "No group matches “{query}”",
-      "groupClear": "Clear the search",
-      "groupOpen": "Show the groups",
       "runs": "Runs",
       "runs4": "Last 4 runs",
       "runs2": "Last 2 runs",
@@ -8429,8 +8424,8 @@
       "competitorsMore": "{names} +{count}",
       "competitorsLabel": "Competitors: {names}",
       "competitorsLabelNone": "Competitors: none",
-      "reset": "Reset scope",
-      "export": "Export"
+      "export": "Export",
+      "exportCsv": "CSV, table only"
     },
     "competitorPicker": {
       "label": "Competitors to compare",
