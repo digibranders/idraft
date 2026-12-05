@@ -14,6 +14,7 @@ import { integrationFactory } from '@/mocks/factories/integrations';
 import { axe } from '@/test/axe';
 import { server } from '@/test/msw';
 import { restoreWideScreen, stubWideScreen } from '@/test/rankings-harness';
+import { TopBarSlotProvider, TopBarSlotTarget } from '@/components/app/shell/top-bar-slot';
 import { renderWithProviders } from '@/test/render';
 
 vi.mock('next/navigation', () => ({
@@ -209,14 +210,17 @@ function renderScreen({
 }: Options = {}): ReturnType<typeof renderWithProviders> {
   const membership = membershipFactory(role);
   const ui: ReactElement = (
-    <PermissionProvider membership={withoutRead ? { ...membership, permissions: [] } : membership}>
-      <MonitoringScreen
-        workspaceId="w1"
-        workspaceSlug="acme"
-        project={PROJECT}
-        {...(onOpenPage === undefined ? {} : { onOpenPage })}
-      />
-    </PermissionProvider>
+    <TopBarSlotProvider>
+      <TopBarSlotTarget />
+      <PermissionProvider membership={withoutRead ? { ...membership, permissions: [] } : membership}>
+        <MonitoringScreen
+          workspaceId="w1"
+          workspaceSlug="acme"
+          project={PROJECT}
+          {...(onOpenPage === undefined ? {} : { onOpenPage })}
+        />
+      </PermissionProvider>
+    </TopBarSlotProvider>
   );
   return renderWithProviders(ui, {
     ...(searchParams === undefined ? {} : { searchParams }),
@@ -510,7 +514,8 @@ describe('MonitoringScreen', () => {
     serve();
     const { user } = renderScreen();
     await grid();
-    await user.click(screen.getByRole('button', { name: 'Export CSV' }));
+    await user.click(screen.getByRole('button', { name: 'Export' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Export CSV' }));
     const blob = vi.mocked(downloadBlob).mock.calls[0]?.[0];
     expect(blob).toBeInstanceOf(Blob);
     const text = await (blob as Blob).text();
@@ -523,13 +528,14 @@ describe('MonitoringScreen', () => {
   });
 
   describe('sync now', () => {
-    it('says when Search Console was synced and offers the sync, before Export', async () => {
+    it('offers the sync in the top bar and says when Search Console was synced in its tooltip, before Export', async () => {
       serve();
       serveIntegrations([integrationFactory({ last_success_at: new Date(Date.now() - 2 * 3_600_000).toISOString() })]);
       renderScreen();
       await grid();
-      expect(await screen.findByText('Synced 2h ago')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Sync Search Console now' })).toBeInTheDocument();
+      const sync = await screen.findByRole('button', { name: 'Sync Search Console' });
+      expect(screen.queryByText(/^Synced /)).toBeNull();
+      await waitFor(() => expect(sync).toHaveAccessibleDescription(/2h ago/));
     });
 
     it('shows no sync control without a Search Console property', async () => {
@@ -538,7 +544,7 @@ describe('MonitoringScreen', () => {
       renderScreen();
       await grid();
       expect(screen.queryByText(/^Synced /)).toBeNull();
-      expect(screen.queryByRole('button', { name: 'Sync Search Console now' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Sync Search Console' })).toBeNull();
     });
 
     it('shows none when the screen says Search Console is not connected', async () => {
@@ -546,7 +552,7 @@ describe('MonitoringScreen', () => {
       serveIntegrations([integrationFactory({ last_success_at: new Date(Date.now() - 2 * 3_600_000).toISOString() })]);
       renderScreen();
       expect(await screen.findByText('Connect Search Console to see how your pages perform.')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Sync Search Console now' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Sync Search Console' })).toBeNull();
     });
   });
 
@@ -587,6 +593,7 @@ describe('MonitoringScreen', () => {
         const { user } = renderScreen();
         await grid();
         await user.click(screen.getByRole('button', { name: 'Add pages' }));
+        await user.click(await screen.findByRole('menuitem', { name: 'Add pages' }));
         expect(await screen.findByRole('dialog', { name: 'Add pages' })).toBeInTheDocument();
       });
 
@@ -596,6 +603,7 @@ describe('MonitoringScreen', () => {
         const { user } = renderScreen();
         await screen.findByText('Add the pages that matter');
         expect(screen.getAllByRole('button', { name: 'Add pages' })).toHaveLength(2);
+        // The top bar's button is first, the empty state's second
         await user.click(screen.getAllByRole('button', { name: 'Add pages' })[1] as HTMLElement);
         expect(await screen.findByRole('dialog', { name: 'Add pages' })).toBeInTheDocument();
       });

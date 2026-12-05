@@ -1130,9 +1130,6 @@
   .w-\[124px\] {
     width: 124px;
   }
-  .w-auto {
-    width: auto;
-  }
   .w-command {
     width: var(--size-command);
   }

@@ -6,13 +6,12 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, type ReactElement, type ReactNode } from 'react';
 
-import { CrawlButton } from './crawl-button';
 import { isActive } from './crawl-reads';
-import { Button } from '@/components/ui/button';
+import { useCrawlSync } from './use-crawl-sync';
+import { TopBarActions } from '@/components/app/shell/top-bar-actions';
 import { IconButton } from '@/components/ui/icon-button';
 import { Menu, type MenuItemDef } from '@/components/ui/menu';
-import { MEDIA, useMediaQuery } from '@/lib/dom/use-media-query';
-import { formatRelative } from '@/lib/format';
+import type { SyncStatusView } from '@/lib/integrations/sync-model';
 import type { CrawlRun } from '@/lib/internal-links/types';
 
 export interface CrawlHeaderProps {
@@ -44,8 +43,10 @@ export interface CrawlHeaderProps {
   onShare?: (() => void) | null | undefined;
   /** Items of the screen (Tier rules, Import tiers from CSV) before the settings links. */
   extraItems?: readonly MenuItemDef[] | undefined;
-  /** A control drawn first among the actions (Sync now); only the screen that passes it has it. */
-  sync?: ReactNode | undefined;
+  /** The instant of the last crawl that finished, for the tooltip of Crawl now; `null` before the first one. */
+  lastCrawlAt?: string | null | undefined;
+  /** Search Console sync (Sync now); only the screen that passes it has it. It is an entry of the "…" menu, with its last read. */
+  gscSync?: SyncStatusView | null | undefined;
   settingsHref: Route;
   tiersHref: Route;
 }
@@ -75,13 +76,13 @@ export function CrawlHeader({
   summaryPreparing = false,
   onShare = null,
   extraItems = [],
-  sync,
+  lastCrawlAt = null,
+  gscSync = null,
   settingsHref,
   tiersHref,
 }: CrawlHeaderProps): ReactElement {
   const t = useTranslations('internalLinks.header');
   const tabsRef = useRef<HTMLDivElement>(null);
-  const wide = useMediaQuery(MEDIA.md);
   const running = active !== null && isActive(active);
   const oneLine = layout === 'one-line';
   // A tab list wider than the room scrolls inside itself: the chosen tab must never be the one that is cut off
@@ -118,8 +119,25 @@ export function CrawlHeader({
     icon: Link2,
     ...(onShare === null ? { disabledReason: t('shareNone') } : { onSelect: onShare }),
   };
+  const syncItem: MenuItemDef[] =
+    gscSync === null || gscSync.onSync === undefined
+      ? []
+      : [
+          {
+            id: 'sync-search-console',
+            label: gscSync.busy ? gscSync.busyLabel : gscSync.iconLabel,
+            icon: RefreshCw,
+            detail: gscSync.text,
+            ...(gscSync.busy
+              ? { disabledReason: gscSync.busyLabel }
+              : gscSync.waitReason !== null
+                ? { disabledReason: gscSync.waitReason }
+                : { onSelect: gscSync.onSync }),
+          },
+        ];
   const moreItems: MenuItemDef[] = [
     ...extraItems,
+    ...syncItem,
     { id: 'crawl-settings', kind: 'link', label: t('crawlSettings'), link: <Link href={settingsHref} /> },
     ...(canEditTiers
       ? [
@@ -132,10 +150,20 @@ export function CrawlHeader({
           },
         ]
       : []),
-    ...(wide ? [] : [exportItem, summaryItem, shareItem].map((item) => ({ ...item, group: t('export') }))),
   ];
+  // Crawl now takes the top bar's Sync slot: the crawl is this page's own sync, and Search Console's is in "…"
+  const crawlSync = useCrawlSync({
+    running: running ? active : null,
+    pending: crawlPending,
+    canCrawl,
+    crawlsOff,
+    lastCrawlAt,
+    timeZone,
+    onCrawl: onCrawlNow,
+  });
   return (
     <div className="flex min-w-0 flex-col gap-2">
+      <TopBarActions sync={crawlSync} export={{ label: t('export'), items: [exportItem, summaryItem, shareItem] }} />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 md:flex-nowrap">
         {tabs === undefined ? null : (
           <div ref={tabsRef} className="max-w-full min-w-0 basis-full md:basis-auto">
@@ -149,25 +177,6 @@ export function CrawlHeader({
           </div>
         ) : null}
         <div className="flex shrink-0 basis-full items-center justify-end gap-2 md:ml-auto md:basis-auto">
-          {sync}
-          <CrawlButton
-            label={running ? t('crawling') : t('crawlNow')}
-            icon={RefreshCw}
-            canCrawl={canCrawl}
-            pending={crawlPending}
-            crawlsOff={crawlsOff}
-            startedAgo={running ? formatRelative(active.created_at, timeZone) : null}
-            onClick={onCrawlNow}
-          />
-          <Menu
-            align="end"
-            trigger={
-              <Button variant="secondary" size="sm" icon={Download} className="hidden md:inline-flex">
-                {t('export')}
-              </Button>
-            }
-            items={[exportItem, summaryItem, shareItem]}
-          />
           <Menu
             align="end"
             trigger={<IconButton icon={MoreHorizontal} variant="secondary" size="icon-sm" label={t('moreActions')} />}

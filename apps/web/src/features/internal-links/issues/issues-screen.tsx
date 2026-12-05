@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Ban, Download, RefreshCw, Search } from 'lucide-react';
+import { Ban, Download, Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
@@ -16,6 +16,7 @@ import { useResultAnnouncement } from './use-result-announcement';
 import { CrawlButton } from '../crawl-button';
 import { crawlView, useCrawlNow, useCrawls, useWorkspaceTiers } from '../crawl-reads';
 import { CrawlBanners, CrawlsOffNotice, FirstCrawl, NeverCrawled, NoWebsite, SkeletonRows } from '../crawl-states';
+import { useCrawlSync } from '../use-crawl-sync';
 import { drawerContextOf } from '../inspector/page-drawer-context';
 import { PageInspector, PageNotFoundInspector } from '../inspector/page-inspector';
 import { usePromptOpener } from '../inspector/use-prompt-opener';
@@ -30,11 +31,15 @@ import { PageToolbar } from '@/components/app/page-toolbar';
 import { PAGE_CLASS } from '@/components/app/shell/page-header';
 import { EmptyState } from '@/components/app/status/empty-state';
 import { InlineError } from '@/components/app/status/inline-error';
+import { FilterBar } from '@/components/app/filters/filter-bar';
+import type { FilterField } from '@/components/app/filters/types';
+import { TopBarActions } from '@/components/app/shell/top-bar-actions';
 import { Button } from '@/components/ui/button';
+import { type MenuItemDef } from '@/components/ui/menu';
+import { enumValuesOf } from '@/lib/filters/filter-values';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { InputGroup } from '@/components/ui/input-group';
-import { Select } from '@/components/ui/select';
 import { Tabs, TabsPanel, type TabItem } from '@/components/ui/tabs';
 import { announce } from '@/lib/a11y/announcer';
 import { downloadApiFile } from '@/lib/api/download';
@@ -208,10 +213,9 @@ function IssuesContent({ workspaceId, workspaceSlug, project, promptDrawer }: In
   const integrationsHref = integrationsPath(workspaceSlug, project.slug);
   const notice =
     crawl.crawlsOff && canCrawl ? <CrawlsOffNotice pending={crawl.pending} onCheckAgain={() => crawl.start()} /> : null;
-  const crawlButton = (label: string, icon?: typeof RefreshCw): ReactElement => (
+  const crawlButton = (label: string): ReactElement => (
     <CrawlButton
       label={label}
-      icon={icon}
       canCrawl={canCrawl}
       pending={crawl.pending}
       crawlsOff={crawl.crawlsOff}
@@ -271,18 +275,31 @@ function IssuesContent({ workspaceId, workspaceSlug, project, promptDrawer }: In
       );
   }
 
+  // "Found by" narrows the rows, so it is a filter of the "+ Filter" bar, as on Keywords and Cannibalization
+  const foundByFields = useMemo(
+    (): readonly FilterField[] => [
+      {
+        kind: 'enum',
+        id: 'by',
+        label: t('foundBy.label'),
+        multi: false,
+        options: FOUND_BY.filter((value) => value !== 'all').map((value) => ({
+          value,
+          label: t(`foundBy.${value}.label`),
+        })),
+      },
+    ],
+    [t],
+  );
   const foundBy = (
-    <Select<IssuesFoundBy>
-      size="sm"
-      aria-label={t('foundBy.label')}
-      value={state.by}
-      onValueChange={(next) => setSearch({ by: next === 'all' ? null : next })}
-      placeholder={t('foundBy.all')}
-      options={FOUND_BY.map((value) =>
-        value === 'all'
-          ? { value, label: t('foundBy.all') }
-          : { value, label: t(`foundBy.${value}.label`), description: t(`foundBy.${value}.tip`) },
-      )}
+    <FilterBar
+      fields={foundByFields}
+      values={state.by === 'all' ? {} : { by: { kind: 'enum', values: [state.by] } }}
+      onChange={(values) => {
+        const next = enumValuesOf(values['by'])[0];
+        setSearch({ by: next === undefined || next === 'all' ? null : next });
+      }}
+      hideAddWhenFull
     />
   );
   const crawlLine =
@@ -295,16 +312,27 @@ function IssuesContent({ workspaceId, workspaceSlug, project, promptDrawer }: In
         })}
       </p>
     );
-  const actions = (
-    <>
-      {crawlButton(running === null ? t('toolbar.crawlNow') : t('toolbar.crawling'), RefreshCw)}
-      {listFailed ? null : (
-        <Button variant="secondary" size="sm" icon={Download} loading={file.exporting} onClick={onExport}>
-          {t('list.export')}
-        </Button>
-      )}
-    </>
-  );
+  // Crawl now takes the top bar's Sync slot and Export its Export menu; the page keeps the Filter and the crawl line
+  const crawlSync = useCrawlSync({
+    running,
+    pending: crawl.pending,
+    canCrawl,
+    crawlsOff: crawl.crawlsOff,
+    lastCrawlAt: crawledAt,
+    timeZone: project.timeZone,
+    onCrawl: () => crawl.start(),
+  });
+  const exportItems: readonly MenuItemDef[] = [
+    {
+      id: 'export-table',
+      label: t('list.exportTable'),
+      icon: Download,
+      ...(file.exporting ? { disabledReason: t('list.exporting') } : { onSelect: onExport }),
+    },
+  ];
+  const topBarActions = chrome ? (
+    <TopBarActions sync={crawlSync} export={listFailed ? null : { label: t('list.export'), items: exportItems }} />
+  ) : null;
 
   const tabItems: TabItem<IssuesTab>[] = TABS.map((value) => ({
     value,
@@ -506,10 +534,11 @@ function IssuesContent({ workspaceId, workspaceSlug, project, promptDrawer }: In
     <PromptOrderContext.Provider value={promptOpener.order}>
       <InspectorLayout inspector={inspectorHost}>
         <div className={PAGE_CLASS}>
+          {topBarActions}
           <PageToolbar
             title={t('title')}
             headingId={HEADING_ID}
-            {...(chrome ? { ...(listFailed ? {} : { filters: foundBy }), status: crawlLine, actions } : {})}
+            {...(chrome ? { ...(listFailed ? {} : { filters: foundBy }), status: crawlLine } : {})}
           />
           {body}
         </div>

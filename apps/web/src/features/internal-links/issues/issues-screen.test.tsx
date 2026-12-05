@@ -190,12 +190,12 @@ describe('the access and crawl states of the Issues page (spec 7.4)', () => {
     expect(await screen.findByText('The issues could not be loaded')).toBeInTheDocument();
     expect(screen.queryByRole('table')).toBeNull();
     // Nothing to filter or export while the list is not there, and no strip of zeros
-    expect(screen.queryByRole('combobox', { name: /Found by/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add a filter' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Export' })).toBeNull();
     expect(screen.queryByRole('group', { name: 'Measures' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await technical()).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: /Found by/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add a filter' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Export' })).toBeInTheDocument();
   });
 });
@@ -205,7 +205,7 @@ describe('the list view', () => {
     renderWithProviders(issuesAs('editor'));
     await technical();
     expect(screen.getAllByRole('heading', { level: 1 })).toEqual([screen.getByRole('heading', { name: 'Issues' })]);
-    expect(screen.getByRole('combobox', { name: /Found by/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add a filter' })).toBeInTheDocument();
     expect(screen.getByText(/^eventussecurity\.com, crawl of .+, 1,840 pages$/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Crawl now' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Export' })).toBeInTheDocument();
@@ -321,11 +321,12 @@ describe('the list view', () => {
     expect(screen.getByRole('button', { name: /^Warnings/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('narrows the rows by where they were found, from the address and from the select', async () => {
+  it('narrows the rows by where they were found, from the address and from the Found by filter', async () => {
     const { user } = renderWithProviders(issuesAs('editor'));
     await technical();
-    await user.click(screen.getByRole('combobox', { name: /Found by/ }));
-    await user.click(await screen.findByRole('option', { name: /AI answers/ }));
+    await user.click(screen.getByRole('button', { name: 'Add a filter' }));
+    await user.click(await screen.findByRole('button', { name: 'Found by' }));
+    await user.click(await screen.findByRole('radio', { name: /AI answers/ }));
     await waitFor(() => expect(screen.queryByText('Redirect chains')).toBeNull());
     expect(screen.getByText('Broken or redirected pages cited in AI answers')).toBeInTheDocument();
   });
@@ -351,7 +352,8 @@ describe('the list view', () => {
     });
     expect(await screen.findByRole('heading', { name: 'No checks match' })).toBeInTheDocument();
     expect(screen.queryByRole('table')).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    // The filter bar has a Clear filters too; the empty state's is the last
+    await user.click(screen.getAllByRole('button', { name: 'Clear filters' }).at(-1) as HTMLElement);
     expect(await technical()).toBeInTheDocument();
     expect(writes.at(-1)).toBe('');
     expect(screen.getByRole('checkbox', { name: 'Show passed checks' })).toBeChecked();
@@ -369,7 +371,7 @@ describe('the list view', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Redirect chains' })).toBeInTheDocument();
     // The toolbar and the strip are not there while a check is open, and the page keeps its one h1
     expect(screen.queryByRole('group', { name: 'Measures' })).toBeNull();
-    expect(screen.queryByRole('combobox', { name: /Found by/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add a filter' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Crawl now' })).toBeNull();
     expect(screen.queryByRole('table', { name: 'Technical checks' })).toBeNull();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
@@ -416,9 +418,11 @@ describe('the list view', () => {
     const { user } = renderWithProviders(issuesAs('editor'));
     await technical();
     await user.click(screen.getByRole('button', { name: 'Export' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Export this table (CSV)' }));
     expect(downloadApiFile).toHaveBeenCalledWith(CSV_PATH, { format: 'csv' }, 'issues.csv');
     vi.mocked(downloadApiFile).mockRejectedValueOnce(new Error('offline'));
     await user.click(screen.getByRole('button', { name: 'Export' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Export this table (CSV)' }));
     expect((await screen.findAllByText('The file could not be made. Try again in a moment.')).length).toBeGreaterThan(
       0,
     );
@@ -429,7 +433,7 @@ describe('the list view', () => {
     await technical();
     const button = screen.getByRole('button', { name: 'Crawl now' });
     expect(button).toHaveAttribute('aria-disabled', 'true');
-    expect(button).toHaveAccessibleDescription('Your role cannot start crawls. Ask an admin of the workspace.');
+    expect(button).toHaveAccessibleDescription(/Your role cannot start crawls\. Ask an admin of the workspace\.$/);
   });
 
   it('has no axe violations in the list, in both themes', async () => {
