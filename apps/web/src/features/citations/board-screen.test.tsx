@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CitationsScreen, type CitationsScreenProps } from './board-screen';
 import { Inspector } from '@/components/app/inspector/inspector';
+import { TopBarSlotProvider, TopBarSlotTarget } from '@/components/app/shell/top-bar-slot';
 import type { Role } from '@/lib/api/types';
 import { downloadBlob } from '@/lib/csv/csv-write';
 import { InspectorWidthUserContext, writeInspectorWidth } from '@/lib/inspector/width-store';
@@ -60,9 +61,12 @@ function render(role: Role = 'editor', options: ProvidedRenderOptions = {}, prop
   nav.search = options.searchParams ?? '';
   return renderWithProviders(
     <PermissionProvider membership={membershipFactory(role)}>
-      <InspectorWidthUserContext value={USER}>
-        <CitationsScreen {...PROPS} {...props} />
-      </InspectorWidthUserContext>
+      <TopBarSlotProvider>
+        <TopBarSlotTarget />
+        <InspectorWidthUserContext value={USER}>
+          <CitationsScreen {...PROPS} {...props} />
+        </InspectorWidthUserContext>
+      </TopBarSlotProvider>
     </PermissionProvider>,
     options,
   );
@@ -149,12 +153,12 @@ describe('the Citations screen', () => {
     await waitFor(() => expect(lastQuery(onUrlUpdate)).toBe('?q=crm+tools'));
   });
 
-  it('resets the scope and leaves the owner and the search', async () => {
+  it('clears the scope filters and leaves the owner and the search', async () => {
     const onUrlUpdate = vi.fn<OnUrlUpdateFunction>();
     const { user } = render('editor', { searchParams: 'platform=chatgpt_web&owner=all&q=crm', onUrlUpdate });
-    await user.click(await screen.findByRole('button', { name: 'Reset scope' }));
+    await user.click(await screen.findByRole('button', { name: 'Clear filters' }));
     await waitFor(() => expect(lastQuery(onUrlUpdate)).toBe('?owner=all&q=crm'));
-    expect(screen.queryByRole('button', { name: 'Reset scope' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull();
   });
 
   it('opens a cited page in the drawer, and steps to the next page on J', async () => {
@@ -318,6 +322,7 @@ describe('the Citations screen', () => {
     const { user } = render();
     await screen.findByRole('table', { name: 'Cited pages' });
     await user.click(screen.getByRole('button', { name: 'Export' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'CSV, table only' }));
     await waitFor(() => expect(downloadBlob).toHaveBeenCalledTimes(1));
     expect(vi.mocked(downloadBlob).mock.calls[0]?.[1]).toBe('cited-pages.csv');
     expect((await screen.findAllByText(/^Exported \d+ rows?$/)).length).toBeGreaterThan(0);
@@ -327,6 +332,7 @@ describe('the Citations screen', () => {
     const { user } = render('editor', {}, { tab: 'gaps' });
     await screen.findByRole('table', { name: 'Gap analysis' });
     await user.click(screen.getByRole('button', { name: 'Export' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'CSV, table only' }));
     await waitFor(() => expect(downloadBlob).toHaveBeenCalledTimes(1));
     expect(vi.mocked(downloadBlob).mock.calls[0]?.[1]).toBe('gap-analysis.csv');
   });

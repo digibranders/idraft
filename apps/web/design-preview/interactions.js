@@ -1625,7 +1625,8 @@
     $('[data-crumb-current]').textContent = label;
     $('[data-crumb-parent]').hidden = !settings;
     // Date range and location are hidden where they do not apply (11 section 4)
-    $$('[data-scope-control]').forEach((el) => (el.hidden = settings || next.view === 'pages' || next.view === 'internal-links' || next.view === 'reports' || next.view === 'cannibalization' || next.view === 'issues' || next.view === 'footprint'));
+    // Citations has its own Runs control and Fan-out reads one platform with no location: neither shows the shell's location
+    $$('[data-scope-control]').forEach((el) => (el.hidden = settings || (el.id === 'date-button' ? next.view === 'citations' : (next.view === 'citations' || next.view === 'fanout')) || next.view === 'pages' || next.view === 'internal-links' || next.view === 'reports' || next.view === 'cannibalization' || next.view === 'issues' || next.view === 'footprint'));
     // The tab title is the page title (glossary A3): "AI visibility overview", while the breadcrumb says "AI visibility"
     const pageTitle = next.view === 'ai' ? 'AI visibility overview' : label;
     document.title = `${settings ? `${label}, Settings` : pageTitle} · Design System Preview`;

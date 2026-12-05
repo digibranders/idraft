@@ -63,13 +63,13 @@ describe('the toolbar', () => {
     expect(await screen.findByText(/available for 94 locations/)).toBeVisible();
   });
 
-  it('writes the platform to the address', async () => {
+  it('shows the platform of the address as a filter chip and clears it', async () => {
     const onUrlUpdate = vi.fn<OnUrlUpdateFunction>();
-    const { user } = renderFootprint('viewer', { onUrlUpdate });
-    await user.click(await screen.findByRole('combobox', { name: 'Platform: All platforms' }));
-    await user.click(await screen.findByRole('option', { name: 'ChatGPT' }));
-    await waitFor(() => expect(lastQuery(onUrlUpdate)).toBe('?platform=chatgpt_web'));
-    expect(await screen.findByLabelText(/^Answers citing you: 12\. /)).toBeVisible();
+    const { user } = renderFootprint('viewer', { searchParams: 'platform=chatgpt_web', onUrlUpdate });
+    expect(await screen.findByRole('button', { name: 'Platform: ChatGPT. Edit filter' })).toBeVisible();
+    expect(screen.queryByRole('combobox', { name: /^Platform:/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await waitFor(() => expect(lastQuery(onUrlUpdate)).toBe(''));
   });
 
   it('lists the own site, the competitors and the added brands, each with its note, and writes the brand to the address', async () => {

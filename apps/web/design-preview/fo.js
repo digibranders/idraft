@@ -3,7 +3,7 @@
  * The Fan-out queries page of the static preview (route #/fanout, tabs #/fanout/queries, /prompts, /pages): the searches
  * a platform runs to build an answer, what they bring back, and where your site stands in them.
  *
- * Layout: one row with the page tabs on the left and the scope (Platform) and Export on the right, the MetricStrip with
+ * Layout: one row with the page tabs, the MetricStrip with
  * six measures, then the tab. Overview is a grid of cards; Fan-out queries and Prompts are tables that open the right
  * inspector (440 px); Pages lists what the searches retrieved. The period and the location stay in the top bar.
  *
@@ -16,9 +16,9 @@ import { formatDecimal, formatInteger, formatPercent } from './vendor/format/num
 import { CAPTURE, HISTOGRAM_BINS, NOT_SHOWN, OWN_DOMAIN, PERIOD_START, PLATFORMS, PROMPT_BY_ID, WEEKS, addedWords, brandRows, histogramOf, hostOf, intents, pageRows, pathOf, platformOf, promptRows, promptRuns, queryDetail, queryRows, summaryOf, typeLabel } from './fo-data.js';
 import { chartHost, disposeCharts, mountChart } from './aiov-charts.js';
 import { createSelect } from './aiov-controls.js';
-import { NEUTRAL_BADGE, barList, cardFrame, el, emptyBody, icon, infoButton, sampleBadge, sparkline } from './aiov-parts.js';
+import { NEUTRAL_BADGE, barList, cardFrame, el, emptyBody, icon, sampleBadge, sparkline } from './aiov-parts.js';
 import { richLineOption } from './aiov-rich.js';
-import { BUTTON, SMALL_BUTTON, buildTable, engineMark, kv, miniTable, rankList, sorted } from './fp.js';
+import { SMALL_BUTTON, buildTable, engineMark, kv, miniTable, rankList, sorted } from './fp.js';
 
 const ui = window.PreviewUI;
 const view = ui.$('[data-view="fanout"]');
@@ -237,22 +237,11 @@ function renderTabs() {
   });
 }
 
-const platformSelect = createSelect({ name: 'Platform', options: PLATFORM_OPTIONS, get: () => state.platform, set: (id) => set({ platform: id }), width: 'min-w-60', showName: false });
-const about = infoButton('Fan-out queries', {
-  what: 'A fan-out query is a search a platform runs while it writes an answer. One prompt often leads to several, worded differently from the prompt. The pages those searches bring back are the pages the answer can cite.',
-  how: `ChatGPT is read from its app. Gemini is read through the Gemini API, because the Gemini app does not show its searches. ${NOT_SHOWN.map((platform) => platform.label).join(' and ')} do not show theirs, which is not the same as running none. The fan-out queries and the pages here are real: each prompt was asked once on ${CAPTURE.fetched}. The weekly runs and the Google figures are sample data.`,
-});
-const exportButton = el('button', BUTTON);
-exportButton.type = 'button';
-exportButton.dataset.previewNote = 'Exporting the fan-out queries';
-exportButton.append(icon('download', 'size-icon-sm'), el('span', '', 'Export'));
-const scope = el('div', 'flex min-w-0 flex-wrap items-center gap-2 md:ml-auto');
-scope.setAttribute('role', 'group');
-scope.setAttribute('aria-label', 'Scope and actions');
-scope.append(platformSelect.trigger, about, exportButton);
+// The app's page header holds the views only: the platform is the one that shows its searches, the period is in the
+// top bar, and nothing here exports. The "about" note moved out with the platform select.
 const toolbar = el('section', 'flex flex-wrap items-center gap-x-4 gap-y-2');
-toolbar.setAttribute('aria-label', 'Views and scope');
-toolbar.append(title, tabs, scope);
+toolbar.setAttribute('aria-label', 'Views');
+toolbar.append(title, tabs);
 
 // -------------------------------------------------------------------------------------------------
 // MetricStrip: six measures, each with its denominator and its definition one hover away
@@ -1090,7 +1079,6 @@ function renderTab(keepFocus = false) {
 
 function render() {
   if (ui.currentRoute().view !== 'fanout') return;
-  platformSelect.refresh();
   renderStrip(summaryOf(state.platform));
   renderTabs();
   renderTab();

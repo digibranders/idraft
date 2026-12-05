@@ -16,11 +16,14 @@ import { GapDrawer } from './drawers/gap-drawer';
 import { PageDrawer } from './drawers/page-drawer';
 import { GapsTab } from './gaps/gaps-tab';
 import { MeasuresStrip } from './measures-strip';
+import { RunsControl } from './runs-control';
 import { ScopeToolbar } from './scope-toolbar';
 import { useSearchDraft } from './use-search-draft';
 import { InspectorLayout } from '@/components/app/inspector/inspector-layout';
 import { DEFAULT_INSPECTOR_TAB, useInspector } from '@/components/app/inspector/use-inspector';
 import { TabNav } from '@/components/app/shell/tab-nav';
+import { TopBarActions } from '@/components/app/shell/top-bar-actions';
+import { TopBarPortal } from '@/components/app/shell/top-bar-slot';
 import { EmptyState } from '@/components/app/status/empty-state';
 import { InlineError } from '@/components/app/status/inline-error';
 import { RefetchBar } from '@/components/app/status/refetch-bar';
@@ -33,6 +36,9 @@ import { useFocusReturn } from '@/lib/inspector/use-focus-return';
 import { useInspectorStepping } from '@/lib/inspector/use-inspector-stepping';
 import { useCan } from '@/lib/permissions';
 import { projectPath, withQuery } from '@/lib/routes/paths';
+
+// A constant, not a literal in the JSX: the i18n rule reads strings there as visible text
+const EXPORT_CSV = 'csv';
 
 export interface CitationsProject {
   id: string;
@@ -83,7 +89,7 @@ function BoardContent({ workspaceId, workspaceSlug, project, tab, promptDrawer }
     }),
     [engines, termIds, tracked],
   );
-  const { state, set, resetScope, isDefaultScope } = useBoardState(options);
+  const { state, set, resetScope } = useBoardState(options);
 
   const scopeEngines = useMemo(
     () =>
@@ -342,6 +348,22 @@ function BoardContent({ workspaceId, workspaceSlug, project, tab, promptDrawer }
   return (
     <PromptOrderContext.Provider value={promptOrder}>
       <InspectorLayout inspector={drawer}>
+        <TopBarPortal>
+          <RunsControl
+            runs={state.runs}
+            trend={runWindow?.trend ?? []}
+            timeZone={project.timeZone}
+            latest={latest}
+            onChange={(runs) => set({ runs })}
+          />
+        </TopBarPortal>
+        <TopBarActions
+          export={{
+            label: t('toolbar.export'),
+            disabled: !ready || exporting,
+            items: [{ id: EXPORT_CSV, label: t('toolbar.exportCsv'), onSelect: () => void exportTab() }],
+          }}
+        />
         {/* The preview's page body (index.html line 278): the table panel fills what the toolbar and the strip leave */}
         <div className="flex h-page-body min-h-page-body-min flex-col gap-3 px-3 pt-3 pb-5 md:px-4 lg:px-5">
           <ScopeToolbar
@@ -349,15 +371,7 @@ function BoardContent({ workspaceId, workspaceSlug, project, tab, promptDrawer }
             engines={engines ?? []}
             terms={terms}
             tracked={tracked}
-            trend={runWindow?.trend ?? []}
-            timeZone={project.timeZone}
-            latest={latest}
-            isDefaultScope={isDefaultScope}
             onChange={set}
-            onReset={resetScope}
-            onExport={() => void exportTab()}
-            exporting={exporting}
-            canExport={ready}
             pickerOpen={pickerOpen}
             onPickerOpenChange={setPickerOpen}
           />
