@@ -112,7 +112,7 @@ function renderList() {
     },
   });
   const top = el('div', 'flex items-start gap-3 flex-wrap');
-  top.append(heading('Alert rules', 'An alert shows in the bell after a run finds a change. Each alert says what changed between two runs.'), el('span', 'ml-auto'));
+  top.append(heading('Alert rules', 'An alert shows here after a run or a check finds a change. Each alert says what changed since the one before.'), el('span', 'ml-auto'));
   top.lastChild.append(add);
   const list = rules.length
     ? table(['Rule', 'Applies to', 'Alerts, last 30 days', 'On'], rules.map(ruleRow))
