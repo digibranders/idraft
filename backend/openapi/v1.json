@@ -36330,6 +36330,14 @@
             "title": "Project Id",
             "type": "string"
           },
+          "search_engine": {
+            "enum": [
+              "google",
+              "bing"
+            ],
+            "title": "Search Engine",
+            "type": "string"
+          },
           "tracked_keyword_id": {
             "format": "uuid",
             "title": "Tracked Keyword Id",
@@ -36339,6 +36347,7 @@
         "required": [
           "tracked_keyword_id",
           "project_id",
+          "search_engine",
           "location_id",
           "language_code",
           "device",

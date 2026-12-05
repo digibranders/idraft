@@ -779,6 +779,7 @@ class KeywordPage(BaseModel):
 class TrackedVariant(BaseModel):
     tracked_keyword_id: UUID
     project_id: UUID
+    search_engine: Literal["google", "bing"]
     location_id: int
     language_code: str
     device: Device

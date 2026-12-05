@@ -14,6 +14,7 @@ from tests.api.entities.support import member, problem
 from tests.api.keywords.support import (
     LOCATION,
     OTHER_LOCATION,
+    bing_twin,
     keyword_project,
     keywords_url,
     tracked_id,
@@ -243,3 +244,25 @@ async def test_another_workspaces_keyword_is_not_found(
         + f"?location_id={LOCATION}&language_code=en",
     ):
         assert problem(await api.get(path, headers=owner.headers)) == (404, "not_found")
+
+
+async def test_each_tracked_variant_names_its_search_engine(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
+) -> None:
+    workspace = await make_workspace(migrated)
+    owner = await member(resources, migrated, workspace, "owner")
+    project = await keyword_project(migrated, workspace)
+    created = await tracked_id(api, workspace, project, owner, "crm", device="both")
+    await bing_twin(migrated, project, "crm")
+    keyword = await fetchrow(
+        migrated, "SELECT keyword_id FROM seo.tracked_keywords WHERE id = $1", uuid.UUID(created)
+    )
+
+    response = await api.get(keywords_url(workspace, keyword["keyword_id"]), headers=owner.headers)
+
+    variants = response.json()["data"]["tracked"]
+    assert sorted((v["device"], v["search_engine"]) for v in variants) == [
+        ("desktop", "bing"),
+        ("desktop", "google"),
+        ("mobile", "google"),
+    ]
