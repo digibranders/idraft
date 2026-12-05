@@ -958,7 +958,6 @@ export function RankingsScreen({
               }
               bulkActions={canWrite ? groupedBulkActions : undefined}
               hideCountOnlyFooter
-              bodyType="body"
             />
           ) : (
             <DataTable<PairedRow>
@@ -1005,7 +1004,6 @@ export function RankingsScreen({
               }
               bulkActions={canWrite ? bulkActions : undefined}
               hideCountOnlyFooter
-              bodyType="body"
             />
           )}
         </div>

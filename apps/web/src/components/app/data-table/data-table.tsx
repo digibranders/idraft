@@ -181,7 +181,6 @@ export function DataTable<TRow extends RowData>({
   filteredEmptyState,
   footerNote,
   hideCountOnlyFooter = false,
-  bodyType = 'table',
 }: DataTableProps<TRow>): ReactNode {
   const t = useTranslations('dataTable');
   // Without the density menu nobody can undo a stored "default", so the rows are compact, as the opt-out promises
@@ -1281,10 +1280,7 @@ export function DataTable<TRow extends RowData>({
             setControlCell(controlCellOf(event.target));
           }}
           onBlur={onGridBlur}
-          className={cn(
-            'table-fixed border-separate border-spacing-0',
-            bodyType === 'body' ? 'type-body' : 'type-table',
-          )}
+          className="table-fixed border-separate border-spacing-0 type-table"
           style={{ width: tableWidth }}
         >
           <colgroup>
