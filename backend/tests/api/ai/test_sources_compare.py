@@ -13,7 +13,6 @@ import httpx
 import pytest
 from fastapi.exceptions import RequestValidationError
 
-from idraft.api.ai import sources
 from idraft.api.ai.sources import previous_dates
 from idraft.api.resources import Resources
 from tests.api.ai.sources_support import (
@@ -44,18 +43,6 @@ def _day(days: int, zone: tzinfo = UTC) -> str:
 def _window() -> dict[str, str]:
     """The last 5 days: 4 days ago to today. The window before is 9 to 5 days ago."""
     return {"from": _day(4), "to": _day(0)}
-
-
-@pytest.fixture
-def equal_days(monkeypatch: pytest.MonkeyPatch) -> None:
-    """These tests are about which days and answers a window holds, written in days before
-    today: pin the window compared with to as many days just before, whatever day of the month
-    the suite runs on (a window of the 1st to today is a month to date, compared by month)."""
-
-    def just_before(first: date, last: date) -> tuple[date, date]:
-        return first - ((last - first) + timedelta(days=1)), first - timedelta(days=1)
-
-    monkeypatch.setattr(sources, "previous_window", just_before)
 
 
 async def _edge(
@@ -104,7 +91,6 @@ async def _get(world: World, api: httpx.AsyncClient, path: str, **params: Any) -
     )
 
 
-@pytest.mark.usefixtures("equal_days")
 async def test_each_domain_says_how_often_it_was_cited_in_the_window_before(
     api: httpx.AsyncClient, world: World
 ) -> None:
@@ -128,7 +114,6 @@ async def test_each_domain_says_how_often_it_was_cited_in_the_window_before(
     assert meta["previous_answers"] == 4
 
 
-@pytest.mark.usefixtures("equal_days")
 async def test_each_page_says_it_too(api: httpx.AsyncClient, world: World) -> None:
     response = await _get(world, api, "pages", compare="previous_period")
 
@@ -139,7 +124,6 @@ async def test_each_page_says_it_too(api: httpx.AsyncClient, world: World) -> No
     }
 
 
-@pytest.mark.usefixtures("equal_days")
 async def test_no_answer_before_gives_zeros_and_no_previous_answers(
     api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
 ) -> None:
@@ -196,7 +180,6 @@ def test_previous_dates_before_the_first_date_that_exists_are_out_of_range() -> 
         previous_dates(date.min + timedelta(days=2), date.min + timedelta(days=5))
 
 
-@pytest.mark.usefixtures("equal_days")
 async def test_the_default_window_is_28_days_and_the_one_before_is_the_28_before_it(
     api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
 ) -> None:
@@ -236,7 +219,6 @@ async def test_the_default_window_is_28_days_and_the_one_before_is_the_28_before
         assert (meta["answers"], meta["previous_answers"]) == (1, 2)
 
 
-@pytest.mark.usefixtures("equal_days")
 async def test_both_windows_follow_the_project_timezone(
     api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
 ) -> None:
@@ -291,7 +273,6 @@ async def test_without_compare_nothing_of_it_is_in_the_answer(
         assert "previous_answers" not in body["meta"]
 
 
-@pytest.mark.usefixtures("equal_days")
 async def test_only_the_period_before_is_built(api: httpx.AsyncClient, world: World) -> None:
     response = await _get(world, api, "domains", compare="previous_year")
 
@@ -395,6 +376,7 @@ async def test_compare_adds_two_statements(
         (("2026-11-05", "2026-12-04"), ("2026-10-06", "2026-11-04")),
     ],
 )
+@pytest.mark.usefixtures("calendar_months")
 async def test_compare_follows_calendar_months(
     api: httpx.AsyncClient,
     world: World,

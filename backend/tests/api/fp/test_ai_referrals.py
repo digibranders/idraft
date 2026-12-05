@@ -11,6 +11,7 @@ from decimal import Decimal
 from typing import Any
 
 import httpx
+import pytest
 
 from idraft.api.resources import Resources
 from tests.api.ai.sources_support import statements
@@ -23,8 +24,8 @@ from tests.conftest import PostgresServer
 GA4 = "ga4_ai_assistant_channel"
 OWN = "own_rules"
 FROM, TO = "2026-11-01", "2026-11-10"
-# The same ten days of the month before: FROM to TO is a month to date.
-PREVIOUS_FROM, PREVIOUS_TO = "2026-10-01", "2026-10-10"
+# The ten days just before FROM and TO.
+PREVIOUS_FROM, PREVIOUS_TO = "2026-10-22", "2026-10-31"
 # The first day a pull stored, long before every window of these tests.
 SINCE = "2026-08-01"
 NOTES = [
@@ -336,6 +337,7 @@ async def test_the_previous_period_sits_beside_each_value(
     assert body["meta"]["notes"] == NOTES
 
 
+@pytest.mark.usefixtures("calendar_months")
 async def test_last_month_compares_with_the_whole_month_before_this_month_with_the_same_days(
     api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
 ) -> None:
@@ -349,8 +351,8 @@ async def test_last_month_compares_with_the_whole_month_before_this_month_with_t
 
     assert last["meta"]["compare_window"]["from"] == "2026-09-01"
     assert last["meta"]["compare_window"]["to"] == "2026-09-30"
-    assert this["meta"]["compare_window"]["from"] == PREVIOUS_FROM
-    assert this["meta"]["compare_window"]["to"] == PREVIOUS_TO
+    assert this["meta"]["compare_window"]["from"] == "2026-10-01"
+    assert this["meta"]["compare_window"]["to"] == "2026-10-10"
 
 
 async def test_compare_from_and_compare_to_win_over_compare(

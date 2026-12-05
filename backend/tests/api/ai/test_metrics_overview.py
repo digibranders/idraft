@@ -807,6 +807,7 @@ async def test_the_overview_checks_access_before_a_value(
         (("2026-11-05", "2026-12-04"), ("2026-10-06", "2026-11-04")),
     ],
 )
+@pytest.mark.usefixtures("calendar_months")
 async def test_previous_period_follows_calendar_months(
     api: httpx.AsyncClient, seeded: Summary, window: tuple[str, str], compared: tuple[str, str]
 ) -> None:

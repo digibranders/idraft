@@ -2,12 +2,14 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from datetime import date, timedelta
 
 import httpx
 import pytest
 from asgi_lifespan import LifespanManager
 from fastapi import FastAPI
 
+from idraft.api.ai import sources, summary
 from idraft.api.main import create_app
 from idraft.api.resources import Resources
 from idraft.config.settings import Settings
@@ -85,3 +87,24 @@ def client_for(app_settings: Settings, mailbox: RecordingEmailSender) -> AppFact
                 yield client
 
     return build
+
+
+@pytest.fixture
+def calendar_months() -> None:
+    """Ask for it to keep the calendar rule of `previous_period` (a whole month or a month to
+    date is compared by month). Without it `equal_days` pins the period compared with."""
+
+
+@pytest.fixture(autouse=True)
+def equal_days(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Most API tests write their windows as days before today, which on some days of the month
+    start on the 1st and would be compared by month: so, unless a test asks for `calendar_months`
+    (and gives fixed dates), `previous_period` is as many days just before the window."""
+    if "calendar_months" in request.fixturenames:
+        return
+
+    def just_before(first: date, last: date) -> tuple[date, date]:
+        return first - ((last - first) + timedelta(days=1)), first - timedelta(days=1)
+
+    monkeypatch.setattr(summary, "previous_window", just_before)
+    monkeypatch.setattr(sources, "previous_window", just_before)

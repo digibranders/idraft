@@ -10,6 +10,7 @@ from decimal import Decimal
 from typing import Any
 
 import httpx
+import pytest
 
 from idraft.api.resources import Resources
 from tests.api.auth.support import Workspace, execute, fetchrow, make_workspace
@@ -20,8 +21,8 @@ from tests.api.workspaces.support import make_project
 from tests.conftest import PostgresServer
 
 FROM, TO = "2026-11-01", "2026-11-10"
-# The same ten days of the month before: FROM to TO is a month to date.
-PREVIOUS_FROM, PREVIOUS_TO = "2026-10-01", "2026-10-10"
+# The ten days just before FROM and TO.
+PREVIOUS_FROM, PREVIOUS_TO = "2026-10-22", "2026-10-31"
 SINCE = "2026-08-01"
 
 
@@ -248,6 +249,7 @@ async def test_totals_are_final_days_with_the_previous_period_of_equal_length(
     assert meta["time_zone"] == "Europe/Berlin"
 
 
+@pytest.mark.usefixtures("calendar_months")
 async def test_last_month_compares_with_the_whole_month_before_this_month_with_the_same_days(
     api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
 ) -> None:
@@ -265,8 +267,8 @@ async def test_last_month_compares_with_the_whole_month_before_this_month_with_t
         "timezone": "UTC",
     }
     assert to_date["meta"]["compare_window"] == {
-        "from": PREVIOUS_FROM,
-        "to": PREVIOUS_TO,
+        "from": "2026-10-01",
+        "to": "2026-10-10",
         "timezone": "UTC",
     }
 
