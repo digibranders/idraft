@@ -472,6 +472,7 @@ def test_a_name_followed_by_a_small_number_is_a_numbered_label_not_a_brand() -> 
         *["Managed Security Service Providers", "Security Service Providers"],
         *["Indian BFSI", "Reserve Bank", "Reserve Bank of India", "SWIFT", "SaaS", "PaaS"],
         *["Incident Response", "Digital Forensics", "DFIR", "Insurance", "Enterprise"],
+        *["Service", "Strong", "Total", "Tier-1", "Big Four", "Evaluation Criteria"],
     ],
 )
 def test_a_label_a_field_term_a_sector_a_regulator_or_a_standard_is_not_a_brand(

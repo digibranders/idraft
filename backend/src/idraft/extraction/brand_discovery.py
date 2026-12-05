@@ -61,6 +61,7 @@ _STOP: Final = frozenset(
     alternatively specifically notably importantly ultimately check look make ensure prefer opt
     review see start begin focus expect remember keep get find take add build run set test read
     plan contact book request ask try
+    service strong total
     verdict faq faqs usage use cases case integrations integration support security performance
     reviews review rating ratings ease setup a an the and or but if so for to of in on at by with
     from this that these those it its they their we you i your our my yes no not also however
@@ -103,6 +104,7 @@ _NOT_BRANDS: Final = frozenset(
     |compliance|recovery|ownership|references|technology|sla
     |incident response|digital forensics|dfir|insurance|enterprise|retail|government|telecom
     |indian bfsi|reserve bank|reserve bank of india|swift|saas|paas|iaas
+    |tier 1|big four|evaluation criteria
     """.replace("\n", "").split("|")
 )
 _DOMAIN = r"\.(?:com|io|ai|net|org|co|app|dev)\b"
