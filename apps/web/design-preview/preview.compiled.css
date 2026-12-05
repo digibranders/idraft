@@ -1653,9 +1653,6 @@
   .rounded-2xs {
     border-radius: var(--radius-2xs);
   }
-  .rounded-\[1px\] {
-    border-radius: 1px;
-  }
   .rounded-full {
     border-radius: var(--radius-full);
   }
@@ -1779,6 +1776,9 @@
     @supports (color: color-mix(in lab, red, red)) {
       border-color: color-mix(in oklab, var(--chart-6) 40%, transparent);
     }
+  }
+  .border-foreground {
+    border-color: var(--foreground);
   }
   .border-foreground-tertiary {
     border-color: var(--foreground-tertiary);

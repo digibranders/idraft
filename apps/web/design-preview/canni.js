@@ -105,26 +105,43 @@ export function verdictBadge(verdict, { compact = false } = {}) {
 }
 
 /**
- * The page that ranked on each check of the period, one cell per check in the color of that page: switches are the color
- * changes. A hollow cell is a check whose result address was hidden, a faint one a check with no rank.
+ * The page that ranked on each day of the period, one slot per day in the color of that page: a change of color is a
+ * switch (features/cannibalization/cann-parts.tsx, HistoryStrip). A day with no check is a faint baseline, so a week of
+ * checks does not look like a month. A hollow slot is a check whose result address Google hid, a faint block one with
+ * no rank. The strip is one image with the text alternative above.
  */
-export function historyStrip(now, { height = 16, label } = {}) {
+export function historyStrip(now, { days = state.days, label } = {}) {
   const colors = colorsOf(now);
   const keys = pageKeys(now);
+  const byDay = new Map(now.strip.map((cell) => [cell.d, cell]));
+  const last = now.strip.reduce((max, cell) => Math.max(max, cell.d), 0);
+  const slots = Array.from({ length: days }, (_, index) => byDay.get(last - days + 1 + index) ?? null);
+  // The slots on which the ranking page differs from the one on the last earlier check that named a page
+  const switches = new Set();
+  let before = null;
+  slots.forEach((cell, index) => {
+    if (cell === null || cell.kind !== 'page') return;
+    if (before !== null && before !== cell.page) switches.add(index);
+    before = cell.page;
+  });
   const counts = new Map();
   now.strip.forEach((cell) => cell.kind === 'page' && counts.set(cell.page, (counts.get(cell.page) ?? 0) + 1));
-  const summary = [...keys.keys()].filter((id) => counts.has(id)).map((id) => `${keys.get(id).letter} ${pageOf(id).short} ${counts.get(id)}`).join(', ');
-  const text = label ?? `Ranking page on each of the last ${now.strip.length} checks: ${summary}. ${plural(now.events.length, 'switch', 'switches')}`;
-  const strip = el('span', 'flex w-full items-stretch gap-px');
-  strip.style.height = `${height}px`;
+  const pageText = [...keys.keys()].filter((id) => counts.has(id)).map((id) => `${keys.get(id).letter} ${pageOf(id).path} ${counts.get(id)}`).join(', ');
+  const text = label ?? (now.strip.length === 0 ? 'No checks in this period' : `${plural(now.strip.length, 'check')} in the last ${days} days: ${pageText}. ${plural(now.events.length, 'switch', 'switches')}`);
+  const strip = el('span', 'flex h-4 w-full items-stretch gap-px');
   strip.setAttribute('role', 'img');
   strip.setAttribute('aria-label', text);
   strip.dataset.tip = text;
-  now.strip.forEach((cell) => {
-    const part = el('span', 'min-w-px flex-1 rounded-[1px]');
-    if (cell.kind === 'page') part.style.background = `var(--${colors.get(cell.page)})`;
-    else if (cell.kind === 'unreadable') part.classList.add('border', 'border-border-strong');
-    else part.classList.add('bg-surface-subtle');
+  slots.forEach((cell, index) => {
+    const part = el('span', 'min-w-px flex-1');
+    if (cell === null) part.classList.add('h-px', 'self-end', 'bg-border');
+    else {
+      part.classList.add('rounded-xs');
+      if (switches.has(index)) part.classList.add('border-l', 'border-foreground');
+      if (cell.kind === 'page') part.style.background = `var(--${colors.get(cell.page)})`;
+      else if (cell.kind === 'unreadable') part.classList.add('border', 'border-border-strong');
+      else part.classList.add('bg-surface-subtle');
+    }
     strip.append(part);
   });
   return strip;
