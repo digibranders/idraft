@@ -202,6 +202,12 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
     ("POST", _W + "/projects/{project_id}/tracked-keywords/bulk-delete"): {
         "ids": ["{tracked_keyword_id}"],
     },
+    ("POST", _W + "/projects/{project_id}/tracked-keywords/bulk-track-on"): {
+        "ids": ["{tracked_keyword_id}"],
+        # Google, so the member inside the scope is answered 200 with Bing switched off.
+        "search_engine": "google",
+        "dry_run": True,
+    },
     ("PATCH", _W + "/projects/{project_id}/tracked-keywords/{tracked_keyword_id}"): {
         "priority": 1,
     },
