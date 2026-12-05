@@ -9,12 +9,13 @@ account data for these endpoints.
 | File | Endpoint | Entries |
 |---|---|---|
 | `serp_languages.json` | `GET /v3/serp/bing/languages` (free) | 49 |
-| `keywords_data_locations.json` | `GET /v3/keywords_data/bing/locations` (free) | 20537 |
 | `keywords_data_languages.json` | `GET /v3/keywords_data/bing/languages` (free) | 3 |
 | `live_advanced_<name>.json` | `POST /v3/serp/bing/organic/live/advanced` | one search each, see `registry.json` |
 
-`GET /v3/serp/bing/locations` (269427 entries, 54 MB) is not kept here: it is too large to commit.
-Its counts and its comparison with the Google list are in the findings report.
+Two location lists are not kept here, because they are too large to commit and no test reads them:
+`GET /v3/serp/bing/locations` (269427 entries, 54 MB) and `GET /v3/keywords_data/bing/locations`
+(20537 entries, 4.1 MB). Both are free. `python -m spikes.s25_bing_checks lists --scratch DIR` fetches
+them again. Their counts and their comparison with the Google list are in the findings report.
 
 Ten live answers are kept (`registry.json` lists them). Two more searches, `de_desktop` and
 `ae_desktop`, came back with status 40102 "No Search Results." and are not kept.

@@ -64,7 +64,7 @@ At most 12 paid calls. The runner refuses to start if the most it could spend pa
 | `backend/tests/fixtures/dataforseo/bing/README.md` | Create | What was captured, when, from which endpoint, what was checked for secrets |
 | `backend/tests/fixtures/dataforseo/bing/serp_locations.json` | Create (captured) | `GET /v3/serp/bing/locations` |
 | `backend/tests/fixtures/dataforseo/bing/serp_languages.json` | Create (captured) | `GET /v3/serp/bing/languages` |
-| `backend/tests/fixtures/dataforseo/bing/keywords_data_locations.json` | Create (captured) | `GET /v3/keywords_data/bing/locations` |
+| `keywords_data_locations.json` (scratch folder only; 4.1 MB, no test reads it, so it was kept out of git) | Captured | `GET /v3/keywords_data/bing/locations` |
 | `backend/tests/fixtures/dataforseo/bing/keywords_data_languages.json` | Create (captured) | `GET /v3/keywords_data/bing/languages` |
 | `backend/tests/fixtures/dataforseo/bing/live_advanced_<name>.json` | Create (captured) | One live advanced Bing SERP answer per call |
 | `backend/tests/fixtures/dataforseo/bing/registry.json` | Create | sha256, `schema_hash` and tags per SERP fixture, in the style of `serp/registry.json` |
@@ -1116,7 +1116,6 @@ again after). DataForSEO answers carry no account data for these endpoints.
 |---|---|---|
 | `serp_locations.json` | `GET /v3/serp/bing/locations` (free) | <count> |
 | `serp_languages.json` | `GET /v3/serp/bing/languages` (free) | <count> |
-| `keywords_data_locations.json` | `GET /v3/keywords_data/bing/locations` (free) | <count> |
 | `keywords_data_languages.json` | `GET /v3/keywords_data/bing/languages` (free) | <count or the status it answered> |
 | `live_advanced_<name>.json` | `POST /v3/serp/bing/organic/live/advanced` | one search each, see `registry.json` |
 

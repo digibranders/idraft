@@ -8,7 +8,7 @@
 |---|---|---|
 | `GET /v3/serp/bing/locations` | 20000 | 269427 (54 MB, not committed) |
 | `GET /v3/serp/bing/languages` | 20000 | 49 |
-| `GET /v3/keywords_data/bing/locations` | 20000 | 20537 |
+| `GET /v3/keywords_data/bing/locations` | 20000 | 20537 (4.1 MB, not committed) |
 | `GET /v3/keywords_data/bing/languages` | 20000 | 3 |
 | `GET /v3/serp/google/locations` (scratch only) | 20000 | 270392 |
 

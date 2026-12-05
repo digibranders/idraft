@@ -54,8 +54,9 @@ LISTS: Final = {
 }
 GOOGLE_LIST: Final = "google_serp_locations.json"  # scratch only: too large to commit
 LIVE_PATH: Final = "/v3/serp/bing/organic/live/advanced"
-# A list larger than this goes to the scratch folder, not the fixtures; the owner decides.
-MAX_FIXTURE_BYTES: Final = 5_000_000
+# A list larger than this goes to the scratch folder, not the fixtures. No test reads the lists,
+# and they are free to fetch again with `lists`.
+MAX_FIXTURE_BYTES: Final = 500_000
 PAGE_PRICE: Final = Decimal("0.002")  # live, per 10 results (design section 4.1)
 # `LANGUAGE_CODES` of apps/web/src/lib/format/language.ts: what the forms offer.
 PROJECT_LANGUAGES: Final = (
@@ -421,9 +422,7 @@ def _report_locations(
     samples: Sequence[ProviderLocation],
     stored: Mapping[str, list[str]],
 ) -> None:
-    path = FIXTURES / f"{name}.json"
-    if not path.exists():
-        path = scratch / f"{name}.json"
+    path = scratch / f"{name}.json"  # the location lists are never committed: too large
     say(f"\n## Bing {name}\n")
     try:
         listed = read_locations(path.read_bytes())
