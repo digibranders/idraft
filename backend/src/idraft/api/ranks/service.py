@@ -789,6 +789,7 @@ class RankService:
         entity_id: UUID | None,
         group_id: UUID | None,
         term_id: UUID | None,
+        search_engine: str | None,
         page: CursorParams,
     ) -> EventPageResult:
         """`start` and `end` are instants (timestamps with a zone) or project-local days (dates,
@@ -807,6 +808,8 @@ class RankService:
                     "Without a keyword, a request covers at most 90 days.",
                     limit_days=EVENTS_MAX_WINDOW.days,
                 )
+        # Google by default (Bing design 2); a named keyword is listed whatever its engine.
+        engine = search_engine or (None if tracked_keyword_id is not None else "google")
         scope: dict[str, object] = {
             "project_id": str(project_id),
             "from": start,
@@ -816,6 +819,7 @@ class RankService:
             "entity": entity_id,
             "group": group_id,
             "term": term_id,
+            "engine": engine,
         }
         after: tuple[datetime, int] | None = None
         if page.cursor is not None:
@@ -836,6 +840,7 @@ class RankService:
                 entity_id=entity_id,
                 group_id=group_id,
                 term_id=term_id,
+                search_engine=engine,
                 after=after,
                 limit=page.limit + 1,
             )

@@ -15,7 +15,13 @@ from idraft.api.resources import Resources
 from idraft.providers.dataforseo.serp_parse import PARSER_VERSION
 from tests.api.auth.support import Workspace, execute, fetchrow
 from tests.api.entities.support import Caller, member
-from tests.api.keywords.support import errors, keyword_project, project_url, tracked_id
+from tests.api.keywords.support import (
+    bing_twin,
+    errors,
+    keyword_project,
+    project_url,
+    tracked_id,
+)
 from tests.api.keywords.test_tracked_keyword_ranks import (
     DAY,
     Ledger,
@@ -876,3 +882,43 @@ async def test_rank_events_of_a_project_that_is_not_there_are_not_found(
     response = await _get(api, workspace, uuid.uuid4(), owner, "seo", "rank-events")
 
     assert response.status_code == 404
+
+
+async def test_rank_events_are_google_unless_bing_or_a_keyword_is_named(
+    api: httpx.AsyncClient,
+    history: tuple[Workspace, uuid.UUID, Caller, World, str],
+    migrated: PostgresServer,
+) -> None:
+    workspace, project, owner, world, tracked = history
+    text = await fetchrow(
+        migrated,
+        "SELECT k.text FROM seo.tracked_keywords t JOIN seo.keywords k ON k.id = t.keyword_id "
+        "WHERE t.id = $1",
+        uuid.UUID(tracked),
+    )
+    twin = await bing_twin(migrated, project, text["text"])
+    event = await fetchrow(
+        migrated,
+        "INSERT INTO seo.rank_events (occurred_at, workspace_id, project_id, tracked_keyword_id, "
+        "entity_id, event_type, from_rank, to_rank, serp_snapshot_id) "
+        "VALUES (now(), $1, $2, $3, $4, 'rank_drop', 3, 20, 1) RETURNING id",
+        workspace.id,
+        project,
+        twin,
+        world.own,
+    )
+    bing_event = str(event["id"])
+
+    async def ids(**params: str) -> list[str]:
+        response = await _get(
+            api, workspace, project, owner, "seo", "rank-events", limit=200, **params
+        )
+        assert response.status_code == 200, response.text
+        return [str(e["rank_event_id"]) for e in response.json()["data"]]
+
+    default = await ids()
+    assert default
+    assert bing_event not in default
+    assert await ids(**{"filter[search_engine]": "google"}) == default
+    assert await ids(**{"filter[search_engine]": "bing"}) == [bing_event]
+    assert await ids(**{"filter[tracked_keyword_id]": str(twin)}) == [bing_event]

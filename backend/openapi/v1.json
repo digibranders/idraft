@@ -61560,7 +61560,7 @@
     },
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/seo/rank-events": {
       "get": {
-        "description": "Newest first. `from` and `to` take dates or timestamps. A cursor is bound to its filters (`400 invalid_cursor` otherwise).",
+        "description": "Newest first. `from` and `to` take dates or timestamps. A cursor is bound to its filters (`400 invalid_cursor` otherwise). Google keywords only, unless `filter[search_engine]` or `filter[tracked_keyword_id]` says otherwise.",
         "operationId": "rank_events_api_v1_workspaces__workspace_id__projects__project_id__seo_rank_events_get",
         "parameters": [
           {
@@ -61711,6 +61711,28 @@
                 }
               ],
               "title": "Filter[Term]"
+            }
+          },
+          {
+            "description": "The search engine of the events' keywords. Left out: Google, unless `filter[tracked_keyword_id]` names a keyword, whose events are then listed whatever its search engine.",
+            "in": "query",
+            "name": "filter[search_engine]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "google",
+                    "bing"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The search engine of the events' keywords. Left out: Google, unless `filter[tracked_keyword_id]` names a keyword, whose events are then listed whatever its search engine.",
+              "title": "Filter[Search Engine]"
             }
           },
           {

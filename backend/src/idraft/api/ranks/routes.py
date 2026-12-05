@@ -260,7 +260,8 @@ async def serp_snapshot_raw(
     "",
     summary="The project's rank events",
     description="Newest first. `from` and `to` take dates or timestamps. A cursor is bound to "
-    "its filters (`400 invalid_cursor` otherwise).",
+    "its filters (`400 invalid_cursor` otherwise). Google keywords only, unless "
+    "`filter[search_engine]` or `filter[tracked_keyword_id]` says otherwise.",
 )
 async def rank_events(
     project_id: UUID,
@@ -276,6 +277,15 @@ async def rank_events(
     entity_id: Annotated[UUID | None, Query(alias="filter[entity_id]")] = None,
     group: Annotated[UUID | None, Query(alias="filter[group]")] = None,
     term: Annotated[UUID | None, Query(alias="filter[term]")] = None,
+    search_engine: Annotated[
+        Literal["google", "bing"] | None,
+        Query(
+            alias="filter[search_engine]",
+            description="The search engine of the events' keywords. Left out: Google, unless "
+            "`filter[tracked_keyword_id]` names a keyword, whose events are then listed "
+            "whatever its search engine.",
+        ),
+    ] = None,
 ) -> RankEventPage:
     result = await ranks.event_page(
         access,
@@ -287,6 +297,7 @@ async def rank_events(
         entity_id=entity_id,
         group_id=group,
         term_id=term,
+        search_engine=search_engine,
         page=page,
     )
     return RankEventPage(
