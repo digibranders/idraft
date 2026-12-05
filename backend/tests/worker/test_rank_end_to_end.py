@@ -15,6 +15,7 @@ import asyncio
 import json
 import uuid
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
 from functools import partial
@@ -27,14 +28,16 @@ from redis.asyncio import Redis
 from idraft.collectors.registry import Registry
 from idraft.collectors.seo_rank import SeoRankWorkload
 from idraft.config.settings import Settings
+from idraft.domain import retries
+from idraft.domain.retries import ProviderErrorKind as K
 from idraft.providers.dataforseo.client import ALL_CALLS, FAMILY_LIMITS, DataForSeoClient
 from idraft.providers.dataforseo.provider import DataForSeo
-from idraft.providers.dataforseo.serp import LIVE_PATH
+from idraft.providers.dataforseo.serp import BING_ENDPOINT, LIVE_PATH
 from idraft.worker import assembly
 from idraft.worker.app import WorkerContext, run_worker
 from idraft.worker.limiter import RedisCallGate
 from idraft.worker.ticks import Tick
-from tests.api.auth.support import fetch
+from tests.api.auth.support import fetch, fetchrow
 from tests.collectors.rank_support import OWN_HOST, World, make_world, track
 from tests.collectors.support import empty_ledger, make_schedule
 from tests.conftest import ObjectServer, PostgresServer
@@ -70,8 +73,8 @@ class FakeSerp(FakeDataForSeo):
     ten results with the project's site at rank three. `relist` keeps listing a task as ready
     after its result was fetched, as a provider sometimes does."""
 
-    def __init__(self) -> None:
-        super().__init__()
+    def __init__(self, base: str = BASE, search_engine: str = "google") -> None:
+        super().__init__(base, search_engine)
         self.relist = False
         self.gets: list[str] = []
         # The bodies of the live calls made.
@@ -80,9 +83,9 @@ class FakeSerp(FakeDataForSeo):
     def __call__(self, request: httpx.Request) -> httpx.Response:
         if request.url.path == LIVE_PATH:
             return self._live(request)
-        if self.relist and request.url.path == f"{BASE}/tasks_ready":
+        if self.relist and request.url.path == f"{self.base}/tasks_ready":
             ready = [
-                {"id": task_id, "tag": posted.task["tag"], "se": "google"}
+                {"id": task_id, "tag": posted.task["tag"], "se": self.search_engine}
                 for task_id, posted in self.tasks.items()
             ]
             return httpx.Response(200, json=envelope([task_answer(result=ready)]))
@@ -120,7 +123,7 @@ class FakeSerp(FakeDataForSeo):
             {
                 "keyword": task["keyword"],
                 "type": "organic",
-                "se_domain": "google.com",
+                "se_domain": f"{self.search_engine}.com",
                 "datetime": datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S +00:00"),
                 "item_types": ["organic"],
                 "se_results_count": 1000,
@@ -134,10 +137,34 @@ class FakeSerp(FakeDataForSeo):
         return sorted(posted.task["depth"] for posted in self.tasks.values())
 
 
-def _parts(context: WorkerContext, *, http: httpx.AsyncClient) -> Sequence[Tick]:
+class FakeBingSerp(FakeSerp):
+    """Bing's standard queue, which answers 40102 "No Search Results." to the first
+    `no_results_first` fetches overall (a retry is a new provider task, so the count is across
+    tasks) and lists the site at rank three after that."""
+
+    def __init__(self, *, no_results_first: int) -> None:
+        super().__init__(BING_ENDPOINT.base, "bing")
+        self.no_results_left = no_results_first
+
+    def _get(self, task_id: str) -> httpx.Response:
+        if self.no_results_left <= 0:
+            return super()._get(task_id)
+        self.no_results_left -= 1
+        self.gets.append(task_id)
+        posted = self.tasks[task_id]
+        posted.fetched = True
+        answer = task_answer(
+            status_code=40102, message="No Search Results.", task_id=task_id, data=posted.task
+        )
+        return httpx.Response(200, json=envelope([answer]))
+
+
+def _parts(
+    context: WorkerContext, *, http: httpx.AsyncClient, bing_enabled: bool = False
+) -> Sequence[Tick]:
     """The production parts, with the adapter's HTTP going to the fake."""
     registry = Registry()
-    registry.add_workload(SeoRankWorkload())
+    registry.add_workload(SeoRankWorkload(bing_enabled=bing_enabled))
     gate = RedisCallGate(context.redis, "dataforseo", all_calls=ALL_CALLS, families=FAMILY_LIMITS)
     client = DataForSeoClient(http, gate, login=LOGIN, password=PASSWORD, origin=ORIGIN)
     registry.add_provider(DataForSeo(client, installation=INSTALLATION))
@@ -147,7 +174,11 @@ def _parts(context: WorkerContext, *, http: httpx.AsyncClient) -> Sequence[Tick]
 async def _run_until(settings: Settings, api: FakeSerp, *, done: Any) -> None:
     stop = asyncio.Event()
     async with httpx.AsyncClient(transport=httpx.MockTransport(api)) as http:
-        worker = asyncio.create_task(run_worker(settings, partial(_parts, http=http), stop))
+        worker = asyncio.create_task(
+            run_worker(
+                settings, partial(_parts, http=http, bing_enabled=settings.bing_enabled), stop
+            )
+        )
         try:
             await eventually(done, within=60)
             # A few more passes of everything: nothing is sent, fetched or ingested again.
@@ -411,3 +442,63 @@ async def test_a_live_diagnostic_check_is_kept_as_a_snapshot_and_moves_no_rank_s
     assert await _states(migrated, world) == []
     assert await fetch(migrated, "SELECT 1 FROM seo.domain_rank_observations") == []
     assert await fetch(migrated, "SELECT 1 FROM seo.serp_current_results") == []
+
+
+async def test_a_bing_keyword_is_checked_again_after_no_search_results_and_paid_per_try(
+    settings: Settings,
+    redis: Redis,
+    migrated: PostgresServer,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await empty_ledger(migrated)
+    monkeypatch.setitem(
+        retries._BACKOFF,
+        K.NO_SEARCH_RESULTS,
+        replace(
+            retries._BACKOFF[K.NO_SEARCH_RESULTS],
+            first=timedelta(seconds=1),
+            cap=timedelta(seconds=1),
+        ),
+    )
+    world = await make_world(migrated)
+    keyword = await track(migrated, world.project, engine="bing")
+    api = FakeBingSerp(no_results_first=1)
+
+    async def ranked() -> bool:
+        rows = await fetch(
+            migrated,
+            "SELECT current_rank FROM seo.tracked_keyword_state WHERE tracked_keyword_id = $1",
+            keyword,
+        )
+        return [row["current_rank"] for row in rows] == [3]
+
+    await _run_until(settings.model_copy(update={"bing_enabled": True}), api, done=ranked)
+
+    state = await fetchrow(
+        migrated,
+        "SELECT current_rank FROM seo.tracked_keyword_state WHERE tracked_keyword_id = $1",
+        keyword,
+    )
+    assert state["current_rank"] == 3
+    # The first try failed with 40102 and a second provider task was posted: two tries, two
+    # fetches, both paid for.
+    task = await fetchrow(
+        migrated,
+        "SELECT attempts, status FROM ops.collection_tasks WHERE subject_id LIKE $1",
+        f"{keyword}:%",
+    )
+    assert (task["attempts"], task["status"]) == (2, "ingested")
+    assert len(api.tasks) == len(api.gets) == 2
+    events = await fetch(
+        migrated,
+        "SELECT cost_usd FROM ops.provider_cost_events WHERE endpoint = 'serp/bing/organic'",
+    )
+    assert len(events) == 2
+    # Bing's body holds nothing that is Google's.
+    assert api.tasks
+    for posted in api.tasks.values():
+        assert not {
+            "load_async_ai_overview",
+            "group_organic_results",
+            "resolve_poisoned_results",
+        } & (posted.task.keys())
