@@ -1,0 +1,292 @@
+"""S-25: the Bing checks before any Bing row exists (docs/superpowers/specs/
+2026-12-05-bing-search-design.md, phase 0).
+
+Fetches DataForSEO's free Bing location and language lists, compares them with the Google list
+and the locations the development database holds, and keeps a few live Bing SERP answers as
+fixtures. Answers are written only when they hold no credential. From `backend/`, with
+ENV the main checkout's `backend/.env` (and `backend/.env.migrator` for `stored`):
+
+    uv run --env-file ENV python -m spikes.s25_bing_checks lists --scratch DIR
+    uv run --env-file ENV python -m spikes.s25_bing_checks stored --scratch DIR
+    uv run --env-file ENV python -m spikes.s25_bing_checks serps --cap 0.10
+    uv run python -m spikes.s25_bing_checks report --scratch DIR
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import math
+import os
+import re
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+from typing import Any, Final
+
+from idraft.providers.dataforseo.locations import ProviderLocation
+from idraft.providers.dataforseo.schema_hash import reads, schema_hash, schema_paths
+from idraft.providers.dataforseo.serp_parse import FEATURE_TYPES, READS_PATHS
+from spikes.common import first_result
+
+DATAFORSEO_FIXTURES: Final = (
+    Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "dataforseo"
+)
+FIXTURES: Final = DATAFORSEO_FIXTURES / "bing"
+LISTS: Final = {
+    "serp_locations": "/v3/serp/bing/locations",
+    "serp_languages": "/v3/serp/bing/languages",
+    "keywords_data_locations": "/v3/keywords_data/bing/locations",
+    "keywords_data_languages": "/v3/keywords_data/bing/languages",
+}
+GOOGLE_LIST: Final = "google_serp_locations.json"  # scratch only: too large to commit
+LIVE_PATH: Final = "/v3/serp/bing/organic/live/advanced"
+# A list larger than this goes to the scratch folder, not the fixtures; the owner decides.
+MAX_FIXTURE_BYTES: Final = 5_000_000
+PAGE_PRICE: Final = Decimal("0.002")  # live, per 10 results (design section 4.1)
+# `LANGUAGE_CODES` of apps/web/src/lib/format/language.ts: what the forms offer.
+PROJECT_LANGUAGES: Final = (
+    "en",
+    "de",
+    "fr",
+    "es",
+    "it",
+    "nl",
+    "pt",
+    "sv",
+    "da",
+    "no",
+    "fi",
+    "pl",
+    "cs",
+    "tr",
+    "ru",
+    "ar",
+    "hi",
+    "ja",
+    "ko",
+    "zh",
+)
+_API_LANGUAGE: Final = re.compile(r"^[a-z]{2}$")  # `LanguageCode`, api/schemas/common.py
+_OK: Final = 20000
+NEW_YORK: Final = "New York,New York,United States"
+MUMBAI: Final = "Mumbai,Maharashtra,India"
+STORED_SQL: Final = {
+    "locations": "SELECT id FROM core.locations",
+    "map_differs": (
+        "SELECT location_id FROM core.provider_location_map "
+        "WHERE provider_code = 'dataforseo' AND provider_value <> location_id::text"
+    ),
+    "used_locations": (
+        "SELECT location_id FROM seo.tracked_keywords UNION "
+        "SELECT default_location_id FROM core.projects WHERE default_location_id IS NOT NULL"
+    ),
+    "used_languages": (
+        "SELECT language_code FROM seo.tracked_keywords UNION "
+        "SELECT language_code FROM seo.keywords UNION "
+        "SELECT default_language_code FROM core.projects WHERE default_language_code IS NOT NULL"
+    ),
+}
+
+
+class SecretInAnswerError(RuntimeError):
+    """An answer holds a credential, so it is not written."""
+
+
+@dataclass(frozen=True, slots=True)
+class LocationComparison:
+    same: tuple[int, ...]  # codes in both, same name and type
+    differs: tuple[tuple[ProviderLocation, ProviderLocation], ...]  # (google, bing), same code
+    renumbered: tuple[tuple[ProviderLocation, ProviderLocation], ...]  # same name, other code
+    bing_only: tuple[ProviderLocation, ...]
+    google_only: tuple[ProviderLocation, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class SerpSummary:
+    item_types: tuple[str, ...]  # in order of first appearance
+    copilot: bool  # an `ai_overview` item in this first answer
+    copilot_fields: tuple[str, ...]
+    unmapped: tuple[str, ...]  # no entry in FEATURE_TYPES: would be stored as `other:<type>`
+    echo: Mapping[str, Any]  # tasks[0].data
+
+
+@dataclass(frozen=True, slots=True)
+class Call:
+    name: str
+    keyword: str
+    location: int | str  # a code, or a Bing location name looked up in the Bing list
+    language: str
+    device: str
+    os: str
+    depth: int = 10
+    wants: str = ""  # a spare: runs only while no answer has shown this item type
+
+
+_DESKTOP: Final = ("desktop", "windows")
+_MOBILE: Final = ("mobile", "android")
+_COPILOT: Final = "ai_overview"
+_LOCAL: Final = "local_pack"
+CALLS: Final = (
+    Call("us_desktop_copilot", "what is zero trust security", 2840, "en", *_DESKTOP),
+    Call("us_mobile_copilot", "what is zero trust security", 2840, "en", *_MOBILE),
+    Call("us_desktop_brand", "eventus security", 2840, "en", *_DESKTOP),
+    Call("in_desktop_mssp", "managed security service provider", 2356, "en", *_DESKTOP, 20),
+    Call("city_desktop_local", "dentist", NEW_YORK, "en", *_DESKTOP),
+    Call("city_mobile_mumbai", "cyber security company", MUMBAI, "en", *_MOBILE),
+    Call("de_desktop", "was ist zero trust", 2276, "de", *_DESKTOP),
+    Call("ae_desktop", "cyber security company dubai", 2784, "en", *_DESKTOP),
+    Call("spare_copilot_1", "how does a vpn work", 2840, "en", *_DESKTOP, wants=_COPILOT),
+    Call("spare_copilot_2", "what is siem", 2840, "en", *_DESKTOP, wants=_COPILOT),
+    Call("spare_local_1", "pizza", NEW_YORK, "en", *_DESKTOP, wants=_LOCAL),
+    Call("spare_local_2", "plumber", NEW_YORK, "en", *_MOBILE, wants=_LOCAL),
+)
+
+
+def secrets_of(login: str, password: str) -> tuple[str, ...]:
+    """The strings no kept answer may hold: the login, the password, their Basic auth value."""
+    if not login or not password:
+        return ()
+    basic = base64.b64encode(f"{login}:{password}".encode()).decode()
+    return (login, password, basic)
+
+
+def leaks(content: bytes, secrets: Iterable[str]) -> bool:
+    return any(secret.encode() in content for secret in secrets if secret)
+
+
+def keep(path: Path, content: bytes, secrets: Sequence[str]) -> bytes:
+    """Write an answer as indented JSON; refuse, writing nothing, if it holds a credential."""
+    text = (json.dumps(json.loads(content), indent=1, ensure_ascii=False) + "\n").encode()
+    if leaks(content, secrets) or leaks(text, secrets):
+        raise SecretInAnswerError(f"{path.name} holds a credential; not written")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(text)
+    return text
+
+
+def read_languages(content: bytes) -> dict[str, str]:
+    """Code to name, from a DataForSEO language list answer."""
+    body = json.loads(content)
+    task = (body.get("tasks") or [None])[0]
+    answered = body.get("status_code") == _OK and isinstance(task, dict)
+    if not answered or task.get("status_code") != _OK:
+        raise ValueError(f"not a language list: {body.get('status_message')!r}")
+    return {
+        str(entry["language_code"]): str(entry.get("language_name"))
+        for entry in task.get("result") or []
+        if isinstance(entry, dict) and "language_code" in entry
+    }
+
+
+def compare_locations(
+    bing: Sequence[ProviderLocation], google: Sequence[ProviderLocation]
+) -> LocationComparison:
+    by_bing = {location.code: location for location in bing}
+    by_google = {location.code: location for location in google}
+    both = sorted(by_bing.keys() & by_google.keys())
+
+    def alike(code: int) -> bool:
+        return (by_bing[code].name, by_bing[code].location_type) == (
+            by_google[code].name,
+            by_google[code].location_type,
+        )
+
+    bing_only = tuple(by_bing[code] for code in sorted(by_bing.keys() - by_google.keys()))
+    google_only = tuple(by_google[code] for code in sorted(by_google.keys() - by_bing.keys()))
+    google_by_name = {location.name: location for location in google_only}
+    return LocationComparison(
+        same=tuple(code for code in both if alike(code)),
+        differs=tuple((by_google[code], by_bing[code]) for code in both if not alike(code)),
+        renumbered=tuple(
+            (google_by_name[location.name], location)
+            for location in bing_only
+            if location.name in google_by_name
+        ),
+        bing_only=bing_only,
+        google_only=google_only,
+    )
+
+
+def without_bing(ids: Iterable[int], bing: Sequence[ProviderLocation]) -> list[int]:
+    return sorted(set(ids) - {location.code for location in bing})
+
+
+def language_gaps(ours: Iterable[str], bing: Iterable[str]) -> tuple[list[str], list[str]]:
+    """Our codes Bing does not list, and Bing codes our API would refuse."""
+    codes = set(bing)
+    return sorted(set(ours) - codes), sorted(c for c in codes if not _API_LANGUAGE.match(c))
+
+
+def summarize_serp(body: Mapping[str, Any]) -> SerpSummary:
+    items = [item for item in first_result(body).get("items") or [] if isinstance(item, dict)]
+    types = tuple(dict.fromkeys(str(item.get("type")) for item in items))
+    copilot = next((item for item in items if item.get("type") == "ai_overview"), None)
+    tasks = body.get("tasks") or [{}]
+    return SerpSummary(
+        item_types=types,
+        copilot=copilot is not None,
+        copilot_fields=tuple(sorted(copilot)) if copilot is not None else (),
+        unmapped=tuple(t for t in types if t != "organic" and t not in FEATURE_TYPES),
+        echo=dict(tasks[0].get("data") or {}),
+    )
+
+
+def missing_reads(documents: Iterable[Any]) -> list[str]:
+    """The Google parser's paths no document holds."""
+    union: set[str] = set()
+    for document in documents:
+        union |= schema_paths(document)
+    paths = frozenset(union)
+    return [path for path in READS_PATHS if not reads(paths, path)]
+
+
+def registry_entry(
+    name: str, text: bytes, summary: SerpSummary, captured: date
+) -> dict[str, object]:
+    return {
+        "id": name,
+        "file": f"bing/{name}.json",
+        "provider": "dataforseo",
+        "captured_at": captured.isoformat(),
+        "source": "captured",
+        "sha256": hashlib.sha256(text).hexdigest(),
+        "schema_hash": schema_hash(json.loads(text)),
+        "tags": [f"device:{summary.echo.get('device')}", *summary.item_types],
+    }
+
+
+def price(depth: int) -> Decimal:
+    return PAGE_PRICE * math.ceil(depth / 10)
+
+
+def to_run(call: Call, seen: set[str]) -> bool:
+    return not call.wants or call.wants not in seen
+
+
+def body_of(call: Call, location_code: int) -> dict[str, object]:
+    """A Bing task: only the fields Bing takes (design section 4.4). No Google flags."""
+    return {
+        "keyword": call.keyword,
+        "location_code": location_code,
+        "language_code": call.language,
+        "device": call.device,
+        "os": call.os,
+        "depth": call.depth,
+    }
+
+
+def code_named(locations: Sequence[ProviderLocation], name: str) -> int:
+    for location in locations:
+        if location.name == name:
+            return location.code
+    raise SystemExit(f"no Bing location named {name!r}: fix the name in CALLS")
+
+
+def _secrets() -> tuple[str, ...]:
+    return secrets_of(
+        os.environ.get("DATAFORSEO_LOGIN", "").strip(), os.environ.get("DATAFORSEO_PASSWORD", "")
+    )
