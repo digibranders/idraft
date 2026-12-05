@@ -2,14 +2,29 @@
 
 from __future__ import annotations
 
+import json
 import uuid
+from pathlib import Path
 from typing import Any
 
 import pytest
 from pydantic import ValidationError
 
 from idraft.providers.contract import CanonicalRequest, Contract
-from idraft.providers.dataforseo.serp import SerpOrganicParams, live_body, task_body
+from idraft.providers.dataforseo.serp import (
+    BING_ENDPOINT,
+    BING_LANGUAGES,
+    SERP_BING_ORGANIC,
+    SERP_BING_ORGANIC_LIVE,
+    SERP_ORGANIC,
+    SERP_ORGANIC_LIVE,
+    SerpOrganicParams,
+    bing_live_body,
+    bing_task_body,
+    engine_of,
+    live_body,
+    task_body,
+)
 
 RUN = uuid.UUID("0192f0a1-3c44-7e10-8a51-2b7d9c0e4f11")
 TAG = "i:test:t:z:a:1:r:0192f0a13c447e108a512b7d9c0e4f11"
@@ -145,3 +160,79 @@ def test_a_request_the_provider_would_refuse_is_not_made(changes: dict[str, Any]
 @pytest.mark.parametrize("language", ["en", "pt", "zh-TW", "sr-Latn"])
 def test_documented_language_codes_are_taken(language: str) -> None:
     assert _params(language_code=language).language_code == language
+
+
+BING = Path(__file__).parents[2] / "fixtures" / "dataforseo" / "bing"
+
+
+def _bing(**changes: Any) -> CanonicalRequest:
+    fields: dict[str, Any] = {
+        "keyword": "best crm",
+        "location_code": 2840,
+        "language_code": "en",
+        "device": "mobile",
+        "os": "ios",
+        "depth": 100,
+    }
+    fields.update(changes)
+    params = SerpOrganicParams(**fields)
+    return CanonicalRequest(task_id="1", run_id=uuid.uuid4(), priority="standard", params=params)
+
+
+def test_a_bing_task_sends_only_the_fields_bing_takes() -> None:
+    body = bing_task_body(_bing(queue="priority"), "tag-1")
+    assert body == {
+        "keyword": "best crm",
+        "location_code": 2840,
+        "language_code": "en",
+        "device": "mobile",
+        "os": "ios",
+        "depth": 100,
+        "priority": 2,
+        "tag": "tag-1",
+    }
+    assert set(bing_task_body(_bing(os=None), "t")) == {
+        "keyword",
+        "location_code",
+        "language_code",
+        "device",
+        "depth",
+        "priority",
+        "tag",
+    }
+
+
+def test_a_google_only_option_is_refused_for_bing() -> None:
+    with pytest.raises(ValueError, match="Bing"):
+        bing_task_body(_bing(se_domain="google.com"), "t")
+    with pytest.raises(ValueError, match="Bing"):
+        bing_task_body(_bing(people_also_ask_click_depth=1), "t")
+
+
+def test_a_live_bing_call_has_no_queue_or_tag_and_looks_200_deep_at_most() -> None:
+    assert set(bing_live_body(_bing())) == {
+        "keyword",
+        "location_code",
+        "language_code",
+        "device",
+        "os",
+        "depth",
+    }
+    with pytest.raises(ValueError, match="200"):
+        bing_live_body(_bing(depth=300))
+
+
+def test_the_bing_endpoint_and_the_engine_of_each_endpoint() -> None:
+    assert BING_ENDPOINT.base == "/v3/serp/bing/organic"
+    assert BING_ENDPOINT.payload_slug == "serp_bing_organic_advanced"
+    assert [engine_of(e) for e in (SERP_ORGANIC, SERP_ORGANIC_LIVE)] == ["google", "google"]
+    assert [engine_of(e) for e in (SERP_BING_ORGANIC, SERP_BING_ORGANIC_LIVE)] == ["bing", "bing"]
+
+
+def test_bing_languages_are_the_two_letter_codes_of_the_captured_list() -> None:
+    listed = json.loads((BING / "serp_languages.json").read_text())["tasks"][0]["result"]
+    codes = {entry["language_code"] for entry in listed}
+    assert len(codes) == 49
+    assert {code for code in codes if "-" not in code} == BING_LANGUAGES
+    assert "pt" not in BING_LANGUAGES
+    assert "zh" not in BING_LANGUAGES
