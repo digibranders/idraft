@@ -219,7 +219,7 @@ export function summaryOf(platform) {
 }
 
 /** How many answers ran 0, 1, 2 ... searches; the last bin holds that many or more. */
-export const HISTOGRAM_BINS = ['No search', '1', '2', '3', '4', '5', '6 or more'];
+export const HISTOGRAM_BINS = ['No search', '1', '2', '3', '4', '5 or more'];
 export function histogramOf(platform) {
   const bins = HISTOGRAM_BINS.map(() => 0);
   scopeOf(platform)
