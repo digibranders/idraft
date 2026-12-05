@@ -153,7 +153,7 @@ export function exportMenu(trigger) {
   popover(trigger, (panel, api) => {
     pad(panel);
     const files = exportItems(shown(), 'table');
-    item(panel, api, 'Excel workbook with summary', { iconName: 'file-chart-column', run: files.excel });
+    item(panel, api, 'Excel workbook', { iconName: 'file-chart-column', run: files.excel });
     item(panel, api, 'CSV, table only', { iconName: 'file-text', run: files.csv });
   }, { label: 'Export' });
 }

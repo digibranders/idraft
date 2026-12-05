@@ -1,6 +1,6 @@
 import type { RankCell, TrackedKeywordRow } from '@/lib/api/types';
 import { safeText } from '@/lib/csv/csv-write';
-import type { ExportCell, ExportColumnKind, ExportKpi, KeywordExport } from '@/lib/export/export-file';
+import type { ColumnKind, ExportKpi, ExportSheet, ExportValue } from '@/lib/export/workbook-types';
 import { gscCount } from '../gsc-counts';
 import type { Device, PairedRow } from '../keyword-pairs';
 
@@ -31,7 +31,7 @@ export interface ExportLabels {
 const TOPS = [3, 10, 20] as const;
 
 /** A rank as a number up to the depth read; beyond it `>` and that depth; nothing for a keyword not checked yet. */
-export function rankCell(cell: RankCell | undefined): ExportCell {
+export function rankCell(cell: RankCell | undefined): ExportValue {
   if (cell === undefined) return null;
   if (cell.state === 'ranked' && cell.rank !== null) return cell.rank;
   if (cell.state === 'beyond_depth' && cell.depth_requested !== null) return `>${String(cell.depth_requested)}`;
@@ -51,12 +51,16 @@ function number(value: number | string | null | undefined): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function latestCheck(tracked: readonly TrackedKeywordRow[]): string | null {
+function latestCheck(tracked: readonly TrackedKeywordRow[]): Date | null {
   const times = tracked.map((row) => row.state.current.observed_at).filter((at): at is string => at !== null);
   const latest = times.sort().at(-1);
-  // Whole minutes in UTC, so the same check reads the same in every file
-  return latest === undefined ? null : `${latest.slice(0, 16).replace('T', ' ')} UTC`;
+  if (latest === undefined) return null;
+  const checked = new Date(latest);
+  return Number.isNaN(checked.getTime()) ? null : checked;
 }
+
+/** The table of the export and the counts above it; the screen names the sheet. */
+export type KeywordExport = Required<Pick<ExportSheet, 'kpis' | 'columns' | 'rows'>>;
 
 /**
  * The table as it is shown, one row for each keyword with its rank on the device shown, and the counts
@@ -73,23 +77,21 @@ export function buildExport(rows: readonly PairedRow[], device: Device, labels: 
     { label: labels.top10, value: within(TOPS[1]) },
     { label: labels.top20, value: within(TOPS[2]) },
   ];
-  const columns: [ExportColumnKind, string][] = [
-    ['keyword', labels.keyword],
+  const columns: [ColumnKind, string][] = [
+    ['title', labels.keyword],
     ['rank', `${labels.rank} (${labels[device]})`],
     ['url', labels.url],
-    ['volume', labels.volume],
-    ['clicks', labels.clicks],
-    ['impressions', labels.impressions],
-    ['difficulty', labels.difficulty],
-    ['cpc', labels.cpc],
-    ['intent', labels.intent],
-    ['priority', labels.priority],
-    ['groups', labels.groups],
-    ['checked', labels.checked],
+    ['integer', labels.volume],
+    ['integer', labels.clicks],
+    ['integer', labels.impressions],
+    ['score', labels.difficulty],
+    ['currency', labels.cpc],
+    ['text', labels.intent],
+    ['score', labels.priority],
+    ['list', labels.groups],
+    ['datetime', labels.checked],
   ];
-  const header = columns.map(([, label]) => label);
-  const kinds = columns.map(([kind]) => kind);
-  const body = rows.map((row): ExportCell[] => {
+  const body = rows.map((row): ExportValue[] => {
     const current = row.devices[device]?.state.current;
     return [
       safeText(row.keyword.text),
@@ -106,5 +108,5 @@ export function buildExport(rows: readonly PairedRow[], device: Device, labels: 
       latestCheck(trackedIn(row, device)),
     ];
   });
-  return { kpis, header, kinds, rows: body };
+  return { kpis, columns: columns.map(([kind, header]) => ({ kind, header })), rows: body };
 }

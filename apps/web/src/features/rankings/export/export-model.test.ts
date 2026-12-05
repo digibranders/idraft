@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { RankCell, TrackedKeywordRow } from '@/lib/api/types';
 import type { PairedRow } from '../keyword-pairs';
-import { buildExport, rankCell, type ExportLabels } from './export-model';
+import { buildExport, rankCell, type ExportLabels, type KeywordExport } from './export-model';
 
 const LABELS: ExportLabels = {
   keyword: 'Keyword',
@@ -66,6 +66,8 @@ const url = {
 };
 const ranked = (rank: number): RankCell => cell({ state: 'ranked', rank, url });
 
+const headerOf = (table: KeywordExport): string[] => table.columns.map((column) => column.header);
+
 describe('rankCell', () => {
   it('is a number up to the depth, `>` and the depth beyond it, and nothing before a check', () => {
     expect(rankCell(ranked(7))).toBe(7);
@@ -95,18 +97,20 @@ describe('buildExport', () => {
   it('counts only the device chosen, and names it in the one rank column', () => {
     const mobile = buildExport(rows, 'mobile', LABELS);
     expect(mobile.kpis.map((kpi) => kpi.value)).toEqual([2, 1, 1, 1]);
-    expect(mobile.header).toContain('Rank (Mobile)');
-    expect(mobile.header).not.toContain('Desktop');
-    expect(mobile.header).not.toContain('Mobile');
-    const desktop = buildExport(rows, 'desktop', LABELS);
-    expect(desktop.header).toContain('Rank (Desktop)');
-    expect(desktop.header).not.toContain('Desktop');
-    expect(desktop.header).not.toContain('Mobile');
+    const mobileHeader = headerOf(mobile);
+    expect(mobileHeader).toContain('Rank (Mobile)');
+    expect(mobileHeader).not.toContain('Desktop');
+    expect(mobileHeader).not.toContain('Mobile');
+    const desktopHeader = headerOf(buildExport(rows, 'desktop', LABELS));
+    expect(desktopHeader).toContain('Rank (Desktop)');
+    expect(desktopHeader).not.toContain('Desktop');
+    expect(desktopHeader).not.toContain('Mobile');
   });
 
   it('writes a row for each keyword with the rank on the device shown, the volume and the ranking address', () => {
-    const { header, rows: body } = buildExport(rows, 'desktop', LABELS);
-    expect(header.slice(0, 2)).toEqual(['Keyword', 'Rank (Desktop)']);
+    const table = buildExport(rows, 'desktop', LABELS);
+    const body = table.rows;
+    expect(headerOf(table).slice(0, 2)).toEqual(['Keyword', 'Rank (Desktop)']);
     expect(body[0]).toEqual([
       'soc service',
       1,
@@ -119,17 +123,19 @@ describe('buildExport', () => {
       'Informational',
       3,
       'Cybersecurity',
-      '2026-11-04 05:00 UTC',
+      new Date('2026-11-04T05:00:00Z'),
     ]);
     expect(body[2]?.slice(0, 2)).toEqual(['lonely', '>100']);
   });
 
   it('names the kind of each column in the order of the header, for the workbook to format by', () => {
     const desktop = buildExport(rows, 'desktop', LABELS);
-    expect(desktop.kinds).toHaveLength(desktop.header.length);
-    expect(desktop.kinds.slice(0, 3)).toEqual(['keyword', 'rank', 'url']);
-    expect(desktop.kinds.filter((kind) => kind === 'rank')).toHaveLength(1);
-    expect(buildExport(rows, 'mobile', LABELS).kinds.filter((kind) => kind === 'rank')).toHaveLength(1);
+    const kinds = desktop.columns.map((column) => column.kind);
+    expect(kinds.slice(0, 3)).toEqual(['title', 'rank', 'url']);
+    expect(kinds.at(-1)).toBe('datetime');
+    expect(kinds.filter((kind) => kind === 'rank')).toHaveLength(1);
+    const mobileKinds = buildExport(rows, 'mobile', LABELS).columns.map((column) => column.kind);
+    expect(mobileKinds.filter((kind) => kind === 'rank')).toHaveLength(1);
   });
 
   it('leaves the intent empty when it has no name', () => {
@@ -146,8 +152,8 @@ describe('buildExport', () => {
       impressions: { desktop: 4000, mobile: 900 },
     };
     const desktop = buildExport([connected], 'desktop', LABELS);
-    expect(desktop.header.slice(3, 6)).toEqual(['Volume', 'Clicks (28 days)', 'Impressions (28 days)']);
-    expect(desktop.kinds.slice(3, 6)).toEqual(['volume', 'clicks', 'impressions']);
+    expect(headerOf(desktop).slice(3, 6)).toEqual(['Volume', 'Clicks (28 days)', 'Impressions (28 days)']);
+    expect(desktop.columns.slice(3, 6).map((column) => column.kind)).toEqual(['integer', 'integer', 'integer']);
     expect(desktop.rows[0]?.slice(3, 6)).toEqual([8100, 120, 4000]);
     const waiting = paired(ranked(1), null);
     waiting.gsc = { state: 'pending' };
