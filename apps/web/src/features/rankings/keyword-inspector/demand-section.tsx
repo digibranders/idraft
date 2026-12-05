@@ -115,6 +115,8 @@ export function VolumeByMonth({ workspaceId, detail }: { workspaceId: string; de
   const categories = useMemo(() => months.map((m) => formatMonth(m.year, m.month)), [months]);
   const formatValue = useCallback((value: number) => formatInteger(value), []);
 
+  // Labs has answered for the keyword (without monthly volumes), or has not answered yet.
+  const answered = detail.metrics !== null;
   if (data === null || months.length === 0) {
     return (
       <InspectorSection
@@ -132,8 +134,8 @@ export function VolumeByMonth({ workspaceId, detail }: { workspaceId: string; de
         empty={
           <EmptyState
             variant="inline"
-            title={t('empty')}
-            reason={t(detail.metrics === null ? 'emptyReason' : 'emptyReasonNone')}
+            title={t(answered ? 'emptyNone' : 'empty')}
+            reason={t(answered ? 'emptyReasonNone' : 'emptyReason')}
             headingLevel={3}
           />
         }

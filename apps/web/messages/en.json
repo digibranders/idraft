@@ -3497,6 +3497,7 @@
         "notSeasonal": "Steady through the year",
         "summary": "Monthly searches from {from} to {to}, between {min} and {max}.",
         "empty": "No monthly volumes yet",
+        "emptyNone": "No monthly volumes",
         "emptyReason": "DataForSEO Labs sends them with the keyword's first metrics.",
         "emptyReasonNone": "DataForSEO Labs has no monthly volumes for this keyword at this location.",
         "failed": "The monthly volumes did not load",

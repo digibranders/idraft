@@ -20,6 +20,7 @@ const detailWith = (metrics: object | null): KeywordDetail =>
 describe('VolumeByMonth with no months', () => {
   it('says the volumes are on their way while Labs has not answered', async () => {
     renderWithProviders(<VolumeByMonth workspaceId="w1" detail={detailWith(null)} />);
+    expect(await screen.findByRole('heading', { name: 'No monthly volumes yet' })).toBeInTheDocument();
     expect(await screen.findByText(/sends them with the keyword's first metrics/)).toBeInTheDocument();
   });
 
@@ -27,5 +28,6 @@ describe('VolumeByMonth with no months', () => {
     renderWithProviders(<VolumeByMonth workspaceId="w1" detail={detailWith({ search_volume: null })} />);
     expect(await screen.findByText(/has no monthly volumes for this keyword at this location/)).toBeInTheDocument();
     expect(screen.queryByText(/first metrics/)).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'No monthly volumes' })).toBeInTheDocument();
   });
 });
