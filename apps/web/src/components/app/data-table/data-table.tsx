@@ -180,6 +180,7 @@ export function DataTable<TRow extends RowData>({
   emptyState,
   filteredEmptyState,
   footerNote,
+  hideCountOnlyFooter = false,
 }: DataTableProps<TRow>): ReactNode {
   const t = useTranslations('dataTable');
   // Without the density menu nobody can undo a stored "default", so the rows are compact, as the opt-out promises
@@ -1562,7 +1563,9 @@ export function DataTable<TRow extends RowData>({
         ))}
       </div>
       {/* No count while the first rows load: "0 keywords" would be wrong */}
-      <TableFooter countText={status === 'loading' ? null : footerCount} note={footerNote} server={server} />
+      {hideCountOnlyFooter && server === undefined && footerNote === undefined ? null : (
+        <TableFooter countText={status === 'loading' ? null : footerCount} note={footerNote} server={server} />
+      )}
     </div>
   );
 }

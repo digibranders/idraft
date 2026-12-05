@@ -86,7 +86,11 @@ function Harness({
   sortFallback,
   startVisible = null,
   search: searchFromOutside,
+  footerNote,
+  hideCountOnlyFooter,
 }: {
+  footerNote?: string;
+  hideCountOnlyFooter?: boolean;
   toolbarParts?: ToolbarParts;
   sortFallback?: readonly SortKey[];
   startVisible?: readonly string[] | null;
@@ -133,6 +137,8 @@ function Harness({
         density={density}
         onDensityChange={setDensity}
         toolbarParts={toolbarParts}
+        footerNote={footerNote}
+        hideCountOnlyFooter={hideCountOnlyFooter}
         sortFallback={sortFallback}
         columnState={{ visible, onChange: setVisible }}
         search={search}
@@ -3497,6 +3503,24 @@ describe('DataTable toolbar opt-outs', () => {
     const footer = screen.getByText('5 keywords');
     expect(footer.closest('[role="toolbar"]')).toBeNull();
     expect(footer.parentElement).toHaveClass('border-t');
+  });
+
+  it('keeps a count-only footer by default and drops it when hideCountOnlyFooter is set', () => {
+    const view = renderWithProviders(<Harness rows={rowsOf(5)} />);
+    expect(screen.getAllByText('5 keywords').some((node) => node.parentElement?.classList.contains('border-t'))).toBe(
+      true,
+    );
+    view.rerender(<Harness rows={rowsOf(5)} hideCountOnlyFooter />);
+    expect(document.querySelector('.h-12.border-t')).toBeNull();
+    // The count stays in the toolbar
+    expect(screen.getAllByText('5 keywords')).toHaveLength(1);
+  });
+
+  it('keeps the footer with hideCountOnlyFooter when it has page controls or a note', () => {
+    const view = renderWithProviders(<Harness rows={rowsOf(100)} server={SERVER_PAGE} hideCountOnlyFooter />);
+    expect(screen.getByRole('button', { name: 'Next page' })).toBeInTheDocument();
+    view.rerender(<Harness rows={rowsOf(5)} footerNote="Updated 12m ago" hideCountOnlyFooter />);
+    expect(screen.getByText(/Updated 12m ago/)).toBeInTheDocument();
   });
 
   it('keeps the sorted-by note for two keys readable but never draws it when sortNote is false', async () => {

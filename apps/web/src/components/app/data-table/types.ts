@@ -297,4 +297,9 @@ export interface DataTableProps<TRow> {
   filteredEmptyState: ReactNode;
   /** Freshness in the footer: "Updated 12m ago". */
   footerNote?: string | undefined;
+  /**
+   * Drops the footer when it would hold only the count, which the toolbar already shows. A footer with page
+   * controls (`server`) or a `footerNote` stays. Off by default, so every table keeps its footer.
+   */
+  hideCountOnlyFooter?: boolean | undefined;
 }
