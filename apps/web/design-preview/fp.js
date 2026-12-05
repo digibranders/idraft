@@ -180,7 +180,7 @@ const refreshButton = el('button', BUTTON);
 refreshButton.type = 'button';
 refreshButton.append(icon('refresh-cw', 'size-icon-sm'), el('span', '', 'Refresh now'));
 refreshButton.addEventListener('click', () => ui.toast({ title: 'A read costs up to $1.90', description: 'The read is built in the app.', tone: 'info' }));
-const exportButton = actionButton({ iconName: 'download', label: 'Export', items: [{ label: 'CSV, table only', iconName: 'file-text', run: () => ui.toast({ title: 'The CSV export is not in this preview', description: 'The export is built in the app.', tone: 'info' }) }] });
+const exportButton = actionButton({ iconName: 'download', label: 'Export', items: [{ label: 'Excel workbook', iconName: 'file-chart-column', run: () => ui.toast({ title: 'The Excel workbook is not in this preview', description: 'The export is built in the app.', tone: 'info' }) }, { label: 'CSV, table only', iconName: 'file-text', run: () => ui.toast({ title: 'The CSV export is not in this preview', description: 'The export is built in the app.', tone: 'info' }) }] });
 const topBar = topBarGroup(exportButton);
 const toolbarRight = el('div', 'flex items-center gap-x-3 min-w-0 xl:ml-auto');
 toolbarRight.append(sourceText, refreshButton);

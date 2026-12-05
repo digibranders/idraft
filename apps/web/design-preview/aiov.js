@@ -38,7 +38,7 @@ const status = el('div', 'flex items-center gap-x-3 min-w-0');
 status.append(meta, custom.badge);
 const actions = el('div', 'flex items-center gap-2');
 // Export is a button of the top bar, with a menu of one item, as in the app
-mountTopBarActions('ai', () => [topBarMenuButton('download', 'Export', [{ iconName: 'file-text', label: 'Numbers (CSV)', run: () => toast({ title: 'Exported the numbers of the Overview', tone: 'success' }) }])]);
+mountTopBarActions('ai', () => [topBarMenuButton('download', 'Export', [{ iconName: 'file-chart-column', label: 'Excel workbook', run: () => toast({ title: 'The Excel workbook is not in this preview', description: 'The export is built in the app.', tone: 'info' }) }, { iconName: 'file-text', label: 'Numbers (CSV)', run: () => toast({ title: 'Exported the numbers of the Overview', tone: 'success' }) }])]);
 // The app's "More actions": copy the link, show the setup steps
 const moreButton = el('button', 'size-control-sm shrink-0 rounded-md border border-border bg-surface flex items-center justify-center text-foreground hover:bg-surface-hover');
 moreButton.type = 'button';

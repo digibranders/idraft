@@ -5,7 +5,13 @@ import { Archive, Copy, Download, PanelRight, Play } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 
-import { buildPromptExport, exportFileName, type ExportSubject } from './export-rows';
+import {
+  buildPromptExport,
+  buildPromptSheets,
+  exportFileName,
+  type ExportSubject,
+  type PromptExportLabels,
+} from './export-rows';
 import type { PromptAction } from './prompt-action';
 import type { PromptRow } from './prompt-columns';
 import type { DateRange } from './prompt-model';
@@ -32,6 +38,9 @@ import { toast } from '@/components/ui/toast';
 import { projectKey } from '@/lib/api/keys';
 import type { ProjectEngine } from '@/lib/api/types';
 import { csvBlob, downloadBlob } from '@/lib/csv/csv-write';
+import { saveWorkbook, workbookNameOf } from '@/lib/export/save-workbook';
+import { useExportWords } from '@/lib/export/use-export-words';
+import type { ExportFormat } from '@/lib/export/workbook-types';
 import { copyText } from '@/lib/dom/clipboard';
 import { formatCurrency, formatList } from '@/lib/format';
 import { useCountries } from '@/lib/locations/countries';
@@ -83,7 +92,7 @@ export interface PromptActions {
   /** Run now on the prompts of `ids` (a topic's): asks first for more than one. The caller checks `runs:trigger`. */
   run: (ids: readonly string[]) => void;
   /** Writes the prompts of `ids` as CSV; the file is named for the groups when they are those of groups. */
-  exportPrompts: (ids: readonly string[], subject?: ExportSubject) => void;
+  exportPrompts: (ids: readonly string[], subject?: ExportSubject, format?: ExportFormat) => void;
   /** Why Run now and Archive wait: one of them is running. `null` when none is. */
   busyReason: string | null;
   /** The dialogs the actions open; the screen renders them once. */
@@ -106,6 +115,7 @@ export function usePromptActions({
   onDone,
 }: PromptActionsOptions): PromptActions {
   const t = useTranslations('prompts');
+  const exportWords = useExportWords();
   const root = useTranslations();
   const common = useTranslations('common');
   const locale = useLocale();
@@ -445,7 +455,11 @@ export function usePromptActions({
     });
   };
 
-  const exportPrompts = (ids: readonly string[], subject: ExportSubject = 'prompts'): void => {
+  const exportPrompts = (
+    ids: readonly string[],
+    subject: ExportSubject = 'prompts',
+    format: ExportFormat = 'csv',
+  ): void => {
     const chosen = new Set(ids);
     // In the order of the list, as the table shows them
     const rows = [...rowsById.values()].filter((row) => chosen.has(row.prompt.prompt_id));
@@ -460,31 +474,45 @@ export function usePromptActions({
       });
       return;
     }
-    try {
-      const table = buildPromptExport(rows, shown, {
-        prompt: t('columns.prompt'),
-        topic: t('columns.topic'),
-        country: t('columns.country'),
-        branded: t('branded'),
-        yes: t('bulk.yes'),
-        no: t('bulk.no'),
-        mentionRate: t('bulk.exportMentionRate'),
-        mentionAnswers: t('bulk.exportMentionAnswers'),
-        citationRate: t('bulk.exportCitationRate'),
-        citationAnswers: t('bulk.exportCitationAnswers'),
-        mentioned: (engine) => t('columns.mentioned', { engine }),
-        cited: (engine) => t('columns.cited', { engine }),
-        answers: (engine) => t('bulk.exportAnswers', { engine }),
-      });
-      downloadBlob(csvBlob(table), exportFileName(range, subject));
-      toast({
-        type: 'success',
-        title: t('bulk.exported', { count: rows.length }),
-        ...(notLoaded === undefined ? {} : { description: notLoaded }),
-      });
-    } catch {
-      toast({ type: 'error', title: t('bulk.exportFailed') });
-    }
+    const labels: PromptExportLabels = {
+      prompt: t('columns.prompt'),
+      topic: t('columns.topic'),
+      country: t('columns.country'),
+      branded: t('branded'),
+      yes: t('bulk.yes'),
+      no: t('bulk.no'),
+      mentionRate: t('bulk.exportMentionRate'),
+      mentionAnswers: t('bulk.exportMentionAnswers'),
+      citationRate: t('bulk.exportCitationRate'),
+      citationAnswers: t('bulk.exportCitationAnswers'),
+      mentioned: (engine) => t('columns.mentioned', { engine }),
+      cited: (engine) => t('columns.cited', { engine }),
+      answers: (engine) => t('bulk.exportAnswers', { engine }),
+    };
+    const csvName = exportFileName(range, subject);
+    const save = async (): Promise<void> => {
+      if (format === 'csv') downloadBlob(csvBlob(buildPromptExport(rows, shown, labels)), csvName);
+      else {
+        await saveWorkbook(
+          {
+            context: [[t('facets.export.window'), `${range.from} to ${range.to}`]],
+            words: exportWords,
+            // The prompts chosen are one list: the groups are sheets only in the export of the whole view
+            sheets: buildPromptSheets(t('facets.export.sheet'), rows, shown, labels, false),
+          },
+          workbookNameOf(csvName),
+        );
+      }
+    };
+    save()
+      .then(() =>
+        toast({
+          type: 'success',
+          title: t('bulk.exported', { count: rows.length }),
+          ...(notLoaded === undefined ? {} : { description: notLoaded }),
+        }),
+      )
+      .catch(() => toast({ type: 'error', title: t('bulk.exportFailed') }));
   };
 
   /** More than one prompt asks first; one runs at once, as the inspector's Run now does. */
@@ -564,6 +592,13 @@ export function usePromptActions({
         icon: Download,
         group: 'object' as const,
         run: () => exportPrompts(ids, subject),
+      },
+      {
+        id: 'export-xlsx',
+        label: t('bulk.exportXlsx'),
+        icon: Download,
+        group: 'object' as const,
+        run: () => exportPrompts(ids, subject, 'xlsx'),
       },
       ...(canWrite
         ? [

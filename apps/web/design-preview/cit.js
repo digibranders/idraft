@@ -126,7 +126,7 @@ const filters = filterBar({
   extra: [],
 });
 const runsControl = periodControl({ name: 'Runs', choices: RUN_CHOICES.map((choice) => ({ id: choice.id, label: choice.label, detail: runNote(choice.id) })), get: () => state.runs, set: (id) => set({ runs: id }) });
-const exportButton = actionButton({ iconName: 'download', label: 'Export', items: [{ label: 'CSV, table only', iconName: 'file-text', run: () => ui.toast({ title: 'The CSV export is not in this preview', description: 'The export is built in the app.', tone: 'info' }) }] });
+const exportButton = actionButton({ iconName: 'download', label: 'Export', items: [{ label: 'Excel workbook', iconName: 'file-chart-column', run: () => ui.toast({ title: 'The Excel workbook is not in this preview', description: 'The export is built in the app.', tone: 'info' }) }, { label: 'CSV, table only', iconName: 'file-text', run: () => ui.toast({ title: 'The CSV export is not in this preview', description: 'The export is built in the app.', tone: 'info' }) }] });
 const topBar = topBarGroup(runsControl.node, exportButton);
 
 /** Competitors: a multi-select of the tracked competitors, at most five, the columns of the gap analysis. */

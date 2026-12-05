@@ -110,6 +110,26 @@ describe('the layout of a sheet', () => {
     expect(layout.widths).toHaveLength(SHEET.columns.length);
   });
 
+  it('names a run of columns that carry the same band in one cell over the header', () => {
+    const banded: ExportSheet = {
+      name: 'Prompts',
+      columns: [
+        { header: 'Prompt', kind: 'title' },
+        { header: 'Mentioned', kind: 'integer', band: 'ChatGPT' },
+        { header: 'Cited', kind: 'integer', band: 'ChatGPT' },
+        { header: 'Mentioned', kind: 'integer', band: 'Gemini' },
+      ],
+      rows: [['a', 1, 2, 3]],
+    };
+    const layout = sheetLayout(banded, CONTEXT, NO_COLORS, WORDS);
+    const band = layout.data[layout.headerRow - 2] as (CellObject | null)[];
+    expect(band.map((cell) => cell?.value)).toEqual([undefined, 'ChatGPT', undefined, 'Gemini']);
+    expect(band[1]).toMatchObject({ columnSpan: 2 });
+    expect(band[2]).toBeNull();
+    // The band is frozen with the header, and the filter still sits on the header row
+    expect(layout.filter).toBe(`A${String(layout.headerRow)}:D${String(layout.headerRow + 1)}`);
+  });
+
   it('leaves the tile rows out of a sheet without counts', () => {
     const plain: ExportSheet = { name: SHEET.name, columns: SHEET.columns, rows: SHEET.rows };
     expect(sheetLayout(plain, CONTEXT, NO_COLORS, WORDS).headerRow).toBe(

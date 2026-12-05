@@ -602,7 +602,7 @@ function monitoringBar(connected, hasPages) {
   const sync = topBarButton('refresh-cw', 'Sync Search Console', { tip: 'Sync Search Console. Synced 2 hours ago, data through Oct 24, 2026' });
   sync.addEventListener('click', () => toast({ title: 'Syncing Search Console', description: 'In the product the latest days load in a few minutes.', tone: 'info' }));
   const nodes = [sync];
-  if (hasPages) nodes.push(topBarMenuButton('download', 'Export', [{ iconName: 'file-text', label: 'Export CSV', run: () => exportRows(visibleRows().rows) }]));
+  if (hasPages) nodes.push(topBarMenuButton('download', 'Export', [{ iconName: 'file-chart-column', label: 'Excel workbook', run: () => toast({ title: 'The Excel workbook is not in this preview', description: 'The export is built in the app.', tone: 'info' }) }, { iconName: 'file-text', label: 'Export CSV', run: () => exportRows(visibleRows().rows) }]));
   const add = topBarButton('plus', 'Add pages', { primary: true });
   add.addEventListener('click', openAdd);
   nodes.push(add);

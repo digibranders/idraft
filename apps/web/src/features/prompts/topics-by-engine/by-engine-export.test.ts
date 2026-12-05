@@ -112,3 +112,57 @@ describe('buildByEngineExport: the By platform view as a file', () => {
     );
   });
 });
+
+describe('the By platform file as a sheet', () => {
+  it('writes each rate as a fraction under the name of its engine, the gap in points and a change by its sign', async () => {
+    const { byEngineSheet } = await import('./by-engine-export');
+    const engines = [{ engine: { engine_code: 'chatgpt_web', label: 'ChatGPT' } }] as unknown as Parameters<
+      typeof byEngineSheet
+    >[2];
+    const sheet = byEngineSheet(
+      'Mention rate',
+      {
+        header: [
+          'Group',
+          'Prompts',
+          'ChatGPT rate',
+          'ChatGPT counted',
+          'ChatGPT answers',
+          'Gap',
+          'Best',
+          'Platforms',
+          'ChatGPT change',
+        ],
+        rows: [['SEO', 4, 50, 8, 16, 12.5, 'ChatGPT', 1, -2.5]],
+      },
+      engines,
+    );
+    expect(sheet.columns.map((column) => column.kind)).toEqual([
+      'title',
+      'integer',
+      'percent',
+      'integer',
+      'integer',
+      'decimal',
+      'text',
+      'integer',
+      'delta',
+    ]);
+    expect(sheet.columns.map((column) => column.band)).toEqual([
+      undefined,
+      undefined,
+      'ChatGPT',
+      'ChatGPT',
+      'ChatGPT',
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    expect(sheet.rows[0]?.[2]).toBe(0.5);
+    expect(sheet.kpis).toEqual([
+      { label: 'Group', value: 1 },
+      { label: 'Prompts', value: 4 },
+    ]);
+  });
+});

@@ -4,6 +4,8 @@ import { CELL_OF_METRIC, type DateRange, type RateMetric } from '@/features/prom
 import type { ProjectEngine } from '@/lib/api/types';
 import type { CsvCell, CsvTable } from '@/lib/csv/csv-write';
 import { safeText } from '@/lib/csv/csv-write';
+import { sheetFromTable, sumOf } from '@/lib/export/infer-columns';
+import type { ColumnKind, ExportSheet } from '@/lib/export/workbook-types';
 import { hasRate } from '@/lib/rates/rate-model';
 
 /** The words of the file, from the catalog, so the model holds no text a person reads. */
@@ -85,3 +87,47 @@ export function buildByEngineExport(
 /** The name of a file: the metric it holds and the window its counts are of. */
 export const byEngineFileName = (metric: RateMetric, range: DateRange): string =>
   `groups-by-platform-${metric}-${range.from}-to-${range.to}.csv`;
+
+/** The columns before the engines' own, and how many each engine has, in `buildByEngineExport`. */
+const FIXED_COLUMNS = 2;
+const ENGINE_COLUMNS = 3;
+const AFTER_ENGINES = 3;
+
+/**
+ * The By platform file as a sheet: each engine's rate as a percent with its two counts under the engine's name, the
+ * gap in points, and, when the file compares with an earlier period, each engine's change in points.
+ */
+export function byEngineSheet(name: string, table: CsvTable, engines: readonly ProjectEngine[]): ExportSheet {
+  const afterEngines = FIXED_COLUMNS + engines.length * ENGINE_COLUMNS;
+  const kindOf = (index: number): ColumnKind | undefined => {
+    if (index === 1) return 'integer';
+    if (index >= FIXED_COLUMNS && index < afterEngines) {
+      return (index - FIXED_COLUMNS) % ENGINE_COLUMNS === 0 ? 'percent' : 'integer';
+    }
+    if (index === afterEngines) return 'decimal';
+    if (index === afterEngines + 2) return 'integer';
+    return index >= afterEngines + AFTER_ENGINES ? 'delta' : undefined;
+  };
+  const kinds = Object.fromEntries(
+    table.header.flatMap((_, index) => {
+      const kind = kindOf(index);
+      return kind === undefined ? [] : [[index, kind] as const];
+    }),
+  );
+  const sheet = sheetFromTable(name, table, {
+    kinds,
+    kpis: [
+      { label: table.header[0] ?? '', value: table.rows.length },
+      { label: table.header[1] ?? '', value: sumOf(table, 1) },
+    ],
+  });
+  return {
+    ...sheet,
+    columns: sheet.columns.map((column, index) => {
+      const engine = engines[Math.floor((index - FIXED_COLUMNS) / ENGINE_COLUMNS)];
+      return index < FIXED_COLUMNS || index >= afterEngines || engine === undefined
+        ? column
+        : { ...column, band: engine.engine.label };
+    }),
+  };
+}
