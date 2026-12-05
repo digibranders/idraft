@@ -74,7 +74,7 @@ import { InlineError } from '@/components/app/status/inline-error';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Menu, type MenuItemDef } from '@/components/ui/menu';
-import { buildExport } from './export/export-model';
+import { buildExport, buildGroupExports, type ExportLabels } from './export/export-model';
 import { toast } from '@/components/ui/toast';
 import { announce } from '@/lib/a11y/announcer';
 import { downloadBlob } from '@/lib/csv/csv-write';
@@ -589,36 +589,36 @@ export function RankingsScreen({
     try {
       const device = keywordScope.device;
       const rows = pairRows(await readAllKeywords(scope, filters, view.q, new AbortController().signal), device);
-      const sheet: ExportSheet = {
-        name: t('export.sheet'),
-        ...buildExport(rows, device, {
-          keyword: exportColumnsT('keyword'),
-          rank: rankT('rank'),
-          desktop: columnsT('desktop'),
-          mobile: columnsT('mobile'),
-          url: exportColumnsT('url'),
-          volume: exportColumnsT('volume'),
-          clicks: exportColumnsT('clicks'),
-          impressions: exportColumnsT('impressions'),
-          difficulty: exportColumnsT('difficulty'),
-          cpc: exportColumnsT('cpc'),
-          intent: exportColumnsT('intent'),
-          priority: exportColumnsT('priority'),
-          groups: exportColumnsT('groups'),
-          checked: exportColumnsT('checked'),
-          keywords: stripT('tracked'),
-          top3: stripT('top3'),
-          top10: stripT('top10'),
-          top20: stripT('top20'),
-          intents: {
-            informational: columnsT('intents.informational'),
-            navigational: columnsT('intents.navigational'),
-            commercial: columnsT('intents.commercial'),
-            transactional: columnsT('intents.transactional'),
-            local: columnsT('intents.local'),
-          },
-        }),
+      const labels: ExportLabels = {
+        keyword: exportColumnsT('keyword'),
+        rank: rankT('rank'),
+        desktop: columnsT('desktop'),
+        mobile: columnsT('mobile'),
+        url: exportColumnsT('url'),
+        volume: exportColumnsT('volume'),
+        clicks: exportColumnsT('clicks'),
+        impressions: exportColumnsT('impressions'),
+        difficulty: exportColumnsT('difficulty'),
+        cpc: exportColumnsT('cpc'),
+        intent: exportColumnsT('intent'),
+        priority: exportColumnsT('priority'),
+        groups: exportColumnsT('groups'),
+        checked: exportColumnsT('checked'),
+        keywords: stripT('tracked'),
+        top3: stripT('top3'),
+        top10: stripT('top10'),
+        top20: stripT('top20'),
+        intents: {
+          informational: columnsT('intents.informational'),
+          navigational: columnsT('intents.navigational'),
+          commercial: columnsT('intents.commercial'),
+          transactional: columnsT('intents.transactional'),
+          local: columnsT('intents.local'),
+        },
       };
+      const sheet: ExportSheet = { name: t('export.sheet'), ...buildExport(rows, device, labels) };
+      // The groups of the list as sheets of their own, after the whole list
+      const groupSheets = buildGroupExports(rows, device, labels);
       const now = new Date();
       const country =
         keywordScope.countryId === ALL_COUNTRIES
@@ -637,7 +637,7 @@ export function RankingsScreen({
       ] as const;
       const blob =
         format === 'xlsx'
-          ? await buildWorkbook({ context, sheets: [sheet], words: exportWords }, readWorkbookColors())
+          ? await buildWorkbook({ context, sheets: [sheet, ...groupSheets], words: exportWords }, readWorkbookColors())
           : buildCsv(sheet);
       downloadBlob(blob, exportFileName('keywords', format, now));
     } catch {
