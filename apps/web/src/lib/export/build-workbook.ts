@@ -68,7 +68,6 @@ function rankStyle(value: ExportValue, colors: WorkbookColors): Partial<CellObje
 function kindStyle(kind: ColumnKind, value: ExportValue, colors: WorkbookColors): Partial<CellObject> {
   if (kind === 'title') return { fontWeight: 'bold' };
   if (kind === 'url') return { ...textOf(colors.brand), fontSize: SMALL_SIZE };
-  if (kind === 'list') return { wrap: true };
   if (kind === 'datetime') return { ...textOf(colors.muted), fontSize: SMALL_SIZE };
   if (kind === 'rank') return rankStyle(value, colors);
   if (kind === 'delta' && typeof value === 'number' && value !== 0) {
@@ -362,6 +361,8 @@ export function aboutLayout(
     value: safeText(value),
     type: String,
     fontSize: BODY_SIZE,
+    // An indent is drawn only on a cell that names its alignment
+    align: 'left',
     indent: 1,
     height: HEIGHT.row,
   });
@@ -460,7 +461,10 @@ export async function buildWorkbook(book: ExportBook, colors: WorkbookColors): P
     ...book.sheets.map((sheet) => sheetLayout(sheet, book.context, colors, book.words)),
     aboutLayout(
       book.context,
-      book.sheets.map((sheet, index) => ({ name: names[index] ?? sheet.name, rows: sheet.rows.length })),
+      book.sheets.map((sheet, index) => ({
+        name: names[index] ?? sheet.name,
+        rows: Math.min(sheet.rows.length, MAX_ROWS),
+      })),
       colors,
       book.words,
     ),

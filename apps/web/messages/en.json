@@ -5089,6 +5089,7 @@
         "csv": "Export CSV",
         "xlsx": "Export XLSX",
         "sheet": "Prompts",
+        "window": "Period",
         "none": "No prompts to export in this view",
         "waiting": "The list is still loading"
       },

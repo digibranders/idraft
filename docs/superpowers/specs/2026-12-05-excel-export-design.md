@@ -386,50 +386,35 @@ export type ColumnKind =
   | 'integer' | 'decimal' | 'percent' | 'currency' | 'delta'
   | 'rank' | 'score' | 'date' | 'datetime';
 
-export interface ExportColumn {
-  header: string;                 // catalog words, already translated
-  kind: ColumnKind;
-  band?: string;                  // group band over this column; adjacent equal bands merge
-  tone?: (value: ExportValue) => 'good' | 'caution' | 'bad' | undefined; // for tag, rank, delta
-  wrap?: boolean;
-}
-
-export interface ExportKpi {
-  label: string;
-  value: number | null;           // null shows an empty tile, never 0
-  kind?: 'integer' | 'percent' | 'decimal';
-  hint?: string;                  // "of known", "vs previous"
-  change?: number | null;         // third line, signed
-}
-
+export interface ExportColumn { header: string; kind: ColumnKind }
+export interface ExportKpi { label: string; value: number | null; kind?: 'integer' | 'decimal' | 'percent' }
 export interface ExportSheet {
-  name: string;                   // cut and de-duplicated by the module
-  title?: string;                 // defaults to name
-  kpis?: readonly ExportKpi[];    // 0 to 6
+  name: string;                       // cut and de-duplicated by the module
+  title?: string;                     // defaults to name
+  kpis?: readonly ExportKpi[];        // 0 to 6
   columns: readonly ExportColumn[];
-  rows: readonly (readonly ExportValue[])[];
-  capped?: { shown: number; total: number };
+  rows: readonly (readonly ExportValue[])[];   // the module keeps the first 25,000
 }
-
 export type ContextLine = readonly [label: string, value: string];
-
-export interface ExportBook {
-  context: readonly ContextLine[];
-  sheets: readonly ExportSheet[];      // 1 to 30
-  notes: readonly string[];            // About sheet; module adds the row counts
-  aboutTitle: string;
+export interface ExportWords {        // catalog namespace `exports`, through useExportWords()
+  about: string; sheet: string; rows: string;
+  notes: readonly string[];
+  capped: (shown: number, total: number) => string;
 }
+export interface ExportBook { context: readonly ContextLine[]; sheets: readonly ExportSheet[]; words: ExportWords }
 
-export const XLSX_TYPE: string;
 export function buildWorkbook(book: ExportBook, colors: WorkbookColors): Promise<Blob>;
-export function buildCsv(sheet: ExportSheet): Blob;            // the table alone, as today
-export function inferColumns(table: CsvTable): ExportColumn[]; // fallback kinds
+export function buildCsv(sheet: ExportSheet): Blob;                 // percent as 0 to 100, dates as text
+export function inferColumns(table: CsvTable): ExportColumn[];
 export function sheetFromTable(name: string, table: CsvTable, kpis?: readonly ExportKpi[]): ExportSheet;
-export function exportFileName(subject: string, parts: readonly string[], now: Date, format: ExportFormat): string;
+export function exportFileName(subject: string, format: ExportFormat, now: Date): string;
 ```
 
+This is the API as built in phase 1. Still to add, in the phase that first needs each: `band` on a column (phase 2),
+`tone` on a column for tags (phase 2), `hint` and `change` on a tile (phase 4).
+
 `buildWorkbook` lazy loads the writer, resolves nothing from the DOM (the caller passes colors from `readWorkbookColors()`),
-and throws a typed `ExportError` (`too-many-rows`, `too-many-sheets`, `write-failed`) the menu turns into a toast.
+and throws a typed `ExportError` (`no-sheets`, `too-many-sheets`). A sheet past the row cap is cut, not refused.
 Every text value goes through `safeText` inside the module.
 
 ### 6.3 Inference fallback
@@ -527,8 +512,10 @@ date, zebra fills). Node stands in for the browser; no modest laptop and no real
   element before `<pageMargins>` and one external relationship per link in the sheet's `.rels` file. The cell keeps its
   plain text, so a previewer that does not calculate still shows the address. LibreOffice reads the links and keeps them.
   Excel allows 65,530 links on a sheet; the module links the first 65,530 and leaves the rest as text.
-- **Not checked by eye:** Excel, Numbers and Google Sheets. The files are valid XML in the order the format asks for, and
-  LibreOffice accepts them. The owner opens the phase 1 Keywords file in Excel once before phase 2 starts.
+- **Excel (checked by script after phase 1):** Excel for Mac opens the phase 1 Keywords file with no repair prompt and
+  reports 2 sheets, the filter on, 2 links (one with a `#` fragment, one with non-ASCII characters) and the right date.
+- **Not checked:** Numbers and Google Sheets, and how the file looks in Excel (the script read values, not pixels).
+- **Known limit:** the zebra fill is written per row, so a sort done in Excel moves the stripes with the rows.
 
 ## 8. Phased build plan
 

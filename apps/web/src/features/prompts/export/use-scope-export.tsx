@@ -77,7 +77,7 @@ export function useScopeExport({ rows, engines, range, waiting }: ScopeExportInp
           void write(async () => ({
             blob: await buildWorkbook(
               {
-                context: [],
+                context: [[t('facets.export.window'), `${range.from} to ${range.to}`]],
                 sheets: [sheetFromTable(t('facets.export.sheet'), buildPromptExport(rows, engines, labels))],
                 words,
               },
