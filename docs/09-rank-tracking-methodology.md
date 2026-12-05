@@ -18,7 +18,9 @@ This document defines what a rank is, how every SEO metric is computed, and whic
 | **Beyond depth** | Not ranked within the depth requested. Stored as `organic_rank = NULL` with `depth_requested`. It means "not in top N", not "does not rank" |
 | **Entity rank** | Best (lowest) organic rank among all URLs matching the entity's domain rules |
 | **Ranking URL** | The URL at the entity rank |
-| **Deep check** | A check at depth 100. Every check is one; the `weekly` profile makes it once a week, on the project's deep-check weekday (default Monday) |
+| **Deep check** | A check at depth 100. Every check is one. Under a daily cadence the `weekly` profile makes it once a week, on the project's deep-check weekday (default Monday); on the monthly default every scheduled run is one for every profile |
+| **Anchor day** | The day of the month a project's monthly rank checks, keyword metrics and site crawl run: the project-local date of its first keyword's first check, at most the 28th. Runs are queued between 00:00 and 09:00 project time |
+| **Check cadence** | How often a project's rank checks run: monthly (default since 2026-12-05), weekly or daily. Every metric below that says "previous check" means the previous check at that cadence |
 
 ### 1.1 Why organic rank is canonical (ADR-007)
 
@@ -62,7 +64,7 @@ Let `r_t` be the entity rank at check `t` (NULL if beyond depth `d_t`).
 | Median rank (window) | `percentile_cont(0.5)` over ranked checks in window | |
 | Days in top N | count of checks with `r_t <= N` in window, with `d_t >= N` | |
 | Rank volatility | `stddev_samp(r_t)` over last 30 ranked checks | Definition in [17-statistical-methodology.md](17-statistical-methodology.md) section 10 |
-| Mean absolute daily change | `mean(abs(r_t - r_{t-1}))` over consecutive ranked pairs | |
+| Mean absolute change per check | `mean(abs(r_t - r_{t-1}))` over consecutive ranked pairs | One month apart on the default cadence |
 | URL stability | share of consecutive pairs with the same ranking URL | 1.0 = stable |
 
 Categorical rank change (when a numeric change is not defined):
@@ -108,8 +110,8 @@ CREATE INDEX ON seo.rank_events (project_id, occurred_at DESC, event_type);
 | `rank_drop` / `rank_gain` | numeric change beyond a per-rule threshold (alerts define thresholds; events store the magnitude) |
 | `url_changed` | ranking URL differs from previous ranked check |
 | `feature_gained` / `feature_lost` | owned SERP feature appears / disappears (per feature type) |
-| `aio_appeared` / `aio_disappeared` | AI Overview present / absent vs previous check |
-| `aio_citation_gained` / `aio_citation_lost` | entity's domain cited / not cited in AI Overview vs previous check where AIO present in both |
+| `aio_appeared` / `aio_disappeared` | AI Overview present / absent vs previous AI Overview check (every second day) |
+| `aio_citation_gained` / `aio_citation_lost` | entity's domain cited / not cited in AI Overview vs previous AI Overview check where AIO present in both |
 | `overtaken_by` | a competitor ranks better than own entity now, and did not in the previous check |
 | `overtook` | own entity ranks better than a competitor now, and did not previously |
 
@@ -120,7 +122,7 @@ Debounce rules for `new_ranking` and `lost_ranking` exist because single-check f
 - **The own side is one.** A keyword's current rank is the best organic rank among all entities with role `own`, and its events are attributed to the primary own entity (a project without one writes no rank events). Each own and competitor entity still has its own `domain_rank_observations` row per check.
 - **The previous check is the last successful check**, held in the state (`previous_rank`, `previous_observed_at`, `previous_depth_requested`). A change is computed within the smaller depth of the two checks: both ranks beyond that depth count as beyond it. A numeric change is written as `rank_gain` or `rank_drop` for every change, with the ranks; thresholds belong to the alert rules.
 - **The debounce run** (`consecutive_beyond`) grows only on a check that looked as deep as the keyword last ranked (`last_ranked_rank`), so a daily depth-20 check cannot declare a keyword seen at 45 lost. A ranked check that is `consistent_beyond` leaves the run alone, so a weekly deep check neither ends it nor hides a later `new_ranking`. `lost_ranking` carries that last rank as `from_rank`.
-- **Features count on the first page only** (the tenth organic result's absolute rank is the limit), so the state does not change with the depth of the check; the feature rows keep the whole truth. The AI Overview is cited, not owned: it is left out of owned feature types and followed by the `aio_*` events.
+- **Features count on the first page only** (the tenth organic result's absolute rank is the limit), so the state does not change with the depth of the check; the feature rows keep the whole truth. The AI Overview is cited, not owned: it is left out of owned feature types and followed by the `aio_*` events. Since 2026-12-05 the `aio_*` events come from the Google AI Overview check (workload `ai_overview`, every second day, depth 10), not from the rank check; that check writes no rank observation, rank event or drop confirmation, so a keyword ranked 15 is never seen as dropped by it.
 - **A grouped sub-result** is another URL at its parent's rank (`all_organic_ranks` repeats the rank, `result_count` counts distinct ranks). The ranking URL changes only between two ranked checks in a row.
 - **The depth of a check is the depth requested.** A SERP that returns fewer results because Google has no more is not told apart yet.
 - **A check that cannot say the site is absent moves nothing (2026-11-02).** The provider sometimes hides where results come from behind a `google.com/goto` link (doc 06 section 5.2). The parser reads the site back from the result's breadcrumb where it can. Hidden results it cannot read stay wrapped; when the own side has no rank and any such result lies within the depth, the site may be among them, so its absence is unknown. The ingest keeps the snapshot as history (`extras.inconclusive.unattributed`) and writes no observation, state, current results or event. A first check like that leaves the keyword without a rank, and it counts as never checked, so the new-keyword tick asks again.
@@ -130,7 +132,7 @@ Debounce rules for `new_ranking` and `lost_ranking` exist because single-check f
 
 ## 5. Project-level SEO metrics
 
-Let K be the set of active tracked keywords in scope (filters: group, term, device, location, intent) and T the check date. For each keyword k, `r_k` is the latest rank on or before T (for daily series) or from the latest deep check (for top-100 metrics).
+Let K be the set of active tracked keywords in scope (filters: group, term, device, location, intent) and T the check date. For each keyword k, `r_k` is the latest rank on or before T (for daily series; on the monthly default, the latest check) or from the latest deep check (for top-100 metrics).
 
 | Metric | Formula | Denominator shown |
 |---|---|---|
@@ -273,6 +275,6 @@ Top-20 is chosen because every check covers it: every check reads the top 100 (d
 | Organic rank | A single non-personalized sample per check from one location and device. Real users see personalized, localized, and experiment-varied SERPs |
 | Visibility | Depends on the CTR curve shape; not comparable across projects; not traffic |
 | Estimated clicks | Uncertain by about 3x (curve disagreement); ignores brand strength, snippet quality, features |
-| Rank changes | One observation per day; 1 to 2 position moves are often noise (see keyword volatility) |
+| Rank changes | One observation per check, one a month by default, so a change is month over month and moves of 1 to 2 positions are often noise (see keyword volatility). A 90-day chart shows about three points |
 | SERP feature ownership | Captured once per check; features rotate |
 | GSC average position | A different measurement (impression-weighted average of topmost position across all users). Never mixed with our rank; shown side by side with its own label ([18-first-party-integrations.md](18-first-party-integrations.md)) |

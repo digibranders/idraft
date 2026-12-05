@@ -16,10 +16,12 @@ Related: [03-system-architecture.md](03-system-architecture.md) sections 5 to 7,
 
 | Workload | Subject | Default cadence | Default window (project local time) | Provider mode |
 |---|---|---|---|---|
-| `seo_rank` | tracked keyword | daily at depth 100 (every profile checks depth 100; the `weekly` profiles check only on `deep_check_weekday`, default 1, Monday; [06](06-dataforseo-seo-integration.md) section 2.2, `backend/src/idraft/ranks/depth.py:15-23`) | 02:00, 6 hours | standard queue |
+| `seo_rank` | tracked keyword | monthly on the project's anchor day, at depth 100 (every scheduled run that is not daily checks depth 100 for every profile; daily and weekly stay choices in the project settings; the `weekly` profiles are refused for new keywords and check only on `deep_check_weekday` under a daily cadence; [06](06-dataforseo-seo-integration.md) section 2.2, `backend/src/idraft/ranks/depth.py`; decision of 2026-12-05) | 00:00, 9 hours | standard queue |
+| `ai_overview` | tracked keyword x device (Google organic SERP at depth 10 with the async AI Overview; writes no rank) | every second day with the AI prompts (cadence `every_two_days`, the project's AI anchor day; only with the `google_ai_overview` platform on; [06](06-dataforseo-seo-integration.md) section 5.5, `backend/src/idraft/ai/schedule.py`, `collectors/ai_overview_checks.py`; 2026-12-05) | 01:00, 8 hours | standard queue |
 | `ai_prompt` | prompt version x engine x country (one answer each; replicates are not built) | every second day from the day the project starts (one schedule with the cadence `every_two_days` and an anchor day; 2026-12-04; base plan at most 150 prompts; `backend/src/idraft/ai/schedule.py:1-85`) | 01:00, 8 hours | standard queue |
 | `ai_mode_keyword` (not built) | tracked keyword (opt-in groups) | weekly | 01:00, 8 hours | standard queue |
-| `keyword_metrics` | keyword x location x language | monthly on the 20th, plus on creation | 03:00, 2 hours | live (Labs) |
+| `keyword_metrics` | keyword x location x language | monthly on the project's anchor day, plus on creation (before 2026-12-05: the 20th) | 00:00, 9 hours | live (Labs) |
+| site crawl (`internal_links.schedule`, not a task workload) | project website | monthly on the project's anchor day by default; weekly and every two weeks keep their intervals, or off (`backend/src/idraft/crawl/schedule.py`; only when `CRAWLS_ENABLED`) | 00:00 to 09:00, a slot spread by project id | crawler |
 | `discovery` (not built) | seed set (`subject_type = 'seed_set'`) | monthly, or manual | 04:00, 4 hours | live |
 | `gsc_sync` | integration | daily | 09:00 America/Los_Angeles, 4 hours ([18](18-first-party-integrations.md) section 13) | API |
 | `bing_sync` (not built) | integration | daily | 07:00 UTC, 4 hours (doc 18 section 13) | API |
@@ -29,7 +31,9 @@ Related: [03-system-architecture.md](03-system-architecture.md) sections 5 to 7,
 
 Not built: `ai_mode_keyword`, `discovery`, `bing_sync`, `cloudflare_sync` and `ai_benchmark` exist only as values of the `TaskWorkload` enum (`backend/src/idraft/domain/workloads.py`). No planner or sync code runs them. The design above stays for when they are built.
 
-Cadences that have a rule: `daily`, `every_two_days` (counted from an anchor day), `weekly` and `monthly` (`backend/src/idraft/domain/schedules.py:25-31`). The web app offers daily, weekly and monthly for ranks; only the AI schedule uses `every_two_days`.
+Cadences that have a rule: `daily`, `every_two_days` (counted from an anchor day), `weekly` and `monthly` (`backend/src/idraft/domain/schedules.py:25-31`). The web app offers daily, weekly and monthly for ranks and metrics; only the AI schedules (`ai_prompt` and `ai_overview`) use `every_two_days`.
+
+**Anchor day (2026-12-05).** Each project holds one anchor day in `core.projects.collection_anchor_day` (1 to 28): the project-local date of its first keyword's first check, or of the day its website was added when it has no keywords yet, clamped to 28. The monthly rank and metrics schedules take their `month_day` from it, and so does the crawl. Migration 0060 set it for every existing project (for Eventus Security, the 24th) and moved their rank and metrics schedules to monthly. Site footprint keeps its own monthly day (1 to 28 from the project id, 01:00 to 04:00) and AI prompts, Search Console and GA4 are unchanged.
 
 High-priority schedules (for example priority-1 keywords daily at `priority_queue`) are just schedules with `priority = 'high'` and `provider_mode = 'priority_queue'`.
 
@@ -85,7 +89,7 @@ for schedule in SELECT ... FROM ops.schedules
 
 | Workload | Selector JSON | Resolves to |
 |---|---|---|
-| `seo_rank` | `{"all": true}` or `{"groups": [...], "terms": [...], "priority_lte": 2}` | active tracked keywords of the project matching filters and whose depth profile has a check today |
+| `seo_rank` | `{"all": true}` or `{"groups": [...], "terms": [...], "priority_lte": 2}` | active tracked keywords of the project matching filters and whose depth profile has a check today (every profile has one on a monthly or weekly cadence) |
 | `ai_prompt` | `{"panels": ["core"], "engines": [...], "priority_subset": "panel:priority"}` | current prompt version of each active prompt that is a member of the panels now |
 | `ai_mode_keyword` | `{"groups": [...]}` | tracked keywords in groups |
 | `keyword_metrics` | `{"stale_days": 25}`; also `all`, `groups`, `terms` (subtrees included; given both, a keyword needs both), and for runs `keyword_ids` and `new` | keywords whose latest metrics snapshot is older than 25 days, or all, or those in the groups and terms, or the ones named, or those with no metrics yet. A keyword over 80 characters is never planned (Labs refuses it) |
@@ -103,7 +107,7 @@ spacing              = min(20 minutes, stagger span / replicates)
 
 With replicates, the first offset is taken modulo the stagger span less the room the later replicates need, so the last replicate of a subject is still due inside the first 80% of the window. In a window too short to hold the replicates 20 minutes apart they move closer together.
 
-- Using a stable hash of the subject means **a keyword is checked at about the same local time every day**, which removes time-of-day variation from its rank history.
+- Using a stable hash of the subject means **a keyword is checked at about the same local time on every run day**, which removes time-of-day variation from its rank history.
 - The last 20% of the window is kept free for retries.
 
 ### 3.4 Idempotency keys
@@ -317,7 +321,7 @@ After a full Redis loss, steps 1 to 7 restore all in-flight work within a few re
 
 | Condition | Flag | Surface |
 |---|---|---|
-| Tracked keyword with no successful check for 36 hours (daily profile) or 9 days (weekly) | `tracked_keyword_state.is_stale = true` | Rank tracker shows stale badge; ops alert if > 5% of project keywords stale |
+| Tracked keyword with no successful check for 36 hours (daily schedule), 9 days (weekly schedule or profile) or 35 days (monthly schedule, the default) | `tracked_keyword_state.is_stale = true` | Rank tracker shows stale badge; ops alert if > 5% of project keywords stale |
 | Prompt-engine pair with no valid observation in 3 days (every second day: the longest gap between runs is 2 days) | stale in prompt state view | Prompt Explorer badge; ops alert if > 5% |
 | Schedule whose `next_run_at` is more than 1 hour in the past | `failed_schedule` | ops alert (planner stuck) |
 | Run in `running` beyond `window_end + 6h` | `overdue_run` | ops alert |
@@ -393,7 +397,8 @@ None of these exists in code (no job, function or test names them). The design s
 
 | Load | Tasks/day | Provider calls/min (avg over window) | Ingest writes |
 |---|---|---|---|
-| 5,000 keywords daily, top 100 | 5,000 SERP tasks | 50 submits + 5,000 fetches over 6 h: about 14/min | 5,000 snapshots, about 30,000 rank rows, 20,000 feature rows per day |
+| 5,000 keywords monthly, top 100 (on the anchor day of one project; projects with different anchor days do not add up) | 5,000 SERP tasks on the anchor day | 50 submits + 5,000 fetches over 9 h (540 min): about 9/min | 5,000 snapshots, about 30,000 rank rows, 20,000 feature rows on that day |
+| 5,000 keywords Google AI Overview check, every second day | 5,000 depth-10 SERP tasks per run day | 50 submits + 5,000 fetches over 8 h (480 min): about 10/min | 5,000 inconclusive snapshots and AI Overview rows per run day, no rank rows |
 | 1,000 prompts every second day, V1 default design (3 tasks per prompt per run, doc 27 section 4.1) | about 3,000 tasks per run day, 10,500 a week (3.5 run days), each run day concentrated in one 8 h window | about 6/min on each run day (3,000 tasks over 480 minutes) | about 10,500 observations, about 83,000 citations per week (at the 7.9 citations per observation this row used before) |
 | Total peak | | under 100/min, 5% of the DataForSEO account limit | under 50 rows/s sustained |
 

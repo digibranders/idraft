@@ -49,26 +49,30 @@ A large GSC property at 50,000 rows per day adds about 2.4 GB per year. This is 
 
 ### 2.1 SEO
 
-Checks per month = keywords x checks per month (30 for daily profiles). Rows per check average about 19 across SEO tables (1 snapshot, about 8 features, 6 domain rank rows, AI Overview rows for 40% of checks, events).
+Checks per month = keywords x checks per month (1 on the monthly default since 2026-12-05, 4.33 weekly, 30 daily). Rows per check average about 19 across SEO tables (1 snapshot, about 8 features, 6 domain rank rows, events), about 7 KB a check (210 MB for 30,000 checks). Rank checks no longer write AI Overview rows; the Google AI Overview check (every second day, 15.2 checks per keyword per month) writes an inconclusive snapshot marker, an AI observation and its citations, and no rank rows. Its row size is not measured yet (spike S-02), so it is not in the table below.
 
 | Load | Checks per month | Rows per year (all SEO tables) | Data per month | Data per year |
 |---|---|---|---|---|
-| 1,000 keywords daily | 30,000 | about 6.8 M | 210 MB | 2.5 GB |
-| 5,000 keywords daily | 150,000 | about 34 M | 1.05 GB | 12.6 GB |
-| 10,000 keywords daily | 300,000 | about 68 M | 2.1 GB | 25 GB |
-| 100,000 rankings daily (for example 25,000 keywords x 4 locale/device variants) | 3,000,000 | about 680 M | 21 GB | 252 GB |
+| 1,000 keywords monthly (default) | 1,000 | about 0.23 M | 7 MB | 0.08 GB |
+| 5,000 keywords monthly | 5,000 | about 1.1 M | 35 MB | 0.42 GB |
+| 10,000 keywords monthly | 10,000 | about 2.3 M | 70 MB | 0.84 GB |
+| 100,000 rankings monthly (for example 25,000 keywords x 4 locale/device variants) | 100,000 | about 22.8 M | 700 MB | 8.4 GB |
+| 1,000 keywords daily (cadence setting) | 30,000 | about 6.8 M | 210 MB | 2.5 GB |
+| 10,000 keywords daily (cadence setting) | 300,000 | about 68 M | 2.1 GB | 25 GB |
+
+Arithmetic: 1,000 keywords x 12 months x 19 rows = 228,000 rows (0.23 M); 1,000 checks x 7 KB = 7 MB a month, x 12 = 84 MB (0.08 GB). The 5,000, 10,000 and 100,000 rows scale by 5, 10 and 100. Daily rows are the earlier figures (30 checks a month).
 
 ### 2.2 AI
 
 | Load | Observations per month | Data per month | Data per year |
 |---|---|---|---|
-| 1,000 prompts/week, V1 default design (about 14,700 obs) | 14,700 | 200 MB | 2.4 GB |
-| 5,000 prompts/week, 3/3/1 replicates | 151,500 | 2.0 GB | 24 GB |
-| 10,000 prompts/week, 3/3/1 replicates | 303,000 | 4.0 GB | 48 GB |
+| 1,000 prompts every second day, V1 default design (3 platforms, 1 answer each: 45.6 observations per prompt) | 45,600 | 0.59 GB | 7.1 GB |
+| 5,000 prompts every second day | 228,000 | 2.96 GB | 35.6 GB |
+| 10,000 prompts every second day | 456,000 | 5.9 GB | 71 GB |
 | 100,000 AI observations per month | 100,000 | 1.3 GB | 16 GB |
-
-Out of date: the three rows that count prompts per week assume twice a week and replicates. The base plan asks every active prompt every second day, one answer per platform: 3 x 15.2 = 45.6 observations per prompt per month, so 1,000 prompts give about 45,600 observations a month (doc 27 section 4.1). Sections 2.2 and 3 and the scenarios built from them are not recomputed here.
 | 1,000,000 AI observations per month | 1,000,000 | 13 GB | 160 GB |
+
+Recomputed 2026-12-05 from the 13 KB an observation takes (1.3 GB for 100,000 observations): the base plan asks every active prompt every second day, 3 x 15.2 = 45.6 observations per prompt per month (doc 27 section 4.1), so 1,000 prompts give 45,600 x 13 KB = 0.59 GB a month and 7.1 GB a year. The Google AI Overview check rows are not included (section 2.1).
 
 ### 2.3 Combined scenarios on idraft's disk budget
 
@@ -90,14 +94,14 @@ Time until limit = limit / PG growth per year (from empty):
 
 | Scenario | PG growth per year | Time until 20 GB (step 1 trigger) | Time until 60 GB (critical alert) | Action |
 |---|---|---|---|---|
-| A. 1,000 keywords daily + 1,000 prompts/week | about 5 GB | 20 / 5 = 4 years | 60 / 5 = 12 years | none |
-| B. 5,000 keywords daily + 1,000 prompts/week | about 15 GB | 20 / 15 = 1.3 years (16 months) | 60 / 15 = 4 years | none in year 1; dedicated 16 GB VPS (step 1) in year 2 |
-| C. 10,000 keywords daily + 5,000 prompts/week | about 49 GB | 20 / 49 = 4.9 months | 60 / 49 = 1.2 years (15 months) | dedicated 16 GB VPS (step 1) within the first 5 months, rehearsed beforehand |
-| D. 100,000 rankings daily + 1M AI obs/month | about 410 GB | 20 / 410 x 365 = 18 days | 60 / 410 x 365 = 53 days (about 8 weeks) | dedicated database host from the start; plan ClickHouse for observation analytics |
+| A. 1,000 keywords monthly + 1,000 prompts (every second day) | about 7.2 GB | 20 / 7.2 = 2.8 years | 60 / 7.2 = 8.3 years | none |
+| B. 5,000 keywords monthly + 1,000 prompts | about 7.5 GB | 20 / 7.5 = 2.7 years | 60 / 7.5 = 8.0 years | none in years 1 and 2; plan step 1 for year 3 |
+| C. 10,000 keywords monthly + 5,000 prompts | about 36.4 GB | 20 / 36.4 = 0.55 years (6.6 months) | 60 / 36.4 = 1.65 years (20 months) | dedicated 16 GB VPS (step 1) within the first 7 months, rehearsed beforehand |
+| D. 100,000 rankings monthly + 1M AI obs/month | about 168 GB | 20 / 168 x 365 = 43 days | 60 / 168 x 365 = 130 days (about 4 months) | dedicated database host from the start; plan ClickHouse for observation analytics |
 
-The 20 GB column fires step 1 and the 60 GB column is the hard stop on the shared host. Step 1 can also fire earlier on memory, load or the other project's needs (section 7). The growth rates are the sums of the rows in sections 2.1 and 2.2 (A: 2.5 + 2.4, B: 12.6 + 2.4, C: 25 + 24, D: 252 + 160), rounded.
+The 20 GB column fires step 1 and the 60 GB column is the hard stop on the shared host. Step 1 can also fire earlier on memory, load or the other project's needs (section 7). The growth rates are the sums of the rows in sections 2.1 and 2.2 (A: 0.08 + 7.1, B: 0.42 + 7.1, C: 0.84 + 35.6, D: 8.4 + 160), rounded, without the Google AI Overview check rows (section 2.1). Before 2026-12-05 the daily-rank scenarios read A about 5 GB, B about 15 GB, C about 49 GB and D about 410 GB a year.
 
-**If raw payloads stayed on local disk** (they do not, ADR-004), they would share the same 60 GB. At the steady states of section 3, scenario A holds about 12 GB of raw after 13 months, so PostgreSQL plus raw reaches 60 GB after about 60 / (5 + 10.8) = 3.8 years (before raw rolls off at 400 days, which flattens it); scenario B holds about 52 GB of raw, so PostgreSQL plus raw grows by about 15 + 48 = 63 GB in the first year and hits 60 GB after about 11 months; at the largest load of section 3 (20 GB raw per month) the budget is gone in about 3 months. Keeping raw in R2 is what makes the shared disk workable.
+**If raw payloads stayed on local disk** (they do not, ADR-004), they would share the same 60 GB. At the steady states of section 3 (recomputed 2026-12-05), scenario A holds about 6.8 GB of raw after 13 months, so PostgreSQL plus raw is about 7.2 + 6.8 = 14 GB at the end of year 1, well inside 60 GB; scenario B holds about 14.9 GB of raw, about 22 GB with PostgreSQL; the largest load of section 3 (67.6 GB of raw at steady state) would use the whole budget on its own. Keeping raw in R2 is what makes the shared disk workable.
 
 Site footprint (WP-78): one read holds at most about 300 answers per platform plus 36 history points per platform
 and a few competitor rows. With the own site and 5 added brands read monthly, a project adds under 4,000 answer rows
@@ -105,15 +109,15 @@ a month, kept per read.
 
 ## 3. R2 raw payload growth
 
-Assumptions (replace with S-02 and S-04 measurements): zstd level 6 compressed advanced SERP JSON is 20 KB at depth 20 and 60 KB at depth 100; a consumer AI raw payload is 8 KB compressed.
+Assumptions (replace with S-02 and S-04 measurements): zstd level 6 compressed advanced SERP JSON is 60 KB at depth 100 (every rank check reads the top 100); a Google AI Overview check (depth 10) is 6 KB, a tenth of that; a consumer AI raw payload is 8 KB compressed.
 
-| Load | Raw per month | 13-month steady state (SERP) + AI kept |
+| Load | Raw per month | 13-month steady state (SERP and AIO kept 400 days, AI kept 13 months) |
 |---|---|---|
-| 1,000 keywords `standard` + 1,000 prompts/week | 0.9 GB | about 12 GB after 13 months (`serp_raw` 400 days), then +1.4 GB per year (AI only) |
-| 5,000 keywords `standard` + 1,000 prompts/week | 4.0 GB | about 52 GB |
-| 10,000 keywords top 100 daily + 10,000 prompts/week | 20 GB | about 265 GB, then +29 GB per year |
+| 1,000 keywords monthly + 1,000 prompts | 0.06 + 0.09 + 0.37 = 0.52 GB | about 6.8 GB |
+| 5,000 keywords monthly + 1,000 prompts | 0.30 + 0.46 + 0.37 = 1.13 GB | about 14.9 GB |
+| 10,000 keywords monthly + 10,000 prompts | 0.60 + 0.91 + 3.65 = 5.16 GB | about 67.6 GB |
 
-Out of date: the raw volumes in this table assume 1,000 prompts a week and depth 20 for most keywords; every check now reads the top 100 and prompts run every second day. Doc 27 section 7 holds the recomputed raw volumes; the steady-state figures here are not recomputed.
+Arithmetic and the 400-day and 13-month factors are in doc 27 section 7 (SERP and AIO 13.3 months, AI 13 months). Before 2026-12-05 this table read 0.9 GB, 4.0 GB and 20 GB a month and about 12 GB, 52 GB and 265 GB at steady state.
 
 Costs are in [27-cost-model.md](27-cost-model.md) section 7 (small relative to collection).
 
@@ -123,7 +127,7 @@ Costs are in [27-cost-model.md](27-cost-model.md) section 7 (small relative to c
 |---|---|---|---|
 | Normalized SEO observations (snapshots, features, domain ranks, events) | PostgreSQL | indefinite | Compact; rank history is the product |
 | `seo.serp_current_results` | PostgreSQL | latest only | Cache |
-| Raw SERP JSON (daily and deep weekly checks) | R2 `serp_raw` | 400 days (13 months plus margin), then deleted (doc 23 section 9.2) | Enough for year-over-year re-parse; older re-parse needs are rare |
+| Raw SERP JSON (monthly rank checks and AI Overview checks) | R2 `serp_raw` | 400 days (13 months plus margin), then deleted (doc 23 section 9.2) | Enough for year-over-year re-parse; older re-parse needs are rare |
 | AI observations incl. answer text | PostgreSQL | indefinite for core-panel prompts; answer text of discovery-only prompts pruned after 25 months (facts, citations and mentions kept) | Answers cannot be re-observed; text is needed to re-derive |
 | Raw AI JSON | R2 `ai_raw` | indefinite | Small; the only evidence of a probabilistic answer |
 | Non-current derivations (old extraction outputs) | PostgreSQL | 90 days | Reproducibility via re-derivation from text |
