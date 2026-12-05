@@ -69,10 +69,11 @@ function strip(items, label) {
 }
 
 /** The frame of the app's Competitors charts: a 24 px title row with the info button, then a 288 px body. */
-function compCard(title, tip, body) {
-  const section = el('section', 'flex h-full min-w-0 flex-col gap-3 rounded-lg border border-border bg-surface px-4 py-3');
+function compCard(title, tip, body, wide = false) {
+  // The full-width chart's card has a 32 px title row and 16 px of padding above and below
+  const section = el('section', `flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-surface px-4 ${wide ? 'py-4' : 'py-3'}`);
   section.setAttribute('aria-label', title);
-  const head = el('div', 'flex items-start justify-between gap-2');
+  const head = el('div', `flex items-start justify-between gap-2 ${wide ? 'min-h-8' : ''}`);
   const about = button(GHOST, 'size-6 px-0', [icon('info', 'shrink-0 size-icon-sm')], `About ${title}`);
   about.dataset.tip = tip;
   head.append(el('h3', 'type-section-title', title), about);
@@ -84,7 +85,7 @@ const TIPS = { line: 'How the measure moves week by week.', bar: 'One bar for ea
 
 function lineCard(title, labels, lines, height = CHART_HEIGHT) {
   const host = chartHost(height, title);
-  const card = compCard(title, TIPS.line, host);
+  const card = compCard(title, TIPS.line, host, true);
   queueMicrotask(() => mountChart(host, () => richLineOption({ labels, lines, format: (v) => `${Math.round(v * 100)}%` })));
   return card;
 }
@@ -146,7 +147,7 @@ function donutCard(title, rows, center) {
 }
 
 const panel = (...nodes) => {
-  const grid = el('div', 'flex flex-col gap-3');
+  const grid = el('div', 'flex flex-col gap-3 [&>*]:shrink-0');
   grid.append(...nodes);
   return grid;
 };
