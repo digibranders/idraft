@@ -402,6 +402,7 @@ describe('the Groups tab: the heat map, the export and the phone list', () => {
       const table = await treegrid();
       await within(table).findByRole('button', { name: 'Open the group Paid Search' });
       await user.click(screen.getByRole('button', { name: 'Export by platform' }));
+      await user.click(await screen.findByRole('menuitem', { name: 'CSV, table only' }));
       expect(await screen.findByText(/^\d+ groups exported$/)).toBeInTheDocument();
       expect(names).toEqual(['groups-by-platform-mention-2026-10-16-to-2026-11-12.csv']);
       const [blob] = blobs;
@@ -458,6 +459,7 @@ describe('the Groups tab: the heat map, the export and the phone list', () => {
       const table = await treegrid();
       await within(table).findByRole('button', { name: 'Open the group Content Marketing' });
       await user.click(screen.getByRole('button', { name: 'Export by platform' }));
+      await user.click(await screen.findByRole('menuitem', { name: 'CSV, table only' }));
       await screen.findByText(/^\d+ groups exported$/);
       expect(await exportedNames()).toEqual(['Content Marketing', 'Paid Search', 'SEO']);
     });
@@ -471,6 +473,7 @@ describe('the Groups tab: the heat map, the export and the phone list', () => {
       const table = await treegrid();
       await within(table).findByRole('button', { name: 'Open the group Content Marketing' });
       await user.click(screen.getByRole('button', { name: 'Export by platform' }));
+      await user.click(await screen.findByRole('menuitem', { name: 'CSV, table only' }));
       expect(await screen.findByText('1 group exported')).toBeInTheDocument();
       expect(await exportedNames()).toEqual(['Content Marketing']);
     });
