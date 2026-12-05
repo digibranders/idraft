@@ -11,6 +11,8 @@ import {
   formatCurrency,
   formatDateRange,
   formatDetailDateTime,
+  formatFullDateTime,
+  formatLogDateTime,
   formatDuration,
   formatInteger,
   formatInterval,
@@ -166,8 +168,10 @@ describe('metric deltas', () => {
 describe('dates', () => {
   const now = new Date('2026-09-29T14:00:00Z');
   it('formats table timestamps in the project timezone', () => {
-    expect(formatTableDateTime('2026-09-29T13:02:00Z', 'Asia/Kolkata', now)).toBe('Sep 29, 18:32');
-    expect(formatTableDateTime('2025-09-29T13:02:00Z', 'Asia/Kolkata', now)).toBe('Sep 29, 2025, 18:32');
+    expect(formatTableDateTime('2026-09-29T13:02:00Z', 'Asia/Kolkata', now)).toBe('Sep 29');
+    expect(formatTableDateTime('2025-09-29T13:02:00Z', 'Asia/Kolkata', now)).toBe('Sep 29, 2025');
+    expect(formatLogDateTime('2026-09-29T13:02:00Z', 'Asia/Kolkata', now)).toBe('Sep 29, 18:32');
+    expect(formatLogDateTime('2025-09-29T13:02:00Z', 'Asia/Kolkata', now)).toBe('Sep 29, 2025, 18:32');
     expect(formatTableDate('2026-09-29T13:02:00Z', 'Asia/Kolkata', now)).toBe('Sep 29');
     expect(formatTableDate('2025-09-29T13:02:00Z', 'Asia/Kolkata', now)).toBe('Sep 29, 2025');
   });
@@ -180,14 +184,18 @@ describe('dates', () => {
     expect(formatIsoDate('2026-09-29T22:30:00Z', 'Europe/Berlin')).toBe('2026-09-30');
     expect(formatIsoDate(new Date('2026-01-01T03:00:00Z'), 'America/New_York')).toBe('2025-12-31');
   });
-  it('formats detail timestamps with a timezone name', () => {
-    expect(formatDetailDateTime('2026-09-29T22:32:00Z', 'America/New_York')).toBe('Sep 29, 2026 · 18:32 EDT');
+  it('formats detail dates without the time', () => {
+    expect(formatDetailDateTime('2026-09-29T22:32:00Z', 'America/New_York')).toBe('Sep 29, 2026');
+  });
+  it('formats the full timestamp with a timezone name for hover text and logs', () => {
+    expect(formatFullDateTime('2026-09-29T22:32:00Z', 'America/New_York')).toBe('Sep 29, 2026, 18:32 EDT');
+    expect(formatFullDateTime('2026-10-31T15:18:00Z', 'Asia/Kolkata')).toBe('Oct 31, 2026, 20:48 GMT+5:30');
   });
   it('formats relative freshness', () => {
     expect(formatRelative('2026-09-29T13:48:00Z', 'UTC', now)).toBe('12m ago');
     expect(formatRelative('2026-09-29T11:00:00Z', 'UTC', now)).toBe('3h ago');
     expect(formatRelative('2026-09-27T14:00:00Z', 'UTC', now)).toBe('2d ago');
-    expect(formatRelative('2026-09-10T14:00:00Z', 'UTC', now)).toBe('Sep 10, 14:00');
+    expect(formatRelative('2026-09-10T14:00:00Z', 'UTC', now)).toBe('Sep 10');
   });
   it('never converts business dates and uses words for ranges', () => {
     expect(formatBusinessDate('2026-09-29')).toBe('Sep 29, 2026');

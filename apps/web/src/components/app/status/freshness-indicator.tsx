@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Tooltip } from '@/components/ui/tooltip';
-import { formatRelative } from '@/lib/format';
+import { formatFullDateTime, formatRelative } from '@/lib/format';
 
 /** The relative time is read again every minute; the tick is silent (17 section 7.1). */
 const TICK_MS = 60_000;
@@ -51,7 +51,10 @@ export function FreshnessIndicator({
   if (state === 'none' || lastAnswerAt === null) return <span className="type-meta">{text}</span>;
   return (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 align-middle">
-      <Tooltip content={tooltip(formatRelative(lastAnswerAt, timeZone, now))}>
+      <Tooltip
+        content={tooltip(formatRelative(lastAnswerAt, timeZone, now))}
+        detail={formatFullDateTime(lastAnswerAt, timeZone)}
+      >
         <button type="button" className="cursor-default rounded-sm type-meta focus-visible:focus-ring">
           <time dateTime={lastAnswerAt}>{text}</time>
         </button>

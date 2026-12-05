@@ -5,7 +5,7 @@ import { useCallback, useMemo } from 'react';
 
 import { clockOf, selectorParts, WEEKDAYS, type SelectorNames, type SelectorPart } from './schedule-model';
 import type { Schedule, Selector } from '@/lib/api/types';
-import { formatList, formatTableDateTime } from '@/lib/format';
+import { formatList, formatLogDateTime } from '@/lib/format';
 import { useKeywordGroups, useVocabularies, type TaxonomyScope } from '@/lib/keywords/taxonomy-reads';
 
 /**
@@ -113,7 +113,7 @@ export function useScheduleWords(): ScheduleWords {
   );
   const nextRun = useCallback(
     (schedule: Schedule, projectTimeZone: string): string => {
-      const when = formatTableDateTime(schedule.next_run_at, schedule.timezone);
+      const when = formatLogDateTime(schedule.next_run_at, schedule.timezone);
       return schedule.timezone === projectTimeZone
         ? t('nextRun', { when })
         : t('nextRunInZone', { when, timezone: schedule.timezone });

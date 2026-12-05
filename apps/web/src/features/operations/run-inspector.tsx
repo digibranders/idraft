@@ -18,7 +18,7 @@ import { CollectionStatusIcon } from '@/components/app/status/collection-progres
 import { isApiProblem } from '@/lib/api/problem';
 import { useErrorId } from '@/lib/api/use-error-id';
 import type { Run, RunDetail } from '@/lib/api/types';
-import { EMPTY_VALUE, formatCurrency, formatDetailDateTime, formatInteger } from '@/lib/format';
+import { EMPTY_VALUE, formatCurrency, formatFullDateTime, formatInteger } from '@/lib/format';
 import { money } from '@/lib/format/money';
 import { collectionStatusOf, isOpenRun } from '@/lib/runs/run-status';
 import { taskSummary } from '@/lib/runs/task-summary';
@@ -65,7 +65,7 @@ export function RunInspector({
   const errorId = useErrorId(detail.error);
 
   const when = (instant: string | null): string =>
-    instant === null ? EMPTY_VALUE : formatDetailDateTime(instant, timeZone);
+    instant === null ? EMPTY_VALUE : formatFullDateTime(instant, timeZone);
   const cost = (value: string | null): string => (value === null ? EMPTY_VALUE : formatCurrency(money(value)));
   const startedBy = (candidate: Run): string =>
     candidate.created_by === null || candidate.created_by.actor_type === 'system'

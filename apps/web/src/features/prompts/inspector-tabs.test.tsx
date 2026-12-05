@@ -413,7 +413,7 @@ describe('the Latest tab', () => {
     // The time is the day and the clock, with the exact time as its name
     expect(
       within(chatgpt)
-        .getByText(/^Nov 12, \d\d:\d\d$/)
+        .getByText(/^Nov 12$/)
         .closest('time'),
     ).toHaveAttribute('aria-label', expect.stringContaining('Nov 12, 2026'));
     expect(await within(gemini).findByText('gemini-3')).toBeInTheDocument();
@@ -506,7 +506,7 @@ describe('the Latest tab', () => {
     serveTwoAnswers();
     renderOn('viewer', opened);
     const inspector = await panel();
-    const time = (await within(inspector).findAllByText(/^Nov 12, \d\d:\d\d$/))[0];
+    const time = (await within(inspector).findAllByText(/^Nov 12$/))[0];
     expect(time?.closest('time')).toHaveAttribute('tabindex', '0');
   });
 

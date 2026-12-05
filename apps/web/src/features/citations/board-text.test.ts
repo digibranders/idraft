@@ -51,10 +51,8 @@ describe('the words of the Citations scope', () => {
   });
 
   it('writes the footer freshness (C 189)', () => {
-    expect(updatedText({ latest_answer_at: LATEST, latest_run_number: 48 }, ZONE, t)).toBe(
-      'Updated Sep 28, 02:15 · run 48',
-    );
-    expect(updatedText({ latest_answer_at: LATEST, latest_run_number: null }, ZONE, t)).toBe('Updated Sep 28, 02:15');
+    expect(updatedText({ latest_answer_at: LATEST, latest_run_number: 48 }, ZONE, t)).toBe('Updated Sep 28 · run 48');
+    expect(updatedText({ latest_answer_at: LATEST, latest_run_number: null }, ZONE, t)).toBe('Updated Sep 28');
     expect(updatedText({ latest_answer_at: null, latest_run_number: null }, ZONE, t)).toBeNull();
   });
 });

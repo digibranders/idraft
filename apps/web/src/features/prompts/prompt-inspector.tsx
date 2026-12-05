@@ -27,6 +27,7 @@ import {
 import { asMenuItems, PROMPT_ACTION_ENTRIES, withActionEntries } from './seams/actions';
 import { PROMPT_TAB_ENTRIES, promptTabs, type PromptInspectorTab, type PromptTabContext } from './seams/inspector-tabs';
 import { chosenTab } from './seams/shared';
+import { DateStamp } from '@/components/app/date-stamp';
 import { Inspector } from '@/components/app/inspector/inspector';
 import type { InspectorNavigation } from '@/components/app/inspector/inspector-header';
 import { InspectorSection } from '@/components/app/inspector/inspector-section';
@@ -43,7 +44,7 @@ import { projectKey } from '@/lib/api/keys';
 import { isApiProblem, retryMinutes, type ApiProblem } from '@/lib/api/problem';
 import { useErrorId } from '@/lib/api/use-error-id';
 import type { ProjectEngine, Prompt } from '@/lib/api/types';
-import { EMPTY_VALUE, formatDetailDateTime, formatInteger, formatList, formatRelative } from '@/lib/format';
+import { EMPTY_VALUE, formatFullDateTime, formatInteger, formatList, formatRelative } from '@/lib/format';
 import { languageName } from '@/lib/format/language';
 import { useCountries } from '@/lib/locations/countries';
 import { useCan, useMembership } from '@/lib/permissions';
@@ -317,7 +318,7 @@ export function PromptInspector({
         label: t('importance'),
         value: <span className="num">{formatInteger(candidate.importance)}</span>,
       },
-      { id: 'added', label: t('added'), value: formatDetailDateTime(candidate.created_at, timeZone) },
+      { id: 'added', label: t('added'), value: <DateStamp instant={candidate.created_at} timeZone={timeZone} /> },
       { id: 'addedBy', label: t('addedBy'), value: candidate.created_by?.name ?? t('system') },
     ];
   };
@@ -434,7 +435,9 @@ export function PromptInspector({
         positionText,
         freshness:
           counts.row?.last_observed_at == null ? null : (
-            <span>{t('updated', { time: formatRelative(counts.row.last_observed_at, timeZone) })}</span>
+            <span title={formatFullDateTime(counts.row.last_observed_at, timeZone)}>
+              {t('updated', { time: formatRelative(counts.row.last_observed_at, timeZone) })}
+            </span>
           ),
         navigation,
         badges:

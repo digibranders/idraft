@@ -234,7 +234,7 @@ describe('the Screenshot column', () => {
     const button = screen.getByRole('button', { name: /Open the latest ChatGPT answer screenshot/ });
     await user.click(button);
     const dialog = await screen.findByRole('dialog', { name: 'Answer screenshot' });
-    expect(within(dialog).getByText('ChatGPT · Sep 28, 01:14')).toBeInTheDocument();
+    expect(within(dialog).getByText('ChatGPT · Sep 28')).toBeInTheDocument();
     expect(within(dialog).getByText('What CRM do small teams choose?')).toBeInTheDocument();
     expect(
       within(dialog).getByRole('img', { name: 'The latest ChatGPT answer to the prompt, as the page showed it' }),

@@ -91,7 +91,7 @@ export function useAfterAdd({ scope, open, engines }: UseAfterAddInput): AfterAd
     if (engines.length === 0 || next.status !== 'ready') return null;
     return next.nextRunAt === null || next.timeZone === null
       ? plan('paused')
-      : plan('nextRun', { when: formatDetailDateTime(next.nextRunAt, next.timeZone, locale) });
+      : plan('nextRun', { when: formatDetailDateTime(next.nextRunAt, next.timeZone) });
   };
 
   /** Brings the added prompts' archive about: exactly the ids the add created. */

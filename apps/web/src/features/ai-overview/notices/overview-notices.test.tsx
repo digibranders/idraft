@@ -82,7 +82,7 @@ describe('OverviewNotices', () => {
     const first = renderWithProviders(page({ kind: 'firstAnswers', nextRunAt: '2026-11-13T02:00:00Z' }, true));
     expect(banners(first.container)[0]).toHaveClass('bg-info-subtle');
     // In the project's zone (Berlin)
-    expect(screen.getByText('First answers arrive after Nov 13, 03:00')).toBeInTheDocument();
+    expect(screen.getByText('First answers arrive after Nov 13')).toBeInTheDocument();
     first.unmount();
 
     const generic = renderWithProviders(page({ kind: 'firstAnswers', nextRunAt: null }, true));

@@ -65,8 +65,8 @@ test.describe('The Citations page (WP-77)', () => {
       await expect(
         page.getByText(`${formatInteger(pages.own)} pages · ${formatInteger(enabled.strip.citations)} citations`),
       ).toBeVisible();
-      // ChatGPT runs at 02:10 and Gemini at 02:12: the freshness is the latest answer in scope
-      await expect(page.getByText('Updated Sep 28, 02:12 · run 48')).toBeVisible();
+      // The freshness is a date; its time is the hover text
+      await expect(page.getByText('Updated Sep 28 · run 48')).toBeVisible();
       await expect(viewsOf(page).getByRole('link', { name: /^Gap analysis/ })).toContainText(
         formatInteger(enabled.gaps.gaps),
       );
@@ -89,7 +89,7 @@ test.describe('The Citations page (WP-77)', () => {
           `${formatInteger(chatgpt.pages.own)} pages · ${formatInteger(chatgpt.strip.citations)} citations`,
         ),
       ).toBeVisible();
-      await expect(page.getByText('Updated Sep 28, 02:10 · run 48')).toBeVisible();
+      await expect(page.getByText('Updated Sep 28 · run 48')).toBeVisible();
     }
 
     // A header sorts descending first, then ascending

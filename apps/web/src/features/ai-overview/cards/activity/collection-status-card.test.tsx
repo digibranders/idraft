@@ -79,10 +79,10 @@ describe('the collection status card', () => {
   it('shows the newest finished run with its counts, its status and the next run', async () => {
     serve({ runs: [FINISHED] });
     render();
-    expect(await screen.findByText('AI prompts, Nov 12, 02:10')).toBeInTheDocument();
+    expect(await screen.findByText('AI prompts, Nov 12')).toBeInTheDocument();
     expect(screen.getByText('238 of 250 answers asked collected, 12 failed')).toBeInTheDocument();
     expect(screen.getByText('Completed with errors')).toBeInTheDocument();
-    expect(screen.getByText('Next run: Nov 16, 20:30')).toBeInTheDocument();
+    expect(screen.getByText('Next run: Nov 16')).toBeInTheDocument();
   });
 
   it('asks the newest 10 runs of the AI workload, and the schedules once for the card', async () => {
@@ -153,14 +153,14 @@ describe('the collection status card', () => {
       ],
     });
     render();
-    expect(await screen.findByText('1 run was blocked by the budget, the latest on Nov 12, 09:00')).toBeInTheDocument();
+    expect(await screen.findByText('1 run was blocked by the budget, the latest on Nov 12')).toBeInTheDocument();
   });
 
   it('shows an empty state with the next run when no AI run has finished', async () => {
     serve({ runs: [] });
     render();
     expect(await screen.findByRole('heading', { name: 'No AI run has finished yet' })).toBeInTheDocument();
-    expect(screen.getByText('The next run is on Nov 16, 20:30.')).toBeInTheDocument();
+    expect(screen.getByText('The next run is on Nov 16.')).toBeInTheDocument();
   });
 
   it('says in the empty state that every schedule is paused, and not that none is', async () => {
@@ -294,7 +294,7 @@ describe('the collection status card', () => {
     const { container } = render();
     await screen.findByRole('heading', { name: 'No AI run has finished yet' });
     expect(container.querySelector('section > p.sr-only')?.textContent).toBe(
-      'No finished AI run to report. Next run: Nov 16, 20:30.',
+      'No finished AI run to report. Next run: Nov 16.',
     );
   });
 

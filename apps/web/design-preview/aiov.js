@@ -31,6 +31,7 @@ const title = el('h1', 'sr-only', 'AI visibility overview');
 const UPDATED = `Updated ${RUNS.last} · run ${RUNS.number}`;
 const meta = el('span', 'hidden 2xl:inline type-meta whitespace-nowrap', UPDATED);
 const footnote = el('p', '2xl:hidden type-meta', UPDATED);
+meta.title = footnote.title = RUNS.lastFull;
 const status = el('div', 'flex items-center gap-x-3 min-w-0');
 status.append(meta, custom.badge);
 const actions = el('div', 'flex items-center gap-2');

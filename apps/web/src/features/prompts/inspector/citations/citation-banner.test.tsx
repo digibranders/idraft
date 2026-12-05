@@ -21,16 +21,12 @@ const bannerOf = (container: HTMLElement): HTMLElement => {
 describe('the citation banner', () => {
   it('says Cited in 3 of 8 answers with the last answer and the own pages', () => {
     renderBanner();
-    expect(
-      screen.getByText('Cited in 3 of 8 answers; last answer Nov 11, 09:05; 4 pages of yours cited'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Cited in 3 of 8 answers; last answer Nov 11; 4 pages of yours cited')).toBeInTheDocument();
   });
 
   it('says one own page in the singular', () => {
     renderBanner({ cited: 1, answers: 1, ownPages: 1 });
-    expect(
-      screen.getByText('Cited in 1 of 1 answer; last answer Nov 11, 09:05; 1 page of yours cited'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Cited in 1 of 1 answer; last answer Nov 11; 1 page of yours cited')).toBeInTheDocument();
   });
 
   it('uses the info tone when the own domain is cited and the neutral tone when it is not', () => {
@@ -44,13 +40,13 @@ describe('the citation banner', () => {
 
   it('says Cited in 0 of 8 answers, with no count of own pages, when it is not cited', () => {
     renderBanner({ cited: 0, ownPages: 0 });
-    expect(screen.getByText('Cited in 0 of 8 answers; last answer Nov 11, 09:05')).toBeInTheDocument();
+    expect(screen.getByText('Cited in 0 of 8 answers; last answer Nov 11')).toBeInTheDocument();
     expect(screen.queryByText(/pages? of yours/)).toBeNull();
   });
 
   it('leaves the own pages out when their count is not known', () => {
     renderBanner({ ownPages: null });
-    expect(screen.getByText('Cited in 3 of 8 answers; last answer Nov 11, 09:05')).toBeInTheDocument();
+    expect(screen.getByText('Cited in 3 of 8 answers; last answer Nov 11')).toBeInTheDocument();
   });
 
   it('says there is nothing to count with 0 answers, and draws no banner', () => {

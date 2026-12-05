@@ -255,7 +255,7 @@ describe('Entities, the Added column', () => {
     ] as const) {
       const cell = within(rowOf(found, name)).getByText('Jun 1');
       // The full timestamp is in the project time zone (Berlin is on summer time in June)
-      expect(cell).toHaveAttribute('title', `Jun 1, 2026 ${String.fromCharCode(183)} 11:00 GMT+2`);
+      expect(cell).toHaveAttribute('title', 'Jun 1, 2026, 11:00 GMT+2');
     }
     expect(within(own).getByRole('columnheader', { name: 'Added' })).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
@@ -276,7 +276,7 @@ describe('Entities, the Added column', () => {
     renderWithProviders(as('editor', <EntitiesScreen {...SCOPE} timeZone="Asia/Kolkata" />));
     const competitors = await table('Competitors');
     const cell = within(rowOf(competitors, 'Brightwave')).getByText('Mar 10');
-    expect(cell).toHaveAttribute('title', `Mar 10, 2026 ${String.fromCharCode(183)} 05:00 GMT+5:30`);
+    expect(cell).toHaveAttribute('title', 'Mar 10, 2026, 05:00 GMT+5:30');
   });
 
   it('shows each role its own date, so a competitor added again shows the later one', async () => {

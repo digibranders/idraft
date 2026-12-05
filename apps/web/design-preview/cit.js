@@ -188,6 +188,7 @@ scopeBar.append(platformSelect.trigger, groupSelect.trigger, runsSelect.trigger,
 
 // Freshness sits in the table's footer, so the scope and Export keep to one row at 1440 px
 const updated = el('span', 'ml-auto type-meta whitespace-nowrap', `Updated ${RUNS.last} · run ${RUNS.number}`);
+updated.title = RUNS.lastFull;
 const exportButton = el('button', BUTTON);
 exportButton.type = 'button';
 exportButton.dataset.previewNote = 'Exporting citations';

@@ -12,6 +12,7 @@ import { answerSegments, type AnswerSegment } from './answer-segments';
 import { MarkedAnswer } from './marked-answer';
 import { failedReasonKey, outcomeKey } from './prompt-model';
 import { aiKey, fetchRawAnswer, observationQuery, type ObservationAnswer, type PromptScope } from './prompt-queries';
+import { DateStamp } from '@/components/app/date-stamp';
 import { AnswerComparePanel, type AnswerCompareState } from '@/components/app/evidence/answer-compare-panel';
 import { AnswerViewMode, type AnswerView } from '@/components/app/evidence/answer-view-mode';
 import { CitationList, citationItemId, type CitationListItem } from '@/components/app/evidence/citation-list';
@@ -39,7 +40,7 @@ import { useErrorId } from '@/lib/api/use-error-id';
 import { downloadUrl } from '@/lib/dom/download';
 import { entityColorOf } from '@/lib/entities/colors';
 import { projectEntitiesQuery } from '@/lib/entities/project-entities';
-import { EMPTY_VALUE, formatDetailDateTime, formatInteger, formatTableDateTime, webHref } from '@/lib/format';
+import { EMPTY_VALUE, formatInteger, formatTableDateTime, webHref } from '@/lib/format';
 import { useCan } from '@/lib/permissions';
 
 /** How long the address of a downloaded raw answer lives, in milliseconds. */
@@ -367,7 +368,7 @@ function AnswerInspectorBody({
     const checkHref = shown.check_url === null ? null : webHref(shown.check_url);
     return [
       { id: 'engine', label: t('engine'), value: engineName(shown.engine_code) },
-      { id: 'observed', label: t('observed'), value: formatDetailDateTime(shown.observed_at, timeZone) },
+      { id: 'observed', label: t('observed'), value: <DateStamp instant={shown.observed_at} timeZone={timeZone} /> },
       { id: 'model', label: t('model'), value: shown.model_reported ?? EMPTY_VALUE },
       { id: 'outcome', label: t('outcome'), value: words(`outcomes.${outcomeKey(shown.status, shown.facts)}`) },
       ...(checkHref !== null

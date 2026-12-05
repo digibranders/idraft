@@ -14,7 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useErrorId } from '@/lib/api/use-error-id';
 import type { AlertEvent, AlertRule, Severity } from '@/lib/api/types';
-import { formatTableDateTime } from '@/lib/format';
+import { formatFullDateTime, formatLogDateTime } from '@/lib/format';
 
 const SEVERITY_TONE = { info: 'info', warning: 'warning', critical: 'negative' } as const satisfies Record<
   Severity,
@@ -50,8 +50,11 @@ export function RecentAlerts({ scope, rules, timeZone, canWrite, brandName }: Re
       id: 'when',
       header: t('columns.when'),
       cell: (event) => (
-        <span className="num whitespace-nowrap text-foreground-secondary">
-          {formatTableDateTime(event.occurred_at, timeZone)}
+        <span
+          className="num whitespace-nowrap text-foreground-secondary"
+          title={formatFullDateTime(event.occurred_at, timeZone)}
+        >
+          {formatLogDateTime(event.occurred_at, timeZone)}
         </span>
       ),
     },

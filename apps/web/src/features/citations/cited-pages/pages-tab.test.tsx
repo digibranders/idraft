@@ -57,7 +57,7 @@ describe('the Cited pages tab', () => {
     expect(
       screen.getByText(`${String(EXPECTED.pages.own)} pages · ${String(EXPECTED.strip.citations)} citations`),
     ).toBeVisible();
-    expect(screen.getByText('Updated Sep 28, 02:10 · run 48')).toBeVisible();
+    expect(screen.getByText('Updated Sep 28 · run 48')).toBeVisible();
     expect(await axe(container)).toHaveNoViolations();
   });
 

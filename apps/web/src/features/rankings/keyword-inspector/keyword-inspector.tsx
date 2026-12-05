@@ -27,7 +27,7 @@ import { announce } from '@/lib/a11y/announcer';
 import { isApiProblem } from '@/lib/api/problem';
 import type { TrackedKeywordRow } from '@/lib/api/types';
 import { copyText } from '@/lib/dom/clipboard';
-import { formatRelative } from '@/lib/format';
+import { formatFullDateTime, formatRelative } from '@/lib/format';
 import { languageName } from '@/lib/format/language';
 import { useDepthLabel } from '@/lib/keywords/use-depth-label';
 import { useCan } from '@/lib/permissions';
@@ -157,7 +157,11 @@ export function KeywordInspector({
         frequentAction: frequentAction?.(trackedKeywordId, scopeOf?.is_active ?? false),
         onOpenPage,
         freshness:
-          fetchedAt === null ? null : <span>{t('updated', { time: formatRelative(fetchedAt, timeZone) })}</span>,
+          fetchedAt === null ? null : (
+            <span title={formatFullDateTime(fetchedAt, timeZone)}>
+              {t('updated', { time: formatRelative(fetchedAt, timeZone) })}
+            </span>
+          ),
         moreActions,
         moreButtonRef: moreButton,
       }}

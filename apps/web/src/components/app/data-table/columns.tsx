@@ -10,7 +10,8 @@ import {
   formatCurrency,
   formatDuration,
   formatInteger,
-  formatTableDate,
+  formatFullDateTime,
+  formatLogDateTime,
   formatTableDateTime,
 } from '@/lib/format';
 import { COLUMN_TYPES, type ColumnType } from '@/lib/tables/column-types';
@@ -260,15 +261,15 @@ export const col = {
     return numeric(id, 'currency', value, options, (number) => formatCurrency(number));
   },
 
-  /** A date and time in the project's time zone (`Sep 29, 18:32`), newest first. */
+  /** A date in the project's time zone (`Sep 29`), newest first. The full time is the hover text, or shows with `withTime`. */
   date<TRow>(
     id: string,
     value: (row: TRow) => string | null,
     options: Options & {
       timeZone: string;
       secondary?: boolean | undefined;
-      /** The day only (`Sep 29`), without the time. */
-      dateOnly?: boolean | undefined;
+      /** The time too (`Sep 29, 18:32`), for a log whose entries can share a day. */
+      withTime?: boolean | undefined;
       /** What a row without a date shows; `Not known` when the column gives none. */
       unknown?: ((row: TRow) => UnknownValue) | undefined;
       /** A word before the date, such as a "Stale" marker; `null` for a row without one. */
@@ -294,9 +295,12 @@ export const col = {
           return marker === null ? unknown : <Marked marker={marker}>{unknown}</Marked>;
         }
         const date = (
-          <span className={cn('num', options.secondary === true && 'text-foreground-tertiary', kept)}>
-            {options.dateOnly === true
-              ? formatTableDate(instant, options.timeZone)
+          <span
+            className={cn('num', options.secondary === true && 'text-foreground-tertiary', kept)}
+            title={options.withTime === true ? undefined : formatFullDateTime(instant, options.timeZone)}
+          >
+            {options.withTime === true
+              ? formatLogDateTime(instant, options.timeZone)
               : formatTableDateTime(instant, options.timeZone)}
           </span>
         );

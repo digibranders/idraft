@@ -524,8 +524,9 @@ function topBarActions() {
   return wrap;
 }
 
-/** "Updated Nov 4, 06:12": the time of the last check as a date, as the app says it. */
-const updatedText = () => `Updated ${store.updated === 'Updated just now' ? 'Nov 4, 14:30' : 'Nov 4, 06:12'}`;
+/** "Updated Nov 4": the date of the last check, with its time as the hover text, as the app says it. */
+const updatedText = () => 'Updated Nov 4';
+const updatedTitle = () => (store.updated === 'Updated just now' ? 'Nov 4, 2026, 14:30 UTC' : 'Nov 4, 2026, 06:12 UTC');
 
 function pageRow(items) {
   const wrap = el('div', '@container flex flex-col gap-3');
@@ -561,7 +562,9 @@ function pageRow(items) {
   const right = el('div', 'order-2 ml-auto flex h-control-sm max-w-full min-w-0 items-center gap-3');
   const more = button(SECONDARY, ICON_SM, [icon('ellipsis', 'shrink-0 size-icon-sm')], 'More actions');
   moreMenu(more);
-  right.append(el('p', 'min-w-0 type-meta md:whitespace-nowrap', updatedText()), more);
+  const updatedLine = el('p', 'min-w-0 type-meta md:whitespace-nowrap', updatedText());
+  updatedLine.title = updatedTitle();
+  right.append(updatedLine, more);
   row.append(title, left, right);
   wrap.append(row);
   return wrap;

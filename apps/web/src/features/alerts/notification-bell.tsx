@@ -18,7 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { TextLink } from '@/components/ui/text-link';
 import { useErrorId } from '@/lib/api/use-error-id';
 import type { AlertEvent, Severity } from '@/lib/api/types';
-import { formatRelative } from '@/lib/format';
+import { formatFullDateTime, formatRelativeLog } from '@/lib/format';
 import { useCan } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
 
@@ -103,7 +103,9 @@ export function NotificationBell({ scope, timeZone, brandName, rulesHref }: Noti
                 {isUnread ? <span className="sr-only">{t('unread')} </span> : null}
                 {event.subject_label}
               </span>
-              <span className="shrink-0 num type-meta">{formatRelative(event.occurred_at, timeZone)}</span>
+              <span className="shrink-0 num type-meta" title={formatFullDateTime(event.occurred_at, timeZone)}>
+                {formatRelativeLog(event.occurred_at, timeZone)}
+              </span>
             </span>
             <span className="type-meta">{words.evidenceText(event)}</span>
           </span>

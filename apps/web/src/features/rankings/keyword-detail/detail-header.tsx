@@ -20,7 +20,7 @@ import { Menu, type MenuItemDef } from '@/components/ui/menu';
 import { toast } from '@/components/ui/toast';
 import { announce } from '@/lib/a11y/announcer';
 import { copyText } from '@/lib/dom/clipboard';
-import { formatList, formatRelative, webHref } from '@/lib/format';
+import { formatFullDateTime, formatList, formatRelative, webHref } from '@/lib/format';
 import { languageName } from '@/lib/format/language';
 import { formatInspectTarget } from '@/lib/inspector/placement';
 import { useDepthLabel } from '@/lib/keywords/use-depth-label';
@@ -92,7 +92,9 @@ export function KeywordDetailHeader({
       {lastChecked === null ? null : (
         <>
           <span aria-hidden="true"> {separator} </span>
-          {t('header.updated', { time: formatRelative(lastChecked, timeZone) })}
+          <span title={formatFullDateTime(lastChecked, timeZone)}>
+            {t('header.updated', { time: formatRelative(lastChecked, timeZone) })}
+          </span>
         </>
       )}
     </>

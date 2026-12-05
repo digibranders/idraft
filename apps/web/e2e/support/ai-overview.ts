@@ -87,7 +87,7 @@ export const cardGrid = (page: Page): Locator => page.getByRole('region', { name
 export const cardById = (page: Page, id: string): Locator => cardGrid(page).locator(`[data-layout-card="${id}"]`);
 export const bannersOf = (page: Page): Locator => page.getByRole('main').locator('[data-slot="banner"]');
 /**
- * The freshness text: "AI updated Nov 13, 02:10". It does not change with the scope, so it names no prompt or platform
+ * The freshness text: "AI updated Nov 13". It does not change with the scope, so it names no prompt or platform
  * count. It is in the toolbar from 1440 px and at the foot of the page below that; only one of the two is drawn.
  */
 export const metaLine = (page: Page): Locator =>

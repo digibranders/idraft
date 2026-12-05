@@ -15,7 +15,7 @@ import { Tooltip } from '@/components/ui/tooltip';
 import { NO_TOPIC } from '@/features/prompts/prompt-model';
 import { DRAWER_ENTRY_KEYS } from '@/features/prompts/topics-by-engine/drill';
 import type { PromptSummaryRow, TopicSummaryRow } from '@/lib/api/types';
-import { formatList, formatRelative } from '@/lib/format';
+import { formatFullDateTime, formatList, formatRelative } from '@/lib/format';
 import { useInspectorStepping } from '@/lib/inspector/use-inspector-stepping';
 
 /** The order of a table that has drawn none: no topic is in it. */
@@ -144,7 +144,9 @@ export function useTopicHeader({
     positionText: stepping.positionText,
     freshness:
       row?.last_observed_at == null ? null : (
-        <span>{words('inspector.updated', { time: formatRelative(row.last_observed_at, timeZone) })}</span>
+        <span title={formatFullDateTime(row.last_observed_at, timeZone)}>
+          {words('inspector.updated', { time: formatRelative(row.last_observed_at, timeZone) })}
+        </span>
       ),
     onStep: stepping.onStep,
   };

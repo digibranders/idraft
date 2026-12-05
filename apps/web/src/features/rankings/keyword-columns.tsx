@@ -259,7 +259,6 @@ export function useKeywordColumns(
         width: 104,
         timeZone,
         secondary: true,
-        dateOnly: true,
       }),
     ];
     return columns;

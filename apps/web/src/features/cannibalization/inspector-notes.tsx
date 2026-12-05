@@ -14,7 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/toast';
 import { announce } from '@/lib/a11y/announcer';
-import { browserTimeZone, formatDetailDateTime, formatInteger } from '@/lib/format';
+import { browserTimeZone, formatFullDateTime, formatInteger } from '@/lib/format';
 import { useKeywordNoteWrites, useKeywordNotes, type KeywordNote } from '@/lib/keywords/notes';
 import { NOTE_COUNT_FROM, NOTE_MAX } from '@/lib/pages/notes';
 import { useCan } from '@/lib/permissions';
@@ -211,11 +211,11 @@ function NoteRow({ note, editing, pending, onEdit, onCancel, onSave, onDelete }:
         <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
           <span className="type-body-strong text-foreground">{note.author.name}</span>
           <time dateTime={note.created_at} className="num type-meta text-foreground-secondary">
-            {formatDetailDateTime(note.created_at, timeZone)}
+            {formatFullDateTime(note.created_at, timeZone)}
           </time>
           {note.edited_at === null ? null : (
             <span className="type-meta text-foreground-tertiary">
-              {words('editedAt', { when: formatDetailDateTime(note.edited_at, timeZone) })}
+              {words('editedAt', { when: formatFullDateTime(note.edited_at, timeZone) })}
             </span>
           )}
         </div>

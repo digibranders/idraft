@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { FeedRow, type FeedItem } from './feed-row';
 import {
-  formatDetailDateTime,
+  formatFullDateTime,
   formatMetricDelta,
   formatRankChange,
   formatRelative,
@@ -147,7 +147,7 @@ describe('FeedRow compact', () => {
   it('keeps the longest string formatRelative returns (a different year) on one line, whatever its width', () => {
     const old = '2025-12-29T18:32:00Z';
     const text = formatRelative(old, 'UTC', NOW);
-    expect(text).toBe('Dec 29, 2025, 18:32');
+    expect(text).toBe('Dec 29, 2025');
     const { container } = renderRow(feedItem({ at: old }));
     const time = container.querySelector('time');
     expect(time).toHaveTextContent(text);
@@ -209,7 +209,7 @@ describe('FeedRow compact', () => {
     expect(time).toHaveTextContent('28 days');
     expect(time).not.toHaveTextContent(formatRelative(AT, 'UTC', NOW));
     expect(time).toHaveAttribute('datetime', AT);
-    expect(time).toHaveAttribute('title', formatDetailDateTime(AT, 'UTC'));
+    expect(time).toHaveAttribute('title', formatFullDateTime(AT, 'UTC'));
     expect(time).toHaveClass('shrink-0', 'whitespace-nowrap', 'num');
   });
 
@@ -337,7 +337,7 @@ describe('FeedRow full', () => {
     expect(time).toHaveTextContent('28 days');
     expect(time).not.toHaveTextContent(formatTime(AT, 'UTC'));
     expect(time).toHaveAttribute('datetime', AT);
-    expect(time).toHaveAttribute('title', formatDetailDateTime(AT, 'UTC'));
+    expect(time).toHaveAttribute('title', formatFullDateTime(AT, 'UTC'));
   });
 
   it('gives the clock time no title when there is no atLabel', () => {

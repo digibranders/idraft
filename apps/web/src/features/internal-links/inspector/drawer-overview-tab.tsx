@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import type { ReactElement, ReactNode } from 'react';
 
 import type { PageDrawerContext } from './page-drawer-context';
+import { DateStamp } from '@/components/app/date-stamp';
 import { InspectorSection } from '@/components/app/inspector/inspector-section';
 import { KeyValues } from '@/components/app/inspector/key-values';
 import { TierBadge } from '@/components/app/tier/tier-badge';
@@ -14,7 +15,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LastEditedLine } from '@/features/page-history';
 import { StatusBadge } from '../status-badge';
-import { formatDetailDateTime, formatInteger } from '@/lib/format';
+import { formatInteger } from '@/lib/format';
 import { pageFlags, type FlagKey } from '@/lib/internal-links/page-flags';
 import { SCOPE_KEY } from '@/lib/internal-links/scopes';
 import type { LinkScope } from '@/lib/internal-links/scopes';
@@ -343,7 +344,7 @@ function About({
     {
       id: 'crawled',
       label: t('about.lastCrawled'),
-      value: finished === null ? t('about.notCrawled') : formatDetailDateTime(finished, context.timeZone),
+      value: finished === null ? t('about.notCrawled') : <DateStamp instant={finished} timeZone={context.timeZone} />,
     },
   ];
   return (

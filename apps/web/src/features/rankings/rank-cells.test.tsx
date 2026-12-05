@@ -237,9 +237,7 @@ describe('RankCellView', () => {
       />,
     );
     await user.hover(screen.getByText('stale'));
-    await waitFor(() =>
-      expect(screen.getByText('Last successful check: Oct 29, 2026 · 10:00 UTC.')).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.getByText('Last successful check: Oct 29, 2026.')).toBeInTheDocument());
   });
 
   it('shows a hyphen at depth 100 and at depth 20, with the depth in the words', () => {
@@ -599,7 +597,7 @@ function renderTip(pick: (tips: Tips) => CellTip | undefined): {
   return read;
 }
 
-const DATE = 'Oct 6, 2026 · 02:00 UTC';
+const DATE = 'Oct 6, 2026';
 
 describe('stale tip', () => {
   it('says the rank shown is from the last check that worked, and when that was', () => {

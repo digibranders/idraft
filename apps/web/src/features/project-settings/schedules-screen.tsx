@@ -31,7 +31,7 @@ import { toast } from '@/components/ui/toast';
 import { isApiProblem } from '@/lib/api/problem';
 import { useErrorId } from '@/lib/api/use-error-id';
 import type { Schedule } from '@/lib/api/types';
-import { formatTableDateTime } from '@/lib/format';
+import { formatLogDateTime } from '@/lib/format';
 import { useCan } from '@/lib/permissions';
 import { runsPath } from '@/lib/routes/paths';
 import { useWorkloadName } from '@/lib/workloads/use-workload-name';
@@ -231,7 +231,7 @@ export function SchedulesScreen(props: SchedulesScreenProps): ReactNode {
         <>
           {schedule.is_active ? (
             <span className="block num whitespace-nowrap text-foreground-secondary">
-              {formatTableDateTime(schedule.next_run_at, schedule.timezone)}
+              {formatLogDateTime(schedule.next_run_at, schedule.timezone)}
             </span>
           ) : (
             <Badge tone="warning">{t('pausedBadge')}</Badge>

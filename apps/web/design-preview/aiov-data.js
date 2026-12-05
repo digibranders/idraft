@@ -22,8 +22,8 @@ export const groupOf = (id) => GROUPS.find((group) => group.id === id) ?? GROUPS
 export const BRANDED_LABEL = { exclude: 'Excluded', include: 'Included', only: 'Only' };
 
 /** Last run of the Core panel, from the Prompts fixture. */
-export const RUNS = { number: 48, windowDays: 28, inWindow: 4, last: 'Sep 28, 02:10' };
-const LAST_RUN_BY_PLATFORM = { chatgpt_web: 'Sep 28, 02:10', gemini_web: 'Sep 28, 02:12', google_ai_mode: 'Sep 28, 02:15', google_ai_overview: 'Sep 28, 06:12' };
+export const RUNS = { number: 48, windowDays: 28, inWindow: 4, last: 'Sep 28', lastFull: 'Sep 28, 2026, 02:10 UTC' };
+const LAST_RUN_BY_PLATFORM = { chatgpt_web: 'Sep 28', gemini_web: 'Sep 28', google_ai_mode: 'Sep 28', google_ai_overview: 'Sep 28' };
 
 const hashOf = (text) => [...text].reduce((hash, char) => (Math.imul(hash, 31) + char.charCodeAt(0)) | 0, 7);
 const rng = (text) => seeded(hashOf(text));

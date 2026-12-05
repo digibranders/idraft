@@ -22,7 +22,7 @@ import type { ObservationFactsWithExtra } from '@/lib/api/prompt-facts';
 import type { CitationOut, ProjectEngine } from '@/lib/api/types';
 import { useErrorId } from '@/lib/api/use-error-id';
 import { projectEntitiesQuery } from '@/lib/entities/project-entities';
-import { formatDetailDateTime, formatTableDateTime } from '@/lib/format';
+import { formatFullDateTime, formatTableDateTime } from '@/lib/format';
 import { displayDomain } from '@/lib/format/url';
 
 /** A time with its exact reading in a tooltip is a tab stop, so the keyboard reaches the tooltip (20 section 6.2 rule 6). */
@@ -164,7 +164,7 @@ function LatestCard({
     const hasText = shown.answer_text !== null && shown.answer_text !== '';
     const { segments, clipped } = clipSegments(answerSegments(shown.answer_text ?? '', shown.mentions), EXCERPT_LENGTH);
     const facts: ObservationFactsWithExtra | null = shown.facts;
-    const exact = formatDetailDateTime(shown.observed_at, timeZone);
+    const exact = formatFullDateTime(shown.observed_at, timeZone);
     const separator = <span aria-hidden="true">{separators('separator')}</span>;
     return (
       <div className="flex flex-col gap-3">

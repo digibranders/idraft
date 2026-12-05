@@ -13,7 +13,7 @@ import { toast } from '@/components/ui/toast';
 import { isApiProblem } from '@/lib/api/problem';
 import { apiMutation, apiQuery } from '@/lib/api/query';
 import type { SessionItem } from '@/lib/api/types';
-import { browserTimeZone, formatRelative } from '@/lib/format/date';
+import { browserTimeZone, formatFullDateTime, formatRelativeLog } from '@/lib/format/date';
 import { parseUserAgent } from '@/lib/format/user-agent';
 import { useMe } from '@/lib/session/use-me';
 
@@ -176,8 +176,11 @@ function Sessions(): ReactNode {
                       <td className="hidden px-3 text-foreground-secondary sm:table-cell">
                         <span className="font-mono">{session.ip ?? t('unknownIp')}</span>
                       </td>
-                      <td className="px-3 whitespace-nowrap text-foreground-secondary">
-                        {formatRelative(session.last_seen_at, browserTimeZone())}
+                      <td
+                        className="px-3 whitespace-nowrap text-foreground-secondary"
+                        title={formatFullDateTime(session.last_seen_at, browserTimeZone())}
+                      >
+                        {formatRelativeLog(session.last_seen_at, browserTimeZone())}
                       </td>
                       <td className="px-4 text-right">
                         {session.is_current ? null : (

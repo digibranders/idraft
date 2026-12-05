@@ -246,7 +246,7 @@ export function PlanBlock({
         <Line>
           {nextRun.kind === 'paused'
             ? t('paused')
-            : t('nextRun', { when: formatDetailDateTime(nextRun.at, nextRun.timeZone, locale) })}
+            : t('nextRun', { when: formatDetailDateTime(nextRun.at, nextRun.timeZone) })}
         </Line>
       )}
       {blocked === 'cannotAdd' ? <Line tone="negative">{add('fixLines')}</Line> : null}

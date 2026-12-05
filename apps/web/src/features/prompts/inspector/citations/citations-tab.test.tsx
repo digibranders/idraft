@@ -444,8 +444,8 @@ describe('the scope line', () => {
     serve();
     renderTab({ counts: countsOf('2026-09-01T02:00:00Z') });
     await domainsTable();
-    // The year shows only when it is not the current one
-    expect(screen.getByText(/^No valid answer since Sep 1,.*02:00\.$/)).toBeInTheDocument();
+    // The time is not shown, and the year only when it is not the current one
+    expect(screen.getByText(/^No valid answer since Sep 1\.$/)).toBeInTheDocument();
   });
 
   it('leaves the stale note out for a recent answer', async () => {
@@ -471,7 +471,7 @@ describe('the banner, the lists and the answers in one tab', () => {
     renderTab();
     await domainsTable();
     expect(
-      await screen.findByText('Cited in 4 of 8 answers; last answer Nov 11, 09:05; 4 pages of yours cited'),
+      await screen.findByText('Cited in 4 of 8 answers; last answer Nov 11; 4 pages of yours cited'),
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Top domains' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Top pages' })).toBeInTheDocument();
@@ -501,7 +501,7 @@ describe('the banner, the lists and the answers in one tab', () => {
     const { container } = renderTab();
     await domainsTable();
     const banner = await waitFor(() => bannerOf(container));
-    expect(banner).toHaveTextContent('Cited in 0 of 8 answers; last answer Nov 11, 09:05');
+    expect(banner).toHaveTextContent('Cited in 0 of 8 answers; last answer Nov 11');
     expect(banner.className).toContain('bg-surface-subtle');
     expect(
       screen.getByText('Your site is not cited in any of the 8 answers read. These domains are cited instead.'),
@@ -570,7 +570,7 @@ describe('the banner, the lists and the answers in one tab', () => {
     serve();
     const calls: string[] = [];
     const { user } = renderTab({ onOpenAnswer: (id) => calls.push(id) });
-    await user.click(await screen.findByRole('button', { name: 'Open the ChatGPT answer of Nov 11, 09:05' }));
+    await user.click(await screen.findByRole('button', { name: 'Open the ChatGPT answer of Nov 11' }));
     expect(calls).toEqual(['o1']);
   });
 });

@@ -184,9 +184,7 @@ describe('The latest check', () => {
   it('heads the table with the time of the check and keeps its panel in the tab order', async () => {
     openTab();
     await grid();
-    expect(
-      await screen.findByRole('heading', { level: 2, name: 'Latest check, Nov 2, 2026 · 03:00 GMT+1' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Latest check, Nov 2, 2026' })).toBeInTheDocument();
     expect(screen.getByRole('tabpanel', { name: 'SERP snapshots' })).toHaveAttribute('tabindex', '0');
   });
 
@@ -306,18 +304,18 @@ describe('The snapshot picker', () => {
   it('lists the latest check first and then the older snapshots, newest first, with depth and own rank', async () => {
     const { user } = openTab();
     const names = await openPicker(user, 30);
-    expect(names[0]).toBe('Latest checkNov 2, 03:00 · top 20 · rank 10');
-    expect(names[1]).toBe('Nov 1, 03:00 · top 50 · rank 8');
-    expect(names[2]).toBe('Oct 31, 03:00 · top 100 · rank 12');
+    expect(names[0]).toBe('Latest checkNov 2 · top 20 · rank 10');
+    expect(names[1]).toBe('Nov 1 · top 50 · rank 8');
+    expect(names[2]).toBe('Oct 31 · top 100 · rank 12');
   });
 
   it('says not in the top N where the own site was beyond the depth', async () => {
     const { user } = openTab('?tab=snapshots', BEYOND);
     const names = await openPicker(user, 30);
     expect(names.slice(0, 3)).toEqual([
-      'Latest checkNov 2, 03:00 · top 20 · not in top 20',
-      'Nov 1, 03:00 · top 20 · not in top 20',
-      'Oct 31, 03:00 · top 100 · rank 25',
+      'Latest checkNov 2 · top 20 · not in top 20',
+      'Nov 1 · top 20 · not in top 20',
+      'Oct 31 · top 100 · rank 25',
     ]);
   });
 
@@ -328,7 +326,7 @@ describe('The snapshot picker', () => {
     // The mock moves this keyword to another ranking page twice in its 30 checks
     expect(flagged).toHaveLength(2);
     for (const name of flagged)
-      expect(name).toMatch(/^[A-Z][a-z]{2} \d{1,2}, \d\d:\d\d · top \d+ · rank \d+ · ranking URL changed$/);
+      expect(name).toMatch(/^[A-Z][a-z]{2} \d{1,2} · top \d+ · rank \d+ · ranking URL changed$/);
     expect(names.filter((name) => !name.endsWith(' · ranking URL changed'))).toHaveLength(28);
   });
 
@@ -340,11 +338,9 @@ describe('The snapshot picker', () => {
       onUrlUpdate: (event: UrlUpdateEvent) => writes.push(event.queryString),
     });
     await openPicker(user, 30);
-    await user.click(screen.getByRole('option', { name: 'Nov 1, 03:00 · top 50 · rank 8' }));
+    await user.click(screen.getByRole('option', { name: 'Nov 1 · top 50 · rank 8' }));
     await waitFor(() => expect(writes.at(-1)).toBe('?tab=snapshots&obs=3228817417'));
-    expect(
-      await screen.findByRole('heading', { level: 2, name: 'Snapshot of Nov 1, 2026 · 03:00 GMT+1' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Snapshot of Nov 1, 2026' })).toBeInTheDocument();
     const reads = asked.filter((path) => /\/serp-snapshots\/\d+\?/.test(path));
     expect(reads).toHaveLength(1);
     const query = new URLSearchParams(reads[0]?.split('?')[1]);
@@ -388,9 +384,7 @@ describe('The snapshot picker', () => {
     expect(writes).toEqual([]);
     await user.click(previous);
     await waitFor(() => expect(writes.at(-1)).toBe('?tab=snapshots&obs=3228817417'));
-    expect(
-      await screen.findByRole('heading', { level: 2, name: 'Snapshot of Nov 1, 2026 · 03:00 GMT+1' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Snapshot of Nov 1, 2026' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next snapshot' })).not.toHaveAttribute('aria-disabled', 'true');
     await user.click(screen.getByRole('button', { name: 'Next snapshot' }));
     await waitFor(() => expect(writes.at(-1)).toBe('?tab=snapshots'));
@@ -429,10 +423,8 @@ describe('The snapshot picker', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Load older snapshots' })).toBeNull());
     await openPicker(user, 30);
     // The snapshot chosen before is still the one on show
-    expect(
-      screen.getByRole('heading', { level: 2, name: 'Snapshot of Nov 1, 2026 · 03:00 GMT+1' }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Nov 1, 03:00 · top 50 · rank 8', selected: true })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Snapshot of Nov 1, 2026' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Nov 1 · top 50 · rank 8', selected: true })).toBeInTheDocument();
   });
 
   it('has no Load older snapshots button when the list is whole', async () => {
@@ -584,9 +576,9 @@ describe('The snapshot tab by keyboard', () => {
     const previous = await screen.findByRole('button', { name: 'Previous snapshot' });
     previous.focus();
     await user.keyboard('{Enter}');
-    await screen.findByRole('heading', { level: 2, name: 'Snapshot of Nov 1, 2026 · 03:00 GMT+1' });
+    await screen.findByRole('heading', { level: 2, name: 'Snapshot of Nov 1, 2026' });
     expect(screen.getByRole('button', { name: 'Previous snapshot' })).toHaveFocus();
     await user.keyboard('{Enter}');
-    await screen.findByRole('heading', { level: 2, name: 'Snapshot of Oct 31, 2026 · 03:00 GMT+1' });
+    await screen.findByRole('heading', { level: 2, name: 'Snapshot of Oct 31, 2026' });
   });
 });

@@ -17,7 +17,7 @@ import { toast } from '@/components/ui/toast';
 import { isApiProblem } from '@/lib/api/problem';
 import { apiMutation } from '@/lib/api/query';
 import type { Invitation } from '@/lib/api/types';
-import { browserTimeZone, formatTableDateTime } from '@/lib/format/date';
+import { browserTimeZone, formatFullDateTime, formatTableDateTime } from '@/lib/format/date';
 import { useMembership } from '@/lib/permissions';
 
 const WITHDRAW = apiMutation('delete', '/api/v1/workspaces/{workspace_id}/invitations/{invitation_id}');
@@ -151,7 +151,10 @@ export function InvitationsSection(): ReactNode {
                       <td className="hidden px-3 whitespace-nowrap text-foreground-secondary lg:table-cell">
                         {invitation.invited_by.name}
                       </td>
-                      <td className="hidden px-3 whitespace-nowrap text-foreground-secondary sm:table-cell">
+                      <td
+                        className="hidden px-3 whitespace-nowrap text-foreground-secondary sm:table-cell"
+                        title={formatFullDateTime(invitation.expires_at, browserTimeZone())}
+                      >
                         {formatTableDateTime(invitation.expires_at, browserTimeZone())}
                       </td>
                       <td className="px-4 text-right">

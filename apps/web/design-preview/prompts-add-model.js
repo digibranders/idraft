@@ -23,7 +23,7 @@ export const RUNS_PER_MONTH = 365 / 24;
 /** Fixture: the price of one answer, in dollars (the real mock's 1,200 micros). AI Mode has none in the price book. */
 const ANSWER_PRICE = 0.0012;
 /** The next scheduled run of the fixture project: the Thursday after the fixture's today (Sep 30, 2026). */
-export const NEXT_RUN = 'Oct 1, 2026 · 02:10 UTC';
+export const NEXT_RUN = 'Oct 1, 2026';
 
 /** The enabled engines of the project: what each takes in characters and whether the price book has a price. */
 const LIMITS = { chatgpt_web: { maxChars: 2000, priced: true }, gemini_web: { maxChars: 2000, priced: true }, google_ai_mode: { maxChars: 700, priced: false }, google_ai_overview: { maxChars: 2000, priced: true } };
