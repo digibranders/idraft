@@ -17,7 +17,7 @@ from tests.api.auth.support import Workspace, execute, make_workspace
 from tests.api.entities.support import member
 from tests.api.internal_links.support_changes import gsc_property, insert_citation, track_keyword
 from tests.api.issues.support import EXPECTED, audit_site
-from tests.api.keywords.support import keyword_project, project_url
+from tests.api.keywords.support import bing_twin, keyword_project, project_url
 from tests.conftest import PostgresServer, far_back_days
 
 GSC_CHECKS = ("clicks-page-broken", "clicks-page-orphan")
@@ -612,3 +612,17 @@ async def test_a_second_project_of_the_workspace_does_not_leak(
     assert theirs_found["rank-page-broken"] == {"/dead-end": _count(1)}
     assert theirs_found["off-target"] == {"/services": _count(1)}
     assert theirs_found["cited-page-broken"] == {"/old": _count(1)}
+
+
+async def test_rank_checks_read_google_rows_only(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
+) -> None:
+    site = await _site(api, resources, migrated)
+    await site.keyword("plans keyword", target="/pricing", ranks_with="/pricing", rank=5)
+    await site.keyword("home keyword", target=None, ranks_with="/services", rank=4)
+    # On Bing the first ranks better with another page, the second with a broken page.
+    await bing_twin(migrated, site.project, "plans keyword", rank=1, url_id=site.ids["/services"])
+    await bing_twin(migrated, site.project, "home keyword", rank=2, url_id=site.ids["/gone"])
+
+    assert await site.found("off-target") == {}
+    assert await site.found("rank-page-broken") == {}
