@@ -1,0 +1,138 @@
+{
+  "endpoint": "serp/bing/organic/live/advanced",
+  "fixtures": [
+    {
+      "id": "live_advanced_us_desktop_copilot",
+      "file": "bing/live_advanced_us_desktop_copilot.json",
+      "provider": "dataforseo",
+      "captured_at": "2026-12-05",
+      "source": "captured",
+      "sha256": "12440af98aaad0dd0c21c86b13a1841e84479a16e7a463b0aa7cb7e28103d4f9",
+      "schema_hash": "1e19466767b539cbc84f43b4994bb248233598b09452f80f240c93bf4f5b94f3",
+      "tags": [
+        "device:desktop",
+        "organic"
+      ]
+    },
+    {
+      "id": "live_advanced_us_mobile_copilot",
+      "file": "bing/live_advanced_us_mobile_copilot.json",
+      "provider": "dataforseo",
+      "captured_at": "2026-12-05",
+      "source": "captured",
+      "sha256": "22b3c8b8b2954173ce0150c23144c654a387469f40c01ea2d268e24c0cd99400",
+      "schema_hash": "cddd7d25db2a0944119360f03bbf2ca01c8d152a3290d44caa9b2f1c312db41c",
+      "tags": [
+        "device:mobile",
+        "organic",
+        "related_searches"
+      ]
+    },
+    {
+      "id": "live_advanced_us_desktop_brand",
+      "file": "bing/live_advanced_us_desktop_brand.json",
+      "provider": "dataforseo",
+      "captured_at": "2026-12-05",
+      "source": "captured",
+      "sha256": "267a71c0b29cbe1ab40de6a0491af14f6a50768e11ff717dfae3b23f177ee6ae",
+      "schema_hash": "c0ac14b43921cf1d66c5d7656b20d7c064219f078ece075a401ed5f2a4c1fdba",
+      "tags": [
+        "device:desktop",
+        "organic"
+      ]
+    },
+    {
+      "id": "live_advanced_in_desktop_mssp",
+      "file": "bing/live_advanced_in_desktop_mssp.json",
+      "provider": "dataforseo",
+      "captured_at": "2026-12-05",
+      "source": "captured",
+      "sha256": "709a36e75700ffd2be78fc23db437dfaecef84c1e830fe174a9ba7ec392449dd",
+      "schema_hash": "1e19466767b539cbc84f43b4994bb248233598b09452f80f240c93bf4f5b94f3",
+      "tags": [
+        "device:desktop",
+        "organic"
+      ]
+    },
+    {
+      "id": "live_advanced_city_desktop_local",
+      "file": "bing/live_advanced_city_desktop_local.json",
+      "provider": "dataforseo",
+      "captured_at": "2026-12-05",
+      "source": "captured",
+      "sha256": "014aec67af2755f48c8b1240be71f38bd770b090f4dda566b80e82ea411e9e79",
+      "schema_hash": "272d03d8471fd7b9ed7b4d1bb5fb0968176ad55dc440cb90ebc9f043f4410b33",
+      "tags": [
+        "device:desktop",
+        "organic"
+      ]
+    },
+    {
+      "id": "live_advanced_city_mobile_mumbai",
+      "file": "bing/live_advanced_city_mobile_mumbai.json",
+      "provider": "dataforseo",
+      "captured_at": "2026-12-05",
+      "source": "captured",
+      "sha256": "ba21fac30512466e969b1328a69f010dd16b807bc970fc5228277b7e8586bd35",
+      "schema_hash": "cddd7d25db2a0944119360f03bbf2ca01c8d152a3290d44caa9b2f1c312db41c",
+      "tags": [
+        "device:mobile",
+        "organic",
+        "related_searches"
+      ]
+    },
+    {
+      "id": "live_advanced_spare_copilot_1",
+      "file": "bing/live_advanced_spare_copilot_1.json",
+      "provider": "dataforseo",
+      "captured_at": "2026-12-05",
+      "source": "captured",
+      "sha256": "db31c7e7a017370b2ba03e5ada4bffe9dc7bd3440cbccba7c3865014cfc230ad",
+      "schema_hash": "1e19466767b539cbc84f43b4994bb248233598b09452f80f240c93bf4f5b94f3",
+      "tags": [
+        "device:desktop",
+        "organic"
+      ]
+    },
+    {
+      "id": "live_advanced_spare_copilot_2",
+      "file": "bing/live_advanced_spare_copilot_2.json",
+      "provider": "dataforseo",
+      "captured_at": "2026-12-05",
+      "source": "captured",
+      "sha256": "29682ff8c996165b891bb4862abf67a98aac8c8d28c4c2cf327c258a1a1bd347",
+      "schema_hash": "a2f6d9773de41d300427f8cd7be4648b9e2acfbbd5d06e36375ad1c3240b0433",
+      "tags": [
+        "device:desktop",
+        "organic"
+      ]
+    },
+    {
+      "id": "live_advanced_spare_local_1",
+      "file": "bing/live_advanced_spare_local_1.json",
+      "provider": "dataforseo",
+      "captured_at": "2026-12-05",
+      "source": "captured",
+      "sha256": "060d2b0445444a8aa0d869a2b2c2bbc394f33e9e22e979315ab01b2100740cd0",
+      "schema_hash": "1e19466767b539cbc84f43b4994bb248233598b09452f80f240c93bf4f5b94f3",
+      "tags": [
+        "device:desktop",
+        "organic"
+      ]
+    },
+    {
+      "id": "live_advanced_spare_local_2",
+      "file": "bing/live_advanced_spare_local_2.json",
+      "provider": "dataforseo",
+      "captured_at": "2026-12-05",
+      "source": "captured",
+      "sha256": "8bf9a361996c3eec6935a952e6dc380f8b4ec272ac891d7605f9848eb5aae364",
+      "schema_hash": "520c5a6217541ed823b1cb4f86aff450a2ca82d563406b23fc3b63e17ff2d81b",
+      "tags": [
+        "device:mobile",
+        "organic",
+        "related_searches"
+      ]
+    }
+  ]
+}

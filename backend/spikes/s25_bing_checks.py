@@ -23,16 +23,17 @@ import os
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Final
 
 from idraft.providers.contract import ProviderCallError
-from idraft.providers.dataforseo.locations import LOCATIONS_PATH, ProviderLocation
+from idraft.providers.dataforseo.locations import LOCATIONS_PATH, ProviderLocation, read_locations
 from idraft.providers.dataforseo.schema_hash import reads, schema_hash, schema_paths
+from idraft.providers.dataforseo.serp import LIVE_FAMILY
 from idraft.providers.dataforseo.serp_parse import FEATURE_TYPES, READS_PATHS
-from spikes.common import first_result, live, run, say
+from spikes.common import Budget, first_result, live, run, say, task_cost
 
 DATAFORSEO_FIXTURES: Final = (
     Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "dataforseo"
@@ -321,7 +322,49 @@ async def _stored(scratch: Path) -> None:
 
 
 async def _serps(cap: Decimal, scratch: Path) -> None:
-    raise SystemExit(f"serps ({cap}, {scratch}): added in Task 5")
+    budget = Budget(cap=cap)
+    budget.allow(sum((price(call.depth) for call in CALLS), Decimal(0)))  # spares included
+    # The scratch copy always exists; the fixtures copy only when the list fits (MAX_FIXTURE_BYTES).
+    bing = read_locations((scratch / "serp_locations.json").read_bytes()).locations
+    # Every name is looked up before the first paid call, so a wrong name costs nothing.
+    codes = {
+        call.name: call.location
+        if isinstance(call.location, int)
+        else code_named(bing, call.location)
+        for call in CALLS
+    }
+    secrets = _secrets()
+    seen: set[str] = set()
+    entries: list[dict[str, object]] = []
+    async with live() as api:
+        for call in CALLS:
+            if not to_run(call, seen):
+                continue
+            body = [body_of(call, codes[call.name])]
+            try:
+                answered = await api.client.call(
+                    "POST", LIVE_PATH, family=LIVE_FAMILY, sending=True, body=body
+                )
+            except ProviderCallError as error:
+                budget.charge(None, fallback=price(call.depth))  # it may have been paid for
+                say(f"{call.name}: the call failed: {error.error.kind.value}")
+                continue
+            answer = json.loads(answered.content)
+            budget.charge(task_cost(answer), fallback=price(call.depth))
+            task = (answer.get("tasks") or [{}])[0]
+            if answer.get("status_code") != _OK or task.get("status_code") != _OK:
+                status = f"{task.get('status_code')} {task.get('status_message')!r}"
+                say(f"{call.name}: status {status}")
+                continue
+            name = f"live_advanced_{call.name}"
+            text = keep(FIXTURES / f"{name}.json", answered.content, secrets)
+            summary = summarize_serp(answer)
+            seen.update(summary.item_types)
+            entries.append(registry_entry(name, text, summary, datetime.now(UTC).date()))
+            say(f"{call.name}: {', '.join(summary.item_types)}; Copilot: {summary.copilot}")
+    registry = {"endpoint": "serp/bing/organic/live/advanced", "fixtures": entries}
+    (FIXTURES / "registry.json").write_text(json.dumps(registry, indent=2) + "\n")
+    say(f"spent ${budget.spent} of a ${budget.cap} cap")
 
 
 def _report(scratch: Path) -> None:
