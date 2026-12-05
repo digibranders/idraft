@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import uuid
 from collections.abc import AsyncIterator
 
 import httpx
@@ -158,6 +159,24 @@ def test_only_a_post_to_the_note_attachments_path_has_the_note_file_limit() -> N
     limits = {route.path: route for route in UPLOADS}
     assert limits[NOTE_FILE_PATH].method == "POST"
     assert limits[NOTE_FILE_PATH].limit.max_bytes == NOTE_FILE_MAX_BYTES + UPLOAD_FRAMING_BYTES
+
+
+def test_the_note_files_of_keywords_and_prompts_have_the_note_file_limit_too() -> None:
+    base = "/api/v1/workspaces/w/projects/p"
+    tracked = uuid.uuid4()
+
+    for path in (
+        f"{base}/tracked-keywords/{tracked}/note-attachments",
+        f"{base}/prompts/{tracked}/note-attachments",
+    ):
+        assert NOTE_FILE_PATH.fullmatch(path)
+    for other in (
+        f"{base}/tracked-keywords/{tracked}/notes",
+        f"{base}/prompts/{tracked}/note-attachments/{tracked}",
+        f"{base}/prompts/{tracked}/more/note-attachments",
+        f"{base}/keywords/{tracked}/note-attachments",
+    ):
+        assert not NOTE_FILE_PATH.fullmatch(other)
 
 
 async def test_the_application_gives_a_note_file_11_mb_and_every_other_method_and_path_1_mb(

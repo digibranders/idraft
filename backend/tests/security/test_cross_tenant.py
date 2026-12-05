@@ -319,6 +319,17 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
         "POST",
         _W + "/projects/{project_id}/tracked-keywords/{tracked_keyword_id}/notes/{note_id}/restore",
     ): {},
+    (
+        "POST",
+        _W + "/projects/{project_id}/tracked-keywords/{tracked_keyword_id}/note-attachments",
+    ): {},
+    # Notes on a prompt.
+    ("POST", _W + "/projects/{project_id}/prompts/{prompt_id}/notes"): {"body": "Planted note"},
+    ("PATCH", _W + "/projects/{project_id}/prompts/{prompt_id}/notes/{note_id}"): {
+        "body": "Taken over"
+    },
+    ("POST", _W + "/projects/{project_id}/prompts/{prompt_id}/notes/{note_id}/restore"): {},
+    ("POST", _W + "/projects/{project_id}/prompts/{prompt_id}/note-attachments"): {},
     # WP-41 versions
     # WP-42 panels-api
     # WP-44 links-generate
@@ -476,11 +487,33 @@ NOTE_ROUTES = {
         "POST",
         _W + "/projects/{project_id}/tracked-keywords/{tracked_keyword_id}/notes/{note_id}/restore",
     ): (404, "not_found"),
+    (
+        "GET",
+        _W + "/projects/{project_id}/tracked-keywords/{tracked_keyword_id}"
+        "/note-attachments/{attachment_id}",
+    ): (404, "not_found"),
+    ("PATCH", _W + "/projects/{project_id}/prompts/{prompt_id}/notes/{note_id}"): (
+        403,
+        "forbidden",
+    ),
+    ("POST", _W + "/projects/{project_id}/prompts/{prompt_id}/notes/{note_id}/restore"): (
+        404,
+        "not_found",
+    ),
+    ("GET", _W + "/projects/{project_id}/prompts/{prompt_id}/note-attachments/{attachment_id}"): (
+        404,
+        "not_found",
+    ),
 }
 # Routes that take a file instead of JSON.
 UPLOADS = {
     ("POST", _W + "/projects/{project_id}/keyword-imports/upload"),
     ("POST", _W + "/projects/{project_id}/internal-links/pages/{url_id}/note-attachments"),
+    (
+        "POST",
+        _W + "/projects/{project_id}/tracked-keywords/{tracked_keyword_id}/note-attachments",
+    ),
+    ("POST", _W + "/projects/{project_id}/prompts/{prompt_id}/note-attachments"),
 }
 # Query parameters a route requires, so that it answers for its path and not for a missing
 # parameter.
@@ -1520,8 +1553,37 @@ async def _tenant(resources: Resources, pg: PostgresServer, label: str, fake: Fa
         tracked["id"],
         owner.id,
     )
+    # The prompt note, too, takes the page note's id.
+    await execute(
+        pg,
+        "INSERT INTO core.prompt_notes (id, workspace_id, project_id, prompt_id, author_id, body) "
+        "VALUES ($1, $2, $3, $4, $5, 'Reworded after the answer dropped us.')",
+        page_note["id"],
+        workspace.id,
+        project_id,
+        prompt_id,
+        owner.id,
+    )
     attachment_id = uuid.uuid4()
     more_ids["attachment_id"] = str(attachment_id)
+    # The files of the keyword and the prompt note take the page file's id as well.
+    for table, column, owner_value in (
+        ("keyword_note", "tracked_keyword_id", tracked["id"]),
+        ("prompt_note", "prompt_id", prompt_id),
+    ):
+        await execute(
+            pg,
+            f"INSERT INTO core.{table}_attachments (id, workspace_id, project_id, {column}, "
+            "note_id, uploaded_by, storage_key, original_name, size_bytes, content_type) "
+            "VALUES ($1, $2, $3, $4, $5, $6, $7, 'brief.pdf', 1024, 'application/pdf')",
+            attachment_id,
+            workspace.id,
+            project_id,
+            owner_value,
+            page_note["id"],
+            owner.id,
+            f"notes/v1/{workspace.id}/{project_id}/{table}-{attachment_id}.zst",
+        )
     await execute(
         pg,
         "INSERT INTO core.page_note_attachments (id, workspace_id, project_id, url_id, note_id, "
@@ -1856,6 +1918,9 @@ _TENANT_ROWS = {
     "core.page_notes": "workspace_id",
     "core.page_note_attachments": "workspace_id",
     "core.keyword_notes": "workspace_id",
+    "core.keyword_note_attachments": "workspace_id",
+    "core.prompt_notes": "workspace_id",
+    "core.prompt_note_attachments": "workspace_id",
     "seo.crawl_runs": "workspace_id",
     "seo.crawl_pages": "workspace_id",
     "seo.crawl_links": "workspace_id",

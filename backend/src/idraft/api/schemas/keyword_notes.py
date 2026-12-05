@@ -1,64 +1,46 @@
-"""Notes on a tracked keyword. Shaped like the notes on a page (`schemas/page_notes.py`) without
-files, so one editor reads both. The body is plain text: stored as written, never read as markup."""
+"""Notes on a tracked keyword. The same shape as the notes on a page (`schemas/page_notes.py`),
+files included, so one editor reads both. The body is plain text: stored as written, never read as
+markup."""
 
 from __future__ import annotations
 
-from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
 
-from idraft.api.pagination import CursorPageInfo
-from idraft.api.schemas.common import Body
 from idraft.api.schemas.page_notes import (
-    MENTIONS_MAX,
-    NOTE_MAX,
-    PageNoteAuthor,
-    PageNoteMention,
-    PageNoteMentionIn,
+    FILES_MAX,
+    PageNote,
+    PageNoteListMeta,
+    PageNoteWrite,
 )
 
 
-class KeywordNote(BaseModel):
-    id: UUID
-    author: PageNoteAuthor
-    body: str
-    mentions: list[PageNoteMention] = []
-    created_at: datetime
-    edited_at: datetime | None
-    can_edit: bool
-    can_delete: bool
+class KeywordNote(PageNote):
+    pass
 
 
-class KeywordNoteWrite(Body):
-    """The body of a create and of a change: trimmed, 1 to 2,000 characters, no null character.
+class KeywordNoteWrite(PageNoteWrite):
+    """The body of a create and of a change: trimmed, at most 2,000 characters, no null character.
+    It may be empty only when the note holds a file: the service refuses a note with neither.
     `mentions` omitted on a change: the stored ones whose label is still in the text stay. Only
     `user` and `page` mentions are accepted; the service refuses the others with
-    `mention_not_allowed`."""
+    `mention_not_allowed`. `attachment_ids` omitted on a change: the files are unchanged; given, it
+    is the exact list of the note's files afterwards."""
 
-    body: str
-    mentions: list[PageNoteMentionIn] | None = Field(default=None, max_length=MENTIONS_MAX)
-
-    @field_validator("body")
-    @classmethod
-    def _plain(cls, value: str) -> str:
-        # Every kind of white space goes from the ends: the table's check knows only spaces.
-        text = value.replace("\r\n", "\n").strip()
-        if not text:
-            raise ValueError("A note needs text.")
-        if len(text) > NOTE_MAX:
-            raise ValueError("A note is at most 2,000 characters.")
-        if "\x00" in text:
-            raise ValueError("A note cannot hold a null character.")
-        return text
+    attachment_ids: list[UUID] | None = Field(
+        default=None,
+        description="Files uploaded for this tracked keyword and not yet attached, at most 5.",
+        json_schema_extra={"maxItems": FILES_MAX},
+    )
 
 
 class KeywordNoteResponse(BaseModel):
     data: KeywordNote
 
 
-class KeywordNoteListMeta(CursorPageInfo):
-    total: int
+class KeywordNoteListMeta(PageNoteListMeta):
+    pass
 
 
 class KeywordNoteList(BaseModel):

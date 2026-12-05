@@ -61,8 +61,9 @@ async def list_keyword_notes(
     "",
     status_code=201,
     summary="Add a note to a tracked keyword",
-    description="Plain text, 1 to 2,000 characters once trimmed; line breaks inside are kept. "
-    "Mentions are `user` or `page`; any other type is `422 mention_not_allowed`.",
+    description="Plain text, up to 2,000 characters once trimmed, empty only when a file is "
+    "attached; line breaks inside are kept. Mentions are "
+    "`user` or `page`; any other type is `422 mention_not_allowed`.",
 )
 async def create_keyword_note(
     project_id: UUID,

@@ -12,15 +12,11 @@ from fastapi import APIRouter, Depends, File, Response, UploadFile
 from idraft.api.internal_links.page_note_files import PageNoteFileService
 from idraft.api.internal_links.page_note_routes import ReadData, WriteNotes
 from idraft.api.internal_links.read_routes import UrlIdPath
+from idraft.api.notes.note_files import read_upload, serve
 from idraft.api.request_info import Info
 from idraft.api.resources import Resources, get_resources
 from idraft.api.schemas.page_notes import PageNoteFileResponse
-from idraft.storage.file_sniff import (
-    ACCEPTED_TYPES,
-    IMAGE_TYPES,
-    NOTE_FILE_MAX_BYTES,
-    content_disposition,
-)
+from idraft.storage.file_sniff import ACCEPTED_TYPES
 
 router = APIRouter(
     prefix="/api/v1/workspaces/{workspace_id}/projects/{project_id}/internal-links/pages/{url_id}",
@@ -59,7 +55,7 @@ async def upload_page_note_file(
     info: Info,
     file: Annotated[UploadFile, File(description="The file, at most 10 MB.")],
 ) -> PageNoteFileResponse:
-    data = await file.read(NOTE_FILE_MAX_BYTES + 1)
+    data = await read_upload(file)
     return PageNoteFileResponse(
         data=await service.upload(
             access, project_id, url_id, filename=file.filename, data=data, info=info
@@ -88,15 +84,4 @@ async def download_page_note_file(
     service: PageNoteFiles,
 ) -> Response:
     stored = await service.download(access, project_id, url_id, attachment_id)
-    return Response(
-        content=stored.body,
-        media_type=stored.content_type,
-        headers={
-            "Content-Disposition": "inline"
-            if stored.content_type in IMAGE_TYPES
-            else content_disposition(stored.name),
-            "Cache-Control": "private, max-age=3600",
-            "X-Content-Type-Options": "nosniff",
-            "Content-Security-Policy": "default-src 'none'; sandbox",
-        },
-    )
+    return serve(stored)
