@@ -99,7 +99,8 @@ async def found_rows(
     aio_keywords: AioKeywords | None,
 ) -> list[FoundRow]:
     """Per name no tracked entity claims: the valid answers that name it, those that recommend it,
-    the prompts they answer, and whether a list rule found it. The name shown is the longest."""
+    the prompts they answer, and whether a list rule found it. The name shown is the spelling
+    most answers use."""
     if not prompt_ids:
         return []
     facts = scope_facts(
@@ -109,7 +110,8 @@ async def found_rows(
     rows = await db.execute(
         select(
             b.brand_key,
-            func.max(b.display_name).label("name"),
+            # The spelling most answers use; on a tie the first in sort order, so it is stable
+            func.mode().within_group(b.display_name).label("name"),
             func.count().label("answers"),
             func.count().filter(b.is_recommended.is_(True)).label("recommended"),
             func.count(func.distinct(c.prompt_id)).label("prompts"),

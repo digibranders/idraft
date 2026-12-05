@@ -377,3 +377,53 @@ def test_the_bare_group_name_tata_is_not_a_brand_but_its_companies_are() -> None
     text = "Buyers compare Tata, Tata Communications and Tata Consultancy Services."
 
     assert _keys(text) == ["tata communications", "tata consultancy services"]
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        *["NBFCs", "NBFC's", "SLAs", "SOCs", "SOCaaS", "MDRaaS", "PCI-DSS", "PCI DSS", "HIPAA"],
+        *["DPDP Act", "IRDAI", "GDPR", "AI-driven", "AI-Driven", "AI-powered", "Cloud-based"],
+        *["Cyber Defense Centers", "Cyber Defence Centre", "Financial Services", "BFSI"],
+    ],
+)
+def test_a_standard_a_regulator_a_plural_acronym_or_a_service_label_is_not_a_brand(
+    name: str,
+) -> None:
+    text = f"1. **{name}**: a topic.\n"
+
+    assert _keys(text) == []
+
+
+def test_real_vendors_that_look_like_acronyms_or_standards_stay() -> None:
+    names = ["HCLTech", "SISA", "SecureWorks", "ESET", "NTT Data", "IBM Security", "Zscaler"]
+    text = "".join(f"- **{name}**: a vendor.\n" for name in names)
+
+    assert _keys(text) == [
+        "hcltech",
+        "sisa",
+        "secureworks",
+        "eset",
+        "ntt data",
+        "ibm security",
+        "zscaler",
+    ]
+
+
+def test_a_phrase_the_answer_also_writes_in_lower_case_is_not_a_brand_but_a_vendor_is() -> None:
+    # Incident Response and Digital Forensics are services: the answer says them in lower case.
+    # Check Point is a vendor: "check" and "point" are words, "check point" is not said.
+    text = (
+        "- **Incident Response**: the first call.\n"
+        "- **Digital Forensics**: after a breach.\n"
+        "- **Check Point**: a vendor.\n"
+        "Good incident response and digital forensics matter; check every point.\n"
+    )
+
+    assert _keys(text) == ["check point"]
+
+
+def test_a_name_followed_by_a_small_number_is_a_numbered_label_not_a_brand() -> None:
+    # `Unit 42` is cut at the digit by the word rule: a name with a number after it is dropped,
+    # a year is not a number of the name
+    assert _keys("We read about Unit 42 and what Wipro 2024 reports say.") == ["wipro"]

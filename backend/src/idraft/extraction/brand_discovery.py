@@ -71,7 +71,7 @@ _GENERIC_HEAD: Final = frozenset(
 _GENERIC_TAIL: Final = frozenset(
     """
     support trial available app apps access plan plans tier tiers features pricing integrations
-    reporting automation
+    reporting automation driven powered based enabled center centers centre centres
     """.split()  # noqa: SIM905
 )
 # Whole names (as `brand_key` writes them) that answers present like a brand and are not one, found
@@ -89,6 +89,8 @@ _NOT_BRANDS: Final = frozenset(
     |security operations center|security operations centre|soc as a service
     |cert in
     |tata
+    |pci dss|pci|hipaa|gdpr|dpdp act|dpdp|dpdpa|irdai|rbi|sebi|nist|soc 2
+    |financial services|banking|bfsi|healthcare
     """.replace("\n", "").split("|")
 )
 _DOMAIN = r"\.(?:com|io|ai|net|org|co|app|dev)\b"
@@ -120,6 +122,10 @@ _PAREN = re.compile(r"\s*[(\[].*$")
 _NUMBER = re.compile(r"^\d{1,2}\\?[.)]\s+")
 # The alt text of an image says what the picture shows, not a brand
 _IMAGE_ALT = re.compile(r"!\[[^\]\n]*\]")
+# A plural acronym (`SLAs`, `NBFC's`) or one as a service (`SOCaaS`); `HCLTech` is neither
+_ACRONYM_FORM = re.compile(r"^(?:[A-Z]{2,}['\u2019]?s|[A-Z]{2,}[a-z]{1,3}[A-Z]{1,3})$")
+# A small number after a name makes it a numbered label (`Unit 42`, `Step 3`); a year is not one
+_NUMBER_AFTER = re.compile(r" \d{1,3}\b")
 # Lower case words inside a name (`Bank of America`)
 _LINKING: Final = frozenset("of and the for de du la le van von der".split())  # noqa: SIM905
 
@@ -180,6 +186,11 @@ def brand_key(name: str) -> str | None:
 def _clean(name: str) -> str:
     # A backslash is a markdown escape the model left in bold or link text (`**Wipro\:**`)
     return _NUMBER.sub("", _PAREN.sub("", name)).strip(" \t:.-\u2013\u2014*_`\"'\\")
+
+
+def _is_acronym_form(name: str) -> bool:
+    """`SLAs`, `NBFC's`, `SOCaaS`: the plural of an acronym or an acronym as a service."""
+    return _ACRONYM_FORM.match(name) is not None
 
 
 def _is_phrase(name: str) -> bool:
@@ -246,9 +257,16 @@ def _starts_sentence(text: str, start: int) -> bool:
     return start == 0 or _SENTENCE_END.search(text[max(0, start - 4) : start]) is not None
 
 
-def _lowercase_words(text: str) -> frozenset[str]:
-    """The words the answer writes in lower case: a word it writes both ways is a common word."""
-    return frozenset(re.findall(r"(?<!\w)[a-z]+(?!\w)", text))
+def _lowercase_phrases(text: str) -> frozenset[str]:
+    """Every run of one to four words the answer writes in lower case: a name the answer also
+    writes that way (`incident response`, `cyber`) is a common phrase, not a brand."""
+    found: set[str] = set()
+    for run in re.finditer(r"(?<!\w)[a-z]+(?: [a-z]+)*(?!\w)", text):
+        words = run.group().split(" ")
+        for start in range(len(words)):
+            for end in range(start + 1, min(start + 4, len(words)) + 1):
+                found.add(" ".join(words[start:end]))
+    return frozenset(found)
 
 
 def _is_term(word: str) -> bool:
@@ -281,7 +299,7 @@ def discover_brands(shown: str, claimed: Sequence[tuple[int, int]]) -> tuple[Bra
     leads = _list_leads(shown)
     lead_spans = _Spans([(lead.start, lead.end) for lead in leads])
     claimed_spans = _Spans([*claimed, *(m.span() for m in _IMAGE_ALT.finditer(shown))])
-    lowercase = _lowercase_words(shown)
+    lowercase = _lowercase_phrases(shown)
     # A name the list rule found is not counted again by the proper noun rule
     candidates = leads + [
         noun for noun in _proper_nouns(shown) if not lead_spans.touches(noun.start, noun.end)
@@ -294,9 +312,16 @@ def discover_brands(shown: str, claimed: Sequence[tuple[int, int]]) -> tuple[Bra
         # at least `_MIN_KEY` characters, so a shorter one is never a brand
         if key is None or len(name) < _MIN_KEY:
             continue
-        # `Cyber`, `Incident` or `Compliance`, when the same answer also says "cyber", "incident"
-        # or "compliance" in lower case, is a word of the field or a label, not a brand
-        if _is_phrase(name) or (name.isalpha() and name.casefold() in lowercase):
+        # `Cyber` or `Incident Response`, when the same answer also says "cyber" or "incident
+        # response" in lower case, is a word of the field or a label, not a brand
+        if (
+            _is_phrase(name)
+            or _is_acronym_form(name)
+            or (name.replace(" ", "").isalpha() and name.casefold() in lowercase)
+        ):
+            continue
+        # `Unit 42` is cut at its digit by the word rule; what is left is not the name
+        if candidate.rule == "proper_noun" and _NUMBER_AFTER.match(shown, candidate.end):
             continue
         # The offset is where the name shown starts, after anything `_clean` trimmed
         start = candidate.start + candidate.raw.index(name)
