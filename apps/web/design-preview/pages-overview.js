@@ -13,7 +13,7 @@
 import { formatInteger, formatPercent } from './vendor/format/number.js';
 import { crawlChanges, overviewData } from './pages-overview-data.js';
 import { issuesOf } from './issues-audit.js';
-import { activePages, crawlOrder, currentCrawl, depth, pages, state, tierIdOf, tierLabel, tiers, lostToTop } from './il-model.js';
+import { activePages, crawlOrder, currentCrawl, depth, linkChanges, pages, state, tierIdOf, tierLabel, tiers, lostToTop } from './il-model.js';
 import { chartHost, mountChart } from './aiov-charts.js';
 import { el, icon } from './aiov-parts.js';
 import { createMdStrip } from './md-strip.js';
@@ -181,17 +181,19 @@ function barRows(label, rows) {
 }
 
 function tableNode({ columns, rows }) {
-  const wrap = el('div', 'overflow-x-auto rounded-md border border-border');
-  const table = el('table', 'w-full type-table');
+  // The app's table view of a card (ChartFrame): a bordered panel, a 40 px header row and 32 px rows, everything left aligned
+  const wrap = el('div', 'relative overflow-x-auto rounded-lg border border-border bg-surface');
+  const table = el('table', 'w-full');
+  table.dataset.appType = '';
   const thead = el('thead', 'bg-surface-subtle');
-  const headRow = el('tr', 'h-row-compact');
-  columns.forEach((label, index) => headRow.append(el('th', `px-3 font-normal text-left type-label text-foreground-secondary ${index > 0 ? 'text-right' : ''}`, label)));
+  const headRow = el('tr', '');
+  columns.forEach((label) => headRow.append(el('th', 'h-row-header px-3 type-table-header whitespace-nowrap first:px-4 last:px-4 text-left', label)));
   thead.append(headRow);
   const tbody = el('tbody');
   rows.forEach((row) => {
     const tr = el('tr', 'h-row-compact border-t border-border-subtle');
     row.cells.forEach((cell, index) => {
-      const td = el('td', `px-3 ${index > 0 ? 'text-right num' : ''}`);
+      const td = el(index === 0 ? 'th' : 'td', index === 0 ? 'px-4 type-table font-normal text-foreground text-left' : 'px-3 num type-table text-foreground-secondary last:px-4 whitespace-nowrap text-left');
       if (index === 0 && row.go) {
         const link = el('button', 'text-left text-link hover:underline', cell);
         link.type = 'button';
@@ -383,9 +385,11 @@ function changesCard() {
   };
   if (!delta) return listCard('Since the last crawl', [{ label: 'This is the first crawl. Changes appear after the next one.', value: '', go: goChanges }]);
   const lost = lostToTop().length;
+  const links = linkChanges();
   return listCard('Since the last crawl', [
     { label: 'Pages added', value: formatInteger(delta.added), go: goChanges },
     { label: 'Pages removed', value: formatInteger(delta.removed), go: goChanges },
+    { label: 'Editorial links added and lost', value: `${formatInteger(links.added.length)} added, ${formatInteger(links.lost.length)} lost`, go: goChanges },
     { label: 'Links lost to important tiers', value: formatInteger(lost), go: goChanges },
   ]);
 }
