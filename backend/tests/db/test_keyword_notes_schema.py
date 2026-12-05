@@ -70,10 +70,19 @@ async def test_a_body_of_1_and_of_2000_characters_is_stored(migrated: PostgresSe
     assert stored == 3
 
 
-@pytest.mark.parametrize("body", ["", "x" * 2001, " x", "x "])
-async def test_an_empty_too_long_or_untrimmed_body_is_refused(
-    migrated: PostgresServer, body: str
+async def test_an_empty_body_is_stored_because_a_note_may_hold_only_files(
+    migrated: PostgresServer,
 ) -> None:
+    tenant = await _seeded(migrated, "knotes-empty")
+    async with connection(migrated) as db:
+        tracked_id = await _tracked(db, tenant)
+        await db.execute(
+            _INSERT, tenant.workspace_id, tenant.project_id, tracked_id, tenant.owner_id, ""
+        )
+
+
+@pytest.mark.parametrize("body", ["x" * 2001, " x", "x "])
+async def test_a_too_long_or_untrimmed_body_is_refused(migrated: PostgresServer, body: str) -> None:
     tenant = await _seeded(migrated, "knotes-body")
     async with connection(migrated) as db:
         tracked_id = await _tracked(db, tenant)

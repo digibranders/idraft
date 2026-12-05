@@ -12,6 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from idraft.api.ai.citation_board import CitationBoardService
 from idraft.api.ai.engine_service import EngineService
 from idraft.api.ai.observations import ObservationService
+from idraft.api.ai.prompt_note_files import PromptNoteFileService
+from idraft.api.ai.prompt_notes import PromptNoteService
 from idraft.api.ai.prompt_service import PromptService
 from idraft.api.ai.screenshots import ScreenshotService
 from idraft.api.ai.site_footprint import SiteFootprintService
@@ -39,6 +41,7 @@ from idraft.api.internal_links.suggestions import SuggestionService
 from idraft.api.internal_links.tier_levels import TierLevelService
 from idraft.api.issues.service import IssueService
 from idraft.api.keywords.group_service import GroupService
+from idraft.api.keywords.keyword_note_files import KeywordNoteFileService
 from idraft.api.keywords.keyword_notes import KeywordNoteService
 from idraft.api.keywords.service import KeywordService
 from idraft.api.operations.costs import CostService
@@ -104,6 +107,9 @@ class Resources:
     page_notes: PageNoteService
     keyword_notes: KeywordNoteService
     page_note_files: PageNoteFileService
+    keyword_note_files: KeywordNoteFileService
+    prompt_notes: PromptNoteService
+    prompt_note_files: PromptNoteFileService
     link_reads: LinkReadService
     link_changes: ChangeService
     link_opportunities: OpportunityService

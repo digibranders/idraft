@@ -77,7 +77,11 @@ const isAbort = (error: unknown): boolean => error instanceof DOMException && er
 
 /** Uploads the files of the note box for one page. Throws `UrlIdError` for a bad id. */
 export function useNoteFileUpload(scope: LinksScope, urlId: string): NoteFileUpload {
-  const path = noteFilesPath(scope, urlId);
+  return useNoteFileUploadTo(noteFilesPath(scope, urlId));
+}
+
+/** Uploads the files of a note box to `path`, the note-attachments route of whatever the notes are about. */
+export function useNoteFileUploadTo(path: `/api/v1/${string}`): NoteFileUpload {
   const [running, setRunning] = useState(0);
 
   const upload = async (file: File, options: NoteFileUploadOptions = {}): Promise<PageNoteFile> => {

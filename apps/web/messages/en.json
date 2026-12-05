@@ -3422,6 +3422,7 @@
       "position": "{index} of {count}",
       "tabs": "Keyword sections",
       "overview": "Overview",
+      "notesTab": "Notes",
       "scope": "{location} · {device}",
       "engine": "{engine} · {language}",
       "engines": {
@@ -4800,6 +4801,7 @@
       "tabHistory": "History",
       "tabCompetitors": "Competitors",
       "tabStats": "Stats",
+      "tabNotes": "Notes",
       "stripLabel": "Mention and citation rates of this prompt",
       "latest": {
         "noValidTitle": "No valid answer on {engine} in the last {days, number} days",
@@ -10068,6 +10070,16 @@
   },
   "promptDetail": {},
   "sources": {},
+  "keywordNotes": {
+    "addLabel": "Add a note to {keyword}",
+    "placeholder": "What you changed for this keyword, what is planned, what to check later. Type @ to mention.",
+    "loadFailed": "The notes of this keyword could not be loaded"
+  },
+  "promptNotes": {
+    "addLabel": "Add a note to {prompt}",
+    "placeholder": "What you changed for this prompt, what is planned, what to check later. Type @ to mention.",
+    "loadFailed": "The notes of this prompt could not be loaded"
+  },
   "notes": {},
   "exports": {
     "about": "About",

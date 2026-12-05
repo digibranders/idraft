@@ -16,6 +16,7 @@ import { TrackingDialog } from './tracking-dialog';
 import { useKeywordArchive } from './use-keyword-archive';
 import type { ProjectScope } from '../rankings-queries';
 import { Inspector } from '@/components/app/inspector/inspector';
+import { NotesTab } from '@/components/app/notes/notes-tab';
 import type { InspectorNavigation } from '@/components/app/inspector/inspector-header';
 import { InspectorSection } from '@/components/app/inspector/inspector-section';
 import { InspectorPanel, InspectorTabs } from '@/components/app/inspector/inspector-tabs';
@@ -27,9 +28,10 @@ import { announce } from '@/lib/a11y/announcer';
 import { isApiProblem } from '@/lib/api/problem';
 import type { TrackedKeywordRow } from '@/lib/api/types';
 import { copyText } from '@/lib/dom/clipboard';
-import { formatFullDateTime, formatRelative } from '@/lib/format';
+import { formatFullDateTime, formatInteger, formatRelative } from '@/lib/format';
 import { languageName } from '@/lib/format/language';
 import { useDepthLabel } from '@/lib/keywords/use-depth-label';
+import { useKeywordNotesAdapter } from '@/lib/notes/adapters';
 import { useCan } from '@/lib/permissions';
 
 export interface KeywordInspectorProps {
@@ -52,13 +54,12 @@ export interface KeywordInspectorProps {
   onOpenPage: () => void;
 }
 
-type Tab = 'overview';
+type Tab = 'overview' | 'notes';
 
 /**
  * The keyword inspector of Rankings for step 5 part 1 (23-application-patterns.md section 4.2, 16 section
- * 2): the keyword with its scope, depth and state in the header, then one tab, Overview, of cards: Labs
- * metrics and searches by month, tracking settings and competitors. The keyword's group is a chip in the header. SERP, AI and Timeline join with their steps. A section edits in place behind Edit, one at a
- * time, with Cancel and Save in the footer.
+ * 2): the keyword with its scope, depth and state in the header, then two tabs. Overview is cards: Labs
+ * metrics and searches by month, tracking settings and competitors, with the keyword's group as a chip in the header; a section edits in place behind Edit, one at a time, with Cancel and Save in the footer. Notes is what the team wrote about the keyword, the same notes as the Cannibalization drawer shows. SERP, AI and Timeline join with their steps.
  */
 export function KeywordInspector({
   scope,
@@ -79,9 +80,15 @@ export function KeywordInspector({
   const inspector = useTranslations('inspector');
   const locale = useLocale();
   const canWrite = useCan('keywords:write');
+  const canNote = useCan('notes:write');
   const keywordScope: KeywordScope = { ...scope, trackedKeywordId };
   const detail = useQuery(detailQuery(keywordScope));
   const data = detail.data?.data ?? null;
+  const [tab, setTab] = useState<Tab>('overview');
+  const notes = useKeywordNotesAdapter(scope, trackedKeywordId, data?.keyword.text ?? row?.keyword.text ?? '');
+  // The notes are read from the start, for the count on the tab; the tab shares the read
+  const noteRead = notes.useRead(true);
+  const noteCount = noteRead.state === 'ready' ? noteRead.total : 0;
 
   const [depthOpen, setDepthOpen] = useState(false);
   const [trackingOpen, setTrackingOpen] = useState(false);
@@ -168,9 +175,12 @@ export function KeywordInspector({
     >
       <InspectorTabs<Tab>
         label={t('tabs')}
-        value="overview"
-        onValueChange={() => undefined}
-        items={[{ value: 'overview', label: t('overview') }]}
+        value={tab}
+        onValueChange={setTab}
+        items={[
+          { value: 'overview', label: t('overview') },
+          { value: 'notes', label: t('notesTab'), ...(noteCount > 0 ? { count: formatInteger(noteCount) } : {}) },
+        ]}
       >
         <InspectorPanel<Tab> value="overview">
           {hiddenByFilters ? <Banner tone="info" placement="region" message={t('hidden')} /> : null}
@@ -228,6 +238,9 @@ export function KeywordInspector({
               )}
             </>
           )}
+        </InspectorPanel>
+        <InspectorPanel<Tab> value="notes">
+          <NotesTab adapter={notes} canNote={canNote} active={tab === 'notes'} />
         </InspectorPanel>
       </InspectorTabs>
     </Inspector>

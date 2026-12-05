@@ -5,13 +5,13 @@ import { useEffect, useRef, useState } from 'react';
 
 import { announce } from '@/lib/a11y/announcer';
 import { formatBytes, formatInteger } from '@/lib/format';
-import type { LinksScope, PageNoteFile } from '@/lib/internal-links/types';
+import type { NotesAdapter } from '@/lib/notes/adapter';
+import type { NoteFile as PageNoteFile } from '@/lib/notes/writes';
 import { NOTE_FILES_MAX, NOTE_FILE_MAX_BYTES, checkNewFiles } from '@/lib/pages/note-files';
-import { isNoteFileRefusal, useNoteFileUpload, type NoteFileRefusalKind } from '@/lib/pages/note-uploads';
+import { isNoteFileRefusal, type NoteFileRefusalKind } from '@/lib/pages/note-uploads';
 
 export interface NoteFileBoxOptions {
-  scope: LinksScope;
-  urlId: string;
+  adapter: NotesAdapter;
   /** Files chosen and not uploaded yet. */
   initialPending?: readonly File[] | undefined;
   /** Files already stored: the ones a note in edit holds, or the ones a draft uploaded before a failed save. */
@@ -51,15 +51,14 @@ const isAbort = (error: unknown): boolean => error instanceof DOMException && er
 
 /** The state of the files in one note box (the box that adds a note and the box of each edit). */
 export function useNoteFileBox({
-  scope,
-  urlId,
+  adapter,
   initialPending = [],
   initialKept = [],
   onPendingChange,
   onKeptChange,
 }: NoteFileBoxOptions): NoteFileBox {
   const t = useTranslations('pages.drawer.notes.files');
-  const sender = useNoteFileUpload(scope, urlId);
+  const sender = adapter.useUpload();
   const [pending, setPendingState] = useState<readonly File[]>(initialPending);
   const [kept, setKeptState] = useState<readonly PageNoteFile[]>(initialKept);
   // What the box held when it opened: for an edit, the files the note had when the edit began

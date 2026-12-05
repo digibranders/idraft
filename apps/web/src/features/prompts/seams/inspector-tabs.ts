@@ -40,6 +40,8 @@ export interface PromptInspectorTab {
   /** The `?itab=` value. */
   id: string;
   label: (t: Translate) => string;
+  /** A number drawn beside the label (the notes the team wrote); none without one. */
+  count?: string | undefined;
   /** Placed after this tab; last without one. */
   after?: string | undefined;
   /** Offered only while this holds (Fan-out); always without one. */

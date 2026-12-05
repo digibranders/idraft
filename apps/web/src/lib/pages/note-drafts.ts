@@ -1,10 +1,10 @@
-import type { LinksScope, PageNoteFile } from '@/lib/internal-links/types';
+import type { NoteFile, NoteScope } from '@/lib/notes/writes';
 import type { NoteMention } from '@/lib/pages/note-mentions';
 
 /** The most pages that hold a draft at once; past it the one typed in longest ago is dropped. */
 export const NOTE_DRAFTS_MAX = 50;
 
-const keyOf = (scope: LinksScope, urlId: string): string => `${scope.workspaceId}/${scope.projectId}/${urlId}`;
+const keyOf = (scope: NoteScope, urlId: string): string => `${scope.workspaceId}/${scope.projectId}/${urlId}`;
 
 interface Drafts<T> {
   get: (key: string) => T;
@@ -37,29 +37,29 @@ function drafts<T extends string | readonly unknown[]>(empty: T): Drafts<T> {
 
 const texts = drafts<string>('');
 const mentions = drafts<readonly NoteMention[]>([]);
-const files = drafts<readonly PageNoteFile[]>([]);
+const files = drafts<readonly NoteFile[]>([]);
 const pending = drafts<readonly File[]>([]);
 
 /** The files chosen for the draft and not uploaded yet (they go up when the note is saved). Memory only. */
-export const noteDraftPending = (scope: LinksScope, urlId: string): readonly File[] => pending.get(keyOf(scope, urlId));
+export const noteDraftPending = (scope: NoteScope, urlId: string): readonly File[] => pending.get(keyOf(scope, urlId));
 
-export const setNoteDraftPending = (scope: LinksScope, urlId: string, list: readonly File[]): void => {
+export const setNoteDraftPending = (scope: NoteScope, urlId: string, list: readonly File[]): void => {
   pending.set(keyOf(scope, urlId), list);
 };
 
 /** Text typed into a page's note box and not saved yet. */
-export const noteDraft = (scope: LinksScope, urlId: string): string => texts.get(keyOf(scope, urlId));
+export const noteDraft = (scope: NoteScope, urlId: string): string => texts.get(keyOf(scope, urlId));
 
 /** An empty text removes the draft, so the map never holds a page with nothing typed. */
-export const setNoteDraft = (scope: LinksScope, urlId: string, text: string): void => {
+export const setNoteDraft = (scope: NoteScope, urlId: string, text: string): void => {
   texts.set(keyOf(scope, urlId), text);
 };
 
 /** The mentions picked into the draft, whose labels may still be in its text. */
-export const noteDraftMentions = (scope: LinksScope, urlId: string): readonly NoteMention[] =>
+export const noteDraftMentions = (scope: NoteScope, urlId: string): readonly NoteMention[] =>
   mentions.get(keyOf(scope, urlId));
 
-export const setNoteDraftMentions = (scope: LinksScope, urlId: string, list: readonly NoteMention[]): void => {
+export const setNoteDraftMentions = (scope: NoteScope, urlId: string, list: readonly NoteMention[]): void => {
   mentions.set(keyOf(scope, urlId), list);
 };
 
@@ -68,10 +68,9 @@ export const setNoteDraftMentions = (scope: LinksScope, urlId: string, list: rea
  * A draft that is discarded, or lost with the tab, leaves its files stored on the server without a note: orphans, which
  * count against the workspace quota and are never served (no purge is built, decision D27).
  */
-export const noteDraftFiles = (scope: LinksScope, urlId: string): readonly PageNoteFile[] =>
-  files.get(keyOf(scope, urlId));
+export const noteDraftFiles = (scope: NoteScope, urlId: string): readonly NoteFile[] => files.get(keyOf(scope, urlId));
 
-export const setNoteDraftFiles = (scope: LinksScope, urlId: string, list: readonly PageNoteFile[]): void => {
+export const setNoteDraftFiles = (scope: NoteScope, urlId: string, list: readonly NoteFile[]): void => {
   files.set(keyOf(scope, urlId), list);
 };
 
@@ -84,7 +83,7 @@ export function clearAllNoteDrafts(): void {
 }
 
 /** After a save or a discard. */
-export function clearNoteDraft(scope: LinksScope, urlId: string): void {
+export function clearNoteDraft(scope: NoteScope, urlId: string): void {
   const key = keyOf(scope, urlId);
   texts.clear(key);
   mentions.clear(key);

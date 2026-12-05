@@ -154,6 +154,24 @@ describe('The keyword inspector', () => {
     // The whole screen with an open inspector, then axe over all of it: slow when the suite runs in parallel
   }, 15_000);
 
+  it('has Overview and Notes, and a note added there is counted on the tab', async () => {
+    const { user } = renderWithProviders(as('editor'));
+    const inspector = await openFromRow(user, 'seo agency');
+    const tabs = within(within(inspector).getByRole('tablist', { name: 'Keyword sections' })).getAllByRole('tab');
+    expect(tabs).toHaveLength(2);
+    expect(tabs[0]).toHaveAccessibleName('Overview');
+    expect(tabs[1]).toHaveAccessibleName('Notes');
+
+    await user.click(tabs[1] as HTMLElement);
+    await user.type(
+      await within(inspector).findByRole('combobox', { name: 'Add a note to seo agency' }),
+      'Checked the title tag.',
+    );
+    await user.click(within(inspector).getByRole('button', { name: 'Add note' }));
+    expect(await within(inspector).findByText('Checked the title tag.')).toBeVisible();
+    await waitFor(() => expect(within(inspector).getByRole('tab', { name: /^Notes/ })).toHaveAccessibleName(/1$/));
+  }, 15_000);
+
   it('steps with J and K in the table’s order', async () => {
     const { user } = renderWithProviders(as('viewer'));
     await openFromRow(user, 'seo agency');
