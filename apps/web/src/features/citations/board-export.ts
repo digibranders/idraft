@@ -11,6 +11,13 @@ import { formatIsoDate } from '@/lib/format';
 
 const text = (value: string | null): CsvCell => (value === null ? null : safeText(value));
 
+/** The places of the columns of `pagesCsv` a workbook names the kind of, or sums. */
+export const PAGES_COLUMN = { role: 2, citations: 4, prompts: 6, lastCited: 8 } as const;
+
+/** The places of the state columns of `gapsCsv`: the project's own, then one for each competitor chosen. */
+export const gapStateColumns = (competitors: number): number[] =>
+  Array.from({ length: competitors + 1 }, (_, index) => 2 + index * 2);
+
 export function pagesCsv(
   rows: readonly CitedPageRow[],
   engines: readonly BoardEngine[],
