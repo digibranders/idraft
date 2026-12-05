@@ -51,10 +51,12 @@ export const keywordSubject = (id, keyword) => ({
   id: null,
   path: `keyword:${id}`,
   words: {
+    plain: true,
     label: `Add a note to ${keyword}`,
-    placeholder: 'What you decided, what you changed on which page, what to check later. Type @ to mention a page or a teammate.',
-    empty: 'No notes on this keyword yet. Write down which page should win and what you changed, so the next switch of the ranking page has a reason beside it.',
-    footer: 'Everyone in the workspace sees these notes. They stay with the keyword, so they also show wherever it opens.',
+    placeholder: 'What you changed for this keyword, what is planned, what to check later.',
+    empty: 'No notes on this keyword yet.',
+    emptyWhy: 'Write down what you changed and when, so the next move in its rank has a reason beside it.',
+    footer: 'Everyone in this workspace can read these notes. They stay with this keyword on this device and location.',
   },
 });
 
@@ -182,9 +184,12 @@ function renderFiles(files) {
  * survives a redraw. `onSave(state)` saves it and `onCancel` leaves an edit.
  */
 function composer({ state, page, label, saveLabel, onSave, onCancel, restore }) {
-  const wrap = el('div', 'relative flex shrink-0 flex-col gap-2');
-  const field = el('textarea', 'min-h-20 w-full resize-y rounded-md border border-border bg-surface px-3 py-2 type-body text-foreground placeholder:text-foreground-tertiary focus-visible:focus-ring');
+  const plain = page.words?.plain === true;
+  const wrap = el('div', `relative flex shrink-0 flex-col ${plain ? 'gap-1.5' : 'gap-2'}`);
+  const field = el('textarea', `min-h-20 w-full resize-y rounded-md border border-border bg-surface px-3 py-2 type-body text-foreground placeholder:text-foreground-tertiary focus-visible:focus-ring`);
   field.value = state.text;
+  // The app's box is 78 px high
+  if (plain) field.style.minHeight = '78px';
   field.maxLength = MAX;
   field.placeholder = page.words?.placeholder ?? 'What changed on this page, what is planned, what to check later. Type @ to mention, / for commands.';
   field.setAttribute('aria-label', label);
@@ -232,6 +237,8 @@ function composer({ state, page, label, saveLabel, onSave, onCancel, restore }) 
   };
 
   const refreshList = () => {
+    // The keyword notes of Cannibalization are plain text: no @ mentions, no commands
+    if (plain) return closeList();
     trigger = triggerAt(field.value, field.selectionStart);
     if (!trigger) return closeList();
     shown = trigger.kind === 'command'
@@ -255,7 +262,7 @@ function composer({ state, page, label, saveLabel, onSave, onCancel, restore }) 
 
   // Footer: save, cancel, the attach button, the counter
   const count = el('span', 'type-meta num', '');
-  const save = el('button', BUTTON_PRIMARY.replace('h-control', 'h-control-sm'), saveLabel);
+  const save = el('button', plain ? BUTTON_PRIMARY.replace('h-control', 'h-control-sm').replace('px-3', 'px-2') : BUTTON_PRIMARY.replace('h-control', 'h-control-sm'), saveLabel);
   save.type = 'button';
   const sync = () => {
     save.disabled = field.value.trim() === '' && state.files.length === 0;
@@ -375,7 +382,7 @@ function composer({ state, page, label, saveLabel, onSave, onCancel, restore }) 
   });
   save.addEventListener('click', submit);
 
-  const row = el('div', 'flex items-center gap-2');
+  const row = el('div', `flex items-center ${plain ? 'gap-3' : 'gap-2'}`);
   row.append(save);
   if (onCancel) {
     const cancel = el('button', BUTTON_SM, 'Cancel');
@@ -383,10 +390,13 @@ function composer({ state, page, label, saveLabel, onSave, onCancel, restore }) 
     cancel.addEventListener('click', onCancel);
     row.append(cancel);
   }
-  row.append(iconButton('paperclip', 'Attach files', () => input.click()), el('span', 'type-meta', 'Cmd or Ctrl + Enter saves'), el('span', 'flex-1'), count);
+  if (plain) row.append(el('span', 'type-meta text-foreground-tertiary', 'Cmd or Ctrl + Enter saves'));
+  else row.append(iconButton('paperclip', 'Attach files', () => input.click()), el('span', 'type-meta', 'Cmd or Ctrl + Enter saves'), el('span', 'flex-1'), count);
   paintFiles();
   sync();
-  wrap.append(field, popup, files, problem, input, row);
+  // The app shows the box's label above it; the page drawer's box keeps it for screen readers only
+  if (plain) wrap.append(el('label', 'type-label text-foreground-tertiary', label), field, popup, row);
+  else wrap.append(field, popup, files, problem, input, row);
   return wrap;
 }
 
@@ -411,6 +421,11 @@ export function notesTab(page, { redraw, openPage, goToCheck }) {
     },
   });
   if (notes.length === 0) {
+    if (page.words?.plain === true) {
+      const bare = el('div', 'flex flex-col gap-1 py-3');
+      bare.append(el('p', 'type-body-strong text-foreground', page.words.empty), el('p', 'type-body text-foreground-secondary', page.words.emptyWhy));
+      return [add, bare, el('p', 'type-meta text-foreground-tertiary', page.words.footer)];
+    }
     const empty = el('p', 'type-body text-foreground-secondary', page.words?.empty ?? 'No notes on this page yet. Write down what you changed and when, so the next drop or rise in its numbers has a reason beside it.');
     return [add, empty];
   }
@@ -475,6 +490,7 @@ export function notesTab(page, { redraw, openPage, goToCheck }) {
     item.append(avatar, body);
     list.append(item);
   });
+  if (page.words?.plain === true) return [add, list, el('p', 'type-meta text-foreground-tertiary', page.words.footer)];
   const foot = el('p', 'flex items-center gap-1.5 type-meta');
   foot.append(icon('info', 'size-icon-xs shrink-0'), page.words?.footer ?? 'Everyone in the workspace sees these notes. They stay with the address when the site is crawled again.');
   return [add, list, foot];

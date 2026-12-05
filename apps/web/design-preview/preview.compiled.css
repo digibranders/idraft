@@ -947,6 +947,9 @@
   .min-h-96 {
     min-height: calc(var(--spacing) * 96);
   }
+  .min-h-\[78px\] {
+    min-height: 78px;
+  }
   .min-h-control {
     min-height: var(--size-control);
   }
