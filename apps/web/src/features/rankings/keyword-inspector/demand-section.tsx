@@ -129,7 +129,14 @@ export function VolumeByMonth({ workspaceId, detail }: { workspaceId: string; de
             retrying={history.isFetching}
           />
         }
-        empty={<EmptyState variant="inline" title={t('empty')} reason={t('emptyReason')} headingLevel={3} />}
+        empty={
+          <EmptyState
+            variant="inline"
+            title={t('empty')}
+            reason={t(detail.metrics === null ? 'emptyReason' : 'emptyReasonNone')}
+            headingLevel={3}
+          />
+        }
       />
     );
   }
