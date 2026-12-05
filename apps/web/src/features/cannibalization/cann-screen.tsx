@@ -5,8 +5,8 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 
 import type { ExportSpec } from './cann-export';
-import { ExportButton } from './cann-export-button';
-import { ConflictStrip } from './cann-strip';
+import { useCannExport } from './cann-export-button';
+import { CannPeriodControl } from './cann-period-control';
 import { KeywordView } from './keyword-view';
 import { isKeywordGone } from './cann-model';
 import { useConflicts } from './cann-reads';
@@ -15,10 +15,11 @@ import { ReadError } from './cann-view-parts';
 import { ScopeToolbar, type GroupChoice } from './scope-toolbar';
 import { useFocusReturn } from './use-focus-return';
 import { useSearchDraft } from './use-search-draft';
+import { TopBarActions } from '@/components/app/shell/top-bar-actions';
+import { TopBarPortal } from '@/components/app/shell/top-bar-slot';
 import { InspectorLayout } from '@/components/app/inspector/inspector-layout';
 import { useInspector } from '@/components/app/inspector/use-inspector';
 import { EmptyState } from '@/components/app/status/empty-state';
-import { RefetchBar } from '@/components/app/status/refetch-bar';
 import { CannOrderContext } from '@/lib/inspector/cann-order';
 import { useKeywordGroups } from '@/lib/keywords/taxonomy-reads';
 import { useCan } from '@/lib/permissions';
@@ -43,7 +44,7 @@ export interface CannScreenProps {
 
 const NO_GROUPS: readonly GroupChoice[] = [];
 
-/** SEO > Cannibalization (docs/33 section 7): the scope toolbar, the strip of figures and the table panel. */
+/** SEO > Cannibalization (docs/33 section 7): the header row, the table panel, and the period and Export in the top bar. */
 export function CannScreen(props: CannScreenProps): ReactNode {
   const t = useTranslations('cannibalization');
   const canRead = useCan('data:read');
@@ -60,7 +61,7 @@ export function CannScreen(props: CannScreenProps): ReactNode {
 
 function CannContent({ workspaceId, workspaceSlug, project, keywordInspector }: CannScreenProps): ReactElement {
   const scope = useMemo(() => ({ workspaceId, projectId: project.id }), [workspaceId, project.id]);
-  const { state, set, resetScope, isDefaultScope } = useCannState();
+  const { state, set } = useCannState();
   const groups = useKeywordGroups(scope);
   const groupChoices = useMemo(
     (): readonly GroupChoice[] | null =>
@@ -77,8 +78,9 @@ function CannContent({ workspaceId, workspaceSlug, project, keywordInspector }: 
   const commitSearch = useCallback((search: string) => set({ search }), [set]);
   const [searchText, setSearchText] = useSearchDraft(state.search, commitSearch);
 
-  // The table in view registers itself here, so the Export button in the toolbar saves that table
+  // The table in view registers itself here, so the Export button in the top bar saves that table
   const [exportSpec, setExportSpec] = useState<ExportSpec | null>(null);
+  const exportAction = useCannExport(exportSpec);
   const onExportChange = useCallback((spec: ExportSpec | null) => setExportSpec(spec), []);
 
   const inspector = useInspector();
@@ -120,29 +122,18 @@ function CannContent({ workspaceId, workspaceSlug, project, keywordInspector }: 
   return (
     <CannOrderContext.Provider value={order}>
       <InspectorLayout inspector={drawer}>
-        {/* The table panel fills what the toolbar and the strip leave, so the table is in view without scrolling the page */}
-        <div className="flex h-page-body min-h-page-body-min flex-col gap-3 px-3 pt-3 pb-5 md:px-4 lg:px-5">
-          <ScopeToolbar
-            state={state}
-            groups={groupChoices}
-            isDefaultScope={isDefaultScope}
+        <TopBarPortal>
+          <CannPeriodControl
+            days={state.days}
             dateTo={conflicts.data?.meta.date_to ?? null}
-            actions={<ExportButton spec={exportSpec} />}
-            onChange={set}
-            onReset={resetScope}
+            onChange={(days) => set({ days })}
           />
-          {conflicts.status === 'error' ? (
-            <ReadError read={conflicts} />
-          ) : (
-            <div className="relative">
-              <ConflictStrip
-                list={conflicts.data}
-                status={conflicts.refetching ? 'refetching' : 'ready'}
-                days={state.days}
-              />
-              <RefetchBar active={conflicts.refetching} position="under-section-heading" />
-            </div>
-          )}
+        </TopBarPortal>
+        <TopBarActions export={exportAction} />
+        {/* The table panel fills what the header row leaves, so the table is in view without scrolling the page */}
+        <div className="flex h-page-body min-h-page-body-min flex-col gap-3 px-3 pt-3 pb-5 md:px-4 lg:px-5">
+          <ScopeToolbar state={state} groups={groupChoices} onChange={set} />
+          {conflicts.status === 'error' ? <ReadError read={conflicts} /> : null}
           <KeywordView
             read={conflicts}
             state={state}

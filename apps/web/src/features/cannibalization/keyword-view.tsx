@@ -267,16 +267,6 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
     );
   }
 
-  const early = counts?.insufficient ?? 0;
-  const deep = counts?.too_deep ?? 0;
-  const footer =
-    list === undefined
-      ? null
-      : [
-          t('keywordTable.footer', { count: visible.length }),
-          ...(early > 0 ? [t('keywordTable.tooEarly', { count: early })] : []),
-          ...(deep > 0 ? [t('keywordTable.tooDeep', { count: deep })] : []),
-        ].join(' · ');
   const wait = list === undefined || counts === undefined ? null : tooEarly(counts, list.meta);
   const above =
     wait === null ? undefined : (
@@ -306,12 +296,6 @@ export function KeywordView(props: KeywordViewProps): ReactElement {
       }
       onResetWidths={onResetWidths}
       refetching={read.refetching}
-      footerText={footer}
-      updated={
-        list === undefined
-          ? null
-          : t('keywordTable.updated', { date: formatBusinessDate(list.meta.date_to, { withYear: false }) })
-      }
     >
       {body}
     </CannPanel>

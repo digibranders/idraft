@@ -382,22 +382,22 @@ describe('the list', () => {
     expect(within(body).queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('says there are no notes, with the reason for those who may write, and always ends with the footer', async () => {
+  it('shows only the composer when there are no notes', async () => {
     server.use(http.get(NOTES, () => HttpResponse.json(NONE)));
     renderWithProviders(<Harness />);
-    expect(await screen.findByText('No notes on this page yet.')).toBeInTheDocument();
-    expect(screen.getByText(/Write down what you changed and when/)).toBeInTheDocument();
-    expect(screen.getByText(/Everyone in this workspace can read these notes/)).toHaveTextContent(
-      'They stay with this address when the site is crawled again.',
-    );
+    expect(await screen.findByRole('combobox')).toBeInTheDocument();
+    expect(screen.queryByText(/No notes on this page yet/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Write down what you changed/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Everyone in this workspace can read these notes/)).not.toBeInTheDocument();
   });
 
-  it('gives a viewer only the first sentence of the empty state', async () => {
+  it('shows a viewer nothing at all when there are no notes', async () => {
     signIn('viewer');
     server.use(http.get(NOTES, () => HttpResponse.json(NONE)));
-    renderWithProviders(<Harness canNote={false} />);
-    expect(await screen.findByText('No notes on this page yet.')).toBeInTheDocument();
-    expect(screen.queryByText(/Write down what you changed/)).not.toBeInTheDocument();
+    const { container } = renderWithProviders(<Harness canNote={false} />);
+    await waitFor(() => expect(screen.queryByRole('status', { busy: true })).not.toBeInTheDocument());
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(container).not.toHaveTextContent(/No notes on this page yet/);
   });
 
   it('says when the read failed, with a Retry that works', async () => {
@@ -574,7 +574,7 @@ describe('deleting', () => {
     });
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(document.activeElement).not.toBe(document.body);
-    expect(screen.getByText(/Everyone in this workspace can read/).parentElement).toContainElement(
+    expect(screen.getByRole('list', { name: 'Notes, newest first' }).parentElement).toContainElement(
       document.activeElement as HTMLElement,
     );
   });
@@ -1014,7 +1014,7 @@ describe('accessibility', () => {
   it('has no violations when empty', async () => {
     server.use(http.get(NOTES, () => HttpResponse.json(NONE)));
     const { container } = renderWithProviders(<Harness />);
-    await screen.findByText('No notes on this page yet.');
+    await screen.findByRole('combobox');
     expect(await axe(container)).toHaveNoViolations();
   });
 });

@@ -107,7 +107,7 @@ function NotesPanel({ scope, keywordId, keyword, active, onChanged }: InspectorN
     });
   };
 
-  let notes: ReactElement;
+  let notes: ReactElement | null;
   if (read.state === 'loading') {
     notes = (
       <div role="status" aria-busy="true" className="flex flex-col gap-3 py-3">
@@ -128,12 +128,8 @@ function NotesPanel({ scope, keywordId, keyword, active, onChanged }: InspectorN
       />
     );
   } else if (read.notes.length === 0) {
-    notes = (
-      <div className="flex flex-col gap-1 py-3">
-        <p className="type-body-strong text-foreground">{t('empty')}</p>
-        {canNote ? <p className="type-body text-foreground-secondary">{t('emptyWhy')}</p> : null}
-      </div>
-    );
+    // An empty tab shows only the composer
+    notes = null;
   } else {
     notes = (
       <>
@@ -190,7 +186,6 @@ function NotesPanel({ scope, keywordId, keyword, active, onChanged }: InspectorN
         </Field>
       ) : null}
       {notes}
-      <p className="type-meta text-foreground-tertiary">{t('footer')}</p>
     </div>
   );
 }
