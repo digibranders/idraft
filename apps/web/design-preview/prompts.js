@@ -31,8 +31,9 @@ import {
 } from './prompts-data.js';
 import { visibilityCounts } from './aiov-data.js';
 import { infoButton } from './aiov-parts.js';
+import { mountTopBarActions, topBarButton } from './topbar-actions.js';
 import { brandsOf, citedLinksOf, intentOf, latestAnswerOf, positionOf, sentimentOf, volumeOf } from './prompts-extra.js';
-import { brandsCell, citedLinksCell, closeStaleList, initEngineSelect, onCompetitorsChange, intentCell, positionCell, screenshotCell, sentimentCell, textCell, volumeCell } from './prompts-extra-cells.js';
+import { brandsCell, citedLinksCell, closeStaleList, onCompetitorsChange, intentCell, positionCell, screenshotCell, sentimentCell, textCell, volumeCell } from './prompts-extra-cells.js';
 import { initAddPrompts } from './prompts-add.js';
 import { initPromptInspector, refreshPromptInspector } from './prompts-inspector.js';
 import { initTopicInspector, refreshTopicInspector } from './prompts-topic-inspector.js';
@@ -463,7 +464,6 @@ function renderSelection() {
 
 function render() {
   compute();
-  refreshEngineSelect();
   renderTopics();
   renderHead();
   renderStrip();
@@ -657,15 +657,6 @@ $('[data-prompt-empty-reset]', view).addEventListener('click', () => {
   state.search = '';
   $('[data-prompt-search]', view).value = '';
   resetFilters();
-});
-
-// Engine: one engine or all of them, beside the filters. One engine adds the columns that belong to one engine's answers.
-const refreshEngineSelect = initEngineSelect({
-  before: $('[data-compare-wrap]', view),
-  choose: (codes) => {
-    state.engines = codes;
-    applyFilters();
-  },
 });
 
 // A brand added to the competitor list from a brands list shows in every list once that list has closed
@@ -939,7 +930,13 @@ focusSearchOnSlash($('[data-prompt-search]', view));
 
 const addDialog = initAddPrompts({ update, showPrompt: (id) => openPrompt(id) });
 const openAdd = (opener, topic) => addDialog.open(opener, topic);
-$('[data-prompt-add]', view).addEventListener('click', (event) => openAdd(event.currentTarget));
+// Add prompts is the Add button of the top bar, after the location, as in the rule for every page
+mountTopBarActions('prompts', () => {
+  const add = topBarButton('plus', 'Add prompts', { primary: true });
+  add.setAttribute('aria-haspopup', 'dialog');
+  add.addEventListener('click', () => openAdd(add));
+  return [add];
+});
 
 // -------------------------------------------------------------------------------------------------
 // Tabs follow the route: #/prompts is Topics, then #/prompts/explorer. The switch is in each table's toolbar.

@@ -16,6 +16,7 @@ import { createCustomizer } from './aiov-customize.js';
 import { cardFrame, el, emptyBody, engineName, icon } from './aiov-parts.js';
 import { cardDef } from './aiov-registry.js';
 import { popover, toast } from './perf-ui.js';
+import { mountTopBarActions, topBarMenuButton } from './topbar-actions.js';
 
 const ui = window.PreviewUI;
 const view = ui.$('[data-view="ai"]');
@@ -35,10 +36,8 @@ const footnote = el('p', '2xl:hidden type-meta', UPDATED);
 const status = el('div', 'flex items-center gap-x-3 min-w-0');
 status.append(meta, custom.badge);
 const actions = el('div', 'flex items-center gap-2');
-const exportButton = el('button', 'h-control px-3 rounded-md border border-border bg-surface flex items-center gap-2 whitespace-nowrap type-body-strong text-foreground hover:bg-surface-hover');
-exportButton.append(icon('download', 'size-icon-sm'), 'Export');
-exportButton.type = 'button';
-exportButton.dataset.previewNote = 'Exporting the Overview';
+// Export is a button of the top bar, with a menu of one item, as in the app
+mountTopBarActions('ai', () => [topBarMenuButton('download', 'Export', [{ iconName: 'file-text', label: 'Numbers (CSV)', run: () => toast({ title: 'Exported the numbers of the Overview', tone: 'success' }) }])]);
 // The app's "More actions": copy the link, show the setup steps
 const moreButton = el('button', 'size-control-sm shrink-0 rounded-md border border-border bg-surface flex items-center justify-center text-foreground hover:bg-surface-hover');
 moreButton.type = 'button';
@@ -59,12 +58,10 @@ popover(moreButton, (panel, api) => {
     panel.append(item);
   });
 }, { label: 'More actions' });
-actions.append(custom.presetsButton, custom.toggle, exportButton, moreButton);
+actions.append(custom.presetsButton, custom.toggle, moreButton);
 
 const scopeBar = el('div', 'grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:flex-wrap sm:items-center');
 scopeBar.setAttribute('aria-label', 'Scope');
-const platformSelect = createSelect({ name: 'Platform', options: platformOptions, get: () => state.platform, set: (id) => setScope({ platform: id }), width: 'min-w-52', triggerWidth: 'sm:w-48' });
-const groupSelect = createSelect({ name: 'Group', options: groupOptions, get: () => state.group, set: (id) => setScope({ group: id }), searchable: true, width: 'min-w-60', triggerWidth: 'sm:w-48' });
 const compareSelect = createSelect({
   name: 'Compare with',
   options: [
@@ -77,17 +74,77 @@ const compareSelect = createSelect({
   width: 'min-w-52',
   triggerWidth: 'sm:w-52',
 });
-// Icon only and always in its place (invisible, not removed, while the scope is the default), so it never moves the row
-const reset = el('button', 'size-control shrink-0 rounded-md flex items-center justify-center text-foreground-secondary hover:bg-surface-hover hover:text-foreground');
-reset.type = 'button';
-reset.dataset.tip = 'Reset scope';
-reset.setAttribute('aria-label', 'Reset scope');
-reset.append(icon('undo-2', 'size-icon'));
-reset.addEventListener('click', () => setScope({ platform: 'all', group: 'all', branded: 'exclude', compare: true, compareKind: 'previous', metric: 'visibility' }));
-scopeBar.append(platformSelect.trigger, groupSelect.trigger, compareSelect.trigger, reset);
+// Platform and Group narrow the numbers, so they are filters of the "+ Filter" bar, as on Keywords
+const FILTERS = [
+  { key: 'platform', title: 'Platform', options: platformOptions, searchable: false },
+  { key: 'group', title: 'Group', options: groupOptions, searchable: true },
+];
+const filterBar = el('div', 'flex min-w-0 flex-wrap items-center gap-2');
+const labelOf = (filter) => filter.options.find((option) => option.id === state[filter.key])?.label ?? '';
+function optionPanel(panel, api, filter) {
+  panel.replaceChildren(el('p', 'px-2 pb-1 type-label text-foreground-secondary', filter.title));
+  filter.options.forEach((option) => {
+    const item = el('button', 'group w-full h-control-sm px-2 rounded-md flex items-center gap-2 whitespace-nowrap type-body text-foreground text-left hover:bg-surface-hover focus-visible:bg-surface-hover');
+    item.type = 'button';
+    item.setAttribute('role', 'menuitemradio');
+    item.setAttribute('aria-checked', String(option.id === state[filter.key]));
+    item.append(el('span', 'size-icon-sm shrink-0 text-primary-text', ''), el('span', 'truncate', option.label));
+    if (option.id === state[filter.key]) item.firstChild.append(icon('check', 'size-icon-sm'));
+    item.addEventListener('click', () => {
+      api.close();
+      setScope({ [filter.key]: option.id });
+    });
+    panel.append(item);
+  });
+}
+function drawFilters() {
+  const add = el('button', 'relative inline-flex shrink-0 items-center justify-center gap-2 rounded-md border border-transparent bg-transparent h-control px-3 type-body-strong whitespace-nowrap text-foreground-secondary hover:bg-surface-hover hover:text-foreground aria-expanded:bg-surface-selected');
+  add.type = 'button';
+  add.setAttribute('aria-label', 'Add a filter');
+  add.append(icon('plus', 'shrink-0 size-icon'), 'Filter');
+  popover(add, (panel, api) => {
+    panel.classList.add('p-1');
+    panel.append(el('p', 'px-2 pt-1 pb-1 type-label text-foreground-secondary', 'Filter by'));
+    FILTERS.forEach((filter) => {
+      const item = el('button', 'w-full h-control-sm px-2 rounded-md flex items-center gap-2 type-body text-foreground text-left hover:bg-surface-hover focus-visible:bg-surface-hover');
+      item.type = 'button';
+      item.setAttribute('role', 'menuitem');
+      item.append(el('span', 'flex-1', filter.title), icon('chevron-right', 'size-icon-sm text-foreground-tertiary'));
+      item.addEventListener('click', () => {
+        panel.replaceChildren();
+        optionPanel(panel, api, filter);
+      });
+      panel.append(item);
+    });
+  }, { label: 'Add a filter' });
+  const chips = FILTERS.filter((filter) => state[filter.key] !== 'all').map((filter) => {
+    const chip = el('span', 'inline-flex h-control-sm items-center rounded-md border border-border bg-surface type-body text-foreground');
+    const edit = el('button', 'h-full pl-2 pr-1 rounded-l-md whitespace-nowrap hover:bg-surface-hover focus-visible:focus-ring');
+    edit.type = 'button';
+    edit.textContent = `${filter.title}: ${labelOf(filter)}`;
+    edit.setAttribute('aria-label', `${filter.title}: ${labelOf(filter)}. Change`);
+    popover(edit, (panel, api) => {
+      panel.classList.add('p-1');
+      optionPanel(panel, api, filter);
+    }, { label: filter.title });
+    const remove = el('button', 'h-full px-1 rounded-r-md text-foreground-tertiary hover:bg-surface-hover hover:text-foreground focus-visible:focus-ring');
+    remove.type = 'button';
+    remove.setAttribute('aria-label', `Remove the ${filter.title} filter`);
+    remove.append(icon('x', 'size-icon-sm'));
+    remove.addEventListener('click', () => setScope({ [filter.key]: 'all' }));
+    chip.append(edit, remove);
+    return chip;
+  });
+  const clear = el('button', 'type-body text-link hover:underline whitespace-nowrap', 'Clear filters');
+  clear.type = 'button';
+  clear.hidden = chips.length === 0;
+  clear.addEventListener('click', () => setScope({ platform: 'all', group: 'all' }));
+  filterBar.replaceChildren(add, ...chips, clear);
+}
+scopeBar.append(filterBar, compareSelect.trigger);
 
 // One compact toolbar, as in the app: the scope on the left, the status and the actions on the right. Nothing in it
-// changes size with the scope: the selects have a fixed width and the reset button keeps its place.
+// changes size with the scope: the compare select has a fixed width.
 // It stays under the top bar while the page scrolls, so the scope can be changed from any card. The negative margins
 // and the padding cancel out: unstuck, it sits exactly where it would without them.
 const toolbar = el('section', 'sticky top-13 z-(--z-sticky) -mx-3 md:-mx-4 lg:-mx-5 -my-2 px-3 md:px-4 lg:px-5 py-2 bg-background flex flex-wrap items-center gap-x-4 gap-y-2');
@@ -117,8 +174,8 @@ function render() {
   const model = buildModel(scope);
   // With one group selected, cards can show the project value beside it
   const ctx = { model, scope, compare: state.compare, baseline: scope.group === 'all' ? null : buildModel({ ...scope, group: 'all' }), openCompetitor };
-  [platformSelect, groupSelect, compareSelect].forEach((select) => select.refresh());
-  reset.classList.toggle('invisible', state.platform === 'all' && state.group === 'all' && state.compare && state.compareKind === 'previous' && state.metric === 'visibility');
+  compareSelect.refresh();
+  drawFilters();
   custom.updateBar();
 
   grid.replaceChildren();
