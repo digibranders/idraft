@@ -46,6 +46,8 @@ import { canWriteEntities, useCan, useMembership } from '@/lib/permissions';
 
 export type { CompetitorsProject } from './competitors-context';
 
+const ADD_COMPETITOR = 'add-competitor';
+
 export interface CompetitorsScreenProps {
   workspaceId: string;
   workspaceSlug: string;
@@ -323,7 +325,7 @@ function CompetitorsContent({
             <TopBarActions
               add={{
                 label: t('header.addCompetitor'),
-                items: [{ id: 'add-competitor', label: t('header.addCompetitor'), icon: Plus, onSelect: addCompetitor }],
+                items: [{ id: ADD_COMPETITOR, label: t('header.addCompetitor'), icon: Plus, onSelect: addCompetitor }],
               }}
             />
           )}

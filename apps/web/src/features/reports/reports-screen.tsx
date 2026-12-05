@@ -44,6 +44,9 @@ export interface ReportsScreenProps extends ReportsScope {
   timeZone: string;
 }
 
+const NEW_LINK = 'new-link';
+const ADD_SCHEDULE = 'add-schedule';
+
 interface SectionProps {
   scope: ReportsScope;
   timeZone: string;
@@ -356,9 +359,9 @@ export function ReportsScreen({ workspaceId, projectId, project, timeZone }: Rep
           add={{
             label: t('add'),
             items: [
-              { id: 'new-link', label: links('new'), icon: Link2, onSelect: () => setAdding('link') },
+              { id: NEW_LINK, label: links('new'), icon: Link2, onSelect: () => setAdding('link') },
               {
-                id: 'add-schedule',
+                id: ADD_SCHEDULE,
                 label: schedules('add'),
                 icon: CalendarClock,
                 disabledReason: scheduleCount >= SCHEDULES_MAX ? schedules('full', { max: SCHEDULES_MAX }) : undefined,
