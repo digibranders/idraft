@@ -12,7 +12,7 @@ import { PermissionProvider } from '@/lib/permissions';
 import { membershipFactory } from '@/mocks/factories/identity';
 import { projectFactory } from '@/mocks/factories/project';
 import { MOCK_PROJECTS, mockUser } from '@/mocks/fixtures';
-import { invalid, mswPath, problem } from '@/mocks/respond';
+import { mswPath, problem } from '@/mocks/respond';
 import { SESSION_COOKIE } from '@/mocks/session';
 import { axe } from '@/test/axe';
 import { server } from '@/test/msw';
@@ -97,12 +97,10 @@ describe('Project settings > General > Keyword defaults', () => {
 
     await user.click(within(section).getByRole('combobox', { name: 'Default device' }));
     await user.click(await screen.findByRole('option', { name: 'Desktop and mobile' }));
-    await user.click(within(section).getByRole('combobox', { name: 'Default depth profile' }));
-    await user.click(await screen.findByRole('option', { name: /^Weekly/ }));
     await user.click(within(section).getByRole('button', { name: 'Save defaults' }));
     await waitFor(() => expect(politeRegion()).toHaveTextContent('Keyword defaults saved'));
     expect(seen.find((request) => request.method === 'PATCH')?.body).toEqual({
-      seo: { default_device: 'both', default_depth_profile: 'weekly' },
+      seo: { default_device: 'both' },
     });
     expect(within(section).getByRole('combobox', { name: 'Default device' })).toHaveTextContent('Desktop and mobile');
     expect(within(section).queryByRole('button', { name: 'Save defaults' })).toBeNull();
@@ -154,10 +152,8 @@ describe('Project settings > General > Keyword defaults', () => {
     const section = await editableDefaults();
     await user.click(within(section).getByRole('combobox', { name: 'Default depth profile' }));
     const options = await screen.findAllByRole('option');
-    expect(options.map((option) => option.textContent)).toEqual([
-      'FullDaily check to the top 100',
-      'WeeklyOne check to the top 100 each week, none on other days',
-    ]);
+    // The weekly profiles are refused for new keywords (2026-12-05), so only Full is offered
+    expect(options.map((option) => option.textContent)).toEqual(['FullCheck to the top 100']);
   });
 
   it('keeps its own save apart from the save bar of the project’s details', async () => {
@@ -166,30 +162,6 @@ describe('Project settings > General > Keyword defaults', () => {
     await user.type(await screen.findByLabelText('Name'), ' 2');
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument();
     expect(within(section).queryByRole('button', { name: 'Save defaults' })).toBeNull();
-  });
-
-  it('puts the refusal of a depth profile on its field, and keeps the change', async () => {
-    server.use(
-      http.patch(mswPath(SETTINGS), ({ request }) =>
-        invalid(request, [
-          {
-            location: 'body',
-            path: 'seo.default_depth_profile',
-            code: 'depth_profile_not_available',
-            message: 'Not available.',
-          },
-        ]),
-      ),
-    );
-    const { user } = renderWithProviders(screenAs('editor'));
-    const section = await editableDefaults();
-    await user.click(within(section).getByRole('combobox', { name: 'Default depth profile' }));
-    await user.click(await screen.findByRole('option', { name: /^Weekly/ }));
-    await user.click(within(section).getByRole('button', { name: 'Save defaults' }));
-    expect(
-      await within(section).findByText('This depth profile is not available yet. Choose another.'),
-    ).toBeInTheDocument();
-    expect(within(section).getByRole('combobox', { name: 'Default depth profile' })).toHaveTextContent('Weekly');
   });
 
   it('says when the save failed, and keeps the changes', async () => {

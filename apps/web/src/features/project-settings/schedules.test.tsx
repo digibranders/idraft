@@ -131,7 +131,7 @@ describe('Project settings > Schedules', () => {
     const { container } = renderWithProviders(screenAs('editor'));
     const metrics = await rowOf('Keyword metrics');
     expect(within(metrics).getByText('Keywords not refreshed in 25 days')).toBeInTheDocument();
-    expect(within(metrics).getByText('On the 20th of every month at 03:00, 2 hour window')).toBeInTheDocument();
+    expect(within(metrics).getByText('On the 20th of each month, between 03:00 and 05:00')).toBeInTheDocument();
     expect(within(metrics).getByText('Oct 20, 03:00')).toBeInTheDocument();
     expect(within(metrics).getByRole('link', { name: 'Last run' })).toHaveAttribute(
       'href',
@@ -297,13 +297,15 @@ describe('Project settings > Schedules', () => {
 });
 
 describe('Schedules: making one', () => {
-  it('makes a daily keyword metrics schedule and leaves the provider mode out of the request', async () => {
+  it('makes a daily keyword metrics schedule, in the 00:00 to 09:00 window of a new schedule, and leaves the provider mode out of the request', async () => {
     const bodies = recordBodies('POST');
     const { user } = renderWithProviders(screenAs('editor'));
     await rowOf('Daily rankings');
     await user.click(screen.getByRole('button', { name: 'New schedule' }));
     const dialog = await screen.findByRole('dialog', { name: 'New schedule' });
     await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), '  Nightly metrics ');
+    // A new schedule starts monthly; this one asks for every day
+    await choose(user, dialog, 'Repeats', 'Every day');
     const time = within(dialog).getByRole('textbox', { name: 'Start time' });
     await user.clear(time);
     await user.type(time, '03:30');
@@ -317,14 +319,14 @@ describe('Schedules: making one', () => {
         workload: 'keyword_metrics',
         cadence: 'daily',
         window_start_local: '03:30',
-        window_hours: 6,
+        window_hours: 9,
         timezone: 'Europe/Berlin',
         priority: 'standard',
         selector: { stale_days: 25 },
       },
     ]);
     const made = await rowOf('Nightly metrics');
-    expect(within(made).getByText('Every day at 03:30, 6 hour window')).toBeInTheDocument();
+    expect(within(made).getByText('Every day at 03:30, 9 hour window')).toBeInTheDocument();
     expect(within(made).getByText('Oct 2, 03:30')).toBeInTheDocument();
     expect(await screen.findByText('Nightly metrics created')).toBeInTheDocument();
     expect(screen.getByText('Next run Oct 2, 03:30')).toBeInTheDocument();
@@ -360,8 +362,8 @@ describe('Schedules: making one', () => {
         workload: 'seo_rank',
         cadence: 'weekly',
         weekday: 3,
-        window_start_local: '02:00',
-        window_hours: 6,
+        window_start_local: '00:00',
+        window_hours: 9,
         timezone: 'Europe/Berlin',
         priority: 'standard',
         provider_mode: 'priority_queue',
@@ -369,7 +371,7 @@ describe('Schedules: making one', () => {
       },
     ]);
     const made = await rowOf('Local weekly');
-    expect(within(made).getByText('Every Wednesday at 02:00, 6 hour window')).toBeInTheDocument();
+    expect(within(made).getByText('Every Wednesday at 00:00, 9 hour window')).toBeInTheDocument();
     expect(within(made).getByText('Groups: Local')).toBeInTheDocument();
   });
 
@@ -432,7 +434,7 @@ describe('Schedules: making one', () => {
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
     expect(bodies).toMatchObject([{ cadence: 'monthly', month_day: 28 }]);
     expect(bodies[0]).not.toHaveProperty('weekday');
-    expect(within(await rowOf('Monthly')).getByText(/^On the 28th of every month/)).toBeInTheDocument();
+    expect(within(await rowOf('Monthly')).getByText(/^On the 28th of each month/)).toBeInTheDocument();
   });
 
   it('checks the name, the time and the days before it sends anything', async () => {

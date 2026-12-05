@@ -88,12 +88,13 @@ describe('Project settings > Internal links', () => {
     const seen = patches();
     const { user } = renderWithProviders(screenAs('editor'));
     const schedule = await screen.findByRole('combobox', { name: 'Schedule' });
-    expect(schedule).toHaveTextContent('Weekly');
+    expect(schedule).toHaveTextContent('Monthly');
+    expect(screen.getByText(/Monthly means on the project’s day each month/)).toBeInTheDocument();
     await user.click(schedule);
-    await user.click(await screen.findByRole('option', { name: 'Monthly' }));
-    expect(screen.getByRole('combobox', { name: 'Schedule' })).toHaveTextContent('Monthly');
-    await user.click(screen.getByRole('button', { name: 'Discard' }));
+    await user.click(await screen.findByRole('option', { name: 'Weekly' }));
     expect(screen.getByRole('combobox', { name: 'Schedule' })).toHaveTextContent('Weekly');
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(screen.getByRole('combobox', { name: 'Schedule' })).toHaveTextContent('Monthly');
     expect(seen).toHaveLength(0);
   });
 

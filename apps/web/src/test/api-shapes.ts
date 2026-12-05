@@ -605,6 +605,7 @@ export const PROJECT_SETTINGS: z.ZodType<ProjectSettings> = z.object({
 
 const TASK_WORKLOAD = z.enum([
   'seo_rank',
+  'ai_overview',
   'ai_prompt',
   'ai_mode_keyword',
   'keyword_metrics',

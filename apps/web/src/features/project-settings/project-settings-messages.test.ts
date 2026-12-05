@@ -42,11 +42,11 @@ describe('the words of Project settings', () => {
     expect(WEEKDAYS.every((day) => day in messages.common.weekdays)).toBe(true);
   });
 
-  it('keeps the depth profiles to the API’s, one message each, and offers the daily and the weekly one', () => {
+  it('keeps the depth profiles to the API’s, one message each, and offers the full one', () => {
     expect(Object.keys(DEPTH_KEYS).sort()).toEqual([...seoSettingsDefault_depth_profileValues].sort());
     expect(Object.values(DEPTH_KEYS).sort()).toEqual(Object.keys(messages.common.depths).sort());
-    // Every check reads the top 100, so only the daily and the weekly profile are offered
-    expect([...DEFAULT_DEPTHS].sort()).toEqual(['full', 'weekly']);
+    // Every check reads the top 100 and the weekly profiles are refused for new keywords, so only `full` is offered
+    expect([...DEFAULT_DEPTHS].sort()).toEqual(['full']);
     for (const depth of DEFAULT_DEPTHS) expect(DEPTH_KEYS[depth] in keywordDefaults.depthHints).toBe(true);
   });
 

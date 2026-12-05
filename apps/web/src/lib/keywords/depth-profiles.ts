@@ -23,4 +23,11 @@ export const DEPTH_KEYS = {
  * (it cannot yet) is still named. One list for every screen that offers a depth, so none offers what the
  * API refuses.
  */
-export const OFFERED_DEPTH_PROFILES = ['full', 'weekly'] as const satisfies readonly DepthProfile[];
+export const OFFERED_DEPTH_PROFILES = ['full'] as const satisfies readonly DepthProfile[];
+
+/**
+ * The profiles a filter lists: the offered ones and `weekly`, which keywords added before the monthly
+ * schedule (2026-12-05) still hold. A scheduled check that is not daily reads the top 100 for every profile,
+ * and the API refuses `weekly` and `weekly_light` for a new keyword, so they are filterable but never chosen.
+ */
+export const FILTER_DEPTH_PROFILES = ['full', 'weekly'] as const satisfies readonly DepthProfile[];

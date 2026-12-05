@@ -101,6 +101,13 @@ export const isClock = (text: string): boolean => CLOCK.test(text);
 /** The `HH:MM` of a time the API wrote as `HH:MM:SS`. */
 export const clockOf = (time: string): string => time.slice(0, 5);
 
+/** The `HH:MM` a window that opens at `start` (`HH:MM`) and lasts `hours` closes at, on the same clock: 00:00 plus 9 hours is 09:00. */
+export function windowEnd(start: string, hours: number): string {
+  const [hour = 0, minute = 0] = start.split(':').map(Number);
+  const end = (hour * 60 + minute + hours * 60) % (24 * 60);
+  return `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`;
+}
+
 /** The whole number `text` holds when it is within `min` to `max`, else `null`. */
 export function wholeNumber(text: string, min: number, max: number): number | null {
   const trimmed = text.trim();
@@ -142,16 +149,16 @@ export interface ScheduleValues {
   terms: string[];
 }
 
-/** The values of a new schedule: daily keyword metrics in `timezone`, the project's own. */
+/** The values of a new schedule: monthly keyword metrics in `timezone`, the project's own, in the 00:00 to 09:00 window every project's collection uses. */
 export function newScheduleValues(timezone: string): ScheduleValues {
   return {
     name: '',
     workload: 'keyword_metrics',
-    cadence: 'daily',
+    cadence: 'monthly',
     weekday: '1',
     month_day: '1',
-    window_start_local: '02:00',
-    window_hours: '6',
+    window_start_local: '00:00',
+    window_hours: '9',
     timezone,
     priority: 'standard',
     provider_mode: 'standard_queue',

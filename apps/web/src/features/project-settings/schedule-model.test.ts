@@ -24,6 +24,7 @@ import {
   updateBodyOf,
   valuesOfSchedule,
   wholeNumber,
+  windowEnd,
   type ScheduleValues,
 } from './schedule-model';
 import {
@@ -102,12 +103,20 @@ describe('the values the schedule form offers', () => {
   it('start a new schedule in the project time zone, on the workload its first selector fits', () => {
     expect(newScheduleValues('Asia/Tokyo')).toMatchObject({
       workload: 'keyword_metrics',
-      cadence: 'daily',
+      cadence: 'monthly',
+      window_start_local: '00:00',
+      window_hours: '9',
       timezone: 'Asia/Tokyo',
       selector_mode: 'stale',
       stale_days: String(DEFAULT_STALE_DAYS),
       provider_mode: 'standard_queue',
     });
+  });
+
+  it('work out where a window closes on the same clock', () => {
+    expect(windowEnd('00:00', 9)).toBe('09:00');
+    expect(windowEnd('01:30', 8)).toBe('09:30');
+    expect(windowEnd('22:00', 4)).toBe('02:00');
   });
 
   it('read a schedule back with its time as hours and minutes', () => {
@@ -224,7 +233,8 @@ describe('the body of a new schedule', () => {
     expect(body).toEqual({
       name: 'Monthly metrics',
       workload: 'keyword_metrics',
-      cadence: 'daily',
+      cadence: 'monthly',
+      month_day: 1,
       window_start_local: '03:00',
       window_hours: 2,
       timezone: 'Europe/Berlin',

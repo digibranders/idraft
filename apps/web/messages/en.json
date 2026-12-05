@@ -362,8 +362,8 @@
     },
     "showcase": {
       "statement": "Know where you stand, in search and in AI answers.",
-      "tagline": "checknext.io tracks your keyword positions and brand mentions every day.",
-      "compactTagline": "Track keyword positions and brand mentions every day.",
+      "tagline": "checknext.io tracks your keyword positions and brand mentions.",
+      "compactTagline": "Track keyword positions and brand mentions.",
       "keywords": {
         "one": "best crm for startups",
         "two": "crm pricing comparison",
@@ -809,12 +809,12 @@
         "both": "Desktop and mobile"
       },
       "depth": "Default depth profile",
-      "depthHint": "How deep the daily rank checks read the results.",
+      "depthHint": "How deep each rank check reads the results.",
       "depthHints": {
-        "light": "Daily check to the top 100",
-        "standard": "Daily check to the top 100",
-        "deep": "Daily check to the top 100",
-        "full": "Daily check to the top 100",
+        "light": "Check to the top 100",
+        "standard": "Check to the top 100",
+        "deep": "Check to the top 100",
+        "full": "Check to the top 100",
         "weekly": "One check to the top 100 each week, none on other days",
         "weeklyLight": "One check to the top 100 each week, none on other days"
       },
@@ -834,7 +834,7 @@
     },
     "schedules": {
       "title": "Schedules",
-      "description": "When this project's keyword metrics, rankings and AI answers are collected. Each schedule keeps to its own time zone.",
+      "description": "When this project's keyword metrics, rankings, AI answers and Google AI Overview checks are collected. Rankings and keyword metrics run once a month, on the project's day. Each schedule keeps to its own time zone.",
       "newSchedule": "New schedule",
       "readOnlyLead": "Read only:",
       "readOnly": "Owners, admins and editors can change schedules.",
@@ -868,6 +868,7 @@
         "everyTwoDays": "Every other day at {time}, {hours, number} hour window",
         "weekly": "Every {weekday} at {time}, {hours, number} hour window",
         "monthly": "On the {day, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of every month at {time}, {hours, number} hour window",
+        "monthlyBetween": "On the {day, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of each month, between {time} and {end}",
         "cron": "On a custom schedule"
       },
       "selector": {
@@ -2793,10 +2794,10 @@
       "countriesFailed": "The countries could not be loaded",
       "deviceRequired": "Choose a device",
       "plan": {
-        "empty": "Each keyword is checked once a day in every country and on every device chosen.",
-        "noDevice": "Choose a device to see the checks a day",
-        "checks": "{keywords, plural, one {# keyword} other {# keywords}} × {devices, plural, one {# device} other {# devices}} × {countries, plural, one {# country} other {# countries}} = {checks, plural, one {# check} other {# checks}} a day",
-        "cost": "Up to {day} a day, {month} a month",
+        "empty": "Each keyword is checked when it is added, then once a month on the project’s day, in every country and on every device chosen.",
+        "noDevice": "Choose a device to see the checks a month",
+        "checks": "{keywords, plural, one {# keyword} other {# keywords}} × {devices, plural, one {# device} other {# devices}} × {countries, plural, one {# country} other {# countries}} = {checks, plural, one {# check} other {# checks}} a month",
+        "cost": "About {month} a month",
         "quota": "Plan: {used} of {limit} tracked keywords used, {after} after this add",
         "over": "Over the plan by {count, plural, one {# tracked keyword} other {# tracked keywords}}"
       },
@@ -4034,8 +4035,8 @@
     "confirm": "Turn on {engine}",
     "turnedOn": "{engine} is on",
     "turnedOnHint": "The first answers arrive after the next run.",
-    "turnedOnKeywordLevelHint": "It is read from the next rank checks of your linked keywords.",
-    "keywordLevelNote": "Read from the rank checks of linked keywords. It costs nothing extra per prompt.",
+    "turnedOnKeywordLevelHint": "It is read from the next Google AI Overview checks of your linked keywords.",
+    "keywordLevelNote": "Read from the Google AI Overview checks of linked keywords, made every other day. It costs nothing extra per prompt.",
     "turnedOff": "{engine} is off",
     "classPrefix": "Class:",
     "classes": {
@@ -5145,12 +5146,12 @@
         "platformTip": "{platform}: {reason}",
         "reason": {
           "noAnswers": "no answers in this period",
-          "noLinkedKeyword": "no linked keyword. Google AI Overview is taken from the rank checks of a linked keyword",
+          "noLinkedKeyword": "no linked keyword. Google AI Overview is taken from the Google AI Overview check of a linked keyword",
           "noOverview": "no Google AI Overview was shown for “{keyword}” in this period"
         },
         "sentence": {
           "noAnswers": "No answers in this period.",
-          "noLinkedKeyword": "No linked keyword. Google AI Overview is taken from the rank checks of a linked keyword.",
+          "noLinkedKeyword": "No linked keyword. Google AI Overview is taken from the Google AI Overview check of a linked keyword.",
           "noOverview": "No Google AI Overview was shown for “{keyword}” in this period."
         }
       },
@@ -5394,7 +5395,7 @@
         "rankBeyond": ">20",
         "overview": "Google AI Overview",
         "linked": "Linked",
-        "linkedTip": "The Google AI Overview of this prompt is taken from the rank checks of this keyword",
+        "linkedTip": "The Google AI Overview of this prompt is taken from the Google AI Overview check of this keyword",
         "noLinked": "No keyword is linked, so this prompt has no Google AI Overview.",
         "keywordsNotCollected": "Not collected yet. The keyword linked to this prompt appears here once it is collected.",
         "citedAt": "Cited #{place, number}",
@@ -6939,6 +6940,7 @@
         "off": "Off",
         "notAsked": "Not asked",
         "daily": "Every day",
+        "everyOtherDay": "Every other day",
         "custom": "Custom schedule",
         "notScheduled": "Not scheduled",
         "paused": "Paused",
@@ -7527,7 +7529,7 @@
         "empty": "No platform is on for this project, or none has an answer in this scope.",
         "info": {
           "what": "You and this competitor on each platform.",
-          "how": "A platform with fewer than 4 valid answers shows “Not known”. Google AI Overview is read from rank checks and counts only the checks that showed one."
+          "how": "A platform with fewer than 4 valid answers shows “Not known”. Google AI Overview is read from its own check, made every other day, and counts only the checks that showed one."
         }
       },
       "prompts": {
@@ -8888,7 +8890,7 @@
       "location": "Where the keyword is checked. The Search Console numbers are for the country of this location.",
       "impressions": "Times your site showed in Google for this keyword, from Search Console, over all your pages.",
       "clicks": "Clicks to your site from Google for this keyword, from Search Console.",
-      "position": "Average position of your site for this keyword, as Search Console reports it. It is not the rank of the daily check.",
+      "position": "Average position of your site for this keyword, as Search Console reports it. It is not the rank from a rank check.",
       "searchConsole": {
         "ok": "{from} to {to}, this device.",
         "pending": "Search Console is connected and the first numbers are still being collected.",
@@ -8929,7 +8931,7 @@
       "caption": "Tracked keywords and the pages of yours that rank for them",
       "rowLabel": "Open {keyword}",
       "footer": "{count, plural, one {# keyword} other {# keywords}}",
-      "updated": "Updated {date} · daily checks",
+      "updated": "Updated {date}",
       "emptyTitle": "No conflicts in this scope",
       "emptyReason": "No keyword in the last {days} days has two of your pages competing. Choose a longer period, or look at all keywords.",
       "showAll": "Show all keywords",
@@ -10351,7 +10353,7 @@
     "description": "How this project’s website is crawled to map the links between its pages. Save to apply the changes.",
     "readOnly": "Only members who can change this project can change its crawl settings.",
     "schedule": "Schedule",
-    "scheduleHint": "Runs at night in the project’s time zone",
+    "scheduleHint": "Runs between 00:00 and 09:00 in the project’s time zone. Monthly means on the project’s day each month.",
     "weekly": "Weekly",
     "everyTwoWeeks": "Every two weeks",
     "monthly": "Monthly",
@@ -12812,7 +12814,7 @@
       },
       "ranks": {
         "label": "Rank checks",
-        "tip": "Found by the daily rank checks of your tracked keywords, joined with the crawl."
+        "tip": "Found by the rank checks of your tracked keywords, joined with the crawl."
       },
       "gsc": {
         "label": "Search Console",
@@ -13369,7 +13371,7 @@
       },
       "competitorPlatforms": {
         "what": "You and this competitor on each platform.",
-        "how": "A platform with fewer than 4 valid answers shows “Not known”. Google AI Overview is read from rank checks and counts only the checks that showed one."
+        "how": "A platform with fewer than 4 valid answers shows “Not known”. Google AI Overview is read from its own check, made every other day, and counts only the checks that showed one."
       },
       "competitorGroups": {
         "what": "The groups where this kind of lead happens most.",

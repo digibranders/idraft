@@ -222,10 +222,10 @@ export function AddKeywordsDialog({
   const keywordCount = lines.keywords.length;
   const create = useMutation(apiMutation('post', BULK_CREATE));
 
-  // Each check a day is one tracked keyword, so the plan's use after the add grows by the checks
+  // Each check a month is one tracked keyword, so the plan's use after the add grows by the checks
   const plan = addPlan({ keywords: keywordCount, device, countries: countries.length });
-  const cost = costOf(plan.checksPerDay, checkPrice);
-  const after = quota === null ? null : quota.used + plan.checksPerDay;
+  const cost = costOf(plan.checks, checkPrice);
+  const after = quota === null ? null : quota.used + plan.checks;
   const overPlan = quota === null || after === null ? 0 : Math.max(after - quota.limit, 0);
   const tooManyCountries = countries.length > MAX_ADD_COUNTRIES;
   const blocked = overPlan > 0 || tooManyCountries;
@@ -541,7 +541,7 @@ export function AddKeywordsDialog({
               ) : null}
               {device === null ? (
                 <p>{t('plan.noDevice')}</p>
-              ) : plan.checksPerDay === 0 ? (
+              ) : plan.checks === 0 ? (
                 <p>{t('plan.empty')}</p>
               ) : (
                 <>
@@ -550,14 +550,13 @@ export function AddKeywordsDialog({
                       keywords: plan.keywords,
                       devices: plan.devices,
                       countries: plan.countries,
-                      checks: plan.checksPerDay,
+                      checks: plan.checks,
                     })}
                   </p>
                   {cost === null ? null : (
                     <p>
                       {t('plan.cost', {
-                        day: formatCurrency(cost.day, { locale }),
-                        month: formatCurrency(cost.month, { locale }),
+                        month: formatCurrency(cost, { locale }),
                       })}
                     </p>
                   )}

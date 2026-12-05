@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 
 import { useKeywordCountries } from './keyword-countries';
-import { FUNNEL_STAGES, INTENTS, OFFERED_DEPTH_PROFILES, SOURCE_KEY, SOURCES } from './keyword-values';
+import { FUNNEL_STAGES, INTENTS, FILTER_DEPTH_PROFILES, SOURCE_KEY, SOURCES } from './keyword-values';
 import {
   CHANGE_CHOICES,
   RANK_CHOICES,
@@ -173,7 +173,7 @@ export function useKeywordFilterFields(scope: ProjectScope, depth?: number | und
         kind: 'enum',
         label: t('depth'),
         multi: true,
-        options: options(OFFERED_DEPTH_PROFILES, depthLabel),
+        options: options(FILTER_DEPTH_PROFILES, depthLabel),
       },
       { id: 'vol', kind: 'range', label: t('volume'), ends: 'min', bounds: { min: 0, max: 100_000_000 } },
       { id: 'kd', kind: 'range', label: t('difficulty'), ends: 'max', bounds: { min: 0, max: 100 } },

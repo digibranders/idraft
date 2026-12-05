@@ -160,10 +160,10 @@ const SETTINGS = z.object({
 });
 
 describe('the internal links part of the project settings', () => {
-  it('defaults to weekly without JavaScript', async () => {
+  it('defaults to monthly without JavaScript', async () => {
     const answer = await mockBrowser('viewer').call('GET', `${P}/settings`);
     expect(SETTINGS.parse(answer.body).data.internal_links).toEqual({
-      schedule: 'weekly',
+      schedule: 'monthly',
       render_javascript: false,
       allowed_subdomains: [],
     });
