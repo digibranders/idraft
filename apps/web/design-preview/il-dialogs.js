@@ -7,7 +7,7 @@ import { APP_BUTTON_SM, APP_ICON_BUTTON } from './il-ui.js';
 import { BUTTON, FIELD, button, checkRow, icon, iconButton, toast } from './perf-ui.js';
 import { INPUT, PRIMARY_DISABLED, confirmDialog, field, fieldError, openDialog } from './kw-dialog.js';
 import { el } from './prompts-parts.js';
-import { crawlSettings, crawls, parseTierCsv, pages, plural, refresh, pageById, rulePreviewPages, rules, setTier, state, tierBadge, tierLabel, tiers } from './il-model.js';
+import { crawlSettings, crawls, parseTierCsv, plural, refresh, pageById, rulePreviewPages, rules, setTier, state, tierBadge, tierLabel, tiers } from './il-model.js';
 
 const SELECT = `${INPUT} pr-8`;
 const MATCH = [['exact', 'Path is'], ['prefix', 'Path starts with'], ['pattern', 'Path matches']];
