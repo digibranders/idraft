@@ -779,6 +779,14 @@ function PromptsContent({ workspaceId, workspaceSlug, project }: PromptsScreenPr
               disabledReason: listReason,
               run: () => actions.exportPrompts(target.promptIds, 'groups'),
             },
+            {
+              id: 'export-xlsx',
+              label: t('bulk.exportXlsx'),
+              icon: Download,
+              group: 'copy' as const,
+              disabledReason: listReason,
+              run: () => actions.exportPrompts(target.promptIds, 'groups', 'xlsx'),
+            },
           ]
         : []),
     ];

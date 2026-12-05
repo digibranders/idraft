@@ -4218,6 +4218,7 @@
       "runUnknownNext": "The next run was not started: some of its prompts are archived or gone. The list is read again.",
       "runStopQuota": "The workspace has used its AI answers for this month.",
       "export": "Export CSV",
+      "exportXlsx": "Export Excel workbook",
       "exported": "{count, plural, one {# prompt exported} other {# prompts exported}}",
       "exportFailed": "The file could not be made. Try again in a moment.",
       "exportNone": "No prompt to export",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildPromptExport, exportFileName, type PromptExportLabels } from './export-rows';
+import { buildPromptExport, buildPromptSheets, exportFileName, type PromptExportLabels } from './export-rows';
 import type { PromptRow } from './prompt-columns';
 import type { EngineSummary, MetricCell, ProjectEngine } from '@/lib/api/types';
 
@@ -112,5 +112,37 @@ describe('the CSV of prompts', () => {
     expect(exportFileName({ from: '2026-10-16', to: '2026-11-12' }, 'groups')).toBe(
       'groups-prompts-2026-10-16-to-2026-11-12.csv',
     );
+  });
+});
+
+describe('the sheets of the Prompts workbook', () => {
+  const inGroups = (text: string, names: readonly string[]): PromptRow =>
+    row(text, { topicList: names.map((name) => ({ name, path: name })) }, [chatgpt(cell(4, 8), cell(2, 8))]);
+  const rows = [inGroups('a', ['SEO']), inGroups('b', ['Pricing', 'SEO']), inGroups('c', [])];
+
+  it('holds every prompt, then a sheet for each group in the order the groups appear', () => {
+    const sheets = buildPromptSheets('Prompts', rows, ENGINES, LABELS, true);
+    expect(sheets.map((sheet) => sheet.name)).toEqual(['Prompts', 'SEO', 'Pricing']);
+    expect(sheets.map((sheet) => sheet.rows.length)).toEqual([3, 2, 1]);
+    expect(sheets[1]?.kpis).toEqual([{ label: 'Prompt', value: 2 }]);
+  });
+
+  it('is one sheet for a selection', () => {
+    expect(buildPromptSheets('Prompts', rows, ENGINES, LABELS, false)).toHaveLength(1);
+  });
+
+  it('writes the rates as fractions and names each engine over its three counts', () => {
+    const [sheet] = buildPromptSheets('Prompts', rows, ENGINES, LABELS, false);
+    expect(sheet?.columns.slice(3, 8).map((column) => column.kind)).toEqual([
+      'tag',
+      'percent',
+      'integer',
+      'percent',
+      'integer',
+    ]);
+    expect(sheet?.columns.slice(8).map((column) => column.band)).toEqual(['ChatGPT', 'ChatGPT', 'ChatGPT']);
+    expect(sheet?.columns.slice(0, 8).every((column) => column.band === undefined)).toBe(true);
+    expect(sheet?.rows[0]?.[4]).toBe(0.5);
+    expect(sheet?.rows[0]?.[6]).toBe(0.25);
   });
 });

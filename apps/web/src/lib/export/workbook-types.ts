@@ -25,6 +25,8 @@ export interface ExportColumn {
   /** The words of the header, from the message catalog. */
   header: string;
   kind: ColumnKind;
+  /** A name over this column and the columns beside it that carry the same one: an engine over its three counts. */
+  band?: string;
 }
 
 /** A figure of the strip above the table. A percent is a fraction: 0.254 is shown as 25.4%. */
