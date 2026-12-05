@@ -117,10 +117,10 @@ const KIND = (page) => (page.status >= 400 ? `Error (${page.status})` : page.rea
 function lostPanel() {
   const panel = el('section', PANEL);
   panel.setAttribute('aria-labelledby', 'il-flow-lost-title');
-  const head = el('div', 'px-4 pt-3 pb-2 flex flex-col gap-1');
+  const head = el('div', 'px-4 pt-3 pb-2 flex items-center gap-1');
   const title = el('h2', 'type-subsection-title', 'Links to errors and non-indexable pages');
   title.id = 'il-flow-lost-title';
-  head.append(title, el('p', 'type-meta text-foreground-secondary', 'Links to these pages do not help a page that can rank. Redirects pass visitors to their target but cost a hop.'));
+  head.append(title, infoButton('Links to errors and non-indexable pages', 'Links to these pages do not help a page that can rank. Redirects pass visitors to their target but cost a hop.'));
   panel.append(head);
   const rows = lostRows();
   if (rows.length === 0) {
