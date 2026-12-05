@@ -33,8 +33,35 @@ export const toCsv = (table: CsvTable): string => `${BOM}${csvLines([table.heade
 
 export const csvBlob = (table: CsvTable): Blob => new Blob([toCsv(table)], { type: CSV_TYPE });
 
+export interface SavedFile {
+  blob: Blob;
+  name: string;
+}
+
+let held: SavedFile[] | null = null;
+
+/**
+ * Runs an export and keeps the files it would hand to the browser, so a CSV a page already knows how to make can be
+ * written as a workbook instead. shortcut: one holder for the whole page, so a download another part of the page
+ * starts while `run` is pending is held too; give exports a way to return their file when that can happen.
+ */
+export async function holdDownloads(run: () => Promise<void>): Promise<SavedFile[]> {
+  const files: SavedFile[] = [];
+  held = files;
+  try {
+    await run();
+    return files;
+  } finally {
+    held = null;
+  }
+}
+
 /** Hands a file to the browser as a download. */
 export function downloadBlob(blob: Blob, name: string): void {
+  if (held !== null) {
+    held.push({ blob, name });
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

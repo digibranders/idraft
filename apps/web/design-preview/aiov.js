@@ -38,7 +38,7 @@ const status = el('div', 'flex items-center gap-x-3 min-w-0');
 status.append(meta, custom.badge);
 const actions = el('div', 'flex items-center gap-2');
 // Export is a button of the top bar, with a menu of one item, as in the app
-mountTopBarActions('ai', () => [topBarMenuButton('download', 'Export', [{ iconName: 'file-text', label: 'Numbers (CSV)', run: () => toast({ title: 'Exported the numbers of the Overview', tone: 'success' }) }])]);
+mountTopBarActions('ai', () => [topBarMenuButton('download', 'Export', [{ iconName: 'file-chart-column', label: 'Excel workbook', run: () => toast({ title: 'The Excel workbook is not in this preview', description: 'The export is built in the app.', tone: 'info' }) }, { iconName: 'file-text', label: 'Numbers (CSV)', run: () => toast({ title: 'Exported the numbers of the Overview', tone: 'success' }) }])]);
 // The app's "More actions": copy the link, show the setup steps
 const moreButton = el('button', 'size-control-sm shrink-0 rounded-md border border-border bg-surface flex items-center justify-center text-foreground hover:bg-surface-hover');
 moreButton.type = 'button';
@@ -119,30 +119,33 @@ function drawFilters() {
     });
   }, { label: 'Add a filter' });
   const chips = FILTERS.filter((filter) => state[filter.key] !== 'all').map((filter) => {
-    const chip = el('span', 'inline-flex h-control-sm items-center rounded-md border border-border bg-surface type-body text-foreground');
-    const edit = el('button', 'h-full pl-2 pr-1 rounded-l-md whitespace-nowrap hover:bg-surface-hover focus-visible:focus-ring');
+    const chip = el('span', 'inline-flex h-control items-center rounded-md border border-border bg-surface pr-1.5 type-body text-foreground');
+    const edit = el('button', 'h-full pl-3 pr-1 rounded-l-md whitespace-nowrap hover:bg-surface-hover focus-visible:focus-ring');
     edit.type = 'button';
     edit.textContent = `${filter.title}: ${labelOf(filter)}`;
-    edit.setAttribute('aria-label', `${filter.title}: ${labelOf(filter)}. Change`);
+    edit.setAttribute('aria-label', `${filter.title}: ${labelOf(filter)}. Edit filter`);
     popover(edit, (panel, api) => {
       panel.classList.add('p-1');
       optionPanel(panel, api, filter);
     }, { label: filter.title });
-    const remove = el('button', 'h-full px-1 rounded-r-md text-foreground-tertiary hover:bg-surface-hover hover:text-foreground focus-visible:focus-ring');
+    const remove = el('button', 'ml-1 size-6 shrink-0 rounded-md flex items-center justify-center text-foreground-tertiary hover:bg-surface-hover hover:text-foreground focus-visible:focus-ring');
     remove.type = 'button';
-    remove.setAttribute('aria-label', `Remove the ${filter.title} filter`);
+    remove.setAttribute('aria-label', `Remove filter ${filter.title}: ${labelOf(filter)}`);
     remove.append(icon('x', 'size-icon-sm'));
     remove.addEventListener('click', () => setScope({ [filter.key]: 'all' }));
     chip.append(edit, remove);
     return chip;
   });
-  const clear = el('button', 'type-body text-link hover:underline whitespace-nowrap', 'Clear filters');
-  clear.type = 'button';
-  clear.hidden = chips.length === 0;
-  clear.addEventListener('click', () => setScope({ platform: 'all', group: 'all' }));
-  filterBar.replaceChildren(add, ...chips, clear);
+  filterBar.replaceChildren(...chips, add);
 }
-scopeBar.append(filterBar, compareSelect.trigger);
+// Always in its place, invisible while the scope is the default, so it never moves the row (the app's Reset scope)
+const reset = el('button', 'size-control shrink-0 rounded-md flex items-center justify-center text-foreground-secondary hover:bg-surface-hover hover:text-foreground');
+reset.type = 'button';
+reset.dataset.tip = 'Reset scope';
+reset.setAttribute('aria-label', 'Reset scope');
+reset.append(icon('undo-2', 'size-icon'));
+reset.addEventListener('click', () => setScope({ platform: 'all', group: 'all', branded: 'exclude', compare: true, compareKind: 'previous', metric: 'visibility' }));
+scopeBar.append(filterBar, compareSelect.trigger, reset);
 
 // One compact toolbar, as in the app: the scope on the left, the status and the actions on the right. Nothing in it
 // changes size with the scope: the compare select has a fixed width.
@@ -150,7 +153,7 @@ scopeBar.append(filterBar, compareSelect.trigger);
 // and the padding cancel out: unstuck, it sits exactly where it would without them.
 const toolbar = el('section', 'sticky top-13 z-(--z-sticky) -mx-3 md:-mx-4 lg:-mx-5 -my-2 px-3 md:px-4 lg:px-5 py-2 bg-background flex flex-wrap items-center gap-x-4 gap-y-2');
 toolbar.setAttribute('aria-label', 'Scope and actions');
-const right = el('div', 'flex items-center gap-x-4 min-w-0 xl:ml-auto');
+const right = el('div', 'flex items-center gap-x-4 min-w-0 ml-auto');
 right.append(status, actions);
 toolbar.append(title, scopeBar, right);
 view.replaceChildren(toolbar, grid, footnote, custom.bar, custom.live);
@@ -177,6 +180,7 @@ function render() {
   const ctx = { model, scope, compare: state.compare, baseline: scope.group === 'all' ? null : buildModel({ ...scope, group: 'all' }), openCompetitor };
   compareSelect.refresh();
   drawFilters();
+  reset.classList.toggle('invisible', state.platform === 'all' && state.group === 'all' && state.compare && state.compareKind === 'previous' && state.metric === 'visibility');
   custom.updateBar();
 
   grid.replaceChildren();

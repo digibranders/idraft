@@ -1,4 +1,4 @@
-/* global document, window, location, history, URLSearchParams, navigator */
+/* global document, window, location, history, URLSearchParams */
 /**
  * The Site footprint page of the static preview (route #/footprint, tabs #/footprint/pages, /prompts, /competition,
  * /first-party): where AI answers cite the whole site, wherever it appears, not only for the prompts the project tracks.
@@ -11,15 +11,16 @@
  * so the page says so wherever a figure could be taken for a total. Every control writes the address.
  */
 import { formatCompact, formatInteger, formatPercent, formatRelativeChange } from './vendor/format/number.js';
-import { COVERAGE, DEMAND_BANDS, FETCHED, MARKETS, PLATFORM_IDS, PLATFORM_TOKEN, PROJECT_SITE, SEARCH_CONSOLE, SITE, TRACKED, answerOf, coDomains, competitors, dataOf, demandBands, hostOf, lastSeenMonths, monthly, otherPages, ownPages, ownerOf, pathOf, promptsOf, sections, seriesOf, sourceMix, summary, hasRead, useBrand } from './fp-data.js';
+import { COVERAGE, DEMAND_BANDS, FETCHED, MARKETS, PLATFORM_IDS, PLATFORM_TOKEN, PROJECT_SITE, SEARCH_CONSOLE, SITE, TRACKED, answerOf, coDomains, competitors, dataOf, demandBands, hostOf, lastSeenMonths, monthly, otherPages, ownPages, pathOf, promptsOf, sections, seriesOf, sourceMix, summary, hasRead, useBrand } from './fp-data.js';
 import { chartHost, disposeCharts, mountChart } from './aiov-charts.js';
 import { createSelect, platformOptions } from './aiov-controls.js';
-import { NEUTRAL_BADGE, barList, cardFrame, el, emptyBody, icon, infoButton, plural, sampleBadge } from './aiov-parts.js';
+import { actionButton, filterBar, topBarGroup } from './top-bar-parts.js';
+import { NEUTRAL_BADGE, barList, cardFrame, el, emptyBody, icon, infoButton, moreActions, plural, sampleBadge } from './aiov-parts.js';
 import { chartWithTable, richLineOption, ringsOption, ringTable } from './aiov-rich.js';
 import { columnsOption } from './fp-charts.js';
 import { hideTopbarMarket, showTopbarMarket } from './page-market.js';
 import { ESTIMATE_USD, loadAdded, openAddBrandDialog, saveAdded } from './fp-brands.js';
-import { TAB_BAR, tabClass } from './page-tabs.js';
+import { APP_TAB_BAR, appTabClass } from './page-tabs.js';
 
 const ui = window.PreviewUI;
 const view = ui.$('[data-view="footprint"]');
@@ -123,22 +124,86 @@ function self(text) {
 /** A card whose words follow the brand in view. */
 const card = (options) => cardFrame({ ...options, title: self(options.title), meta: self(options.meta) });
 
-/** Modeled demand is never added across platforms, so a row of All platforms has none. */
-const volumeText = (value) => (value === null ? 'Not known' : formatInteger(value));
-const dot = (token) => {
-  const mark = el('span', 'size-2 shrink-0 rounded-full');
-  mark.style.background = `var(--${token})`;
-  mark.setAttribute('aria-hidden', 'true');
-  return mark;
+
+// -------------------------------------------------------------------------------------------------
+// The overview card as the app's ChartFrame draws it: 16 px inside, then a 32 px head row with the title, the series
+// legend, the view buttons (Patterns, Table, More actions) and the 24 px (i); the body follows 12 px below. What a card
+// counts is behind the (i), never under the chart.
+
+/** What each overview card counts, as the app words it (messages siteFootprint.overview.*). */
+const FP_INFO = {
+  'fp.trend': { what: () => `How many answers the sample recorded each month that cite ${SITE}.`, how: 'Months are noisy: the sample is not even from month to month, so read the direction over several months.' },
+  'fp.pages': { what: () => 'The pages the answers cite most often.', how: 'One answer counts once for a page. Open the Pages tab for the full list.' },
+  'fp.demand-months': { what: () => 'The modeled search volume behind the answers of each month.', how: 'The provider models it, and the two platforms model it differently, so each is drawn on its own scale and the two are never added.' },
+  'fp.cited-mix': { what: () => 'The links in the sampled answers by whose page they lead to.', how: 'Every link of every sampled answer counts once. The same page cited in two answers counts twice.' },
+  'fp.domains': { what: () => `The other sites AI cites in the answers that cite ${SITE}: the field the pages compete in.`, how: 'A site counts an answer once, however many of its pages the answer cites.' },
+  'fp.sections': { what: () => `The parts of ${SITE}, by folder, whose pages the answers cite.`, how: 'A part counts an answer once, however many of its pages the answer cites. A page two or more folders deep belongs to its first two folders.' },
+  'fp.bands': { what: () => 'How many answers fall in each band of modeled AI search volume.', how: 'The band is the volume of the prompt behind the answer. Each platform is counted on its own.' },
+  'fp.fresh': { what: () => 'How many answers were last recorded in each month.', how: 'An answer is recorded again when the provider asks the prompt again. Months with none count 0.' },
+  'fp.demand': { what: () => `The prompts behind the answers that cite ${SITE}, by modeled volume.`, how: 'Open the Prompts tab for every prompt and its answer.' },
+  'fp.platform-mix': { what: () => 'How many of the answers each platform contributes to the sample.', how: 'Answers add up across platforms.' },
+  'fp.coverage': { what: () => 'Which data set reports on which platform, and whether you track its prompts.', how: 'The footprint sample is the one this page reads. Search Console and Bing report on the pages of your site only.' },
 };
-const OWNER_TEXT = { own: 'You', competitor: 'Competitor', third: 'Third-party' };
-const OWNER_TOKEN = { own: 'chart-1', competitor: 'chart-2', third: 'chart-3' };
-function ownerLabel(owner) {
-  const wrap = el('span', 'inline-flex items-center gap-2 min-w-0');
-  wrap.append(dot(OWNER_TOKEN[owner]), el('span', 'truncate', owner === 'own' ? self('You') : OWNER_TEXT[owner]));
-  return wrap;
+
+/** The Patterns switch of a chart card: bars and lines with decals, as the app's toggle. */
+function patternsToggle() {
+  const button = el('button', 'size-control-sm shrink-0 rounded-md inline-flex items-center justify-center text-foreground-secondary hover:bg-surface-hover aria-pressed:bg-surface-selected aria-pressed:text-foreground');
+  button.type = 'button';
+  button.title = 'Patterns';
+  button.setAttribute('aria-label', 'Patterns');
+  button.setAttribute('aria-pressed', 'false');
+  button.append(icon('grid-3x3', 'size-icon-sm'));
+  button.addEventListener('click', () => button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true')));
+  return button;
 }
 
+let fpCardSeed = 0;
+/** `legend`: `[{ label, token, dashed }]`; `tools`: the Table switch; `chart`: adds Patterns (`patterns`) and More actions. */
+export function fpCard({ key, title, meta, info, legend = [], tools = [], body, chart = false, patterns = false, selfWords = true }) {
+  fpCardSeed += 1;
+  const id = `fp-card-${fpCardSeed}`;
+  const heading = selfWords ? self(title) : title;
+  const section = el('section', 'relative min-w-0 bg-surface border border-border rounded-lg flex flex-col gap-3 p-4');
+  section.dataset.card = key;
+  section.setAttribute('aria-labelledby', id);
+  const head = el('div', 'flex items-start gap-2');
+  const left = el('div', 'flex min-h-8 min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2');
+  const titleBox = el('div', 'flex min-w-0 shrink grow basis-56 flex-col');
+  const h2 = el('h2', 'type-section-title min-w-0 wrap-anywhere', heading);
+  h2.id = id;
+  titleBox.append(h2);
+  if (meta) titleBox.append(el('p', 'type-meta', selfWords ? self(meta) : meta));
+  left.append(titleBox);
+  if (legend.length > 0) {
+    const list = el('ul', 'flex flex-wrap items-center gap-3');
+    legend.forEach((entry) => {
+      const item = el('li', 'inline-flex items-center gap-2 type-meta');
+      const swatch = el('span', `h-0 w-4 border-t-2 ${entry.dashed ? 'border-dashed' : 'border-solid'}`);
+      swatch.style.borderColor = `var(--${entry.token})`;
+      swatch.setAttribute('aria-hidden', 'true');
+      item.append(swatch, el('span', '', entry.label));
+      list.append(item);
+    });
+    left.append(list);
+  }
+  const views = el('div', 'flex items-center gap-1');
+  if (chart && patterns) views.append(patternsToggle());
+  views.append(...tools);
+  if (chart && tools.length > 0) views.append(moreActions(heading));
+  if (views.children.length > 0) left.append(views);
+  const about = infoButton(heading, info ?? { what: self(FP_INFO[key].what()), how: FP_INFO[key].how });
+  about.classList.replace('self-center', 'self-start');
+  head.append(left, about);
+  const content = el('div', 'flex min-h-0 flex-1 flex-col');
+  content.append(...(Array.isArray(body) ? body : [body]));
+  section.append(head, content);
+  return section;
+}
+
+/** Modeled demand is never added across platforms, so a row of All platforms has none. */
+const volumeText = (value) => (value === null ? 'Not known' : formatInteger(value));
+const OWNER_TEXT = { own: 'You', competitor: 'Competitor', third: 'Third-party' };
+const OWNER_TOKEN = { own: 'chart-1', competitor: 'chart-2', third: 'chart-3' };
 /** The marks of the platforms that have no entry in the shared engine logos. */
 export function engineMark(name) {
   const files = { Perplexity: 'perplexity', Copilot: 'copilot', Gemini: 'gemini', ChatGPT: 'chatgpt', 'AI Mode': 'google', 'AI Overview': 'google' };
@@ -161,36 +226,32 @@ const INFO = {
 };
 
 // -------------------------------------------------------------------------------------------------
-// Toolbar: the platform and its market on the left, the source and Export on the right
+// Header: the brand, the market and the Platform filter on the left, the sample note on the right; Export is in the top bar
 
 const title = el('h1', 'sr-only', 'Site footprint');
-// The same list of platforms as Prompts and the AI visibility pages; the choice stands alone, without its name in front
-const platformSelect = createSelect({
-  name: 'Platform',
-  options: platformOptions,
-  get: () => state.platform,
-  set: (id) => set({ platform: id, pageSort: { key: 'answers', dir: 'desc' } }),
-  width: 'min-w-56',
-  triggerWidth: 'sm:w-56',
+// Platform is a filter of the Keywords bar; Export is an icon button of the top bar
+const platformFilter = filterBar({
+  fields: [{ id: 'platform', label: 'Platform', options: platformOptions.filter((option) => option.id !== 'all') }],
+  get: () => (state.platform === 'all' ? undefined : state.platform),
+  set: (id, value) => set({ platform: value ?? 'all', pageSort: { key: 'answers', dir: 'desc' } }),
+  clear: () => set({ platform: 'all', pageSort: { key: 'answers', dir: 'desc' } }),
 });
 // The market is fixed by the data source, so it is a label with its reason, not a control that would offer places with no data
 const marketChip = el('div', 'md:hidden h-control px-3 rounded-md border border-border-subtle bg-surface-subtle flex items-center gap-2 whitespace-nowrap type-body text-foreground-secondary outline-none focus-visible:focus-ring');
 marketChip.tabIndex = 0;
-const sourceText = el('span', 'hidden xl:inline type-meta whitespace-nowrap', `Sample from DataForSEO, read ${FETCHED}`);
-const sourceInfo = infoButton('About this data', {
-  what: 'A modeled sample of real AI answers that cite your site, collected by DataForSEO. It is not limited to the prompts this project tracks.',
-  how: 'It shows how often and where AI cites you, and which pages and prompts lead there. It is a sample: read direction, not exact totals. Monthly counts follow how many answers the sample recorded that month.',
-});
-const exportButton = el('button', BUTTON);
-exportButton.type = 'button';
-exportButton.dataset.previewNote = 'Exporting the footprint';
-exportButton.append(icon('download', 'size-icon-sm'), el('span', '', 'Export'));
+const sourceText = el('p', 'type-meta text-foreground-secondary num whitespace-nowrap');
+const refreshButton = el('button', BUTTON);
+refreshButton.type = 'button';
+refreshButton.append(icon('refresh-cw', 'size-icon-sm'), el('span', '', 'Refresh now'));
+refreshButton.addEventListener('click', () => ui.toast({ title: 'A read costs up to $1.90', description: 'The read is built in the app.', tone: 'info' }));
+const exportButton = actionButton({ iconName: 'download', label: 'Export', items: [{ label: 'Excel workbook', iconName: 'file-chart-column', run: () => ui.toast({ title: 'The Excel workbook is not in this preview', description: 'The export is built in the app.', tone: 'info' }) }, { label: 'CSV, table only', iconName: 'file-text', run: () => ui.toast({ title: 'The CSV export is not in this preview', description: 'The export is built in the app.', tone: 'info' }) }] });
+const topBar = topBarGroup(exportButton);
 const toolbarRight = el('div', 'flex items-center gap-x-3 min-w-0 xl:ml-auto');
-toolbarRight.append(sourceText, sourceInfo, exportButton);
+toolbarRight.append(sourceText, refreshButton);
 const scopeBar = el('div', 'grid grid-cols-1 gap-2 w-full sm:w-auto sm:flex sm:flex-wrap sm:items-center');
 scopeBar.setAttribute('role', 'group');
 scopeBar.setAttribute('aria-label', 'Scope');
-scopeBar.append(platformSelect.trigger, marketChip);
+scopeBar.append(marketChip);
 let brandSelect = null;
 
 /** Draws the brand list again after a brand is added or removed. */
@@ -234,8 +295,8 @@ function dropBrand(domain) {
 }
 rebuildBrandSelect();
 const toolbar = el('section', 'flex flex-wrap items-center gap-x-4 gap-y-2');
-toolbar.setAttribute('aria-label', 'Scope and actions');
-toolbar.append(title, scopeBar, toolbarRight);
+toolbar.setAttribute('aria-label', 'Scope');
+toolbar.append(title, scopeBar, platformFilter.node, toolbarRight);
 
 function renderMarket() {
   const current = market();
@@ -301,7 +362,10 @@ function renderStrip(data) {
 // -------------------------------------------------------------------------------------------------
 // Tabs, in the route
 
-const tabs = el('div', TAB_BAR);
+// As the app: the hairline is the wrapper's, the bar keeps a pixel under the underline
+const tabsWrap = el('div', 'border-b border-border-subtle');
+const tabs = el('div', APP_TAB_BAR.replace('border-b border-border', 'pb-px'));
+tabsWrap.append(tabs);
 tabs.setAttribute('role', 'tablist');
 tabs.setAttribute('aria-label', 'Site footprint views');
 const tabLinks = Object.fromEntries(TABS.map((tab, index) => [tab.id, Object.assign(el('a', ''), { href: index === 0 ? '#/footprint' : `#/footprint/${tab.id}` })]));
@@ -311,7 +375,7 @@ function renderTabs() {
   TABS.forEach((tab) => {
     const on = state.tab === tab.id;
     const link = tabLinks[tab.id];
-    link.className = tabClass(on);
+    link.className = appTabClass(on);
     link.setAttribute('role', 'tab');
     link.setAttribute('aria-selected', String(on));
     link.textContent = tab.label;
@@ -319,7 +383,7 @@ function renderTabs() {
 }
 
 const body = el('div', 'flex flex-col gap-3');
-view.replaceChildren(toolbar, stripGroup, tabs, body);
+view.replaceChildren(toolbar, stripGroup, tabsWrap, body);
 
 // -------------------------------------------------------------------------------------------------
 // Tables: one builder for every record list of the page
@@ -359,7 +423,7 @@ export const sorted = (rows, sort, value) =>
  * `columns`: `{ key, label, width, tip, sortable, className, cell(row) }`; the first is the pinned column and a width of
  * `null` is the one flexible column. `open(row, opener)` makes the rows open a drawer.
  */
-export function buildTable({ columns, rows, sort, onSort, open, openLabel }) {
+export function buildTable({ columns, rows, sort, onSort, open, openLabel, compact = false }) {
   const table = el('table', 'table-fixed border-separate border-spacing-0 type-table');
   table.dataset.selectable = '';
   table.style.width = '100%';
@@ -379,7 +443,7 @@ export function buildTable({ columns, rows, sort, onSort, open, openLabel }) {
   thead.append(headRow);
   const tbody = el('tbody');
   rows.forEach((row) => {
-    const tr = el('tr', `group h-row bg-surface hover:bg-surface-hover data-[active=true]:bg-surface-selected${open ? ' cursor-pointer' : ''}`);
+    const tr = el('tr', `group ${compact ? 'h-row-compact' : 'h-row'} bg-surface hover:bg-surface-hover data-[active=true]:bg-surface-selected${open ? ' cursor-pointer' : ''}`);
     tr.dataset.id = row.id;
     columns.forEach((column, index) => {
       const td = el('td', `${CELL} ${index === 0 ? PIN : ''} ${column.cellClass ?? ''}`);
@@ -422,9 +486,8 @@ function tablePanel({ barLeft, searchLabel, table, footer, empty }) {
   });
   searchWrap.append(icon('search', 'size-icon shrink-0 text-foreground-tertiary'), search);
   bar.append(...(barLeft ? [barLeft] : []), searchWrap);
-  const scroller = el('div', 'relative isolate min-h-0 flex-1 overflow-auto');
-  scroller.style.maxHeight = 'calc(100dvh - var(--size-topbar) - 17rem)';
-  scroller.style.minHeight = '20rem';
+  // The app's table grows with the page; only a wide table scrolls sideways
+  const scroller = el('div', 'relative isolate min-h-0 flex-1 overflow-x-auto');
   if (empty) {
     const box = el('div', 'flex flex-col items-center gap-2 px-4 py-12 text-center');
     box.append(el('p', 'type-subsection-title', empty.title), el('p', 'max-w-reading type-meta', empty.text));
@@ -478,6 +541,16 @@ export function miniTable(heads, rows) {
   return table;
 }
 
+/** A table inside an overview card, as the app draws it: its own 1 px frame, a 40 px head row. */
+function framedTable(table) {
+  const head = table.querySelector('thead tr');
+  head.classList.remove('border-t', 'h-row-compact');
+  head.classList.add('h-10');
+  const box = el('div', 'overflow-x-auto rounded-lg border border-border');
+  box.append(table);
+  return box;
+}
+
 /** Charts are mounted once their card is in the page, so ECharts measures a host that has a size. */
 const mounts = [];
 
@@ -523,19 +596,6 @@ function numbersTable(head, rows) {
 }
 
 /** A line of swatches that names the colors of a chart. `dashed` marks the series that is drawn as a reference. */
-function swatchLegend(entries) {
-  const legend = el('div', 'flex flex-wrap items-center gap-x-4 gap-y-1 pt-2');
-  entries.forEach(({ label, token, dashed }) => {
-    const item = el('span', 'inline-flex items-center gap-2 type-meta');
-    const swatch = el('span', `h-0 w-4 border-t-2 ${dashed ? 'border-dashed' : 'border-solid'}`);
-    swatch.style.borderColor = `var(--${token})`;
-    swatch.setAttribute('aria-hidden', 'true');
-    item.append(swatch, el('span', '', label));
-    legend.append(item);
-  });
-  return legend;
-}
-
 function trendCard() {
   const picked = seriesOf(scope());
   const history = Object.fromEntries(PLATFORM_IDS.map((id) => [id, monthly(id)]));
@@ -546,16 +606,14 @@ function trendCard() {
   const lines = PLATFORM_IDS.map((id) => ({ name: MARKETS[id].label, token: PLATFORM_TOKEN[id], values: history[id].map((month) => month.answers), dashed: !picked.includes(id), width: 1.5 }));
   const view = chartWithTable({
     drawChart: (host) => {
-      const chart = chartHost(232, `Answers citing you per month, ${labels[0]} to ${labels.at(-1)}. ${PLATFORM_IDS.map((id) => `${MARKETS[id].label}: ${history[id].map((month) => month.answers).join(', ')}`).join('. ')}.`);
+      const chart = chartHost(180, `Answers citing you per month, ${labels[0]} to ${labels.at(-1)}. ${PLATFORM_IDS.map((id) => `${MARKETS[id].label}: ${history[id].map((month) => month.answers).join(', ')}`).join('. ')}.`);
       chart.dataset.chart = 'footprint-trend';
       host.append(chart);
       return lateChart(chart, () => richLineOption({ labels, lines, min: 0, max: top, format: (value) => String(value), tooltipFormat: (value) => (value === null ? 'Not known' : `${formatInteger(value)} answers`) }));
     },
     drawTable: (host) => host.append(numbersTable(['Month', ...PLATFORM_IDS.map((id) => MARKETS[id].label)], history.google.map((month, at) => [month.label, ...PLATFORM_IDS.map((id) => formatInteger(history[id][at].answers))]))),
   });
-  const legend = swatchLegend(lines.map((line, at) => ({ label: line.dashed ? `${line.name}, ${MARKETS[PLATFORM_IDS[at]].location}` : line.name, token: line.token, dashed: line.dashed })));
-  const note = el('p', 'pt-2 type-meta', 'The sample records a different number of answers each month, so read the direction over several months, not one month against the next.');
-  return card({ key: 'fp.trend', title: 'Answers citing you by month', meta: `${labels[0]} to ${labels.at(-1)}`, tools: [view.toggle], body: [view.body, legend, note] });
+  return fpCard({ key: 'fp.trend', title: 'Answers citing you by month', legend: lines.map((line) => ({ label: line.dashed ? `${line.name}, ${MARKETS[PLATFORM_IDS[lines.indexOf(line)]].location}` : line.name, token: line.token, dashed: line.dashed })), tools: [view.toggle], chart: true, patterns: true, body: [view.body] });
 }
 
 /** Modeled demand of the answers recorded each month: one chart per platform, because their modeled demand is not on one scale. */
@@ -572,7 +630,7 @@ function demandMonthsCard() {
           head.append(engineMark(MARKETS[id].engine), MARKETS[id].label);
           part.append(head);
         }
-        const chart = chartHost(ids.length > 1 ? 196 : 232, `Modeled AI search volume of the answers recorded each month, ${MARKETS[id].label}: ${months.map((month) => month.volume).join(', ')}`);
+        const chart = chartHost(180, `Modeled AI search volume of the answers recorded each month, ${MARKETS[id].label}: ${months.map((month) => month.volume).join(', ')}`);
         part.append(chart);
         grid.append(part);
         return { id, months, chart };
@@ -585,8 +643,7 @@ function demandMonthsCard() {
     },
     drawTable: (host) => host.append(numbersTable(['Month', ...ids.map((id) => MARKETS[id].label)], monthly(ids[0]).map((month, at) => [month.label, ...ids.map((id) => formatInteger(monthly(id)[at].volume))]))),
   });
-  const note = el('p', 'pt-2 type-meta', ids.length > 1 ? 'Each platform has its own scale: Google AI Overview and ChatGPT model demand in different ways, so the two are never added.' : 'Modeled demand of the answers the sample recorded that month, not a count of people.');
-  return card({ key: 'fp.demand-months', title: 'Modeled AI search volume by month', meta: 'of the answers recorded that month', tools: [view.toggle], body: [view.body, note] });
+  return fpCard({ key: 'fp.demand-months', title: 'AI search volume by month', tools: [view.toggle], chart: true, body: [view.body] });
 }
 
 const OWNER_SEGMENTS = [
@@ -601,12 +658,12 @@ function citedMixCard() {
     const mix = sourceMix(id);
     return { label: MARKETS[id].label, shares: mix.shares, counts: mix.counts, center: mix.shares === null ? 'Not known' : pct0(mix.shares[0]) };
   });
-  const height = rows.length === 1 ? 150 : 176;
+  const height = rows.length > 1 ? 196 : 180;
   const host = chartHost(height, `Whose pages the answers cite: ${rows.map((row) => `${row.label}, yours ${row.center}`).join('; ')}`);
   lateChart(host, () => ringsOption({ rows, segments: OWNER_SEGMENTS, width: host.clientWidth, height, names: rows.length > 1, unit: 'links' }), { redrawOnResize: true });
-  const body = el('div', 'flex flex-col gap-3');
+  const body = el('div', 'flex flex-col gap-2');
   body.append(host, ringTable({ rows, segments: OWNER_SEGMENTS }));
-  return card({ key: 'fp.cited-mix', title: 'Whose pages these answers cite', meta: 'links in their sources, your share in the middle', body });
+  return fpCard({ key: 'fp.cited-mix', title: 'Whose pages these answers cite', body });
 }
 
 const PLATFORM_SEGMENTS = PLATFORM_IDS.map((id) => ({ label: MARKETS[id].label, token: PLATFORM_TOKEN[id] }));
@@ -616,11 +673,14 @@ function platformMixCard(data) {
   const counts = PLATFORM_IDS.map((id) => data.answersBy[id]);
   const total = counts.reduce((sum, count) => sum + count, 0);
   const rows = [{ label: 'Answers citing you', shares: total === 0 ? null : counts.map((count) => count / total), counts, center: formatInteger(total) }];
-  const host = chartHost(150, `Answers citing you by platform: ${PLATFORM_IDS.map((id, at) => `${MARKETS[id].label} ${counts[at]}`).join(', ')}`);
-  lateChart(host, () => ringsOption({ rows, segments: PLATFORM_SEGMENTS, width: host.clientWidth, height: 150, names: false, unit: 'answers' }), { redrawOnResize: true });
-  const body = el('div', 'flex flex-col gap-3');
-  body.append(host, ringTable({ rows, segments: PLATFORM_SEGMENTS }));
-  return card({ key: 'fp.platform-mix', title: 'Answers by platform', meta: 'the two samples differ in size, so this is not a share of AI use', body });
+  const host = chartHost(180, `Answers citing you by platform: ${PLATFORM_IDS.map((id, at) => `${MARKETS[id].label} ${counts[at]}`).join(', ')}`);
+  lateChart(host, () => ringsOption({ rows, segments: PLATFORM_SEGMENTS, width: host.clientWidth, height: 180, names: false, unit: 'answers' }), { redrawOnResize: true });
+  const body = el('div', 'flex flex-col gap-2');
+  const mixTable = ringTable({ rows, segments: PLATFORM_SEGMENTS });
+  // One ring, so the table needs no head: the app keeps it for screen readers only
+  mixTable.querySelector('thead')?.classList.add('sr-only');
+  body.append(host, mixTable);
+  return fpCard({ key: 'fp.platform-mix', title: 'Answers by platform', body });
 }
 
 /** The parts of the site (folders, or a subdomain) whose pages answers cite. An answer counts in each part it cites. */
@@ -631,9 +691,10 @@ function sectionsCard(data) {
     value: part.answers,
     barToken: scopeToken(),
     note: pct0(part.answers / data.answers),
+    meta: plural(part.pages, 'page'),
     tip: `${part.label}: ${plural(part.pages, 'page')} cited in ${plural(part.answers, 'answer')}. An answer that cites pages in two parts counts in both.`,
   }));
-  return card({ key: 'fp.sections', title: 'Parts of your site AI cites', meta: `answers citing a page there, of ${formatInteger(data.answers)}`, body: rankList(rows, { max: Math.max(...rows.map((row) => row.value), 1), token: scopeToken() }) });
+  return fpCard({ key: 'fp.sections', title: 'Parts of your site that AI cites', body: rankList(rows, { max: Math.max(...rows.map((row) => row.value), 1), token: scopeToken(), app: true }) });
 }
 
 /** Answers by how much modeled demand their prompt has. */
@@ -643,14 +704,13 @@ function bandsCard() {
   const labels = DEMAND_BANDS.map((band) => band.label);
   const view = chartWithTable({
     drawChart: (host) => {
-      const chart = chartHost(196, `Answers citing you by modeled demand of the prompt: ${series.map((entry) => `${entry.name} ${entry.values.map((value, at) => `${labels[at]} ${value}`).join(', ')}`).join('; ')}`);
+      const chart = chartHost(180, `Answers citing you by modeled demand of the prompt: ${series.map((entry) => `${entry.name} ${entry.values.map((value, at) => `${labels[at]} ${value}`).join(', ')}`).join('; ')}`);
       host.append(chart);
       return lateChart(chart, () => columnsOption({ labels, series, unit: 'answers', wrapLabels: true }));
     },
     drawTable: (host) => host.append(numbersTable(['Modeled demand', ...series.map((entry) => entry.name)], labels.map((label, at) => [label, ...series.map((entry) => formatInteger(entry.values[at]))]))),
   });
-  const legend = series.length > 1 ? swatchLegend(series.map((entry) => ({ label: entry.name, token: entry.token }))) : null;
-  return card({ key: 'fp.bands', title: 'Answers by modeled demand', meta: 'AI search volume of the prompt', tools: [view.toggle], body: legend ? [view.body, legend] : [view.body] });
+  return fpCard({ key: 'fp.bands', title: 'Answers by AI search volume', legend: series.length > 1 ? series.map((entry) => ({ label: entry.name, token: entry.token })) : [], tools: [view.toggle], chart: true, patterns: true, body: [view.body] });
 }
 
 /** When the sample last recorded the answers: an old date means the sample has not asked that prompt again. */
@@ -661,26 +721,59 @@ function freshnessCard() {
   const series = ids.map((id, at) => ({ name: MARKETS[id].label, token: PLATFORM_TOKEN[id], values: months.map((month) => month.series[at].answers) }));
   const view = chartWithTable({
     drawChart: (host) => {
-      const chart = chartHost(196, `Answers citing you by the month the sample last recorded them: ${series.map((entry) => `${entry.name} ${entry.values.join(', ')}`).join('; ')}`);
+      const chart = chartHost(180, `Answers citing you by the month the sample last recorded them: ${series.map((entry) => `${entry.name} ${entry.values.join(', ')}`).join('; ')}`);
       host.append(chart);
       return lateChart(chart, () => columnsOption({ labels, series, stacked: true, unit: 'answers' }));
     },
     drawTable: (host) => host.append(numbersTable(['Last recorded', ...series.map((entry) => entry.name)], months.map((month, at) => [month.label, ...series.map((entry) => formatInteger(entry.values[at]))]))),
   });
-  const legend = series.length > 1 ? swatchLegend(series.map((entry) => ({ label: entry.name, token: entry.token }))) : null;
-  return card({ key: 'fp.fresh', title: 'When the sample last saw these answers', meta: 'answers by month last recorded', tools: [view.toggle], body: legend ? [view.body, legend] : [view.body] });
+  return fpCard({ key: 'fp.fresh', title: 'When the sample last saw these answers', legend: series.length > 1 ? series.map((entry) => ({ label: entry.name, token: entry.token })) : [], tools: [view.toggle], chart: true, patterns: true, body: [view.body] });
 }
 
 function openRow(kind, id, opener) {
   ui.openInspector(id, opener, kind);
 }
 
+/** The app's BarList: a 160 px label, the bar, then the figure and its share; a row may carry a second line. */
+function appRankList(rows, top, token) {
+  const list = el('ul', '@container flex flex-col');
+  rows.forEach((row) => {
+    const item = el('li', 'flex min-h-10 flex-col justify-center');
+    const line = el('div', 'flex flex-col gap-1 py-1 @md:flex-row @md:flex-wrap @md:items-center @md:gap-x-2');
+    const figureText = row.note ? `${formatInteger(row.value)} · ${row.note}` : formatInteger(row.value);
+    // Under 448 px of card the figure sits beside the label and the bar takes the line below
+    const head = el('div', 'flex min-w-0 items-center gap-2 @md:w-40 @md:shrink-0');
+    const label = row.onClick ? el('button', 'min-w-0 flex-1 truncate text-left type-body-strong text-foreground rounded-sm hover:underline focus-visible:focus-ring', row.label) : el('span', 'min-w-0 flex-1 truncate type-body-strong text-foreground', row.label);
+    if (row.onClick) {
+      label.type = 'button';
+      label.addEventListener('click', () => row.onClick(label));
+    }
+    label.dataset.tip = row.tip ?? row.label;
+    head.append(label, el('span', 'shrink-0 type-label num @md:hidden', figureText));
+    const zone = el('div', 'flex min-w-0 items-center gap-2 @md:flex-1');
+    const barBox = el('div', 'min-w-0 flex-1');
+    const bar = el('div', 'bar-column');
+    bar.setAttribute('aria-hidden', 'true');
+    bar.style.width = `${Math.max(1, Math.round((row.value / top) * 100))}%`;
+    bar.style.minWidth = '14px';
+    bar.style.setProperty('--bar-color', `var(--${row.barToken ?? token})`);
+    barBox.append(bar);
+    zone.append(barBox, el('div', 'hidden w-28 shrink-0 text-right type-label num whitespace-nowrap @md:block', figureText));
+    line.append(head, zone);
+    item.append(line);
+    if (row.meta) item.append(el('div', 'pt-px pb-1 type-meta text-foreground-tertiary', row.meta));
+    list.append(item);
+  });
+  return list;
+}
+
 /**
  * A ranked list of long labels (page paths, domains): the label takes the rest of the row and truncates, the bar and the
  * figure keep their width. barList gives the label its full length, which squeezes the bar in a narrow card.
  */
-export function rankList(rows, { max, token = 'chart-1' } = {}) {
+export function rankList(rows, { max, token = 'chart-1', app = false } = {}) {
   const top = max ?? Math.max(...rows.map((row) => row.value), 1);
+  if (app) return appRankList(rows, top, token);
   const table = el('table', 'w-full table-fixed');
   const tbody = el('tbody');
   rows.forEach((row) => {
@@ -721,15 +814,10 @@ function pagesCard(data) {
     onClick: (opener) => openRow('fp-page', page.id, opener),
   }));
   const max = Math.max(...rows.map((row) => row.value), 1);
-  const open = el('button', 'type-body text-link hover:underline mt-1 self-start', `All ${plural(data.pages, 'page')}`);
+  const open = el('button', 'type-body text-link hover:underline mt-2 self-start', `All ${plural(data.pages, 'page')}`);
   open.type = 'button';
   open.addEventListener('click', () => (location.hash = '#/footprint/pages'));
-  return card({
-    key: 'fp.pages',
-    title: 'Your pages AI cites most',
-    meta: `answers, of ${formatInteger(data.answers)}`,
-    body: [rankList(rows, { max, token: scopeToken() }), open],
-  });
+  return fpCard({ key: 'fp.pages', title: 'Your pages AI cites most', body: [rankList(rows, { max, token: scopeToken(), app: true }), open] });
 }
 
 function domainsCard(data) {
@@ -742,15 +830,10 @@ function domainsCard(data) {
     note: pct0(entry.answers / data.answers),
     tip: `${entry.domain} is cited in ${plural(entry.answers, 'answer')} that also cite you`,
   }));
-  const open = el('button', 'type-body text-link hover:underline mt-1 self-start', `All ${formatInteger(domains.length)} domains`);
+  const open = el('button', 'type-body text-link hover:underline mt-2 self-start', `All ${formatInteger(domains.length)} domains`);
   open.type = 'button';
   open.addEventListener('click', () => (location.hash = '#/footprint/competition'));
-  return card({
-    key: 'fp.domains',
-    title: 'Cited in the same answers',
-    meta: 'answers that also cite you',
-    body: [rankList(rows), open],
-  });
+  return fpCard({ key: 'fp.domains', title: 'Cited in the same answers', body: [rankList(rows, { app: true }), open] });
 }
 
 function coverageCard() {
@@ -775,7 +858,7 @@ function coverageCard() {
     [{ label: 'Platform', className: 'w-28' }, { label: 'Site sample' }, { label: 'Search Console' }, { label: 'Bing' }, { label: 'Tracked prompts', className: 'w-40' }],
     rows,
   );
-  return card({ key: 'fp.coverage', title: 'What each source covers', meta: 'no single source sees every platform', body: table, flush: true });
+  return fpCard({ key: 'fp.coverage', title: 'What each data set covers', body: framedTable(table) });
 }
 
 function demandCard() {
@@ -800,11 +883,11 @@ function demandCard() {
     return tr;
   });
   const table = miniTable([{ label: 'Prompt' }, { label: 'Your page cited', className: 'w-52' }, { label: 'AI search volume', className: 'w-40 text-right' }], rows);
-  return card({ key: 'fp.demand', title: 'Prompts with the most demand that cite you', meta: ids.length > 1 ? 'modeled AI search volume, each on its own platform' : 'modeled AI search volume', body: table, flush: true });
+  return fpCard({ key: 'fp.demand', title: 'Prompts with the most AI search volume that cite your site', body: framedTable(table) });
 }
 
 function renderOverview(data) {
-  const grid = el('div', 'grid grid-cols-1 @2xl:grid-cols-12 gap-4');
+  const grid = el('div', 'grid grid-cols-1 @2xl:grid-cols-12 gap-3');
   const wrap = el('div', '@container');
   const all = scope() === 'all';
   const place = (card, span) => {
@@ -837,7 +920,7 @@ function pageColumns(showOwner, total, top) {
     {
       key: 'page',
       label: 'Page',
-      width: 340,
+      width: null,
       sortable: true,
       cell: (row) => {
         const node = el('span', 'min-w-0 truncate text-foreground');
@@ -848,13 +931,13 @@ function pageColumns(showOwner, total, top) {
         return node;
       },
     },
-    ...(showOwner ? [{ key: 'owner', label: 'Domain type', width: 140, cell: (row) => ownerLabel(row.owner) }] : []),
-    ...(scope() === 'all' ? [{ key: 'platforms', label: 'Platforms', width: 112, tip: 'The platforms whose answers cite this page', cell: (row) => platformMarks(row.platforms) }] : []),
+    ...(showOwner ? [{ key: 'owner', label: 'Site', width: 140, cell: (row) => el('span', 'text-foreground', row.owner === 'competitor' ? 'Competitor' : 'Other site') }] : []),
+    ...(scope() === 'all' ? [{ key: 'platforms', label: 'Platform', width: 96, tip: 'The platforms whose answers cite this page', cell: (row) => platformMarks(row.platforms) }] : []),
     { key: 'answers', label: 'Answers', width: 104, sortable: true, tip: 'Answers in the sample that cite this page', cell: (row) => el('span', 'num text-foreground', formatInteger(row.answers)) },
     {
       key: 'share',
       label: 'Share',
-      width: 188,
+      width: 168,
       sortable: true,
       tip: showOwner ? 'The share of the answers that cite you that also cite this page' : 'The share of the answers that cite you that cite this page',
       cell: (row) => {
@@ -867,8 +950,9 @@ function pageColumns(showOwner, total, top) {
         return wrap;
       },
     },
-    { key: 'volume', label: 'AI search volume', width: 148, sortable: true, tip: scope() === 'all' ? 'Modeled demand is not added across platforms. Choose one platform to see it.' : 'Modeled demand, summed over the prompts of those answers', cell: (row) => el('span', `num ${row.volume === null ? 'text-foreground-tertiary' : 'text-foreground'}`, volumeText(row.volume)) },
-    { key: 'last', label: 'Last seen', width: 124, sortable: true, tip: 'The latest day the sample recorded an answer that cites this page', cell: (row) => el('span', 'text-foreground-secondary whitespace-nowrap', dateText(row.last)) },
+    { key: 'volume', label: 'AI search volume', width: 136, sortable: true, tip: scope() === 'all' ? 'Modeled demand is not added across platforms. Choose one platform to see it.' : 'Modeled demand, summed over the prompts of those answers', cell: (row) => el('span', `num ${row.volume === null ? 'text-foreground-tertiary' : 'text-foreground'}`, volumeText(row.volume)) },
+    { key: 'first', label: 'First seen', width: 120, sortable: true, tip: 'The first day the sample recorded an answer that cites this page', cell: (row) => el('span', 'text-foreground-secondary whitespace-nowrap', dateText(row.first)) },
+    { key: 'last', label: 'Last seen', width: 120, sortable: true, tip: 'The latest day the sample recorded an answer that cites this page', cell: (row) => el('span', 'text-foreground-secondary whitespace-nowrap', dateText(row.last)) },
   ];
 }
 
@@ -878,7 +962,7 @@ function renderPages(data) {
   const owner = state.owner;
   const all = (owner === 'own' ? own : other).map((page) => ({ ...page, owner: owner === 'own' ? undefined : page.owner }));
   const sort = state.pageSort;
-  const value = (row, key) => (key === 'page' ? row.url : key === 'share' ? row.answers : key === 'last' ? row.last : row[key] ?? 0);
+  const value = (row, key) => (key === 'page' ? row.url : key === 'share' ? row.answers : key === 'last' ? row.last : key === 'first' ? row.first : row[key] ?? 0);
   const visible = sorted(all.filter((row) => matches(`${row.url} ${row.title}`)), sort, value);
   pageOrder = visible.map((row) => row.id);
   const group = el('div', 'inline-flex max-w-full overflow-x-auto rounded-md border border-border bg-surface p-0.5');
@@ -920,26 +1004,12 @@ function renderPrompts(data) {
   const all = scope() === 'all';
   const chatGpt = scope() === 'chat_gpt';
   const columns = [
-    { key: 'prompt', label: 'Prompt', width: 300, sortable: true, cell: (row) => el('span', 'min-w-0 truncate text-foreground', row.q) },
-    ...(all ? [{ key: 'platform', label: 'Platform', width: 120, cell: (row) => platformMarks([row.p]) }] : []),
-    { key: 'volume', label: 'AI search volume', width: 148, sortable: true, tip: all ? 'Modeled demand for the prompt on its own platform. The platforms model it differently, so do not compare across them.' : 'Modeled demand for the prompt', cell: (row) => el('span', 'num text-foreground', formatInteger(row.v)) },
-    {
-      key: 'pages',
-      label: 'Your pages cited',
-      width: null,
-      sortable: true,
-      tip: 'The pages of your site in the answer’s sources',
-      cell: (row) => {
-        const line = el('span', 'flex min-w-0 items-center gap-2');
-        const first = el('span', 'min-w-0 truncate text-foreground-secondary', pathOf(row.own[0].url));
-        line.append(first);
-        if (row.own.length > 1) line.append(el('span', 'h-badge inline-flex shrink-0 items-center px-2 rounded-sm type-micro num border border-border text-foreground-secondary', `+${row.own.length - 1}`));
-        return line;
-      },
-    },
-    { key: 'sources', label: 'Sources', width: 96, sortable: true, tip: 'How many pages the answer cites in all', cell: (row) => el('span', 'num text-foreground-secondary', formatInteger(row.sources.length)) },
-    ...(chatGpt || all ? [{ key: 'fanout', label: 'Fan-out', width: 96, tip: 'Searches ChatGPT ran to build the answer. Google AI Overview data has none.', cell: (row) => (row.p === 'google' ? el('span', 'text-foreground-tertiary', 'Not known') : el('span', row.fo.length === 0 ? 'text-foreground-tertiary' : 'num text-foreground-secondary', row.fo.length === 0 ? 'None' : formatInteger(row.fo.length))) }] : []),
-    { key: 'last', label: 'Last seen', width: 124, sortable: true, tip: 'The latest day the sample recorded this answer', cell: (row) => el('span', 'text-foreground-secondary whitespace-nowrap', dateText(row.l)) },
+    { key: 'prompt', label: 'Prompt', width: null, sortable: true, cell: (row) => el('span', 'min-w-0 truncate text-foreground', row.q) },
+    ...(all ? [{ key: 'platform', label: 'Platform', width: 96, cell: (row) => platformMarks([row.p]) }] : []),
+    { key: 'volume', label: 'AI search volume', width: 136, sortable: true, tip: all ? 'The modeled volume of two platforms is not added, so a prompt has none under All platforms. Choose one platform to see it.' : 'The modeled search volume of the prompt.', cell: (row) => el('span', 'num text-foreground', formatInteger(row.v)) },
+    { key: 'pages', label: 'Pages cited', width: 120, sortable: true, tip: 'How many pages of the brand the answer cites.', cell: (row) => el('span', 'num text-foreground', formatInteger(row.own.length)) },
+    { key: 'sources', label: 'Sites cited', width: 120, sortable: true, tip: 'How many links the answer lists.', cell: (row) => el('span', 'num text-foreground', formatInteger(row.sources.length)) },
+    ...(chatGpt ? [{ key: 'fanout', label: 'Fan-out queries', width: 148, tip: 'The searches ChatGPT ran to build the answer. Google AI Overview data has none.', cell: (row) => el('span', row.fo.length === 0 ? 'text-foreground-tertiary' : 'num text-foreground', row.fo.length === 0 ? 'None' : formatInteger(row.fo.length)) }] : []),
   ];
   const table = buildTable({ columns, rows: visible, sort, onSort: (next) => set({ promptSort: next }), open: (row, opener) => openRow('fp-prompt', row.id, opener), openLabel: (row) => row.q });
   const empty = visible.length === 0 ? { title: 'No prompt matches', text: `No prompt contains "${state.search}".`, action: { label: 'Clear search', run: () => set({ search: '' }) } } : null;
@@ -951,55 +1021,72 @@ function renderPrompts(data) {
 // -------------------------------------------------------------------------------------------------
 // Competition
 
+/** A panel of the Competition tab as the app draws it: a header bar with the title and what it counts, then a table, no search or footer. */
+function tableCard({ title, meta, table, emptyNote }) {
+  const panel = el('section', 'flex flex-col overflow-hidden rounded-lg border border-border bg-surface');
+  const head = el('div', 'flex items-center gap-2 px-4 min-h-12 py-3');
+  head.append(el('h2', 'type-section-title', title), el('span', 'type-meta', meta));
+  const scroller = el('div', 'relative isolate overflow-x-auto');
+  scroller.append(table ?? el('p', 'px-4 pb-4 type-body text-foreground-secondary', emptyNote));
+  panel.append(head, scroller);
+  return panel;
+}
+
+const siteBar = (answers, top, token, width = 'w-40') => {
+  const box = el('div', width);
+  const fill = el('div', 'bar-column');
+  fill.style.width = `${Math.max(1, Math.round((answers / top) * 100))}%`;
+  fill.style.minWidth = '14px';
+  fill.style.setProperty('--bar-color', `var(--${token})`);
+  box.setAttribute('aria-hidden', 'true');
+  box.append(fill);
+  return box;
+};
+
 function renderCompetition(data) {
   const rivals = competitors();
   const grid = el('div', 'flex flex-col gap-4');
 
   // The tracked competitors, read in the Google AI Overview sample only
-  let rivalBody;
+  const rivalsMeta = `Counted in ${MARKETS.google.label} for ${MARKETS.google.location}`;
   if (rivals.length === 0) {
-    rivalBody = emptyBody('No competitor counts for this brand', `Competitor counts are read for the project's own site, ${PROJECT_SITE}. Reading another brand reads that brand only.`);
+    grid.append(tableCard({ title: 'Competitors', meta: rivalsMeta, emptyNote: `Competitor counts are read for the project's own site, ${PROJECT_SITE}. Reading another brand reads that brand only.` }));
   } else if (scope() === 'chat_gpt') {
-    rivalBody = emptyBody('Not read for ChatGPT', 'Competitor counts were read for Google AI Overview in India. Choose that platform to compare.');
+    grid.append(tableCard({ title: 'Competitors', meta: rivalsMeta, emptyNote: 'Competitor counts were read for Google AI Overview in India. Choose that platform to compare.' }));
   } else {
     const top = Math.max(...rivals.map((row) => row.answers), 1);
-    const rows = rivals.map((row) => {
-      const tr = el('tr', 'h-row-compact border-t border-border-subtle');
-      const name = el('td', 'pl-4 pr-2 min-w-0');
-      const label = el('span', 'inline-flex items-center gap-2 min-w-0');
-      label.append(dot(row.owner === 'own' ? 'chart-1' : 'chart-2'), el('span', `truncate ${row.owner === 'own' ? 'type-body-strong text-foreground' : 'text-foreground'}`, row.owner === 'own' ? `${row.domain} (you)` : row.domain));
-      name.append(label);
-      const answers = el('td', 'px-2 num text-foreground', formatInteger(row.answers));
-      const bar = el('td', 'px-2 hidden md:table-cell');
-      const fill = el('div', 'bar-column');
-      fill.style.width = `${Math.max(1, Math.round((row.answers / top) * 100))}%`;
-      fill.style.minWidth = '14px';
-      fill.style.setProperty('--bar-color', `var(--${row.owner === 'own' ? 'chart-1' : 'chart-2'})`);
-      fill.setAttribute('aria-hidden', 'true');
-      bar.append(fill);
-      const volume = el('td', 'px-2 pr-4 num text-right text-foreground', formatInteger(row.volume));
-      tr.append(name, answers, bar, volume);
-      return tr;
-    });
-    rivalBody = miniTable([{ label: 'Domain' }, { label: 'Answers citing', className: 'w-36' }, { label: '', className: 'hidden md:table-cell w-64' }, { label: 'AI search volume', className: 'w-40 text-right' }], rows);
+    const columns = [
+      { key: 'site', label: 'Site', width: null, cell: (row) => el('span', 'min-w-0 truncate text-foreground', row.domain) },
+      { key: 'type', label: 'Type', width: 165, cell: (row) => (row.owner === 'own' ? el('span', 'inline-flex shrink-0 items-center gap-1 type-micro whitespace-nowrap h-badge rounded-sm border border-transparent px-2 bg-positive-subtle text-positive-text', 'Your site') : el('span', 'text-foreground', 'Competitor')) },
+      { key: 'answers', label: 'Answers', width: 146, cell: (row) => el('span', 'num text-foreground', formatInteger(row.answers)) },
+      { key: 'bar', label: '', width: 317, cell: (row) => siteBar(row.answers, top, row.owner === 'own' ? 'chart-1' : 'chart-2', 'w-full') },
+      { key: 'volume', label: 'AI search volume', width: 264, className: 'text-right', cellClass: 'text-right', cell: (row) => el('span', 'num text-foreground', formatInteger(row.volume)) },
+    ];
+    grid.append(tableCard({ title: 'Competitors', meta: rivalsMeta, table: buildTable({ columns, rows: rivals.map((row) => ({ ...row, id: row.domain })), compact: true }) }));
   }
-  grid.append(card({ key: 'fp.rivals', title: 'Tracked competitors', meta: `answers that cite each domain in ${MARKETS.google.label}, ${MARKETS.google.location}`, body: rivalBody, flush: rivals.length > 0 && scope() !== 'chat_gpt' }));
 
-  // The domains cited with you
+  // The sites cited with you: the 25 cited most
   const domains = coDomains(scope()).filter((entry) => entry.owner !== 'own');
-  const sort = state.domainSort;
-  const value = (row, key) => (key === 'domain' ? row.domain : key === 'type' ? row.owner : key === 'share' ? row.answers : row[key]);
-  const visible = sorted(domains.filter((row) => matches(row.domain)), sort, value);
+  const shown = domains.slice(0, 25);
+  const topAnswers = Math.max(...shown.map((row) => row.answers), 1);
   const columns = [
-    { key: 'domain', label: 'Domain', width: 280, sortable: true, cell: (row) => el('span', 'min-w-0 truncate text-foreground', row.domain) },
-    { key: 'type', label: 'Domain type', width: 148, sortable: true, cell: (row) => ownerLabel(row.owner) },
-    { key: 'answers', label: 'Answers', width: 104, sortable: true, tip: 'Answers that cite you and this domain', cell: (row) => el('span', 'num text-foreground', formatInteger(row.answers)) },
-    { key: 'share', label: 'Share', width: 120, sortable: true, tip: 'The share of the answers that cite you that also cite this domain', cell: (row) => el('span', 'num text-foreground-secondary', pct0(row.answers / data.answers)) },
-    { key: 'volume', label: 'AI search volume', width: 148, sortable: true, tip: scope() === 'all' ? 'Modeled demand is not added across platforms. Choose one platform to see it.' : 'Modeled demand, summed over those answers', cell: (row) => el('span', `num ${row.volume === null ? 'text-foreground-tertiary' : 'text-foreground'}`, volumeText(row.volume)) },
+    { key: 'site', label: 'Site', width: null, cell: (row) => el('span', 'min-w-0 truncate text-foreground', row.domain) },
+    { key: 'type', label: 'Type', width: 154, cell: (row) => el('span', 'text-foreground', OWNER_TEXT[row.owner]) },
+    { key: 'answers', label: 'Answers', width: 138, tip: 'Answers that cite you and this site', cell: (row) => el('span', 'num text-foreground', formatInteger(row.answers)) },
+    {
+      key: 'share',
+      label: 'Share',
+      width: 356,
+      tip: 'The share of the answers that cite you that also cite this site',
+      cell: (row) => {
+        const wrap = el('span', 'flex items-center gap-2');
+        wrap.append(siteBar(row.answers, topAnswers, 'chart-2'), el('span', 'num text-foreground-secondary', pct0(row.answers / data.answers)));
+        return wrap;
+      },
+    },
+    { key: 'volume', label: 'AI search volume', width: 248, tip: scope() === 'all' ? 'Modeled demand is not added across platforms. Choose one platform to see it.' : 'Modeled demand, summed over those answers', cell: (row) => el('span', row.volume === null ? 'text-foreground-tertiary' : 'num text-foreground', row.volume === null ? 'No volume' : formatInteger(row.volume)) },
   ];
-  const table = buildTable({ columns, rows: visible, sort, onSort: (next) => set({ domainSort: next }) });
-  const empty = visible.length === 0 ? { title: 'No domain matches', text: `No domain contains "${state.search}".`, action: { label: 'Clear search', run: () => set({ search: '' }) } } : null;
-  grid.append(tablePanel({ barLeft: el('h2', 'type-section-title', 'Cited in the same answers'), searchLabel: 'Search domains', table, empty, footer: `${plural(visible.length, 'domain')} cited in the same answers` }));
+  grid.append(tableCard({ title: 'Sites cited in the same answers', meta: `${shown.length} of ${domains.length} sites`, table: shown.length === 0 ? null : buildTable({ columns, rows: shown.map((row) => ({ ...row, id: row.domain })), compact: true }), emptyNote: 'No other site is cited in the answers that cite your site.' }));
   body.replaceChildren(grid);
 }
 
@@ -1065,35 +1152,11 @@ function header({ title: text, context, platform }) {
   ui.$('[data-inspector-context]', inspector).textContent = context;
 }
 
-function addressRow(url) {
-  const address = el('div', 'flex items-center gap-2 min-w-0 rounded-md border border-border-subtle bg-surface-subtle px-2 h-control-sm');
-  address.append(icon('link', 'size-icon-sm shrink-0 text-foreground-tertiary'), el('span', 'min-w-0 flex-1 truncate type-body text-foreground', url.replace(/^https?:\/\//, '')));
-  const copy = el('button', 'size-6 shrink-0 rounded-md flex items-center justify-center text-foreground-tertiary hover:bg-surface-hover hover:text-foreground focus-visible:focus-ring');
-  copy.type = 'button';
-  copy.dataset.tip = 'Copy address';
-  copy.setAttribute('aria-label', 'Copy address');
-  copy.append(icon('copy', 'size-icon-sm'));
-  copy.addEventListener('click', () => {
-    navigator.clipboard?.writeText(url).then(
-      () => ui.toast({ title: 'Address copied', tone: 'success' }),
-      () => ui.toast({ title: 'Could not copy the address', description: 'Copy it from the field instead.', tone: 'error' }),
-    );
-  });
-  const open = el('button', 'size-6 shrink-0 rounded-md flex items-center justify-center text-foreground-tertiary hover:bg-surface-hover hover:text-foreground focus-visible:focus-ring');
-  open.type = 'button';
-  open.dataset.tip = 'Open the page';
-  open.dataset.previewNote = 'Opening the cited page';
-  open.setAttribute('aria-label', 'Open the page in a new tab');
-  open.append(icon('external-link', 'size-icon-sm'));
-  address.append(copy, open);
-  return address;
-}
-
 function fillPage(url) {
   const page = [...ownPages(scope()), ...otherPages(scope())].find((entry) => entry.id === url);
   const order = state.tab === 'pages' ? pageOrder : [];
   const at = order.indexOf(url);
-  header({ title: page.path, context: `${page.owner ? 'Cited page' : 'Your page'}${at >= 0 ? ` · ${at + 1} of ${order.length}` : ''} · ${plural(page.answers, 'answer')}`, platform: page.platforms.length === 1 ? page.platforms[0] : 'all' });
+  header({ title: page.title || page.path, context: `Page${at >= 0 ? ` · ${at + 1} of ${order.length}` : ''}`, platform: page.platforms.length === 1 ? page.platforms[0] : 'all' });
   const ids = page.ids;
   const rows = ids.map((id) => {
     const prompt = promptsOf(scope()).find((entry) => entry.id === id);
@@ -1110,29 +1173,39 @@ function fillPage(url) {
   panelOf('fp-page-prompts').replaceChildren(
     card({
       key: 'fp.page.prompts',
-      title: 'Prompts whose answer cites this page',
+      title: 'Prompts that cite this page',
       meta: plural(rows.length, 'prompt'),
       body: miniTable([{ label: 'Prompt' }, { label: 'AI search volume', className: 'w-40 text-right' }], rows),
       flush: true,
     }),
   );
-  const summaryList = el('dl', 'grid grid-cols-3 gap-3');
-  summaryList.append(kv('Answers', formatInteger(page.answers)), kv('AI search volume', volumeText(page.volume)), kv('Last seen', dateText(page.last)));
-  const together = new Map();
-  ids.forEach((id) => {
-    const answer = answerOf(promptsOf(scope()).find((entry) => entry.id === id));
-    new Set(answer.sources.map((source) => source.domain)).forEach((domain) => together.set(domain, (together.get(domain) ?? 0) + 1));
-  });
-  const pageDomain = page.domain ?? SITE;
-  const list = [...together.entries()]
-    .filter(([domain]) => domain !== pageDomain)
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, 6)
-    .map(([domain, count]) => ({ label: domain, value: count, barToken: OWNER_TOKEN[ownerOf(domain)] }));
-  panelOf('fp-page-about').replaceChildren(
-    card({ key: 'fp.page.about', title: 'This page', body: [summaryList, el('div', 'pt-3', ''), addressRow(url)] }),
-    card({ key: 'fp.page.with', title: 'Cited beside it', meta: 'answers', body: list.length === 0 ? emptyBody('Cited alone', 'No other domain appears in these answers.') : rankList(list) }),
+  // The app's Details tab: one card with a label and its value on each line
+  const line = (label, value) => {
+    const row = el('div', 'flex gap-4');
+    const dd = el('dd', 'min-w-0 break-all');
+    dd.append(value);
+    row.append(el('dt', 'w-30 shrink-0 text-foreground-secondary', label), dd);
+    return row;
+  };
+  const text = (value, className = '') => el('span', className, value);
+  const addressLink = el('a', 'text-link hover:underline');
+  addressLink.href = url;
+  addressLink.target = '_blank';
+  addressLink.rel = 'noopener noreferrer';
+  addressLink.setAttribute('aria-label', `Open the page: ${url}`);
+  addressLink.append(`${url} `, icon('external-link', 'inline size-icon-sm align-text-bottom'));
+  const details = el('dl', 'flex flex-col gap-2 type-body');
+  details.append(
+    line('Address', addressLink),
+    line('Title', text(page.title || page.path)),
+    line('Site', text(page.domain ?? SITE)),
+    line('Answers', text(formatInteger(page.answers), 'num')),
+    line('AI search volume', text(volumeText(page.volume), 'num')),
+    line('Platforms', platformMarks(page.platforms)),
+    line('First seen', text(dateText(page.first), 'num')),
+    line('Last seen', text(dateText(page.last), 'num')),
   );
+  panelOf('fp-page-about').replaceChildren(card({ key: 'fp.page.about', title: 'Details', body: details }));
 }
 
 function fillPrompt(id) {
@@ -1140,37 +1213,26 @@ function fillPrompt(id) {
   const answer = answerOf(prompt);
   const order = state.tab === 'prompts' ? promptOrder : [];
   const at = order.indexOf(id);
-  header({ title: prompt.q, context: `Prompt${at >= 0 ? ` · ${at + 1} of ${order.length}` : ''} · ${formatInteger(prompt.v)} modeled searches`, platform: prompt.p });
-  const summaryList = el('dl', 'grid grid-cols-3 gap-3');
-  summaryList.append(kv('First seen', dateText(prompt.f)), kv('Last seen', dateText(prompt.l)), kv(self('Your pages'), formatInteger(answer.own.length)));
-  const text = el('p', 'type-prose text-foreground pt-3', prompt.a);
-  const parts = [summaryList, text];
-  if (prompt.fo.length > 0) {
-    const queries = el('ul', 'flex flex-col gap-1 pt-3');
-    prompt.fo.forEach((query) => {
-      const item = el('li', 'flex items-start gap-2 type-body text-foreground-secondary');
-      item.append(icon('search', 'size-icon-sm mt-0.5 shrink-0 text-foreground-tertiary'), el('span', 'min-w-0 wrap-anywhere', query));
-      queries.append(item);
-    });
-    parts.push(el('h3', 'type-subsection-title pt-4', 'Searches ChatGPT ran'), queries);
-  }
-  panelOf('fp-prompt-answer').replaceChildren(card({ key: 'fp.prompt.answer', title: 'Answer', meta: 'first lines, as recorded', body: parts }));
-  const rows = answer.sources.map((source, index) => {
-    const tr = el('tr', `h-row-compact border-t border-border-subtle ${source.owner === 'own' ? 'bg-primary-subtle' : ''}`);
-    const rank = el('td', 'pl-4 pr-2 num text-foreground-tertiary', String(index + 1));
-    const page = el('td', 'px-2 min-w-0');
-    const link = el('span', 'block min-w-0 truncate text-foreground');
-    link.append(el('span', 'text-foreground-tertiary', source.domain), pathOf(source.url));
-    link.dataset.tip = source.title ? `${source.title} (${source.url})` : source.url;
+  header({ title: prompt.q, context: `Prompt${at >= 0 ? ` · ${at + 1} of ${order.length}` : ''} · ${formatInteger(prompt.v)} AI search volume`, platform: prompt.p });
+  const answerBody = el('div', 'flex flex-col gap-3');
+  answerBody.append(platformMarks([prompt.p]), el('p', 'type-prose whitespace-pre-line text-foreground', prompt.a));
+  panelOf('fp-prompt-answer').replaceChildren(card({ key: 'fp.prompt.answer', title: 'Answer', meta: `First seen ${dateText(prompt.f)}, Last seen ${dateText(prompt.l)}`, body: answerBody }));
+  const rows = answer.sources.map((source) => {
+    const tr = el('tr', 'h-10 border-t border-border-subtle');
+    const page = el('td', 'pl-4 pr-2 min-w-0');
+    const link = el('span', 'block min-w-0 truncate text-foreground', source.title || pathOf(source.url));
+    link.dataset.tip = source.url;
     page.append(link);
-    const owner = el('td', 'px-2 pr-4');
-    owner.append(source.owner === 'own' ? el('span', 'type-body-strong text-primary-text', self('You')) : ownerLabel(source.owner));
-    tr.append(rank, page, owner);
+    const site = el('td', 'px-2 min-w-0');
+    site.append(el('span', 'block truncate text-foreground', source.domain));
+    const yours = el('td', 'px-2 pr-4');
+    if (source.owner === 'own') yours.append(icon('check', 'size-icon text-positive-text'));
+    tr.append(page, site, yours);
     return tr;
   });
-  panelOf('fp-prompt-sources').replaceChildren(
-    card({ key: 'fp.prompt.sources', title: 'Sources in the answer', meta: plural(rows.length, 'page'), body: miniTable([{ label: '#', className: 'w-10' }, { label: 'Page' }, { label: 'Type', className: 'w-28' }], rows), flush: true }),
-  );
+  const sources = miniTable([{ label: 'Page' }, { label: 'Site', className: 'w-40' }, { label: 'Yours', className: 'w-20' }], rows);
+  sources.querySelector('thead tr').classList.replace('h-row-compact', 'h-10');
+  panelOf('fp-prompt-sources').replaceChildren(card({ key: 'fp.prompt.sources', title: 'Links in the answer', meta: plural(rows.length, 'link'), body: sources, flush: true }));
 }
 
 ui.registerInspectorType('fp-page', {
@@ -1280,15 +1342,18 @@ function render() {
   // Every figure below is read from the site in view; a brand that has not been read leaves the last one loaded
   if (hasData()) useBrand(state.brand);
   brandSelect.refresh();
-  platformSelect.refresh();
+  platformFilter.render();
   renderMarket();
   renderStrip(summary(scope()));
   // The reports of Google and Bing are not part of the sample, so the sample's scope and measures step aside
   const firstParty = state.tab === 'first-party';
-  platformSelect.trigger.hidden = firstParty;
+  exportButton.disabled = firstParty;
+  topBar.mount();
   marketChip.hidden = firstParty;
   stripGroup.hidden = firstParty;
-  sourceText.textContent = firstParty ? 'Reports from Google and Bing' : hasData() ? `Sample from DataForSEO, read ${FETCHED}` : 'Not read yet';
+  const sampled = summary(scope())?.answers ?? 0;
+  sourceText.textContent = firstParty || !hasData() ? '' : `Showing ${formatInteger(sampled)} of ${formatInteger(sampled)} answers`;
+  refreshButton.hidden = firstParty || !hasData();
   renderTabs();
   renderTab();
   refreshInspector();
@@ -1305,6 +1370,7 @@ window.addEventListener('preview-route', (event) => {
 window.addEventListener('preview-leave', (event) => {
   if (event.detail.from !== 'footprint') return;
   hideTopbarMarket();
+  topBar.unmount();
   // This page's query must not follow the person to the next page
   disposeCharts();
   history.replaceState(null, '', location.pathname + location.hash);

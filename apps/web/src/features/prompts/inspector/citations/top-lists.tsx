@@ -1,5 +1,6 @@
 'use client';
 
+import { InfoNote } from '@/components/app/chart/card-info';
 import { FileText, Globe, type LucideIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactElement, ReactNode } from 'react';
@@ -218,14 +219,16 @@ function LostLine({ lost }: { lost: CitationRead<SourceChangePage> }): ReactElem
   if (rows.length === 0) return null;
   return (
     <div className="flex flex-col gap-0.5">
-      <p className="type-label">{t('title')}</p>
+      <div className="flex items-center gap-1">
+        <p className="type-label">{t('title')}</p>
+        <InfoNote title={t('title')}>{t('tip')}</InfoNote>
+      </div>
       <p className="num type-meta">
         {formatList(
           rows.map((row) => row.domain),
           locale,
         )}
       </p>
-      <p className="type-meta text-foreground-tertiary">{t('tip')}</p>
     </div>
   );
 }

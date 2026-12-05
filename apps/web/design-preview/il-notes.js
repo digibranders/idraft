@@ -188,11 +188,14 @@ function renderFiles(files) {
  */
 function composer({ state, page, label, saveLabel, onSave, onCancel, restore }) {
   const plain = page.words?.plain === true;
-  const wrap = el('div', `relative flex shrink-0 flex-col ${plain ? 'gap-1.5' : 'gap-2'}`);
-  const field = el('textarea', `min-h-20 w-full resize-y rounded-md border border-border bg-surface px-3 py-2 type-body text-foreground placeholder:text-foreground-tertiary focus-visible:focus-ring`);
+  const wrap = el('div', 'relative flex shrink-0 flex-col gap-1.5');
+  const field = el('textarea', `w-full resize-none rounded-md border border-border bg-surface px-3 py-2 type-body text-foreground placeholder:text-foreground-tertiary focus-visible:focus-ring`);
   field.value = state.text;
   // The app's box is 78 px high
-  if (plain) field.style.minHeight = '78px';
+  // As the app's box: three lines and the padding, growing with the text up to a limit
+  field.style.minHeight = '78px';
+  field.style.fieldSizing = 'content';
+  field.style.maxHeight = '170px';
   field.maxLength = MAX;
   field.placeholder = page.words?.placeholder ?? 'What changed on this page, what is planned, what to check later. Type @ to mention, / for commands.';
   field.setAttribute('aria-label', label);
@@ -265,7 +268,7 @@ function composer({ state, page, label, saveLabel, onSave, onCancel, restore }) 
 
   // Footer: save, cancel, the attach button, the counter
   const count = el('span', 'type-meta num', '');
-  const save = el('button', plain ? BUTTON_PRIMARY.replace('h-control', 'h-control-sm').replace('px-3', 'px-2') : BUTTON_PRIMARY.replace('h-control', 'h-control-sm'), saveLabel);
+  const save = el('button', BUTTON_PRIMARY.replace('h-control', 'h-control-sm').replace('px-3', 'px-2'), saveLabel);
   save.type = 'button';
   const sync = () => {
     save.disabled = field.value.trim() === '' && state.files.length === 0;
@@ -292,7 +295,7 @@ function composer({ state, page, label, saveLabel, onSave, onCancel, restore }) 
   }
 
   // Attachments
-  const files = el('div', 'flex flex-wrap gap-2');
+  const files = el('div', 'flex flex-wrap gap-2 empty:hidden');
   const problem = el('p', 'hidden type-meta text-negative-text');
   problem.setAttribute('role', 'alert');
   const input = el('input', 'hidden');
@@ -394,7 +397,12 @@ function composer({ state, page, label, saveLabel, onSave, onCancel, restore }) 
     row.append(cancel);
   }
   if (plain) row.append(el('span', 'type-meta text-foreground-tertiary', 'Cmd or Ctrl + Enter saves'));
-  else row.append(iconButton('paperclip', 'Attach files', () => input.click()), el('span', 'type-meta', 'Cmd or Ctrl + Enter saves'), el('span', 'flex-1'), count);
+  else {
+    const attach = iconButton('paperclip', 'Attach files', () => input.click());
+    // The app's icon in a 32 px button is the 14 px size
+    attach.querySelector('svg')?.setAttribute('class', 'size-icon-sm');
+    row.append(attach, el('span', 'type-meta', 'Cmd or Ctrl + Enter saves'), el('span', 'flex-1'), count);
+  }
   paintFiles();
   sync();
   // The app shows the box's label above it; the page drawer's box keeps it for screen readers only

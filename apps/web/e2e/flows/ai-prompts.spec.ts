@@ -143,13 +143,13 @@ test.describe('AI prompt tracking', () => {
       inspector.getByRole('table', { name: 'Brands mentioned in the answers to this prompt' }),
     ).toBeVisible();
     await inspector.getByRole('tab', { name: 'Stats' }).click();
-    await expect(inspector.getByText(/^A rate is successes over valid answers in the period/)).toBeVisible();
+    await expect(inspector.getByText(/^A rate is successes over valid answers in the period/)).toHaveCount(0);
     await openHistory(inspector);
 
     await openAnswerButton(namingTheBrand(inspector).first()).click();
     await expect(page.getByLabel(/^Fynix mention, your brand/).first()).toBeVisible();
     await expect(page.getByRole('list', { name: 'Citations in this answer' })).toBeVisible();
-    await expect(page.getByText('Ads in the answer are left out of the mentions and the citations.')).toBeVisible();
+    await expect(page.getByText('Ads in the answer are left out of the mentions and the citations.')).toHaveCount(0);
     // The raw answer is for those who may read raw data (`raw:read`): a viewer has no link to it
     await expect(page.getByRole('link', { name: 'Download the raw answer' })).toHaveCount(0);
     await expectAccessible(page);

@@ -9,7 +9,7 @@
  */
 import { formatInteger } from './vendor/format/number.js';
 import { DEFAULT_COMPETITORS, TRACKED, gapRows, trackedOf } from './cit-data.js';
-import { NEUTRAL_BADGE, el, engineName } from './aiov-parts.js';
+import { NEUTRAL_BADGE, el, engineName, infoButton } from './aiov-parts.js';
 import { na, table } from './tables.js';
 
 const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
@@ -80,20 +80,20 @@ function card({ id, headline, explain, count, viewAll, columns, rows }) {
     body.firstChild.append(retry);
     head.append(text);
   } else if (state === 'loading') {
-    text.append(el('span', 'h-5 w-40 rounded-sm bg-surface-subtle animate-pulse'), el('p', 'type-meta text-foreground-secondary', explain));
+    text.append(el('span', 'h-5 w-40 rounded-sm bg-surface-subtle animate-pulse'));
     head.append(text);
     body.append(el('div', 'h-row-compact px-4 flex items-center', ''));
     body.firstChild.append(el('span', 'h-4 w-1/2 rounded-sm bg-surface-subtle animate-pulse'));
   } else if (state === 'empty' || count === 0) {
-    text.append(el('h2', 'sr-only', TITLES[id]), el('p', 'type-meta text-foreground-secondary', explain));
+    text.append(el('h2', 'sr-only', TITLES[id]), infoButton(TITLES[id], explain));
     head.append(text);
     const empty = el('div', 'px-4 py-6 flex flex-col items-center gap-1 text-center');
     empty.append(el('p', 'type-body-strong text-foreground', 'Nothing here'), el('p', 'type-meta max-w-md', 'This list is empty for the whole project.'));
     body.append(empty);
   } else {
     const line = el('div', 'flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1');
-    line.append(el('span', 'num type-metric text-foreground', formatInteger(count)), el('span', 'type-body-strong text-foreground', headline(count)));
-    text.append(el('h2', 'sr-only', TITLES[id]), line, el('p', 'type-meta text-foreground-secondary', explain));
+    line.append(el('span', 'num type-metric text-foreground', formatInteger(count)), el('span', 'type-body-strong text-foreground', headline(count)), infoButton(TITLES[id], explain));
+    text.append(el('h2', 'sr-only', TITLES[id]), line);
     head.append(text, el('div', 'shrink-0'));
     head.lastChild.append(link(viewAll[0], viewAll[1]));
     const holder = el('div', 'flex flex-col gap-2 p-3');

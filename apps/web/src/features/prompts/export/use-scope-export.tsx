@@ -1,7 +1,7 @@
 import { Download } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { buildPromptExport, exportFileName, workbookFileName } from '../export-rows';
+import { buildPromptExport, buildPromptSheets, exportFileName, workbookFileName } from '../export-rows';
 import type { PromptRow } from '../prompt-columns';
 import type { DateRange } from '../prompt-model';
 import { usePromptExportLabels } from './export-labels';
@@ -11,7 +11,6 @@ import type { ProjectEngine } from '@/lib/api/types';
 import { csvBlob, downloadBlob } from '@/lib/csv/csv-write';
 import { buildWorkbook } from '@/lib/export/build-workbook';
 import { readWorkbookColors } from '@/lib/export/export-colors';
-import { sheetFromTable } from '@/lib/export/infer-columns';
 import { useExportWords } from '@/lib/export/use-export-words';
 
 export interface ScopeExport {
@@ -78,7 +77,7 @@ export function useScopeExport({ rows, engines, range, waiting }: ScopeExportInp
             blob: await buildWorkbook(
               {
                 context: [[t('facets.export.window'), `${range.from} to ${range.to}`]],
-                sheets: [sheetFromTable(t('facets.export.sheet'), buildPromptExport(rows, engines, labels))],
+                sheets: buildPromptSheets(t('facets.export.sheet'), rows, engines, labels, true),
                 words,
               },
               readWorkbookColors(),

@@ -1,7 +1,7 @@
 'use client';
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { CircleMinus, Download } from 'lucide-react';
+import { CircleMinus, Download, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 
@@ -9,7 +9,7 @@ import { AddPagesDialog } from './add-pages-dialog';
 import { MonitoringFilters, useCountedFields, useMonitoringFields } from './monitoring-filters';
 import { MonitoringInspector } from './monitoring-inspector';
 import { useMonitoringColumns } from './monitoring-columns';
-import { csvOf, showCannibalization, visibleRows, type CsvWords } from './monitoring-rows';
+import { CSV_COLUMN, csvOf, showCannibalization, visibleRows, WORKBOOK_KINDS, type CsvWords } from './monitoring-rows';
 import { NoAccess, NotConnectedState, NothingTracked, PendingBanner } from './monitoring-states';
 import { DEFAULT_SORT, useMonitoringState } from './use-monitoring-state';
 import { StaleBanner } from '../panel/panel-states';
@@ -27,13 +27,17 @@ import { useInspector } from '@/components/app/inspector/use-inspector';
 import { InspectorLayout } from '@/components/app/inspector/inspector-layout';
 import { PageToolbar } from '@/components/app/page-toolbar';
 import { PAGE_CLASS } from '@/components/app/shell/page-header';
+import { TopBarActions } from '@/components/app/shell/top-bar-actions';
 import { EmptyState } from '@/components/app/status/empty-state';
 import { InlineError } from '@/components/app/status/inline-error';
-import { SyncStatus } from '@/components/app/status/sync-status';
 import { Button } from '@/components/ui/button';
+import type { MenuItemDef } from '@/components/ui/menu';
 import { toast } from '@/components/ui/toast';
 import { Tooltip } from '@/components/ui/tooltip';
 import { csvBlob, downloadBlob } from '@/lib/csv/csv-write';
+import { sheetFromTable, sumOf } from '@/lib/export/infer-columns';
+import { saveWorkbook, workbookNameOf } from '@/lib/export/save-workbook';
+import { useExportLabels, useExportWords } from '@/lib/export/use-export-words';
 import { enumValuesOf } from '@/lib/filters/filter-values';
 import { useZoneDay } from '@/lib/dom/use-zone-day';
 import { formatBusinessDate } from '@/lib/format';
@@ -236,6 +240,8 @@ function MonitoringContent({
     }),
     [t, p, tiers],
   );
+  const exportWords = useExportWords();
+  const exportLabels = useExportLabels();
   const exportRows = useCallback(
     (list: readonly TrackedPageRow[]): void => {
       downloadBlob(csvBlob(csvOf(list, csvWords)), t('csv.fileName'));
@@ -332,9 +338,52 @@ function MonitoringContent({
       />
     ) : null;
 
+  const exportItem: MenuItemDef = {
+    id: 'export-csv',
+    label: t('export'),
+    icon: Download,
+    ...(shownInOrder.length === 0 ? { disabledReason: t('exportNone') } : { onSelect: () => exportRows(shownInOrder) }),
+  };
+  const exportWorkbook = (): void => {
+    const table = csvOf(shownInOrder, csvWords);
+    const header = (column: number): string => table.header[column] ?? '';
+    saveWorkbook(
+      {
+        context: [],
+        words: exportWords,
+        sheets: [
+          sheetFromTable(t('title'), table, {
+            fractions: true,
+            kinds: { ...WORKBOOK_KINDS },
+            kpis: [
+              { label: header(CSV_COLUMN.page), value: table.rows.length },
+              { label: header(CSV_COLUMN.clicks), value: sumOf(table, CSV_COLUMN.clicks) },
+              { label: header(CSV_COLUMN.impressions), value: sumOf(table, CSV_COLUMN.impressions) },
+            ],
+          }),
+        ],
+      },
+      workbookNameOf(t('csv.fileName')),
+    ).catch(() => toast({ type: 'error', title: exportLabels.failed }));
+  };
+  const workbookItem: MenuItemDef = {
+    id: 'export-xlsx',
+    label: exportLabels.xlsx,
+    icon: Download,
+    ...(shownInOrder.length === 0 ? { disabledReason: t('exportNone') } : { onSelect: exportWorkbook }),
+  };
+  const addItem: MenuItemDef = { id: 'add-pages', label: t('addPages'), icon: Plus, onSelect: () => setAdding(true) };
+
   return (
     <InspectorLayout inspector={inspectorHost}>
       <div className={PAGE_CLASS}>
+        {state === 'not_connected' ? null : (
+          <TopBarActions
+            sync={gscSync}
+            export={{ label: t('exportMenu'), items: [workbookItem, exportItem] }}
+            add={canAdd ? { label: t('addPages'), items: [addItem] } : null}
+          />
+        )}
         <PageToolbar
           title={t('title')}
           tabs={tabs}
@@ -349,24 +398,6 @@ function MonitoringContent({
             )
           }
           status={context}
-          actions={
-            <>
-              {state === 'not_connected' || gscSync === null ? null : <SyncStatus {...gscSync} />}
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={shownInOrder.length === 0}
-                onClick={() => exportRows(shownInOrder)}
-              >
-                {t('export')}
-              </Button>
-              {canAdd ? (
-                <Button variant="primary" size="sm" onClick={() => setAdding(true)}>
-                  {t('addPages')}
-                </Button>
-              ) : null}
-            </>
-          }
         />
         {banner}
         {state === 'not_connected' ? (

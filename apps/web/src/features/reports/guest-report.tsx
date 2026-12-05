@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactElement } from 'react';
 
+import { InfoNote } from '@/components/app/chart/card-info';
 import { EmptyState } from '@/components/app/status/empty-state';
 import { PlainTable, type PlainColumn } from '@/components/app/table/plain-table';
 import { Badge } from '@/components/ui/badge';
@@ -37,9 +38,9 @@ function useFigureText(): (figure: ShareFigure, unit: Unit) => string {
 function Section({ title, note, children }: { title: string; note?: string; children: ReactElement }): ReactElement {
   return (
     <section aria-label={title} className="flex flex-col gap-2">
-      <div className="flex flex-col gap-0.5">
+      <div className="flex items-center gap-1">
         <h2 className="type-section-title">{title}</h2>
-        {note === undefined ? null : <p className="type-meta">{note}</p>}
+        {note === undefined ? null : <InfoNote title={title}>{note}</InfoNote>}
       </div>
       {children}
     </section>

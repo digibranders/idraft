@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { RankCell, TrackedKeywordRow } from '@/lib/api/types';
 import type { PairedRow } from '../keyword-pairs';
-import { buildExport, rankCell, type ExportLabels, type KeywordExport } from './export-model';
+import { buildExport, buildGroupExports, rankCell, type ExportLabels, type KeywordExport } from './export-model';
 
 const LABELS: ExportLabels = {
   keyword: 'Keyword',
@@ -158,5 +158,29 @@ describe('buildExport', () => {
     const waiting = paired(ranked(1), null);
     waiting.gsc = { state: 'pending' };
     expect(buildExport([waiting], 'desktop', LABELS).rows[0]?.slice(4, 6)).toEqual([null, null]);
+  });
+});
+
+describe('buildGroupExports', () => {
+  const inGroups = (text: string, paths: readonly string[]): PairedRow => {
+    const row = paired(ranked(2), null, text);
+    row.groups = paths.map((path) => ({ group_id: path, name: path, path })) as NonNullable<PairedRow['groups']>;
+    return row;
+  };
+
+  it('makes a table for each top level group, in the order they appear, with the counts of that group', () => {
+    const sheets = buildGroupExports(
+      [inGroups('a', ['SOC/Managed']), inGroups('b', ['Core', 'SOC']), inGroups('c', [])],
+      'desktop',
+      LABELS,
+    );
+    expect(sheets.map((sheet) => sheet.name)).toEqual(['SOC', 'Core']);
+    expect(sheets[0]?.rows.map((row) => row[0])).toEqual(['a', 'b']);
+    expect(sheets[0]?.kpis?.[0]).toEqual({ label: 'Keywords', value: 2 });
+    expect(sheets[1]?.rows.map((row) => row[0])).toEqual(['b']);
+  });
+
+  it('has no table when no keyword is in a group', () => {
+    expect(buildGroupExports([inGroups('c', [])], 'desktop', LABELS)).toEqual([]);
   });
 });

@@ -3422,6 +3422,7 @@
       "position": "{index} of {count}",
       "tabs": "Keyword sections",
       "overview": "Overview",
+      "notesTab": "Notes",
       "scope": "{location} · {device}",
       "engine": "{engine} · {language}",
       "engines": {
@@ -4215,6 +4216,7 @@
       "runUnknownNext": "The next run was not started: some of its prompts are archived or gone. The list is read again.",
       "runStopQuota": "The workspace has used its AI answers for this month.",
       "export": "Export CSV",
+      "exportXlsx": "Export Excel workbook",
       "exported": "{count, plural, one {# prompt exported} other {# prompts exported}}",
       "exportFailed": "The file could not be made. Try again in a moment.",
       "exportNone": "No prompt to export",
@@ -4798,6 +4800,7 @@
       "tabHistory": "History",
       "tabCompetitors": "Competitors",
       "tabStats": "Stats",
+      "tabNotes": "Notes",
       "stripLabel": "Mention and citation rates of this prompt",
       "latest": {
         "noValidTitle": "No valid answer on {engine} in the last {days, number} days",
@@ -5327,7 +5330,6 @@
     },
     "groupsTab": {
       "selected": "{groups, plural, one {# group} other {# groups}} selected · {prompts, plural, one {# prompt} other {# prompts}}",
-      "overlap": "Groups overlap: a prompt in two groups counts in both, so the rows do not add up to the prompts in view.",
       "overlapCount": "{count, plural, one {# prompt is} other {# prompts are}} in more than one group.",
       "outsideCount": "{count, plural, one {# prompt is} other {# prompts are}} in no group listed here.",
       "locationCount": "{count, number} locations",
@@ -5555,6 +5557,8 @@
     "export": {
       "menu": "Export",
       "numbers": "Numbers (CSV)",
+      "sheet": "Numbers",
+      "period": "Period",
       "exported": "{count, plural, one {# row exported} other {# rows exported}}",
       "exportFailed": "The file could not be made. Try again.",
       "waiting": "Available once the numbers have loaded",
@@ -6282,7 +6286,6 @@
         "noteOrderOne": "Brands after you are ordered by the value in the column.",
         "noEnginesTitle": "No platform is asked in this scope",
         "noEnginesReason": "Turn on a platform or widen the platform filter to compare brands.",
-        "scrollHint": "Scroll sideways for more platforms.",
         "infoName": "{metric, select, share_of_voice {Share of voice} other {Mention rate}}",
         "infoDefinition": "{metric, select, share_of_voice {How the answers of each platform divide mentions between the brands you track.} other {How often the answers of each platform mention a brand.}}",
         "infoFormula": "{metric, select, share_of_voice {Your brand's mentions divided by all tracked-brand mentions, yours and your competitors', on each platform. An answer that names three tracked brands adds three mentions.} other {Each prompt gives the answers that mention the brand divided by its valid answers. The rate is the mean of the prompts, each counted once.}}"
@@ -7937,6 +7940,7 @@
       "platform": "Platform",
       "trigger": "{name}: {value}",
       "export": "Export",
+      "exportCsv": "CSV, table only",
       "exportFailed": "Could not export the table",
       "exportDone": "{count, plural, one {# row exported} other {# rows exported}}",
       "kind": {
@@ -8019,6 +8023,7 @@
       "na": "Not known"
     },
     "export": {
+      "workbookFile": "site-footprint",
       "pagesFile": "site-footprint-pages",
       "promptsFile": "site-footprint-prompts",
       "competitionFile": "site-footprint-competitors",
@@ -8326,7 +8331,6 @@
     "firstParty": {
       "ownSiteOnlyTitle": "First-party reports cover your site only",
       "ownSiteOnlyReason": "Search Console and Bing report on the site of your project, so there is nothing to show for {domain}.",
-      "intro": "What your own reports from Search Console and Bing say about AI answers. Only figures the data provider returns are shown.",
       "searchConsole": "Search Console",
       "bing": "Bing",
       "states": {
@@ -8346,8 +8350,9 @@
         "change": "{change} on the 28 days before",
         "countries": "Countries",
         "devices": "Devices",
-        "note": "Google AI Overview and Google AI Mode together, by page, country, device and day. No queries and no split between the two. Data starts {since}; Google does not backfill.",
-        "share": "{label}: {share} of the impressions"
+        "note": "Data starts {since}; Google does not backfill.",
+        "share": "{label}: {share} of the impressions",
+        "info": "Google AI Overview and Google AI Mode together, by page, country, device and day. No queries and no split between the two. Only figures the data provider returns are shown."
       },
       "bingReport": {
         "meta": "citations in Copilot and Bing AI answers",
@@ -8359,7 +8364,8 @@
         "pages": "Pages cited",
         "pagesCaption": "The pages of your site cited most in Copilot and Bing AI answers",
         "page": "Page",
-        "citedIn": "Citations"
+        "citedIn": "Citations",
+        "info": "Bing reports citations for about 3 months and has no clicks. Only figures the data provider returns are shown."
       }
     },
     "read": {
@@ -8406,18 +8412,13 @@
     "noAccessTitle": "You cannot open citations",
     "noAccessReason": "Your role cannot read AI data in this project.",
     "toolbar": {
-      "label": "Scope and actions",
-      "scope": "Scope",
+      "label": "Scope",
       "trigger": "{name}: {value}",
       "platform": "Platform",
       "allPlatforms": "All platforms",
       "group": "Group",
       "allGroups": "All groups",
       "noGroup": "No group",
-      "groupSearch": "Search groups",
-      "groupEmpty": "No group matches “{query}”",
-      "groupClear": "Clear the search",
-      "groupOpen": "Show the groups",
       "runs": "Runs",
       "runs4": "Last 4 runs",
       "runs2": "Last 2 runs",
@@ -8429,8 +8430,8 @@
       "competitorsMore": "{names} +{count}",
       "competitorsLabel": "Competitors: {names}",
       "competitorsLabelNone": "Competitors: none",
-      "reset": "Reset scope",
-      "export": "Export"
+      "export": "Export",
+      "exportCsv": "CSV, table only"
     },
     "competitorPicker": {
       "label": "Competitors to compare",
@@ -8949,6 +8950,7 @@
     },
     "export": {
       "done": "Exported {rows, plural, one {# row} other {# rows}} as {file}.",
+      "sheet": "Keywords",
       "truncatedKeywords": "The page read the first {read} of {total} keywords, so the file does not hold the rest.",
       "failedTitle": "Could not export the table",
       "failedDescription": "Nothing was saved. Try again.",
@@ -9567,7 +9569,6 @@
       "change": "Change",
       "platforms": "Platforms with data",
       "platformAverage": "Platform average",
-      "scrollHint": "Scroll for more platforms",
       "overviewCaption": "Brands with share of voice, mention rate and citation share",
       "promptsLost": "Prompts lost",
       "ofPrompts": "Prompts checked",
@@ -9904,6 +9905,7 @@
   },
   "reports": {
     "title": "Reports",
+    "add": "Add",
     "meta": "{project}",
     "links": {
       "title": "Report links",
@@ -9953,6 +9955,7 @@
       "title": "Scheduled emails",
       "description": "Email the report to your client every week or month. Each email holds a new link that works for 30 days.",
       "add": "Add schedule",
+      "full": "A project can have {max} scheduled emails.",
       "columns": {
         "frequency": "How often",
         "recipients": "Recipients",
@@ -10068,8 +10071,21 @@
   },
   "promptDetail": {},
   "sources": {},
+  "keywordNotes": {
+    "addLabel": "Add a note to {keyword}",
+    "placeholder": "What you changed for this keyword, what is planned, what to check later. Type @ to mention.",
+    "loadFailed": "The notes of this keyword could not be loaded"
+  },
+  "promptNotes": {
+    "addLabel": "Add a note to {prompt}",
+    "placeholder": "What you changed for this prompt, what is planned, what to check later. Type @ to mention.",
+    "loadFailed": "The notes of this prompt could not be loaded"
+  },
   "notes": {},
   "exports": {
+    "xlsx": "Excel workbook",
+    "csv": "CSV, table only",
+    "failed": "The export did not finish",
     "about": "About",
     "sheet": "Sheet",
     "rows": "Rows",
@@ -11936,7 +11952,6 @@
         "added": "Editorial links added",
         "lostAll": "Links lost",
         "addedAll": "Links added",
-        "scopeNote": "The count lost to {tiers} pages counts editorial links only.",
         "lostTop": "Lost to {tiers} pages",
         "pagesAdded": "Pages added",
         "pagesLost": "Pages lost",
@@ -12121,6 +12136,7 @@
       "exportFailed": "The export could not be made",
       "exportRunning": "The export is being prepared.",
       "crawlNow": "Crawl now",
+      "crawlNowLast": "Crawl now. Last crawl {date}",
       "crawling": "Crawling",
       "crawlingSince": "A crawl started {time}. One crawl runs at a time.",
       "crawlStarted": "Crawl started",
@@ -12340,9 +12356,7 @@
       "locations": "Location",
       "devices": "Device"
     },
-    "coverage": "The queries shown cover {percent} of this page's clicks. Google does not report the rest.",
-    "note": "Search Console, web search. Days are Pacific Time. Final data to {date}.",
-    "noteFresh": "Search Console, web search. Days are Pacific Time. Final data to {date}. Fresh days to {fresh} may still change.",
+    "coverage": "Covers {percent} of this page's clicks.",
     "fresh": "Fresh, may still change",
     "notLive": "Only a page that answers 200 has search data.",
     "summaryLabel": "Search numbers for the period",
@@ -12403,6 +12417,8 @@
     "context": "Final data to {date}",
     "contextTip": "{host}, Search Console property {property}. Final data to {date}, Pacific Time.",
     "export": "Export CSV",
+    "exportMenu": "Export",
+    "exportNone": "There are no pages to export.",
     "addPages": "Add pages",
     "tier": "Tier",
     "allTiers": "All tiers",
@@ -12582,13 +12598,7 @@
     },
     "footer": {
       "starts": "History starts on {date}, the first crawl checknext kept a copy of the page. Older changes cannot be known.",
-      "startsNone": "checknext has not kept a copy of this page yet.",
-      "limitsTitle": "What this history cannot show",
-      "exact": "A change is dated to the crawl that saw it, so it is only as exact as the crawl schedule.",
-      "scripts": "A site that draws its text with JavaScript needs the rendering option of the crawl. Without it the page holds no text to compare.",
-      "login": "Pages behind a login are not covered.",
-      "rotating": "A test that shows visitors different versions, or a block that rotates (related posts, a date in the sidebar), can show a change that is not an edit.",
-      "sitemapDate": "The date in the sitemap comes from your site's provider and is not verified."
+      "startsNone": "checknext has not kept a copy of this page yet."
     },
     "state": {
       "loading": "Loading the history of this page",
@@ -12767,6 +12777,8 @@
       "searchChecks": "Search issues",
       "showPassed": "Show passed checks",
       "export": "Export",
+      "exportTable": "Export this table (CSV)",
+      "exporting": "The export is being prepared.",
       "exportFailed": "The file could not be made. Try again in a moment.",
       "open": "Open {name}",
       "footer": "{count, plural, one {# check} other {# checks}} of {total} on this tab",

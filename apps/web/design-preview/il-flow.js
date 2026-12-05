@@ -4,6 +4,7 @@
  * heatmap of unique links from each tier (rows) to each tier (columns). A cell opens the Links tab on that pair.
  * The table is the accessible version; no chart library.
  */
+import { infoButton } from './aiov-parts.js';
 import { el } from './prompts-parts.js';
 import { SCOPE_MENU, SCOPE_WORD, activePages, crawls, currentCrawl, ins, number, pct, plural, refresh, state, tierBadge, tierCode, tierFlow, tierLabel, tiers } from './il-model.js';
 import { applyRestore, menuSelect } from './il-pages.js';
@@ -116,10 +117,10 @@ const KIND = (page) => (page.status >= 400 ? `Error (${page.status})` : page.rea
 function lostPanel() {
   const panel = el('section', PANEL);
   panel.setAttribute('aria-labelledby', 'il-flow-lost-title');
-  const head = el('div', 'px-4 pt-3 pb-2 flex flex-col gap-1');
+  const head = el('div', 'px-4 pt-3 pb-2 flex items-center gap-1');
   const title = el('h2', 'type-subsection-title', 'Links to errors and non-indexable pages');
   title.id = 'il-flow-lost-title';
-  head.append(title, el('p', 'type-meta text-foreground-secondary', 'Links to these pages do not help a page that can rank. Redirects pass visitors to their target but cost a hop.'));
+  head.append(title, infoButton('Links to errors and non-indexable pages', 'Links to these pages do not help a page that can rank. Redirects pass visitors to their target but cost a hop.'));
   panel.append(head);
   const rows = lostRows();
   if (rows.length === 0) {
@@ -160,7 +161,7 @@ export function render(host) {
       state.scope = value;
       refresh();
     }, 'Link scope'),
-    el('span', 'type-meta text-foreground-tertiary', 'Rows link to columns'),
+    infoButton('Links between tiers', 'Rows link to columns'),
   );
   const matrix = el('section', PANEL);
   matrix.setAttribute('aria-label', 'Links between tiers');

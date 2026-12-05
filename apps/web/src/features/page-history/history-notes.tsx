@@ -52,24 +52,14 @@ export function HowDatesAreRead(): ReactElement {
   );
 }
 
-const LIMITS = ['exact', 'scripts', 'login', 'rotating', 'sitemapDate'] as const;
-
-/** Where the history starts, and what it cannot show. */
+/** Where the history starts. */
 export function HistoryFooter({ history, timeZone }: { history: PageHistory; timeZone: string }): ReactElement {
   const t = useTranslations('pageHistory.footer');
   return (
-    <div className="flex flex-col gap-2">
-      <p className="type-meta">
-        {history.history_starts === null
-          ? t('startsNone')
-          : t('starts', { date: historyDate(history.history_starts, timeZone) })}
-      </p>
-      <p className="type-label text-foreground-tertiary">{t('limitsTitle')}</p>
-      <ul className="flex list-disc flex-col gap-1 pl-5 type-meta">
-        {LIMITS.map((limit) => (
-          <li key={limit}>{t(limit)}</li>
-        ))}
-      </ul>
-    </div>
+    <p className="type-meta">
+      {history.history_starts === null
+        ? t('startsNone')
+        : t('starts', { date: historyDate(history.history_starts, timeZone) })}
+    </p>
   );
 }

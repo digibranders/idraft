@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 
-import { gapsCsv, pagesCsv } from './board-export';
+import { gapsCsv, gapStateColumns, PAGES_COLUMN, pagesCsv } from './board-export';
 import { useBoardEngines, useGaps, useOverview, useTopicTerms, useTracked } from './board-reads';
 import { useBoardState } from './board-state';
 import { previousText, runsLabel, scopeText } from './board-text';
@@ -16,23 +16,33 @@ import { GapDrawer } from './drawers/gap-drawer';
 import { PageDrawer } from './drawers/page-drawer';
 import { GapsTab } from './gaps/gaps-tab';
 import { MeasuresStrip } from './measures-strip';
+import { RunsControl } from './runs-control';
 import { ScopeToolbar } from './scope-toolbar';
 import { useSearchDraft } from './use-search-draft';
 import { InspectorLayout } from '@/components/app/inspector/inspector-layout';
 import { DEFAULT_INSPECTOR_TAB, useInspector } from '@/components/app/inspector/use-inspector';
 import { TabNav } from '@/components/app/shell/tab-nav';
+import { TopBarActions } from '@/components/app/shell/top-bar-actions';
+import { TopBarPortal } from '@/components/app/shell/top-bar-slot';
 import { EmptyState } from '@/components/app/status/empty-state';
 import { InlineError } from '@/components/app/status/inline-error';
 import { RefetchBar } from '@/components/app/status/refetch-bar';
 import { toast } from '@/components/ui/toast';
-import { allCitedPagesQuery, type BoardScopeParams } from '@/lib/citations/board-queries';
+import { allCitedPagesQuery, type BoardScopeParams, type CitationGapRow } from '@/lib/citations/board-queries';
 import { csvBlob, downloadBlob } from '@/lib/csv/csv-write';
+import { sheetFromTable, sumOf } from '@/lib/export/infer-columns';
+import { saveWorkbook } from '@/lib/export/save-workbook';
+import { useExportLabels, useExportWords } from '@/lib/export/use-export-words';
 import { formatInteger } from '@/lib/format';
 import { PromptOrderContext } from '@/lib/inspector/prompt-order';
 import { useFocusReturn } from '@/lib/inspector/use-focus-return';
 import { useInspectorStepping } from '@/lib/inspector/use-inspector-stepping';
 import { useCan } from '@/lib/permissions';
 import { projectPath, withQuery } from '@/lib/routes/paths';
+
+// A constant, not a literal in the JSX: the i18n rule reads strings there as visible text
+const EXPORT_CSV = 'csv';
+const EXPORT_XLSX = 'xlsx';
 
 export interface CitationsProject {
   id: string;
@@ -83,7 +93,7 @@ function BoardContent({ workspaceId, workspaceSlug, project, tab, promptDrawer }
     }),
     [engines, termIds, tracked],
   );
-  const { state, set, resetScope, isDefaultScope } = useBoardState(options);
+  const { state, set, resetScope } = useBoardState(options);
 
   const scopeEngines = useMemo(
     () =>
@@ -243,6 +253,57 @@ function BoardContent({ workspaceId, workspaceSlug, project, tab, promptDrawer }
   // Export: the tab on screen, every row the API has for Cited pages (D-6), the rows shown in their order for Gap analysis
   const queryClient = useQueryClient();
   const [exporting, setExporting] = useState(false);
+  const exportWords = useExportWords();
+  const exportLabels = useExportLabels();
+  /** The rows of Gap analysis: in the order of the table when it has been shown, else as the API sent them. */
+  const gapRows = (): CitationGapRow[] => {
+    const all = gaps.data?.data ?? [];
+    const byId = new Map(all.map((row) => [row.prompt_id, row]));
+    return gapOrder.length === 0 ? [...all] : gapOrder.flatMap((id) => byId.get(id) ?? []);
+  };
+  /** The workbook holds both tabs, whichever is on screen: Cited pages, and Gap analysis when competitors are chosen. */
+  const exportWorkbook = async (): Promise<void> => {
+    if (!ready) return;
+    setExporting(true);
+    try {
+      const all = await queryClient.fetchQuery({
+        ...allCitedPagesQuery(source, scope, { role: ownerRole(state.owner), q: state.search, sort: '-citations' }),
+        staleTime: 0,
+      });
+      const pages = pagesCsv(all.data, scopeEngines, project.timeZone, t);
+      const gapTable =
+        state.competitors.length > 0 && gaps.data !== undefined
+          ? gapsCsv(gapRows(), selected, ownName ?? project.name, scopeEngines, t)
+          : null;
+      const sheets = [
+        sheetFromTable(t('board.pagesTab'), pages, {
+          kinds: { [PAGES_COLUMN.role]: 'tag', [PAGES_COLUMN.lastCited]: 'date' },
+          kpis: [
+            { label: t('board.pagesTab'), value: pages.rows.length },
+            { label: t('download.citations'), value: sumOf(pages, PAGES_COLUMN.citations) },
+            { label: t('download.prompts'), value: sumOf(pages, PAGES_COLUMN.prompts) },
+          ],
+        }),
+        ...(gapTable === null
+          ? []
+          : [
+              sheetFromTable(t('board.gapsTab'), gapTable, {
+                kinds: Object.fromEntries(gapStateColumns(selected.length).map((column) => [column, 'tag' as const])),
+                kpis: [{ label: t('download.prompt'), value: gapTable.rows.length }],
+              }),
+            ]),
+      ];
+      await saveWorkbook({ context: [], words: exportWords, sheets }, `${t('download.pagesFile')}.xlsx`);
+      toast({
+        type: 'success',
+        title: t('download.done', { count: pages.rows.length + (gapTable?.rows.length ?? 0) }),
+      });
+    } catch {
+      toast({ type: 'error', title: t('download.failed'), description: t('download.failedReason') });
+    } finally {
+      setExporting(false);
+    }
+  };
   const exportTab = async (): Promise<void> => {
     // With no engine known the read would omit the engine filter, which the API takes as every engine (D-4)
     if (!ready) return;
@@ -342,6 +403,25 @@ function BoardContent({ workspaceId, workspaceSlug, project, tab, promptDrawer }
   return (
     <PromptOrderContext.Provider value={promptOrder}>
       <InspectorLayout inspector={drawer}>
+        <TopBarPortal>
+          <RunsControl
+            runs={state.runs}
+            trend={runWindow?.trend ?? []}
+            timeZone={project.timeZone}
+            latest={latest}
+            onChange={(runs) => set({ runs })}
+          />
+        </TopBarPortal>
+        <TopBarActions
+          export={{
+            label: t('toolbar.export'),
+            disabled: !ready || exporting,
+            items: [
+              { id: EXPORT_XLSX, label: exportLabels.xlsx, onSelect: () => void exportWorkbook() },
+              { id: EXPORT_CSV, label: t('toolbar.exportCsv'), onSelect: () => void exportTab() },
+            ],
+          }}
+        />
         {/* The preview's page body (index.html line 278): the table panel fills what the toolbar and the strip leave */}
         <div className="flex h-page-body min-h-page-body-min flex-col gap-3 px-3 pt-3 pb-5 md:px-4 lg:px-5">
           <ScopeToolbar
@@ -349,15 +429,7 @@ function BoardContent({ workspaceId, workspaceSlug, project, tab, promptDrawer }
             engines={engines ?? []}
             terms={terms}
             tracked={tracked}
-            trend={runWindow?.trend ?? []}
-            timeZone={project.timeZone}
-            latest={latest}
-            isDefaultScope={isDefaultScope}
             onChange={set}
-            onReset={resetScope}
-            onExport={() => void exportTab()}
-            exporting={exporting}
-            canExport={ready}
             pickerOpen={pickerOpen}
             onPickerOpenChange={setPickerOpen}
           />

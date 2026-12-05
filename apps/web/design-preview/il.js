@@ -21,6 +21,7 @@ import * as oppsTab from './il-opps.js';
 import { closeInspector, redrawInspector } from './il-drawer.js';
 import { openAddWebsite, openAllowCrawler, openCrawlSettings, openImportTiers, openRules, openShareLink } from './il-dialogs.js';
 import { mountSettings } from './il-settings.js';
+import { clearTopBarActions, setTopBarActions, topBarButton, topBarMenuButton } from './topbar-actions.js';
 import { APP_TAB_BAR, appTabClass } from './page-tabs.js';
 
 const view = document.querySelector('[data-view="internal-links"]');
@@ -138,13 +139,9 @@ function moreMenu(trigger) {
     menuItem(panel, api, 'Edit page tiers', { iconName: 'layers', detail: 'Workspace', run: () => {
       location.hash = '#/settings/page-tiers';
     } });
-    // Export has its own button from md up; on a phone it moves in here
-    if (window.matchMedia('(max-width: 767px)').matches) {
-      panel.append(el('div', 'my-1 h-px bg-border-subtle'));
-      menuItem(panel, api, 'Export this tab (CSV)', { iconName: 'download', run: exportCurrent });
-      menuItem(panel, api, 'Client summary (HTML)', { iconName: 'file-text', run: clientSummary });
-      menuItem(panel, api, 'Share link', { iconName: 'link-2', run: openShareLink });
-    }
+    // Search Console sync is not a Crawl now: its Sync slot in the top bar is the crawl's, so it is in here, with its last read
+    panel.append(el('div', 'my-1 h-px bg-border-subtle'));
+    menuItem(panel, api, 'Sync Search Console', { iconName: 'refresh-cw', detail: 'Synced 2 hours ago', run: () => toast({ title: 'Syncing Search Console', description: 'In the product the latest days load in a few minutes.', tone: 'info' }) });
   }, { label: 'More actions' });
 }
 
@@ -207,13 +204,21 @@ ${heading(`Lost editorial links to ${alertTierText()} pages`)}${lost.length ? ht
 }
 const pageOf = (id) => pages.find((page) => page.id === id).path;
 
-function exportMenu(trigger) {
-  popover(trigger, (panel, api) => {
-    pad(panel);
-    menuItem(panel, api, 'Export this tab (CSV)', { iconName: 'download', run: exportCurrent });
-    menuItem(panel, api, 'Client summary (HTML)', { iconName: 'file-text', run: clientSummary });
-    menuItem(panel, api, 'Share link', { iconName: 'link-2', run: openShareLink });
-  }, { label: 'Export' });
+/** The page actions of the top bar: Crawl now in the Sync slot, then the Export menu (the rule's order). */
+function topBar() {
+  const running = state.review === 'running';
+  const tip = running ? 'Crawling now' : `Crawl now. Last crawl ${crawls[0].short.replace(/^(\d+) (\w+)$/, '$2 $1')}`;
+  const now = topBarButton('refresh-cw', running ? 'Crawling now' : 'Crawl now', { tip });
+  now.disabled = running;
+  if (running) now.querySelector('svg').classList.add('animate-spin');
+  now.addEventListener('click', crawlNow);
+  const exports = topBarMenuButton('download', 'Export', [
+    { iconName: 'file-chart-column', label: 'Excel workbook', run: () => toast({ title: 'The Excel workbook is not in this preview', description: 'The export is built in the app.', tone: 'info' }) },
+    { iconName: 'download', label: 'Export this tab (CSV)', run: exportCurrent },
+    { iconName: 'file-text', label: 'Client summary (HTML)', run: clientSummary },
+    { iconName: 'link-2', label: 'Share link', run: openShareLink },
+  ]);
+  setTopBarActions('crawl', [now, exports]);
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -330,21 +335,16 @@ function pageRow() {
     more.setAttribute('aria-label', 'More actions');
     more.append(icon('ellipsis', 'size-icon'));
     moreMenu(more);
-    const exportButton = el('button', `${APP_BUTTON_SM} hidden md:flex`);
-    exportButton.type = 'button';
-    exportButton.append(icon('download', 'size-icon-sm text-foreground-tertiary'), el('span', '', 'Export'));
-    exportMenu(exportButton);
+    topBar();
     const running = state.review === 'running';
-    const now = el('button', `h-control-sm px-2 gap-2 shrink-0 rounded-md border border-transparent bg-primary text-primary-foreground type-body-strong flex items-center whitespace-nowrap hover:bg-primary-hover disabled:bg-surface-disabled disabled:text-foreground-disabled`);
-    now.type = 'button';
-    now.disabled = running;
-    now.append(icon('refresh-cw', `size-icon-sm ${running ? 'animate-spin' : ''}`), el('span', '', running ? 'Crawling' : 'Crawl now'));
-    now.addEventListener('click', crawlNow);
-    actions.append(now, exportButton, more);
+    actions.append(more);
     if (outside && running) crawlButton.querySelector('svg').classList.add('animate-spin');
     if (outside) slots.actions.replaceChildren(actions);
     else row.append(actions);
-  } else if (outside) slots.actions.replaceChildren();
+  } else {
+    clearTopBarActions('crawl');
+    if (outside) slots.actions.replaceChildren();
+  }
   // The mock's own control, not part of the product: dashed, and icon only below xl (always icon only under Pages)
   const review = el('button', `flex ${outside ? 'size-control-sm justify-center' : 'h-control-sm gap-1.5 px-2'} shrink-0 items-center whitespace-nowrap rounded-md border border-dashed border-border-strong type-meta text-foreground-secondary hover:bg-surface-hover`);
   review.type = 'button';
@@ -513,6 +513,7 @@ setRenderer(render);
 mountSettings();
 window.addEventListener('preview-route', (event) => {
   appChrome(showsCrawl(event.detail));
+  if (!showsCrawl(event.detail) || event.detail.view === 'issues') clearTopBarActions('crawl');
   if (event.detail.view !== 'internal-links') return;
   leavePagesHost();
   state.tab = knownTab(event.detail.section);

@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { parseAsString, useQueryState } from 'nuqs';
 import { useCallback, useEffect, type ReactElement, type ReactNode } from 'react';
 
-import { buildByEngineExport, byEngineFileName } from './by-engine-export';
+import { buildByEngineExport, byEngineFileName, byEngineSheet } from './by-engine-export';
 import { parseView, type TopicsView as View } from './drill';
 import { useByEngineColumns } from './engine-columns';
 import { heatOrder, heatOrderText, parseHeatOrder, type HeatOrder } from './heat-model';
@@ -23,7 +23,11 @@ import { CELL_OF_METRIC, TOPIC_TAB, type DateRange, type RateMetric } from '@/fe
 import type { PromptScope } from '@/features/prompts/prompt-queries';
 import { TopicsTable, type TopicRow, type TopicsTableProps } from '@/features/prompts/topics-table';
 import type { EngineSummary } from '@/lib/api/types';
+import { Menu } from '@/components/ui/menu';
 import { csvBlob, downloadBlob } from '@/lib/csv/csv-write';
+import { saveWorkbook, workbookNameOf } from '@/lib/export/save-workbook';
+import { useExportLabels, useExportWords } from '@/lib/export/use-export-words';
+import type { ExportFormat } from '@/lib/export/workbook-types';
 import { useMediaQuery } from '@/lib/dom/use-media-query';
 
 /** The view the Groups tab opens on when the address names none. Flipping the default is this one constant. */
@@ -31,6 +35,9 @@ export const DEFAULT_TOPICS_VIEW: View = 'list';
 
 /** The Groups views show the mention rate only: the preview has no metric choice (commit 2413d3a9). */
 const METRIC: RateMetric = 'mention';
+// Constants, not literals in the JSX: the i18n rule reads strings there as visible text
+const EXPORT_CSV = 'csv';
+const EXPORT_XLSX = 'xlsx';
 
 const cellsOf = (row: TopicRow): readonly EngineSummary[] => row.engines;
 /** A group's key and name; a prompt row is no group. */
@@ -115,7 +122,9 @@ export function TopicsView({ scope, range, ...table }: TopicsViewProps): ReactEl
     />
   );
 
-  const exportByEngine = (): void => {
+  const exportWords = useExportWords();
+  const exportLabels = useExportLabels();
+  const exportByEngine = (format: ExportFormat): void => {
     // The groups in the order of the API, the most prompts first; the search and the group filter narrow the file as they
     // narrow the table, so it holds what the person is looking at
     const exported = heatOrder(headsFor(search), 'prompts', metricKey, codes);
@@ -136,8 +145,25 @@ export function TopicsView({ scope, range, ...table }: TopicsViewProps): ReactEl
         best: t('exportBest'),
         engines: t('exportEngines'),
       });
-      downloadBlob(csvBlob(file), byEngineFileName(METRIC, range));
-      toast({ type: 'success', title: t('exported', { count: exported.length }) });
+      const name = byEngineFileName(METRIC, range);
+      const done = (): void => {
+        toast({ type: 'success', title: t('exported', { count: exported.length }) });
+      };
+      if (format === 'csv') {
+        downloadBlob(csvBlob(file), name);
+        done();
+        return;
+      }
+      saveWorkbook(
+        {
+          context: [[prompts('facets.export.window'), `${range.from} to ${range.to}`]],
+          words: exportWords,
+          sheets: [byEngineSheet(metricLabel, file, engines)],
+        },
+        workbookNameOf(name),
+      )
+        .then(done)
+        .catch(() => toast({ type: 'error', title: prompts('bulk.exportFailed') }));
     } catch {
       toast({ type: 'error', title: prompts('bulk.exportFailed') });
     }
@@ -211,16 +237,24 @@ export function TopicsView({ scope, range, ...table }: TopicsViewProps): ReactEl
         <>
           {/* The controls of this view may wrap on a phone, where the toolbar's end has little room */}
           <div className="flex min-w-0 flex-wrap items-center gap-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={Download}
-              disabled={table.status === 'loading' || table.status === 'error'}
-              onClick={exportByEngine}
-            >
-              {/* Icon only on a phone, where the end of the toolbar also holds the switch and two icons */}
-              <span className="sr-only sm:not-sr-only">{t('exportButton')}</span>
-            </Button>
+            <Menu
+              align="end"
+              trigger={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={Download}
+                  disabled={table.status === 'loading' || table.status === 'error'}
+                >
+                  {/* Icon only on a phone, where the end of the toolbar also holds the switch and two icons */}
+                  <span className="sr-only sm:not-sr-only">{t('exportButton')}</span>
+                </Button>
+              }
+              items={[
+                { id: EXPORT_XLSX, label: exportLabels.xlsx, onSelect: () => exportByEngine(EXPORT_XLSX) },
+                { id: EXPORT_CSV, label: exportLabels.csv, onSelect: () => exportByEngine(EXPORT_CSV) },
+              ]}
+            />
             {switcher}
           </div>
           {table.viewSwitch}

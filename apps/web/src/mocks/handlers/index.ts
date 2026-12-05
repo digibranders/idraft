@@ -2,6 +2,7 @@ import type { HttpHandler } from 'msw';
 
 import { authHandlers } from './auth';
 import { cannibalizationHandlers, cannibalizationTargetHandlers } from './cannibalization';
+import { keywordAndPromptNoteHandlers } from './keyword-prompt-notes';
 import { entityHandlers } from './entities';
 import { costHandlers } from './costs';
 import { integrationHandlers } from './integrations';
@@ -135,6 +136,7 @@ export const handlers: readonly HttpHandler[] = [
   ...rankEventsHandlers,
   ...keywordQuotaHandlers,
   ...cannibalizationHandlers,
+  ...keywordAndPromptNoteHandlers,
   ...rankHistoryHandlers,
   ...serpHandlers,
   ...keywordGroupHandlers,

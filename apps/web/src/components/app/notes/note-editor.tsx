@@ -11,17 +11,9 @@ import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { announce } from '@/lib/a11y/announcer';
 import { browserTimeZone, formatInteger, formatTableDate } from '@/lib/format';
-import type { LinksScope } from '@/lib/internal-links/types';
-import { useNoteSources, type NoteSourceView } from '@/lib/pages/note-sources';
+import type { NotesAdapter } from '@/lib/notes/adapter';
 import { pickInto, suggestionsFor, triggerAt, type NoteMention, type Suggestion } from '@/lib/pages/note-mentions';
 import { NOTE_COUNT_FROM, NOTE_MAX } from '@/lib/pages/notes';
-
-/** What the box needs to offer mentions: the page it writes about and the crawl in view. */
-export interface NoteSuggestSource {
-  scope: LinksScope;
-  urlId: string;
-  view: NoteSourceView;
-}
 
 export interface NoteEditorProps {
   /** The name of the box. */
@@ -31,7 +23,7 @@ export interface NoteEditorProps {
   /** The mentions picked into the text; some may have lost their label since (a save sends only the ones that kept it). */
   mentions: readonly NoteMention[];
   onMentionsChange: (mentions: readonly NoteMention[]) => void;
-  source: NoteSuggestSource;
+  adapter: NotesAdapter;
   /** The files of the box: chosen, dropped or pasted into it, and the ones a note already holds. */
   files: NoteFileBox;
   onSave: () => void;
@@ -60,7 +52,7 @@ export function NoteEditor({
   onChange,
   mentions,
   onMentionsChange,
-  source,
+  adapter,
   files,
   onSave,
   onCancel,
@@ -83,17 +75,14 @@ export function NoteEditor({
   // Escape closes the list for the word it was open on; typing opens it again
   const [dismissedAt, setDismissedAt] = useState<number | null>(null);
 
-  const found = focused ? triggerAt(value, caret) : null;
+  const found = focused ? triggerAt(value, caret, adapter.mentionKinds) : null;
   const trigger = found !== null && found.start === dismissedAt ? null : found;
   // A slash command offers only its own names, so nothing is asked of the API for it
-  const { sources, loading, failed, retry } = useNoteSources(
-    source.scope,
-    source.urlId,
+  const { sources, loading, failed, retry } = adapter.useSources(
     trigger?.query ?? '',
     trigger !== null && trigger.kind !== 'command',
-    source.view,
   );
-  const rows = trigger === null ? [] : suggestionsFor(trigger, sources);
+  const rows = trigger === null ? [] : suggestionsFor(trigger, sources, adapter.mentionKinds);
   const open = rows.length > 0;
   const activeIndex = Math.min(active, Math.max(rows.length - 1, 0));
   // A source that is still being read or failed is said, not left as a list that is quietly short
@@ -210,7 +199,7 @@ export function NoteEditor({
         aria-activedescendant={open ? suggestOptionId(listId, activeIndex) : undefined}
         // The box counts UTF-16 units, so it is stricter than the server's code point count (an emoji takes two here)
         maxLength={NOTE_MAX}
-        placeholder={t('placeholder')}
+        placeholder={adapter.placeholder}
         counter={
           value.length >= NOTE_COUNT_FROM
             ? t('count', { count: formatInteger(value.length), max: formatInteger(NOTE_MAX) })

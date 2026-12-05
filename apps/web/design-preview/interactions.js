@@ -191,8 +191,11 @@
       $$('[data-popup="menu-project"]').forEach((el) => {
         // The name has its own marker: the initial beside it uses the same type style
         const name = el.querySelector('[data-project-name]');
-        if (name) name.textContent = value;
-        else el.textContent = value;
+        if (name) {
+          name.textContent = value;
+          const domain = el.querySelector('[data-project-domain]');
+          if (domain) domain.textContent = value;
+        } else el.textContent = value;
         if (el.hasAttribute('aria-label')) el.setAttribute('aria-label', `Switch workspace or project: ${value}`);
         if (el.dataset.tip) el.dataset.tip = value;
       });
@@ -1333,6 +1336,17 @@
   });
 
   // ---------------------------------------------------------------------------------------------
+  document.addEventListener('click', (event) => {
+    const seg = event.target.closest('[data-device-seg]');
+    if (!seg) return;
+    $$('[data-device-seg]', seg.parentElement).forEach((node) => {
+      const on = node === seg;
+      node.setAttribute('aria-checked', String(on));
+      node.classList.toggle('bg-surface-selected', on);
+      node.classList.toggle('type-body-strong', on);
+    });
+  });
+
   // Settings (24 section 6): sections, the dirty form with its SaveBar and cost notice, and project deletion
 
   const SETTINGS_LABELS = Object.fromEntries($$('[data-settings-link]').map((a) => [a.dataset.settingsLink, a.textContent.trim()]));
@@ -1353,8 +1367,6 @@
     $$('[data-settings-link]').forEach((link) => setNavState(link, link.dataset.settingsLink === key));
     setSelectValue($('#settings-section'), key);
   }
-  // The sticky navigation scrolls inside itself on short windows (72 px top offset plus a 16 px bottom margin)
-  $('[data-settings-nav]').style.maxHeight = 'calc(100dvh - 5.5rem)';
   $('#settings-section')?.addEventListener('change', (event) => {
     location.hash = `#/settings/${event.target.dataset.value}`;
   });
@@ -1639,7 +1651,8 @@
     $('[data-crumb-current]').textContent = label;
     $('[data-crumb-parent]').hidden = !settings;
     // Date range and location are hidden where they do not apply (11 section 4)
-    $$('[data-scope-control]').forEach((el) => (el.hidden = settings || next.view === 'pages' || next.view === 'internal-links' || next.view === 'reports' || next.view === 'cannibalization' || next.view === 'issues' || next.view === 'footprint'));
+    // Citations has its own Runs control and Fan-out reads one platform with no location: neither shows the shell's location
+    $$('[data-scope-control]').forEach((el) => (el.hidden = settings || (el.id === 'date-button' ? next.view === 'citations' : (next.view === 'citations' || next.view === 'fanout')) || next.view === 'pages' || next.view === 'internal-links' || next.view === 'reports' || next.view === 'cannibalization' || next.view === 'issues' || next.view === 'footprint'));
     // The tab title is the page title (glossary A3): "AI visibility overview", while the breadcrumb says "AI visibility"
     const pageTitle = next.view === 'ai' ? 'AI visibility overview' : label;
     document.title = `${settings ? `${label}, Settings` : pageTitle} · Design System Preview`;

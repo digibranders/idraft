@@ -1,11 +1,10 @@
 'use client';
 
-import type { Route } from 'next';
 import { Pencil, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef, useState, type ReactElement } from 'react';
 
-import { NoteEditor, type NoteSuggestSource } from './note-editor';
+import { NoteEditor } from './note-editor';
 import { NoteFileList } from './note-file-list';
 import { NoteText } from './note-text';
 import { useNoteFileBox, type NoteFileBox } from './use-note-file-box';
@@ -13,7 +12,8 @@ import { Avatar } from '@/components/ui/avatar';
 import { IconButton } from '@/components/ui/icon-button';
 import { Tooltip } from '@/components/ui/tooltip';
 import { browserTimeZone, formatFullDateTime } from '@/lib/format';
-import type { PageNote } from '@/lib/internal-links/types';
+import type { NotesAdapter } from '@/lib/notes/adapter';
+import type { Note as PageNote } from '@/lib/notes/writes';
 import type { NoteMention } from '@/lib/pages/note-mentions';
 
 export interface NoteItemProps {
@@ -29,12 +29,8 @@ export interface NoteItemProps {
   onDelete: () => void;
   /** Hands the Edit button to the list, which moves the focus back to it when an edit ends. */
   editButtonRef: (element: HTMLButtonElement | null) => void;
-  /** What the box of an edit offers to mention. */
-  source: NoteSuggestSource;
-  /** Opens the page of a page chip in the drawer. */
-  onOpenPage: (urlId: string) => void;
-  /** The route of a check on the Issues page, `null` while that page is not there. */
-  issueHref: (checkId: string) => Route | null;
+  /** What the box of an edit offers to mention, and where a chip leads. */
+  adapter: NotesAdapter;
 }
 
 /** The text of a note in edit starts from the saved text each time the edit opens, so it lives in a part of its own. */
@@ -43,14 +39,14 @@ function NoteEdit({
   pending,
   onCancel,
   onSave,
-  source,
-}: Pick<NoteItemProps, 'note' | 'pending' | 'onCancel' | 'onSave' | 'source'>): ReactElement {
+  adapter,
+}: Pick<NoteItemProps, 'note' | 'pending' | 'onCancel' | 'onSave' | 'adapter'>): ReactElement {
   const t = useTranslations('pages.drawer.notes');
   const [text, setText] = useState(note.body);
   // The note's own mentions: the ones whose label stays in the text are sent again
   const [mentions, setMentions] = useState<readonly NoteMention[]>(note.mentions);
   // The files of the note are the box's kept ones; the edit may drop some and add new ones
-  const files = useNoteFileBox({ scope: source.scope, urlId: source.urlId, initialKept: note.attachments });
+  const files = useNoteFileBox({ adapter, initialKept: note.attachments });
   const area = useRef<HTMLTextAreaElement | null>(null);
   return (
     <div className="pl-10">
@@ -60,7 +56,7 @@ function NoteEdit({
         onChange={setText}
         mentions={mentions}
         onMentionsChange={setMentions}
-        source={source}
+        adapter={adapter}
         files={files}
         onSave={() => onSave(text, mentions, files)}
         onCancel={onCancel}
@@ -86,9 +82,7 @@ export function NoteItem({
   onSave,
   onDelete,
   editButtonRef,
-  source,
-  onOpenPage,
-  issueHref,
+  adapter,
 }: NoteItemProps): ReactElement {
   const t = useTranslations('pages.drawer.notes');
   const timeZone = browserTimeZone();
@@ -122,12 +116,17 @@ export function NoteItem({
         )}
       </div>
       {editing ? (
-        <NoteEdit note={note} pending={pending} onCancel={onCancel} onSave={onSave} source={source} />
+        <NoteEdit note={note} pending={pending} onCancel={onCancel} onSave={onSave} adapter={adapter} />
       ) : (
         <>
           {/* A note of files alone has no text, and so no empty paragraph */}
           {note.body === '' ? null : (
-            <NoteText body={note.body} mentions={note.mentions} onOpenPage={onOpenPage} issueHref={issueHref} />
+            <NoteText
+              body={note.body}
+              mentions={note.mentions}
+              onOpenPage={adapter.openPage}
+              issueHref={adapter.issueHref}
+            />
           )}
           <NoteFileList files={note.attachments} />
         </>

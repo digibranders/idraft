@@ -230,7 +230,6 @@ export function CompetitorsTab(): ReactElement {
         }
         errorState={null}
         emptyText={t('states.noDataReason')}
-        scrollHint={t('columns.scrollHint')}
       />
     </TrackedSetGate>
   );

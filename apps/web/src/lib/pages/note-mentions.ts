@@ -51,15 +51,21 @@ function wordStart(text: string, end: number): number {
   return start;
 }
 
-/** The commands whose name starts with `query`, in their order, ignoring case. */
-export function commandsFor(query: string): readonly CommandName[] {
+/** What a box offers to mention besides teammates: a box of a keyword or a prompt has no issues, say. */
+export type MentionKinds = readonly TriggerKind[];
+
+/** A page note offers every kind. */
+export const ALL_MENTION_KINDS: MentionKinds = KIND_COMMANDS;
+
+/** The commands whose name starts with `query`, in their order, ignoring case; only those `kinds` allows. */
+export function commandsFor(query: string, kinds: MentionKinds = ALL_MENTION_KINDS): readonly CommandName[] {
   const typed = query.toLowerCase();
-  return COMMANDS.filter((name) => name.startsWith(typed));
+  return COMMANDS.filter((name) => name.startsWith(typed) && (name === 'date' || kinds.some((kind) => kind === name)));
 }
 
-const kindCommand = (word: string): TriggerKind | null => {
+const kindCommand = (word: string, kinds: MentionKinds): TriggerKind | null => {
   const name = word.toLowerCase();
-  return KIND_COMMANDS.find((kind) => `/${kind}` === name) ?? null;
+  return KIND_COMMANDS.find((kind) => `/${kind}` === name && kinds.includes(kind)) ?? null;
 };
 
 /**
@@ -67,7 +73,7 @@ const kindCommand = (word: string): TriggerKind | null => {
  * word read up to the caret. A slash word is a trigger only while it can still become a command; after `/page`,
  * `/issue` or `/keyword` and one space the word typed is the search for that kind.
  */
-export function triggerAt(text: string, caret: number): Trigger | null {
+export function triggerAt(text: string, caret: number, kinds: MentionKinds = ALL_MENTION_KINDS): Trigger | null {
   if (Number.isNaN(caret)) return null;
   const end = Math.min(Math.max(Math.trunc(caret), 0), text.length);
   const start = wordStart(text, end);
@@ -75,13 +81,13 @@ export function triggerAt(text: string, caret: number): Trigger | null {
   if (word.startsWith('@')) return { start, kind: 'at', query: word.slice(1) };
   if (word.startsWith('/')) {
     const query = word.slice(1);
-    return commandsFor(query).length > 0 ? { start, kind: 'command', query } : null;
+    return commandsFor(query, kinds).length > 0 ? { start, kind: 'command', query } : null;
   }
   // One space or tab, then the command word: a line break or a second space closes it
   const gap = text[start - 1];
   if (start === 0 || (gap !== ' ' && gap !== '\t')) return null;
   const commandStart = wordStart(text, start - 1);
-  const kind = kindCommand(text.slice(commandStart, start - 1));
+  const kind = kindCommand(text.slice(commandStart, start - 1), kinds);
   return kind === null ? null : { start: commandStart, kind, query: word };
 }
 
@@ -137,8 +143,12 @@ function rows(trigger: Trigger, sources: SuggestionSources): Suggestion[] {
  * What the list shows: the commands for a slash word; otherwise teammates, then pages, then issues, then keywords (a
  * single kind after `/page`, `/issue` or `/keyword`), each narrowed by a case-insensitive "contains", at most 8 rows.
  */
-export function suggestionsFor(trigger: Trigger, sources: SuggestionSources): readonly Suggestion[] {
-  if (trigger.kind === 'command') return commandsFor(trigger.query).map((name) => ({ kind: 'command', name }));
+export function suggestionsFor(
+  trigger: Trigger,
+  sources: SuggestionSources,
+  kinds: MentionKinds = ALL_MENTION_KINDS,
+): readonly Suggestion[] {
+  if (trigger.kind === 'command') return commandsFor(trigger.query, kinds).map((name) => ({ kind: 'command', name }));
   return rows(trigger, sources).slice(0, MAX_SUGGESTIONS);
 }
 

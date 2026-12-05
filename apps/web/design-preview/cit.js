@@ -3,7 +3,7 @@
  * The Citations page of the static preview (route #/citations, tab #/citations/gaps). It replaces the planned Sources
  * page: one place for which pages AI answers cite, for which prompts, and where competitors are cited instead of you.
  *
- * Layout (template T2, as the Prompts page): one toolbar with the scope (Platform, Group, Runs, Competitors), the
+ * Layout (template T2, as the Prompts page): the Filter bar (Platform, Group; Competitors beside it), the
  * MetricStrip with the six citation measures, the page tabs, then one table panel that fills the page and scrolls
  * inside. A row opens the right inspector (cit-inspector.js): the page drawer or the prompt gap drawer.
  *
@@ -12,7 +12,8 @@
 import { formatInteger, formatPercent, formatRelativeChange, formatSignedInteger } from './vendor/format/number.js';
 import { DEFAULT_COMPETITORS, MAX_COMPETITORS, OWN_DOMAIN, OWN_NAME, RUN_CHOICES, RUN_DAYS, TRACKED, gapRows, headline, pageRows, trackedOf } from './cit-data.js';
 import { GROUPS, PLATFORMS, RUNS, groupOf } from './aiov-data.js';
-import { createSelect, groupOptions, platformOptions } from './aiov-controls.js';
+import { groupOptions, platformOptions } from './aiov-controls.js';
+import { actionButton, filterBar, periodControl, topBarGroup } from './top-bar-parts.js';
 import { NEUTRAL_BADGE, el, engineName, icon, plural, sparkline } from './aiov-parts.js';
 import { checkbox, trendIcon } from './prompts-parts.js';
 import { initCitationInspector, openGapPrompt, openCitedPage, refreshCitationInspector } from './cit-inspector.js';
@@ -77,7 +78,6 @@ function set(patch) {
 
 const pct1 = (ratio) => formatPercent(ratio, { decimals: 1 });
 const TONE = { positive: 'text-positive-text', negative: 'text-negative-text', neutral: 'text-foreground-secondary' };
-const BUTTON = 'h-control px-3 rounded-md border border-border bg-surface flex items-center gap-2 whitespace-nowrap type-body-strong text-foreground hover:bg-surface-hover focus-visible:focus-ring';
 const HEADER = 'sticky top-0 h-row-header border-b border-border bg-surface-subtle px-3 align-middle font-normal text-left not-last:border-r not-last:border-r-border-subtle';
 const CELL = 'border-b border-border-subtle px-3';
 const BADGE = 'h-badge inline-flex items-center gap-1 px-2 rounded-sm type-micro whitespace-nowrap num';
@@ -109,12 +109,25 @@ function scopeText() {
 }
 
 // -------------------------------------------------------------------------------------------------
-// Toolbar: the scope on the left, freshness and Export on the right
+// Header: the Filter bar on the page; the runs and Export in the top bar
 
 const title = el('h1', 'sr-only', 'Citations');
-const platformSelect = createSelect({ name: 'Platform', options: platformOptions, get: () => state.platform, set: (id) => set({ platform: id }), width: 'min-w-52', triggerWidth: 'sm:w-48' });
-const groupSelect = createSelect({ name: 'Group', options: groupOptions, get: () => state.group, set: (id) => set({ group: id }), searchable: true, width: 'min-w-60', triggerWidth: 'sm:w-44' });
-const runsSelect = createSelect({ name: 'Runs', options: RUN_CHOICES.map((choice) => ({ id: String(choice.id), label: choice.label, note: choice.id === 4 ? '28 days' : choice.id === 1 ? RUN_DAYS[3] : `${RUN_DAYS[2]} to ${RUN_DAYS[3]}` })), get: () => String(state.runs), set: (id) => set({ runs: Number(id) }), width: 'min-w-56', triggerWidth: 'sm:w-36' });
+const runNote = (id) => (id === 4 ? '28 days' : id === 1 ? RUN_DAYS[3] : `${RUN_DAYS[2]} to ${RUN_DAYS[3]}`);
+// The header is the Keywords one: Platform and Group are filters, Competitors keeps its picker beside them (it picks the
+// gap columns, it does not narrow rows); Runs is the period button of the top bar and Export an icon button there.
+const filters = filterBar({
+  fields: [
+    { id: 'platform', label: 'Platform', options: platformOptions.filter((option) => option.id !== 'all') },
+    { id: 'group', label: 'Group', options: groupOptions.filter((option) => option.id !== 'all') },
+  ],
+  get: (id) => (state[id] === 'all' ? undefined : state[id]),
+  set: (id, value) => set({ [id]: value ?? 'all' }),
+  clear: () => set({ platform: 'all', group: 'all' }),
+  extra: [],
+});
+const runsControl = periodControl({ name: 'Runs', choices: RUN_CHOICES.map((choice) => ({ id: choice.id, label: choice.label, detail: runNote(choice.id) })), get: () => state.runs, set: (id) => set({ runs: id }) });
+const exportButton = actionButton({ iconName: 'download', label: 'Export', items: [{ label: 'Excel workbook', iconName: 'file-chart-column', run: () => ui.toast({ title: 'The Excel workbook is not in this preview', description: 'The export is built in the app.', tone: 'info' }) }, { label: 'CSV, table only', iconName: 'file-text', run: () => ui.toast({ title: 'The CSV export is not in this preview', description: 'The export is built in the app.', tone: 'info' }) }] });
+const topBar = topBarGroup(runsControl.node, exportButton);
 
 /** Competitors: a multi-select of the tracked competitors, at most five, the columns of the gap analysis. */
 const competitorTrigger = el('button', 'h-control px-3 w-full min-w-0 max-w-full sm:w-60 rounded-md border border-border bg-surface flex items-center gap-2 whitespace-nowrap type-body text-foreground hover:bg-surface-hover aria-expanded:bg-surface-hover');
@@ -173,31 +186,14 @@ competitorTrigger.addEventListener('click', () => {
   ui.openPopup(competitorPanel, competitorTrigger, { align: 'start', focus: competitorPanel.querySelector('input:not(:disabled)') });
 });
 
-const reset = el('button', 'size-control shrink-0 rounded-md flex items-center justify-center text-foreground-secondary hover:bg-surface-hover hover:text-foreground');
-reset.type = 'button';
-reset.dataset.tip = 'Reset scope';
-reset.setAttribute('aria-label', 'Reset scope');
-reset.append(icon('undo-2', 'size-icon'));
-reset.addEventListener('click', () => set({ platform: DEFAULTS.platform, group: DEFAULTS.group, runs: DEFAULTS.runs, competitors: DEFAULTS.competitors }));
-const isDefaultScope = () => state.platform === DEFAULTS.platform && state.group === DEFAULTS.group && state.runs === DEFAULTS.runs && state.competitors.join(',') === DEFAULTS.competitors.join(',');
+const resetScope = () => set({ platform: DEFAULTS.platform, group: DEFAULTS.group, runs: DEFAULTS.runs, competitors: DEFAULTS.competitors });
 
-const scopeBar = el('div', 'grid grid-cols-2 gap-2 w-full lg:w-auto lg:flex lg:flex-wrap lg:items-center');
-scopeBar.setAttribute('role', 'group');
-scopeBar.setAttribute('aria-label', 'Scope');
-scopeBar.append(platformSelect.trigger, groupSelect.trigger, runsSelect.trigger, competitorTrigger, reset);
-
-// Freshness sits in the table's footer, so the scope and Export keep to one row at 1440 px
+// Freshness sits in the table's footer
 const updated = el('span', 'ml-auto type-meta whitespace-nowrap', `Updated ${RUNS.last} · run ${RUNS.number}`);
 updated.title = RUNS.lastFull;
-const exportButton = el('button', BUTTON);
-exportButton.type = 'button';
-exportButton.dataset.previewNote = 'Exporting citations';
-exportButton.append(icon('download', 'size-icon-sm'), el('span', '', 'Export'));
-const right = el('div', 'flex items-center gap-x-4 min-w-0 xl:ml-auto');
-right.append(exportButton);
 const toolbar = el('section', 'flex flex-wrap items-center gap-x-4 gap-y-2');
-toolbar.setAttribute('aria-label', 'Scope and actions');
-toolbar.append(title, scopeBar, right);
+toolbar.setAttribute('aria-label', 'Scope');
+toolbar.append(title, filters.node);
 
 // -------------------------------------------------------------------------------------------------
 // MetricStrip: the six measures, each with its denominator and its change against the runs before
@@ -559,7 +555,7 @@ function renderPages(rows, promptsById) {
   search.placeholder = 'Search pages';
   footText.textContent = `${plural(visible.length, 'page')} · ${formatInteger(visible.reduce((sum, row) => sum + row.citations, 0))} citations`;
 
-  if (rows.length === 0) showEmpty('No citations in this scope', `No answer in ${scopeText()} cites a page. Choose more runs or another group.`, { label: 'Reset scope', run: () => reset.click() });
+  if (rows.length === 0) showEmpty('No citations in this scope', `No answer in ${scopeText()} cites a page. Choose more runs or another group.`, { label: 'Reset scope', run: () => resetScope() });
   else if (visible.length === 0)
     showEmpty(
       'No pages match',
@@ -678,7 +674,7 @@ function renderGaps(rows) {
   footText.textContent = `${plural(visible.length, 'prompt')}${state.gapsOnly ? ' with a gap' : ''}`;
 
   if (competitors.length === 0) showEmpty('Choose competitors to compare', 'The gap analysis compares you with up to 5 tracked competitors.', { label: 'Choose competitors', run: () => competitorTrigger.click() });
-  else if (rows.length === 0) showEmpty('No answers in this scope', `No prompt in ${scopeText()} has an answer yet.`, { label: 'Reset scope', run: () => reset.click() });
+  else if (rows.length === 0) showEmpty('No answers in this scope', `No prompt in ${scopeText()} has an answer yet.`, { label: 'Reset scope', run: () => resetScope() });
   else if (visible.length === 0 && state.search !== '') showEmpty('No prompts match', `No prompt or group contains "${state.search}".`, { label: 'Clear search', run: clearSearch });
   else if (visible.length === 0) showEmpty('No gaps in this scope', 'On every platform, the prompts that cite a selected competitor also cite you.', { label: 'Show all prompts', run: () => set({ gapsOnly: false }) });
   else showEmpty(null);
@@ -690,11 +686,11 @@ function renderGaps(rows) {
 let promptsById = new Map();
 function render() {
   if (ui.currentRoute().view !== 'citations') return;
-  [platformSelect, groupSelect, runsSelect].forEach((select) => select.refresh());
+  filters.render();
+  filters.node.append(competitorTrigger);
+  runsControl.render();
+  topBar.mount();
   refreshCompetitorTrigger();
-  // Invisible keeps its place in the desktop row; in the two-column phone grid it would leave an empty row
-  reset.classList.toggle('invisible', isDefaultScope());
-  reset.classList.toggle('max-lg:hidden', isDefaultScope());
   if (search.value !== state.search) search.value = state.search;
 
   const s = scope();
@@ -718,6 +714,7 @@ window.addEventListener('preview-route', (event) => {
 });
 window.addEventListener('preview-leave', (event) => {
   if (event.detail.from !== 'citations') return;
+  topBar.unmount();
   // This page's query must not follow the person to the next page
   history.replaceState(null, '', location.pathname + location.hash);
 });

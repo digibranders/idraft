@@ -103,32 +103,35 @@ function inspectorContext(prompt) {
   $('[data-inspector-context]', inspector).textContent = `Prompt · ${explorer.positionOf(prompt)} · ${updated}`;
 }
 
-function strengthCard(label, logo, value, note) {
-  const card = el('div', 'rounded-lg border border-border bg-surface p-3 min-w-0');
-  const dt = el('dt', 'flex items-center gap-1.5 min-w-0 type-label');
-  if (logo) dt.append(engineLogo(logo));
-  dt.append(el('span', 'truncate', label));
-  const dd = el('dd', 'mt-1 flex items-baseline gap-2 min-w-0');
-  dd.append(value, el('span', 'type-meta num truncate', note));
-  card.append(dt, dd);
-  return card;
+/** One cell of the strip above the tabs (components/app/metric/metric-strip.tsx, small): the name, the figure, what stands behind it. */
+function stripCell(label, value, note, first) {
+  const cell = el('div', `flex min-w-0 flex-col p-3${first ? '' : ' border-l border-border-subtle'}`);
+  const dt = el('dt', 'flex min-w-0 items-center gap-1 type-label');
+  dt.append(el('span', 'block min-w-0 truncate text-foreground-tertiary', label));
+  const dd = el('dd', 'flex min-w-0 flex-col');
+  const figure = el('span', 'flex min-w-0 items-baseline gap-2');
+  figure.append(value);
+  dd.append(figure, el('span', 'block min-w-0 truncate type-meta text-foreground-tertiary', note));
+  cell.append(dt, dd);
+  return cell;
 }
 
 function fillStrip(prompt) {
-  const cards = ENGINES.map((engine) => {
+  // The asked platforms only: Google AI Overview is read from rank checks and has no mention rate of its own here
+  const asked = ENGINES.filter((engine) => engine.asked);
+  const cells = asked.map((engine, index) => {
     const counts = countsOf(prompt, engine.code, 'mention');
     const status = rateState(counts.n);
     const value = status === 'ok' ? el('span', 'type-metric-sm num shrink-0', percent0(counts.k / counts.n)) : el('span', 'type-metric-sm num shrink-0 text-foreground-tertiary', 'Not known');
     const note = status === 'ok' ? `${formatSampleCount(counts.k, counts.n)} answers` : status === 'insufficient' ? `${plural(counts.n, 'answer')}, too few` : absenceOf(prompt, engine.code).note;
-    return strengthCard(engine.label, engine.name, value, note);
+    return stripCell(`${engine.label} mention`, value, note, index === 0);
   });
-  const citation = averageFor(prompt, ENGINES.map((engine) => engine.code), 'citation');
+  const citation = averageFor(prompt, asked.map((engine) => engine.code), 'citation');
   const value = el('span', `type-metric-sm num shrink-0${citation.value === null ? ' text-foreground-tertiary' : ''}`, citation.value === null ? 'Not known' : percent0(citation.value));
-  const citationCard = strengthCard('Citation rate', null, value, citation.used > 0 ? `average of ${citation.used}` : ENGINES.some((engine) => prompt.engines[engine.code].n > 0) ? 'not enough data' : 'not collected yet');
-  // Four engines fill two rows of two; the average of them takes the full width below
-  citationCard.classList.add('col-span-2');
-  cards.push(citationCard);
-  $('[data-prompt-kv]', inspector).replaceChildren(...cards);
+  cells.push(stripCell('Citation rate', value, citation.used > 0 ? `average of ${citation.used}` : asked.some((engine) => prompt.engines[engine.code].n > 0) ? 'not enough data' : 'not collected yet', false));
+  const strip = $('[data-prompt-kv]', inspector);
+  strip.style.gridTemplateColumns = `repeat(${cells.length}, minmax(0, 1fr))`;
+  strip.replaceChildren(...cells);
 }
 
 /** Yes, no, or "Not known" where the engine's answers are not classified for it (null). */
@@ -460,15 +463,13 @@ function fillNotes(prompt) {
 function fillPrompt(id) {
   const prompt = PROMPT_BY_ID.get(id);
   openPromptId = id;
-  $('#inspector-title').textContent = `“${prompt.text}”`;
-  const panel = ui.badge(prompt.panel);
-  if (prompt.locked) panel.prepend(icon('lock', 'size-icon-xs mr-1'));
+  $('#inspector-title').textContent = prompt.text;
   const topic = el('button', `${NEUTRAL_BADGE} hover:bg-surface-hover disabled:hover:bg-neutral-subtle`, prompt.topic);
   topic.type = 'button';
   topic.dataset.promptTopic = prompt.topic;
   topic.disabled = !explorer.hasTopic(prompt.topic);
   if (!topic.disabled) topic.dataset.tip = 'Open the group';
-  $('[data-inspector-badges]', inspector).replaceChildren(topic, ui.badge(TYPE_LABEL[prompt.type]), panel, ui.badge(`v${prompt.version}`), ...(prompt.branded ? [ui.badge('Branded')] : []));
+  $('[data-inspector-badges]', inspector).replaceChildren(topic, ui.badge(TYPE_LABEL[prompt.type]), ui.badge(`v${prompt.version}`), ui.badge('India'), ...(prompt.branded ? [ui.badge('Branded')] : []));
   inspectorContext(prompt);
   fillStrip(prompt);
   $('[data-prompt-latest]', inspector).replaceChildren(...ENGINES.map((engine) => responsePreview(prompt, engine)));
@@ -492,12 +493,44 @@ export function refreshPromptInspector() {
 }
 
 /**
+ * The header as the app draws it for a prompt: Open page, More and Close on the title row, the chips with Run now at
+ * the end of their row, and the strip of rates above the tabs. The shell is shared, so this only moves the prompt's
+ * own parts; the shell still shows and hides them with the type of the drawer.
+ */
+function arrangeHeader() {
+  const run = $('[data-prompt-run]', inspector);
+  const badges = $('[data-inspector-badges]', inspector);
+  const row = el('div', 'mt-2 flex items-center gap-2');
+  badges.before(row);
+  badges.classList.replace('mt-2', 'min-w-0');
+  badges.classList.add('flex-1');
+  run.classList.replace('gap-1.5', 'gap-2');
+  row.append(badges, run);
+  const more = $('[data-popup="menu-prompt-row"]', inspector);
+  const openPage = el('button', more.className);
+  openPage.type = 'button';
+  openPage.hidden = true;
+  openPage.dataset.inspectorType = 'prompt';
+  openPage.dataset.tip = 'Open page';
+  openPage.dataset.previewNote = 'The prompt on a page of its own';
+  openPage.setAttribute('aria-label', 'Open page');
+  openPage.append(icon('maximize-2', 'size-icon-sm'));
+  more.before(openPage);
+  const strip = $('[data-prompt-kv]', inspector);
+  // A full-width line above it, as the strip's border in the app, and the rates in one bordered group
+  strip.className = "relative mt-3 mb-3 grid overflow-hidden rounded-lg border border-border-subtle bg-surface before:pointer-events-none before:absolute before:-top-3 before:-right-4 before:-left-4 before:h-px before:bg-border before:content-['']";
+  strip.hidden = true;
+  $('[role="tablist"][data-inspector-type="prompt"]', inspector).before(strip);
+}
+
+/**
  * Registers the prompt type with the inspector shell. `host` is the Explorer's side of the contract:
  * positionOf(prompt) for the "3 of 250" line, order() for stepping with J and K, canOpen(id),
  * hasTopic(name) and openTopic(name) for the topic badge.
  */
 export function initPromptInspector(host) {
   explorer = host;
+  arrangeHeader();
   ui.registerInspectorType('prompt', {
     noun: 'prompt',
     back: 'Prompts',

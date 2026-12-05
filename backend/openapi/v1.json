@@ -3288,6 +3288,21 @@
         "title": "Body_upload_import_api_v1_workspaces__workspace_id__projects__project_id__keyword_imports_upload_post",
         "type": "object"
       },
+      "Body_upload_keyword_note_file_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__note_attachments_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": "The file, at most 10 MB.",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_keyword_note_file_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__note_attachments_post",
+        "type": "object"
+      },
       "Body_upload_page_note_file_api_v1_workspaces__workspace_id__projects__project_id__internal_links_pages__url_id__note_attachments_post": {
         "properties": {
           "file": {
@@ -3301,6 +3316,21 @@
           "file"
         ],
         "title": "Body_upload_page_note_file_api_v1_workspaces__workspace_id__projects__project_id__internal_links_pages__url_id__note_attachments_post",
+        "type": "object"
+      },
+      "Body_upload_prompt_note_file_api_v1_workspaces__workspace_id__projects__project_id__prompts__prompt_id__note_attachments_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": "The file, at most 10 MB.",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_prompt_note_file_api_v1_workspaces__workspace_id__projects__project_id__prompts__prompt_id__note_attachments_post",
         "type": "object"
       },
       "BrandCell": {
@@ -16085,6 +16115,14 @@
       },
       "KeywordNote": {
         "properties": {
+          "attachments": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PageNoteFile"
+            },
+            "title": "Attachments",
+            "type": "array"
+          },
           "author": {
             "$ref": "#/components/schemas/PageNoteAuthor"
           },
@@ -16212,8 +16250,25 @@
       },
       "KeywordNoteWrite": {
         "additionalProperties": false,
-        "description": "The body of a create and of a change: trimmed, 1 to 2,000 characters, no null character.\n`mentions` omitted on a change: the stored ones whose label is still in the text stay. Only\n`user` and `page` mentions are accepted; the service refuses the others with\n`mention_not_allowed`.",
+        "description": "The body of a create and of a change: trimmed, at most 2,000 characters, no null character.\nIt may be empty only when the note holds a file: the service refuses a note with neither.\n`mentions` omitted on a change: the stored ones whose label is still in the text stay. Only\n`user` and `page` mentions are accepted; the service refuses the others with\n`mention_not_allowed`. `attachment_ids` omitted on a change: the files are unchanged; given, it\nis the exact list of the note's files afterwards.",
         "properties": {
+          "attachment_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Files uploaded for this tracked keyword and not yet attached, at most 5.",
+            "maxItems": 5,
+            "title": "Attachment Ids"
+          },
           "body": {
             "title": "Body",
             "type": "string"
@@ -25592,6 +25647,188 @@
           "quota"
         ],
         "title": "PromptLintResponse",
+        "type": "object"
+      },
+      "PromptNote": {
+        "properties": {
+          "attachments": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PageNoteFile"
+            },
+            "title": "Attachments",
+            "type": "array"
+          },
+          "author": {
+            "$ref": "#/components/schemas/PageNoteAuthor"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "can_delete": {
+            "title": "Can Delete",
+            "type": "boolean"
+          },
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "edited_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mentions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PageNoteMention"
+            },
+            "title": "Mentions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "body",
+          "created_at",
+          "edited_at",
+          "can_edit",
+          "can_delete"
+        ],
+        "title": "PromptNote",
+        "type": "object"
+      },
+      "PromptNoteList": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PromptNote"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PromptNoteListMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "PromptNoteList",
+        "type": "object"
+      },
+      "PromptNoteListMeta": {
+        "properties": {
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "limit",
+          "next_cursor",
+          "has_more",
+          "total"
+        ],
+        "title": "PromptNoteListMeta",
+        "type": "object"
+      },
+      "PromptNoteResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PromptNote"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "PromptNoteResponse",
+        "type": "object"
+      },
+      "PromptNoteWrite": {
+        "additionalProperties": false,
+        "description": "The body of a create and of a change: trimmed, at most 2,000 characters, no null character.\nIt may be empty only when the note holds a file: the service refuses a note with neither.\n`mentions` omitted on a change: the stored ones whose label is still in the text stay. Only\n`user`, `page` and `keyword` mentions are accepted; the service refuses `issue` with\n`mention_not_allowed`. `attachment_ids` omitted on a change: the files are unchanged; given,\nit is the exact list of the note's files afterwards.",
+        "properties": {
+          "attachment_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Files uploaded for this prompt and not yet attached, at most 5.",
+            "maxItems": 5,
+            "title": "Attachment Ids"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "mentions": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PageNoteMentionIn"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mentions"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "title": "PromptNoteWrite",
         "type": "object"
       },
       "PromptOwnPagesMeta": {
@@ -60238,6 +60475,546 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/prompts/{prompt_id}/note-attachments": {
+      "post": {
+        "description": "Multipart, one part `file`, one file per request. The type is decided by the content, never by the name or the type the browser sends: an image (PNG, JPEG, GIF, WebP), a PDF, a CSV or a text file. The file belongs to no note until a note is saved with its id. `413 payload_too_large` over 10 MB (`limit_bytes`), `415 unsupported_media_type` for any other kind of file (a web page, an SVG, a script, an archive), `422` for an empty file or a missing `file` part and for `quota_exceeded` (`limit`, `used`, `requested`: the workspace stores 1 GiB of note files, of every kind of note together, unless its limit says otherwise), `503 storage_unavailable` when the file could not be stored, and `404 not_found` for a prompt that is not in the project.",
+        "operationId": "upload_prompt_note_file_api_v1_workspaces__workspace_id__projects__project_id__prompts__prompt_id__note_attachments_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "prompt_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Prompt Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_prompt_note_file_api_v1_workspaces__workspace_id__projects__project_id__prompts__prompt_id__note_attachments_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageNoteFileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "Upload a file for a prompt note",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/prompts/{prompt_id}/note-attachments/{attachment_id}": {
+      "get": {
+        "description": "`data:read`. The file as it was stored, through the API so that the permission and the workspace are checked on every read. `404 not_found` for a file that is not attached to a note, was removed from its note, belongs to a deleted note, or is of another prompt, project or workspace; the file of a note comes back when the note is restored. The `Content-Type` is the one stored from the content, `X-Content-Type-Options: nosniff` and a sandboxing `Content-Security-Policy` are always sent, and `Content-Disposition` is `inline` for PNG, JPEG, GIF and WebP images and `attachment` for every other type.",
+        "operationId": "download_prompt_note_file_api_v1_workspaces__workspace_id__projects__project_id__prompts__prompt_id__note_attachments__attachment_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "prompt_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Prompt Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "attachment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Attachment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {},
+              "image/gif": {},
+              "image/jpeg": {},
+              "image/png": {},
+              "image/webp": {},
+              "text/csv": {},
+              "text/plain": {}
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "The bytes of a prompt note's file",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/prompts/{prompt_id}/notes": {
+      "get": {
+        "description": "The notes that are not deleted. `can_edit` and `can_delete` say what the caller may do with each. `404 not_found` for a prompt that is not in the project; an archived or deleted one still shows its notes.",
+        "operationId": "list_prompt_notes_api_v1_workspaces__workspace_id__projects__project_id__prompts__prompt_id__notes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "prompt_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Prompt Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "`meta.next_cursor` of the previous page.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`meta.next_cursor` of the previous page.",
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromptNoteList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "One prompt: its notes, newest first",
+        "tags": [
+          "ai"
+        ]
+      },
+      "post": {
+        "description": "Plain text, up to 2,000 characters once trimmed, empty only when a file is attached; line breaks inside are kept. Mentions are `user`, `page` or `keyword`; `issue` is `422 mention_not_allowed`.",
+        "operationId": "create_prompt_note_api_v1_workspaces__workspace_id__projects__project_id__prompts__prompt_id__notes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "prompt_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Prompt Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromptNoteWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromptNoteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "Add a note to a prompt",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/prompts/{prompt_id}/notes/{note_id}": {
+      "delete": {
+        "description": "The one who wrote it, an owner or an admin. The one who deleted can bring it back with `POST .../restore`. Deleting a deleted note is `404 not_found`.",
+        "operationId": "delete_prompt_note_api_v1_workspaces__workspace_id__projects__project_id__prompts__prompt_id__notes__note_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "prompt_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Prompt Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "note_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Note Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "Delete a note",
+        "tags": [
+          "ai"
+        ]
+      },
+      "patch": {
+        "description": "Only the one who wrote the note; anyone else gets `403 forbidden`. `edited_at` is set only when the body or the mentions really changed.",
+        "operationId": "update_prompt_note_api_v1_workspaces__workspace_id__projects__project_id__prompts__prompt_id__notes__note_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "prompt_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Prompt Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "note_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Note Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromptNoteWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromptNoteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "Change your note",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/prompts/{prompt_id}/notes/{note_id}/restore": {
+      "post": {
+        "description": "Only the one who deleted it. A note that is not deleted is `404 not_found`.",
+        "operationId": "restore_prompt_note_api_v1_workspaces__workspace_id__projects__project_id__prompts__prompt_id__notes__note_id__restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "prompt_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Prompt Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "note_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Note Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromptNoteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "Bring a deleted note back",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/prompts/{prompt_id}/run-now": {
       "post": {
         "description": "The prompt, which the project collects (`404` otherwise), on each of `engine_codes` once, through the provider's standard queue, the path a schedule uses. The run is `planned` and the worker plans it within a minute; answers arrive within minutes. An engine the project has not turned on is `422 validation_failed` with `engine_not_enabled`, a prompt longer than an engine takes `prompt_too_long`. An answer already queued or under way is `409 check_pending` with its `engine_codes`. A budget used up blocks the run (`budget_blocked`). `429 manual_run_limit` after 20 manual runs in a day (UTC); `422 quota_exceeded` when the month's AI answers would pass the workspace's `max_ai_observations_per_month`; `503 provider_paused` while the provider is refusing every request.",
@@ -64250,6 +65027,156 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/{tracked_keyword_id}/note-attachments": {
+      "post": {
+        "description": "Multipart, one part `file`, one file per request. The type is decided by the content, never by the name or the type the browser sends: an image (PNG, JPEG, GIF, WebP), a PDF, a CSV or a text file. The file belongs to no note until a note is saved with its id. `413 payload_too_large` over 10 MB (`limit_bytes`), `415 unsupported_media_type` for any other kind of file (a web page, an SVG, a script, an archive), `422` for an empty file or a missing `file` part and for `quota_exceeded` (`limit`, `used`, `requested`: the workspace stores 1 GiB of note files, of every kind of note together, unless its limit says otherwise), `503 storage_unavailable` when the file could not be stored, and `404 not_found` for a tracked keyword that is not in the project.",
+        "operationId": "upload_keyword_note_file_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__note_attachments_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "tracked_keyword_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tracked Keyword Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_keyword_note_file_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__note_attachments_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageNoteFileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "Upload a file for a keyword note",
+        "tags": [
+          "tracked-keywords"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/{tracked_keyword_id}/note-attachments/{attachment_id}": {
+      "get": {
+        "description": "`data:read`. The file as it was stored, through the API so that the permission and the workspace are checked on every read. `404 not_found` for a file that is not attached to a note, was removed from its note, belongs to a deleted note, or is of another tracked keyword, project or workspace; the file of a note comes back when the note is restored. The `Content-Type` is the one stored from the content, `X-Content-Type-Options: nosniff` and a sandboxing `Content-Security-Policy` are always sent, and `Content-Disposition` is `inline` for PNG, JPEG, GIF and WebP images and `attachment` for every other type.",
+        "operationId": "download_keyword_note_file_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__note_attachments__attachment_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "tracked_keyword_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tracked Keyword Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "attachment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Attachment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {},
+              "image/gif": {},
+              "image/jpeg": {},
+              "image/png": {},
+              "image/webp": {},
+              "text/csv": {},
+              "text/plain": {}
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
+          }
+        },
+        "summary": "The bytes of a keyword note's file",
+        "tags": [
+          "tracked-keywords"
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/{tracked_keyword_id}/notes": {
       "get": {
         "description": "The notes that are not deleted. `can_edit` and `can_delete` say what the caller may do with each. `404 not_found` for a tracked keyword that is not in the project; a paused or archived one still shows its notes.",
@@ -64345,7 +65272,7 @@
         ]
       },
       "post": {
-        "description": "Plain text, 1 to 2,000 characters once trimmed; line breaks inside are kept. Mentions are `user` or `page`; any other type is `422 mention_not_allowed`.",
+        "description": "Plain text, up to 2,000 characters once trimmed, empty only when a file is attached; line breaks inside are kept. Mentions are `user` or `page`; any other type is `422 mention_not_allowed`.",
         "operationId": "create_keyword_note_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords__tracked_keyword_id__notes_post",
         "parameters": [
           {

@@ -50,9 +50,11 @@ class LargerLimit:
 # holds the file and the multipart framing around it and the options part.
 UPLOAD_PATH: Final = re.compile(r"/api/v1/workspaces/[^/]+/projects/[^/]+/keyword-imports/upload")
 UPLOAD_FRAMING_BYTES: Final = 1024 * 1024
-# A file for a page note (spec 9.8.5): the largest accepted file and the framing around it.
+# A file for a note of a page, a tracked keyword or a prompt (spec 9.8.5): the largest accepted file
+# and the framing around it.
 NOTE_FILE_PATH: Final = re.compile(
-    r"/api/v1/workspaces/[^/]+/projects/[^/]+/internal-links/pages/[0-9]+/note-attachments"
+    r"/api/v1/workspaces/[^/]+/projects/[^/]+/"
+    r"(?:internal-links/pages/[0-9]+|tracked-keywords/[^/]+|prompts/[^/]+)/note-attachments"
 )
 UPLOADS: Final = (
     LargerLimit(UPLOAD_PATH, Limit(UPLOAD_MAX_BYTES + UPLOAD_FRAMING_BYTES, _UPLOAD_DETAIL)),

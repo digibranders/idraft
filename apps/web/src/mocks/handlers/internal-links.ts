@@ -1,6 +1,6 @@
 import { HttpResponse, type HttpHandler } from 'msw';
 
-import { can, projectCaller, workspaceCaller, type ProjectCaller } from './access';
+import { projectCaller, workspaceCaller } from './access';
 import { readRun, requireLinks } from './internal-links-run';
 import { bodyError, booleanError, isRecord, notAnObject, nullErrors, queryError } from './rules';
 import {
@@ -42,26 +42,14 @@ import { overviewOf, PAGE_VIEWS, sectionOfPath, viewMatches } from '../internal-
 import { historyOf } from '../internal-links-history';
 import { outlineOf } from '../internal-links-outline';
 import { AI_ERROR_PAGE, pageAiOf } from '../internal-links-page-ai';
-import {
-  add as addNote,
-  change as changeNote,
-  countOf as noteCount,
-  fileOf as noteFile,
-  notesAfter,
-  remove as removeNote,
-  restore as restoreNote,
-  uploadFile,
-  type NoteActor,
-  type NoteFailure,
-  type NoteField,
-} from '../internal-links-notes';
-import { checkBody, invalid, invalidField, mock, noContent, problem, unknownMembers } from '../respond';
+import { countOf as noteCount } from '../internal-links-notes';
+import { noteHandlers } from './note-handlers';
+import { invalid, invalidField, mock, noContent, problem, unknownMembers } from '../respond';
 import { csvLines } from '@/lib/csv/csv-write';
 import type { Problem, ValidationItem } from '@/lib/api/types';
 import { isCheckId } from '@/lib/issues/types';
 import { textLength } from '@/lib/text/length';
 import { PAGE_NOTE_FILE, PAGE_NOTE_FILES } from '@/lib/internal-links/queries';
-import { NOTE_FILE_MAX_BYTES } from '@/lib/pages/note-files';
 import { parseLinkScope, type LinkScope } from '@/lib/internal-links/scopes';
 import { checkRuleValue, MAX_RULES } from '@/lib/internal-links/rule-value';
 import { MAX_BODY_BYTES, MAX_CSV_CHARS, parseTierCsv, requestBytes } from '@/lib/internal-links/tier-csv';
@@ -365,66 +353,6 @@ export const urlIdError = (location: 'path' | 'query' | 'body', path: string): V
   code: 'value_error',
   message: 'Not a url id: a whole number from 1 to 9223372036854775807, as digits without a leading zero.',
 });
-
-/** The caller of a notes route, with the page they name: the answers of `page_note_routes.py` before the note is looked at. */
-function noteCaller(
-  request: Request,
-  cookies: Readonly<Record<string, string>>,
-  params: Readonly<Record<string, string | readonly string[] | undefined>>,
-  gate: { permission: 'data:read' | 'notes:write'; query?: readonly string[] },
-): { caller: ProjectCaller; urlId: string; actor: NoteActor } | HttpResponse<Problem> {
-  const caller = projectCaller(request, cookies, params.workspace_id, params.project_id, gate);
-  if (caller instanceof Response) return caller;
-  const urlId = String(params.url_id);
-  if (!isUrlId(urlId)) return invalid(request, [urlIdError('path', 'url_id')]);
-  if (crawledPage(urlId) === undefined) return problem(request, 'not_found');
-  const { user } = caller.session;
-  return {
-    caller,
-    urlId,
-    actor: {
-      id: user.user_id,
-      name: user.name,
-      role: caller.access.membership.role,
-      writes: can(caller.access, 'notes:write'),
-    },
-  };
-}
-
-const NOTE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** The `422` for a note id that is no UUID (the path parameter is typed in the API). */
-const noteIdError = (request: Request, id: string): HttpResponse<Problem> | null =>
-  NOTE_ID.test(id)
-    ? null
-    : invalid(request, [
-        { location: 'path', path: 'note_id', code: 'uuid_parsing', message: 'Input should be a valid UUID.' },
-      ]);
-
-/** The answer for a refused note write, with the API's wording. */
-function noteFailure(
-  request: Request,
-  error: NoteFailure,
-  forbidden: string,
-  detail?: string,
-  field?: NoteField,
-): HttpResponse<Problem> {
-  if (error === 'invalid') {
-    return invalidField(request, field?.path ?? 'body', field?.code ?? 'value_error', detail ?? 'Not a note.');
-  }
-  return error === 'not_found' ? problem(request, 'not_found') : problem(request, 'forbidden', { detail: forbidden });
-}
-
-/** The members of a note write besides `body`. */
-const NOTE_STRUCTURED = ['mentions', 'attachment_ids'] as const;
-
-/** `limit` of the notes list: 1 to 100, 50 when left out. `null` when it is not a whole number in range. */
-function noteLimit(url: URL): number | null {
-  const given = url.searchParams.get('limit');
-  if (given === null) return 50;
-  const limit = Number(given);
-  return Number.isInteger(limit) && limit >= 1 && limit <= 100 ? limit : null;
-}
 
 interface Selection {
   url_ids?: string[] | null | undefined;
@@ -1260,144 +1188,20 @@ export const internalLinkHandlers: HttpHandler[] = [
     return HttpResponse.json({ data: historyOf(HISTORY_RUN_IDS) });
   }),
 
-  mock('get', `${P}/internal-links/pages/{url_id}/notes`, ({ request, cookies, params }) => {
-    const found = noteCaller(request, cookies, params, { permission: 'data:read', query: ['cursor', 'limit'] });
-    if (found instanceof Response) return found;
-    const limit = noteLimit(found.caller.url);
-    if (limit === null) {
-      return invalid(request, [queryError('limit', 'range', 'Input should be between 1 and 100.')]);
-    }
-    const cursor = found.caller.url.searchParams.get('cursor');
-    const window = notesAfter(found.caller.project.project_id, found.urlId, found.actor, cursor, limit);
-    if (window === null)
-      return invalid(request, [queryError('cursor', 'invalid_cursor', 'Not a cursor of this list.')]);
-    return HttpResponse.json({
-      data: window.notes,
-      meta: { limit, next_cursor: window.next, has_more: window.next !== null, total: window.total },
-    });
-  }),
-
-  mock('post', `${P}/internal-links/pages/{url_id}/notes`, async ({ request, cookies, params }) => {
-    const found = noteCaller(request, cookies, params, { permission: 'notes:write' });
-    if (found instanceof Response) return found;
-    const body = await request.json();
-    const refused = checkBody(request, body, { required: ['body'], structured: NOTE_STRUCTURED });
-    if (refused !== null) return refused;
-    const made = addNote(
-      found.caller.project.project_id,
-      found.urlId,
-      found.actor,
-      body.body,
-      body.mentions,
-      body.attachment_ids,
-    );
-    return made.ok
-      ? HttpResponse.json({ data: made.note }, { status: 201 })
-      : noteFailure(request, made.error, '', made.detail, made.field);
-  }),
-
-  mock('patch', `${P}/internal-links/pages/{url_id}/notes/{note_id}`, async ({ request, cookies, params }) => {
-    const found = noteCaller(request, cookies, params, { permission: 'notes:write' });
-    if (found instanceof Response) return found;
-    const badId = noteIdError(request, String(params.note_id));
-    if (badId !== null) return badId;
-    const body = await request.json();
-    const refused = checkBody(request, body, { required: ['body'], structured: NOTE_STRUCTURED });
-    if (refused !== null) return refused;
-    const changed = changeNote(
-      found.caller.project.project_id,
-      found.urlId,
-      String(params.note_id),
-      found.actor,
-      body.body,
-      body.mentions,
-      body.attachment_ids,
-    );
-    return changed.ok
-      ? HttpResponse.json({ data: changed.note })
-      : noteFailure(
-          request,
-          changed.error,
-          'Only the one who wrote a note can change it.',
-          changed.detail,
-          changed.field,
-        );
-  }),
-
-  mock('delete', `${P}/internal-links/pages/{url_id}/notes/{note_id}`, ({ request, cookies, params }) => {
-    const found = noteCaller(request, cookies, params, { permission: 'notes:write' });
-    if (found instanceof Response) return found;
-    const badId = noteIdError(request, String(params.note_id));
-    if (badId !== null) return badId;
-    const removed = removeNote(found.caller.project.project_id, found.urlId, String(params.note_id), found.actor);
-    return removed.ok
-      ? noContent()
-      : noteFailure(request, removed.error, 'Only the one who wrote a note, an owner or an admin can delete it.');
-  }),
-
-  mock('post', `${P}/internal-links/pages/{url_id}/notes/{note_id}/restore`, ({ request, cookies, params }) => {
-    const found = noteCaller(request, cookies, params, { permission: 'notes:write' });
-    if (found instanceof Response) return found;
-    const badId = noteIdError(request, String(params.note_id));
-    if (badId !== null) return badId;
-    const back = restoreNote(found.caller.project.project_id, found.urlId, String(params.note_id), found.actor);
-    return back.ok
-      ? HttpResponse.json({ data: back.note })
-      : noteFailure(request, back.error, 'Only the one who deleted a note can bring it back.');
-  }),
-
-  mock(
-    'post',
-    PAGE_NOTE_FILES,
-    async ({ request, cookies, params }) => {
-      const found = noteCaller(request, cookies, params, { permission: 'notes:write' });
-      if (found instanceof Response) return found;
-      if (!(request.headers.get('content-type') ?? '').includes('multipart/form-data')) {
-        return problem(request, 'unsupported_media_type', { detail: 'Upload the file as multipart/form-data.' });
-      }
-      const file = (await request.formData()).get('file');
-      if (!(file instanceof File)) return invalidField(request, 'file', 'missing', 'Field required');
-      const stored = uploadFile(
-        found.caller.access.workspace.workspace_id,
-        found.caller.project.project_id,
-        found.urlId,
-        found.actor,
-        {
-          name: file.name,
-          type: file.type,
-          bytes: new Uint8Array(await file.arrayBuffer()),
-        },
-      );
-      if (stored.ok) return HttpResponse.json({ data: stored.file }, { status: 201 });
-      switch (stored.error) {
-        case 'too_large':
-          return problem(request, 'payload_too_large', { detail: stored.detail, limit_bytes: NOTE_FILE_MAX_BYTES });
-        case 'type':
-          return problem(request, 'unsupported_media_type', { detail: stored.detail });
-        case 'empty':
-          return invalidField(request, 'file', 'file_empty', stored.detail);
-        case 'quota':
-          return problem(request, 'quota_exceeded', { detail: stored.detail, ...stored.quota });
-      }
+  ...noteHandlers({
+    notes: `${P}/internal-links/pages/{url_id}/notes`,
+    files: PAGE_NOTE_FILES,
+    file: PAGE_NOTE_FILE,
+    ownerParam: 'url_id',
+    prefix: '',
+    // The page is one a crawl of the project holds, as the API checks before it looks at the note
+    ownerOf: (request, params) => {
+      const urlId = String(params.url_id);
+      if (!isUrlId(urlId)) return invalid(request, [urlIdError('path', 'url_id')]);
+      return crawledPage(urlId) === undefined ? problem(request, 'not_found') : urlId;
     },
-    // Above the 1 MB of every other route: the file is checked against its own 10 MB above, the form may carry its parts
-    { maxBodyBytes: NOTE_FILE_MAX_BYTES + 1024 * 1024 },
-  ),
-
-  mock('get', PAGE_NOTE_FILE, ({ request, cookies, params }) => {
-    const found = noteCaller(request, cookies, params, { permission: 'data:read' });
-    if (found instanceof Response) return found;
-    const stored = noteFile(found.caller.project.project_id, found.urlId, String(params.attachment_id));
-    if (stored === undefined) return problem(request, 'not_found');
-    // As the API serves it: the stored type, never sniffed, a sandbox, and images shown in place
-    return new HttpResponse(stored.bytes, {
-      headers: {
-        'content-type': stored.type,
-        'content-disposition': stored.type.startsWith('image/') ? 'inline' : `attachment; filename="${stored.name}"`,
-        'x-content-type-options': 'nosniff',
-        'content-security-policy': "default-src 'none'; sandbox",
-      },
-    });
+    fileUrl: (workspaceId, projectId, urlId, id) =>
+      `/api/v1/workspaces/${workspaceId}/projects/${projectId}/internal-links/pages/${urlId}/note-attachments/${id}`,
   }),
 
   mock('get', `${P}/internal-links/worklists`, ({ request, cookies, params }) => {

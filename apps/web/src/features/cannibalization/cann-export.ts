@@ -1,6 +1,7 @@
 import { namedPages, type CannState } from './cann-model';
 import { safeText, type CsvCell, type CsvTable } from '@/lib/csv/csv-write';
 import type { CannKeyword, CannPage } from '@/lib/api/types';
+import type { ContextLine } from '@/lib/export/workbook-types';
 
 /**
  * The CSV of the table in view: the rows the page has read, after its filters and in its order, with the header words
@@ -76,4 +77,6 @@ export interface ExportSpec {
   /** Rows the page read, and the rows that exist when the read stopped short. */
   truncated: { read: number; total: number } | null;
   build: () => CsvTable;
+  /** What the workbook says was exported: the device and the period. */
+  context: readonly ContextLine[];
 }

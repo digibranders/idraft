@@ -138,20 +138,24 @@ const serveIntegrations = (rows: Integration[]): void =>
   );
 
 describe('the Internal links page (spec 7.1 and 9)', () => {
-  it('says when Search Console was synced and offers the sync, beside Crawl now', async () => {
+  it('offers the Search Console sync in More actions with when it last ran, and Crawl now in the top bar', async () => {
     serveIntegrations([integrationFactory({ last_success_at: new Date(Date.now() - 2 * 3_600_000).toISOString() })]);
-    renderWithProviders(internalLinksAs('editor', EVENTUS_LINKS));
-    expect(await screen.findByText('Synced 2h ago')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sync Search Console now' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Crawl now' })).toBeInTheDocument();
+    const { user } = renderWithProviders(internalLinksAs('editor', EVENTUS_LINKS));
+    expect(await screen.findByRole('button', { name: 'Crawl now' })).toBeInTheDocument();
+    expect(screen.queryByText(/^Synced /)).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    const item = await screen.findByRole('menuitem', { name: /Sync Search Console/ });
+    expect(item).toHaveTextContent('Synced 2h ago');
   });
 
   it('shows no sync control without a Search Console property', async () => {
     serveIntegrations([]);
-    renderWithProviders(internalLinksAs('editor', EVENTUS_LINKS));
+    const { user } = renderWithProviders(internalLinksAs('editor', EVENTUS_LINKS));
     expect(await screen.findByRole('button', { name: 'Crawl now' })).toBeInTheDocument();
     expect(screen.queryByText(/^Synced /)).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Sync Search Console now' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await screen.findByRole('menuitem', { name: 'Crawl settings' });
+    expect(screen.queryByRole('menuitem', { name: /Sync Search Console/ })).toBeNull();
   });
 
   it('names the crawl in scope, offers Crawl now and shows the summary, with no equity anywhere', async () => {
@@ -228,7 +232,7 @@ describe('the Internal links page (spec 7.1 and 9)', () => {
     const button = await screen.findByRole('button', { name: 'Crawl now' });
     expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(button).not.toBeDisabled();
-    expect(button).toHaveAccessibleDescription('Your role cannot start crawls. Ask an admin of the workspace.');
+    expect(button).toHaveAccessibleDescription(/Your role cannot start crawls\. Ask an admin of the workspace\.$/);
     await user.click(button);
     expect(requests('/link-crawls', 'POST')).toBe(0);
   });

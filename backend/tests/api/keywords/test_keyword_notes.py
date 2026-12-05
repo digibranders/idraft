@@ -83,6 +83,7 @@ async def test_an_editor_adds_a_note_and_it_is_listed(
         "author",
         "body",
         "mentions",
+        "attachments",
         "created_at",
         "edited_at",
         "can_edit",

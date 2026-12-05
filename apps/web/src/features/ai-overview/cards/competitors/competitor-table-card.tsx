@@ -429,7 +429,6 @@ export default function CompetitorTableCard({ item, options, live }: CardProps):
           status="ready"
           errorState={null}
           emptyText={t('noAnswers')}
-          scrollHint={t('scrollHint')}
         />
       }
       table={

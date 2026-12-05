@@ -30,6 +30,10 @@ from idraft.api.ai.metrics_routes import router as ai_metrics_router
 from idraft.api.ai.observation_routes import router as ai_observations_router
 from idraft.api.ai.observations import ObservationService
 from idraft.api.ai.panel_routes import router as ai_panels_router
+from idraft.api.ai.prompt_note_file_routes import router as prompt_note_file_routes_router
+from idraft.api.ai.prompt_note_files import PromptNoteFileService
+from idraft.api.ai.prompt_note_routes import router as prompt_note_routes_router
+from idraft.api.ai.prompt_notes import PromptNoteService
 from idraft.api.ai.prompt_routes import router as prompt_routes_router
 from idraft.api.ai.prompt_service import PromptService
 from idraft.api.ai.retrieval_routes import router as ai_retrieval_router
@@ -105,6 +109,8 @@ from idraft.api.issues.routes import router as issues_router
 from idraft.api.issues.service import IssueService
 from idraft.api.keywords.group_routes import router as keyword_groups_router
 from idraft.api.keywords.group_service import GroupService
+from idraft.api.keywords.keyword_note_file_routes import router as keyword_note_file_routes_router
+from idraft.api.keywords.keyword_note_files import KeywordNoteFileService
 from idraft.api.keywords.keyword_note_routes import router as keyword_note_routes_router
 from idraft.api.keywords.keyword_notes import KeywordNoteService
 from idraft.api.keywords.routes import keywords_router
@@ -367,6 +373,9 @@ def create_app(
                 page_notes=PageNoteService(sessions=sessions, issues=CatalogueIssueChecks()),
                 keyword_notes=KeywordNoteService(sessions=sessions),
                 page_note_files=PageNoteFileService(sessions=sessions, store=sources),
+                keyword_note_files=KeywordNoteFileService(sessions=sessions, store=sources),
+                prompt_notes=PromptNoteService(sessions=sessions),
+                prompt_note_files=PromptNoteFileService(sessions=sessions, store=sources),
                 link_reads=link_reads,
                 issues=IssueService(sessions=sessions),
                 link_changes=link_changes,
@@ -454,6 +463,7 @@ def create_app(
     app.include_router(keywords_router)
     app.include_router(tracked_keywords_router)
     app.include_router(keyword_note_routes_router)
+    app.include_router(keyword_note_file_routes_router)
     app.include_router(rank_history_router)
     app.include_router(serp_snapshots_router)
     app.include_router(rank_events_router)
@@ -477,6 +487,8 @@ def create_app(
     app.include_router(integrations_router)
     app.include_router(engine_routes_router)
     app.include_router(prompt_routes_router)
+    app.include_router(prompt_note_routes_router)
+    app.include_router(prompt_note_file_routes_router)
     app.include_router(tier_level_routes_router)
     app.include_router(page_tier_routes_router)
     app.include_router(page_note_routes_router)

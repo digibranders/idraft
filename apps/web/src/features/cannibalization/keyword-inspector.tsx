@@ -9,9 +9,9 @@ import { useKeywordDetail, type CannScope } from './cann-reads';
 import { useCannState } from './cann-state';
 import { EarlySignBadge, VerdictBadge } from './cann-parts';
 import { InspectorEvidence } from './inspector-evidence';
-import { InspectorNotes } from './inspector-notes';
 import { InspectorPages } from './inspector-pages';
 import { Inspector } from '@/components/app/inspector/inspector';
+import { NotesTab } from '@/components/app/notes/notes-tab';
 import { InspectorBody, InspectorPanel, InspectorTabs } from '@/components/app/inspector/inspector-tabs';
 import { DEFAULT_INSPECTOR_TAB, useInspector } from '@/components/app/inspector/use-inspector';
 import { EmptyState } from '@/components/app/status/empty-state';
@@ -21,6 +21,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { formatInteger } from '@/lib/format';
 import { CannOrderContext } from '@/lib/inspector/cann-order';
 import { useKeywordGroups } from '@/lib/keywords/taxonomy-reads';
+import { useKeywordNotesAdapter } from '@/lib/notes/adapters';
+import { useCan } from '@/lib/permissions';
 
 export interface CannKeywordInspectorProps {
   workspaceId: string;
@@ -63,6 +65,9 @@ function KeywordDrawer({
   const read = useKeywordDetail(scope, keywordId, state);
   const detail = read.data;
   const groups = useKeywordGroups(scope);
+  // A note added, deleted or restored changes the count on the tab: the drawer reads the keyword again
+  const notes = useKeywordNotesAdapter(scope, keywordId, detail?.keyword.keyword ?? '', read.retry);
+  const canNote = useCan('notes:write');
   // With the last keyword kept on screen while the next loads, the detail may not be this keyword's yet
   const stale = detail !== undefined && (detail.keyword.tracked_keyword_id !== keywordId || read.refetching);
 
@@ -138,13 +143,7 @@ function KeywordDrawer({
           />
         </InspectorPanel>
         <InspectorPanel<TabId> value="notes">
-          <InspectorNotes
-            scope={scope}
-            keywordId={keywordId}
-            keyword={keyword.keyword}
-            active={current === 'notes'}
-            onChanged={read.retry}
-          />
+          <NotesTab adapter={notes} canNote={canNote} active={current === 'notes'} />
         </InspectorPanel>
       </InspectorTabs>
     );

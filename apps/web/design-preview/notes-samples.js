@@ -8,7 +8,7 @@ import { seedNotes } from './il-notes.js';
 import { activePages } from './il-model.js';
 import { el } from './prompts-parts.js';
 
-const words = (label, placeholder, empty, footer) => ({ label, placeholder, empty, footer });
+const words = (label, placeholder) => ({ label, placeholder });
 
 /** The subject il-notes draws a tab for: shaped like a page, keyed `keyword:<text>` or `prompt:<id>`. */
 export const keywordNotesSubject = (text) => ({
@@ -17,8 +17,6 @@ export const keywordNotesSubject = (text) => ({
   words: words(
     `Add a note to ${text}`,
     'What you decided, what you changed on which page, what to check later. Type @ to mention a page or a teammate.',
-    'No notes on this keyword yet. Write down what you changed and why, so the next move in its rank has a reason beside it.',
-    'Everyone in the workspace sees these notes. They stay with the keyword, so they also show wherever it opens.',
   ),
 });
 
@@ -28,8 +26,6 @@ export const promptNotesSubject = (id, text) => ({
   words: words(
     `Add a note to the prompt ${text}`,
     'What you saw in the answers, what you changed on the site, what to check later. Type @ to mention a page or a teammate.',
-    'No notes on this prompt yet. Write down what the answers say about the brand and what you changed, so the next shift has a reason beside it.',
-    'Everyone in the workspace sees these notes. They stay with the prompt.',
   ),
 });
 

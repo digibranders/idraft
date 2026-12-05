@@ -247,7 +247,6 @@ export function MetricTab({ kind }: { kind: MetricTabKind }): ReactElement {
         }
         errorState={null}
         emptyText={t('states.noDataReason')}
-        scrollHint={t('columns.scrollHint')}
       />
     </TrackedSetGate>
   );

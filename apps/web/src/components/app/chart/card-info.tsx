@@ -110,3 +110,19 @@ export function CardInfoButton({ title, footnote, footnoteRef, info }: CardInfoB
     </>
   );
 }
+
+/**
+ * A fixed explanation of a card or section that has no frame of its own: the same "i" button as the chart cards, put
+ * after the heading. The text is in the document, hidden, which the tooltip reads and a screen reader finds.
+ */
+export function InfoNote({ title, children }: { title: string; children: ReactNode }): ReactElement {
+  const ref = useRef<HTMLDivElement>(null);
+  return (
+    <>
+      <CardInfoButton title={title} footnote={children} footnoteRef={ref} />
+      <div ref={ref} className="sr-only">
+        {children}
+      </div>
+    </>
+  );
+}

@@ -36,29 +36,32 @@ async function page(searchParams = ''): Promise<{ user: Rendered['user']; urls: 
     searchParams,
     onUrlUpdate: (event) => urls.push(event.queryString),
   });
-  await screen.findByRole('combobox', { name: /^Platform: / });
+  await screen.findByRole('button', { name: 'Add a filter' });
   return { user, urls };
 }
 
 const chip = (name: string): Promise<HTMLElement> => screen.findByRole('button', { name });
+/** Opens "+ Filter" and chooses a field, which opens its editor. */
+async function openField(user: Rendered['user'], field: string): Promise<void> {
+  await user.click(await screen.findByRole('button', { name: 'Add a filter' }));
+  await user.click(await screen.findByRole('button', { name: field }));
+}
 const lastUrl = (urls: readonly string[]): string => new URLSearchParams(urls.at(-1) ?? '').toString();
 
 describe('the scope bar', () => {
-  it('renders platform, group, compare, reset, then the filter bar with the Branded Excluded chip and no Clear filters', async () => {
+  it('renders the filter bar with + Filter, then compare, reset, then the Branded Excluded chip, and no select for platform or group', async () => {
     await page();
-    const platform = screen.getByRole('combobox', { name: 'Platform: All platforms' });
-    const group = screen.getByRole('combobox', { name: 'Group: All groups' });
+    const add = screen.getByRole('button', { name: 'Add a filter' });
     const compare = screen.getByRole('button', { name: 'Compare with: vs previous period' });
     const reset = screen.getByRole('button', { name: 'Reset scope' });
     const branded = await chip('Branded: Excluded. Edit filter');
     const follows = (a: HTMLElement, b: HTMLElement): boolean =>
       (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
-    expect(follows(platform, group)).toBe(true);
-    expect(follows(group, compare)).toBe(true);
+    expect(follows(add, compare)).toBe(true);
     expect(follows(compare, reset)).toBe(true);
     expect(follows(reset, branded)).toBe(true);
-    // With the chip on there is nothing to add: no "+ Filter", disabled or not
-    expect(screen.queryByRole('button', { name: 'Add a filter' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: /^Platform: / })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: /^Group: / })).not.toBeInTheDocument();
     // Reset keeps its place while the scope is the default, invisible and out of the tab order
     expect(reset).toHaveClass('invisible');
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
@@ -74,48 +77,39 @@ describe('the scope bar', () => {
     expect((await chip('Branded: Only. Edit filter')).closest('.hidden')).toBeNull();
   });
 
-  it('gives the selects one fixed width from 640 px, so a longer choice moves nothing', async () => {
+  it('gives the compare select one fixed width from 640 px, so a longer choice moves nothing', async () => {
     await page();
-    for (const name of ['Platform: All platforms', 'Group: All groups']) {
-      expect(screen.getByRole('combobox', { name })).toHaveClass('w-full', 'sm:w-48');
-    }
     const compare = screen.getByRole('button', { name: 'Compare with: vs previous period' });
-    // Wider than the other two: "vs same period last year" has to show whole
+    // Wider than a platform name: "vs same period last year" has to show whole
     expect(compare).toHaveClass('type-body', 'w-full', 'sm:w-52');
     // The trigger shows the choice alone; the name of the control is its accessible name
     expect(compare).toHaveTextContent(/^vs previous period$/);
-    expect(screen.getByRole('combobox', { name: 'Platform: All platforms' })).toHaveTextContent(/^All platforms$/);
-    expect(screen.getByRole('combobox', { name: 'Group: All groups' })).toHaveTextContent(/^All groups$/);
     expect(compare).not.toHaveClass('type-body-strong');
   });
 
-  it('lists the platforms that are on, Google AI Overview among them, and writes one choice as one engine', async () => {
+  it('lists the platforms that are on, Google AI Overview among them, and writes one choice as one engine and takes it out again', async () => {
     const { user, urls } = await page();
-    await user.click(screen.getByRole('combobox', { name: 'Platform: All platforms' }));
-    expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual([
-      'All platforms',
-      'ChatGPT',
-      'Gemini',
-      'Google AI Overview',
-    ]);
-    expect(screen.getByRole('option', { name: /AI Overview/ })).not.toHaveAttribute('aria-disabled', 'true');
-    await user.click(screen.getByRole('option', { name: 'Gemini' }));
+    await openField(user, 'Platform');
+    await screen.findByRole('radio', { name: 'Gemini' });
+    expect(screen.getByRole('radio', { name: 'ChatGPT' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Google AI Overview' })).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Gemini' }));
     await waitFor(() => {
       expect(lastUrl(urls)).toBe('engine=gemini_web');
     });
-    expect(await screen.findByRole('combobox', { name: 'Platform: Gemini' })).toBeInTheDocument();
-    await user.click(screen.getByRole('combobox', { name: 'Platform: Gemini' }));
-    await user.click(await screen.findByRole('option', { name: 'All platforms' }));
+    expect(await chip('Platform: Gemini. Edit filter')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove filter Platform: Gemini' }));
     await waitFor(() => {
       expect(lastUrl(urls)).toBe('');
     });
+    expect(screen.queryByRole('button', { name: /^Platform: / })).not.toBeInTheDocument();
   });
 
   it.each(['?engine=chatgpt_web,gemini_web', '?engine=gemini_web,chatgpt_web'])(
     'treats %s, every platform in any order, as no filter',
     async (searchParams) => {
       await page(searchParams);
-      expect(screen.getByRole('combobox', { name: 'Platform: All platforms' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Platform: / })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Reset scope' })).toHaveClass('invisible');
     },
   );
@@ -161,25 +155,36 @@ describe('the scope bar', () => {
     expect(await chip('Branded: Only. Edit filter')).toBeInTheDocument();
   });
 
-  it('chooses a group from the vocabulary, searches it and writes its id', async () => {
+  it('chooses a topic from the whole tree, with "includes subgroups" on a topic that has some, and writes its id', async () => {
     const { user, urls } = await page();
-    await user.click(screen.getByRole('combobox', { name: 'Group: All groups' }));
-    // One flat list of groups: a topic below another is named by its path, and a topic above a group is no row
-    expect(await screen.findByRole('option', { name: 'SEO / Technical SEO' })).toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: 'SEO' })).not.toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Paid Search' })).toBeInTheDocument();
-    await user.type(screen.getByRole('combobox', { name: 'Search groups' }), 'technical');
-    expect(screen.queryByRole('option', { name: 'Paid Search' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('option', { name: 'SEO / Technical SEO' }));
+    await openField(user, 'Group');
+    // The tree, not a flat list of groups: a topic with topics below it is offered, and says it counts them
+    expect(await screen.findByRole('radio', { name: 'SEO (includes subgroups)' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'SEO / Technical SEO' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Paid Search' })).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'SEO / Technical SEO' }));
     await waitFor(() => {
       expect(new URLSearchParams(urls.at(-1)).get('topic')).toBe(MOCK_TERM_IDS.technicalSeo);
     });
-    expect(await screen.findByRole('combobox', { name: 'Group: SEO / Technical SEO' })).toBeInTheDocument();
+    expect(await chip('Group: SEO / Technical SEO. Edit filter')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove filter Group: SEO / Technical SEO' }));
+    await waitFor(() => {
+      expect(new URLSearchParams(urls.at(-1)).has('topic')).toBe(false);
+    });
+  });
+
+  it('writes a topic that has topics below it, which counts them, under the same topic key', async () => {
+    const { user, urls } = await page();
+    await openField(user, 'Group');
+    await user.click(await screen.findByRole('radio', { name: 'SEO (includes subgroups)' }));
+    await waitFor(() => {
+      expect(new URLSearchParams(urls.at(-1)).get('topic')).toBe(SEO);
+    });
   });
 
   it('keeps a group of the link while the vocabulary loads, and counts the groups below it once it has', async () => {
     renderWithProviders(overviewAs('admin'), { searchParams: `?topic=${SEO}` });
-    expect(await screen.findByRole('combobox', { name: 'Group: SEO' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Group: .*SEO/ })).toBeInTheDocument();
     // Once the vocabulary has loaded the group is named, and the Prompts tile of the headline counts the group's prompts
     await waitFor(() => {
       const box = screen.getByText('Prompts', { selector: 'span.type-label' }).closest('div.bg-surface');
@@ -204,7 +209,7 @@ describe('the scope bar', () => {
     await waitFor(() => {
       expect(urls.at(-1)).toBe('?engine=chatgpt_web');
     });
-    expect(await screen.findByRole('combobox', { name: 'Platform: ChatGPT' })).toBeInTheDocument();
+    expect(await chip('Platform: ChatGPT. Edit filter')).toBeInTheDocument();
     expect(screen.getAllByText('A filter from the link was left out')).toHaveLength(1);
   });
 
@@ -290,7 +295,7 @@ describe('Reset scope', () => {
     });
     expect(screen.getByRole('button', { name: 'Reset scope' })).toHaveClass('invisible');
     expect(await chip('Branded: Excluded. Edit filter')).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Platform: All platforms' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Platform: / })).not.toBeInTheDocument();
   });
 
   it('stays invisible when only the window and the location are not the default', async () => {
@@ -320,10 +325,9 @@ describe('the scope bar below 768 px', () => {
     await user.click(button);
     const sheet = await screen.findByRole('dialog', { name: 'Filters' });
     expect(within(sheet).getByRole('button', { name: 'Compare with: No comparison' })).toBeInTheDocument();
-    expect(within(sheet).getByRole('combobox', { name: 'Platform: Gemini' })).toBeInTheDocument();
-    expect(within(sheet).getByRole('combobox', { name: 'Group: All groups' })).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Platform: Gemini. Edit filter' })).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Add a filter' })).toBeInTheDocument();
     expect(within(sheet).getByRole('button', { name: 'Branded: Excluded. Edit filter' })).toBeInTheDocument();
-    expect(within(sheet).queryByRole('button', { name: 'Add a filter' })).not.toBeInTheDocument();
     expect(await within(sheet).findByRole('combobox', { name: 'Location: All locations' })).toBeInTheDocument();
     expect(within(sheet).getByRole('button', { name: /90 days/ })).toBeInTheDocument();
     await user.click(within(sheet).getByRole('button', { name: 'Reset scope' }));

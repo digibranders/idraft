@@ -38,7 +38,17 @@ export class ExportError extends Error {
 }
 
 /** Row heights in points. The rows above the table are frozen with it, so they stay compact. */
-const HEIGHT = { title: 30, context: 18, gap: 6, kpiLabel: 15, kpiValue: 28, gapBeforeTable: 8, header: 26, row: 20 };
+const HEIGHT = {
+  title: 30,
+  context: 18,
+  gap: 6,
+  kpiLabel: 15,
+  kpiValue: 28,
+  gapBeforeTable: 8,
+  band: 20,
+  header: 26,
+  row: 20,
+};
 
 const FONT = 'Calibri';
 const BODY_SIZE = 11;
@@ -212,6 +222,36 @@ function tileRow(
   });
 }
 
+/** The row over the header: each run of columns that carry the same band under one cell with its name. */
+function bandRow(sheet: ExportSheet, colors: WorkbookColors): (CellObject | null)[] {
+  const row: (CellObject | null)[] = [];
+  for (let start = 0; start < sheet.columns.length;) {
+    const band = sheet.columns[start]?.band;
+    let end = start + 1;
+    while (band !== undefined && sheet.columns[end]?.band === band) end += 1;
+    const cell: CellObject = { ...PLAIN, height: HEIGHT.band };
+    row.push(
+      ...(band === undefined
+        ? [cell]
+        : spanned(
+            {
+              ...cell,
+              ...textOf(colors.ink),
+              ...fillOf(colors.stripe),
+              value: safeText(band),
+              type: String,
+              fontSize: SMALL_SIZE,
+              fontWeight: 'bold',
+              align: 'center',
+            },
+            end - start,
+          )),
+    );
+    start = end;
+  }
+  return row;
+}
+
 /**
  * One sheet, as the writer takes it: the title and what was exported, the figures as tiles, then the table under a
  * frozen header. Figures carry their number format, text is written so a spreadsheet does not read it as a formula,
@@ -284,8 +324,9 @@ export function sheetLayout(
       })),
     );
   }
+  above.push(gap(HEIGHT.gapBeforeTable));
+  if (sheet.columns.some((column) => column.band !== undefined)) above.push(bandRow(sheet, colors));
   above.push(
-    gap(HEIGHT.gapBeforeTable),
     sheet.columns.map((column): CellObject => ({
       ...PLAIN,
       ...textOf(colors.onInk),

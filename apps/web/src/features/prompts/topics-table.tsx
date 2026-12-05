@@ -554,7 +554,6 @@ export function TopicsTable({
     coverage.overlapping === 0 && coverage.outside === 0
       ? null
       : [
-          coverage.overlapping === 0 ? null : groupsText('overlap'),
           coverage.overlapping === 0 ? null : groupsText('overlapCount', { count: coverage.overlapping }),
           coverage.outside === 0 ? null : groupsText('outsideCount', { count: coverage.outside }),
         ]
