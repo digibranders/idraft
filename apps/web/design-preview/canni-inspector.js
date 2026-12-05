@@ -408,7 +408,7 @@ function fillTimeline(row) {
     name.dataset.tip = pageOf(id).path;
     const cells = el('span', 'flex h-4 items-stretch gap-px');
     window.forEach((check) => {
-      const cell = el('span', 'min-w-px flex-1 rounded-[1px] bg-surface-subtle');
+      const cell = el('span', 'min-w-px flex-1 rounded-xs bg-surface-subtle');
       const ranked = check.ranks.find((rank) => rank.page === id);
       const best = check.best?.page === id;
       if (!check.readable) cell.classList.add('border', 'border-border-strong');
@@ -430,22 +430,53 @@ function fillTimeline(row) {
   const body = el('div', 'flex flex-col gap-2');
   body.append(lanes, axis, legend);
 
-  const rows = now.events.map((event) => {
-    const tr = el('tr', 'min-h-8 border-t border-border-subtle');
-    const change = el('span', 'flex min-w-0 items-center gap-1.5');
-    change.append(page.pageMark(keys.get(event.from).letter, keys.get(event.from).token), el('span', 'sr-only', `Page ${keys.get(event.from).letter}, `), el('span', 'truncate text-foreground-secondary', pageOf(event.from).short), icon('chevron-right', 'size-icon-sm shrink-0 text-foreground-tertiary'), el('span', 'sr-only', 'changed to'), page.pageMark(keys.get(event.to).letter, keys.get(event.to).token), el('span', 'sr-only', `page ${keys.get(event.to).letter}, `), el('span', 'truncate text-foreground', pageOf(event.to).short));
-    const when = el('td', 'pl-4 pr-2 text-foreground-secondary whitespace-nowrap', dateOf(event.d));
-    const middle = el('td', 'px-2 min-w-0');
-    middle.append(change);
-    const type = el('td', 'px-2 pr-4');
-    type.append(el('span', NEUTRAL_BADGE, event.revert ? 'Flip-flop' : 'Moved'));
-    tr.append(when, middle, el('td', 'px-2 num text-foreground-secondary whitespace-nowrap', `${event.before} to ${event.after}`), type);
+  // The table of inspector-timeline.tsx (SwitchTable): newest first, the two pages stacked, then rank, held and type
+  const line = (id, strong) => {
+    const wrap = el('span', 'inline-flex min-w-0 items-start gap-1.5');
+    wrap.append(page.pageMark(keys.get(id).letter, keys.get(id).token), el('span', 'sr-only', `Page ${keys.get(id).letter}`), el('span', `wrap-anywhere ${strong ? 'type-body-strong text-foreground' : 'text-foreground-secondary'}`, pageOf(id).path));
+    return wrap;
+  };
+  const td = (className, ...children) => {
+    const node = el('td', className);
+    node.append(...children);
+    return node;
+  };
+  const rows = [...now.events].reverse().map((event) => {
+    const tr = el('tr', 'border-t border-border-subtle align-top');
+    const change = el('span', 'flex flex-col gap-0.5');
+    const to = el('span', 'flex items-center gap-1.5');
+    to.append(icon('chevron-right', 'size-icon-sm shrink-0 text-foreground-tertiary'), el('span', 'sr-only', 'changed to'), line(event.to, true));
+    change.append(line(event.from, false), to);
+    const type = el('span', NEUTRAL_BADGE, event.revert ? 'Flip-flop' : 'Moved');
+    tr.append(
+      td('py-2 pr-2 pl-4 whitespace-nowrap text-foreground-secondary', dateOf(event.d)),
+      td('min-w-0 px-2 py-2', change),
+      td('px-2 py-2 num whitespace-nowrap text-foreground-secondary', `${event.before} to ${event.after}`),
+      td('px-2 py-2 num whitespace-nowrap text-foreground-secondary', plural(event.held, 'day')),
+      td('py-2 pr-4 pl-2', type),
+    );
     return tr;
   });
+  const switchTable = () => {
+    const node = el('table', 'w-full type-table');
+    node.append(el('caption', 'sr-only', 'Confirmed switches of the ranking page'));
+    const headRow = el('tr', 'border-t border-border-subtle bg-surface-subtle');
+    ['When', 'Switch', 'Rank', 'Held', 'Type'].forEach((label) => {
+      const th = el('th', 'px-2 py-2 text-left font-normal type-label text-foreground-tertiary first:pl-4 last:pr-4', label);
+      th.scope = 'col';
+      headRow.append(th);
+    });
+    const head = el('thead');
+    head.append(headRow);
+    const body = el('tbody');
+    body.append(...rows);
+    node.append(head, body);
+    return node;
+  };
   const switches =
     rows.length === 0
       ? emptyBody('No confirmed switch', now.flickers > 0 ? `${plural(now.flickers, 'one-check change')} did not hold, so it is not counted.` : 'The ranking page did not change in this period.')
-      : table([{ label: 'When', className: 'w-20' }, { label: 'Switch' }, { label: 'Rank', className: 'w-20' }, { label: 'Type', className: 'w-24' }], rows);
+      : switchTable();
   panel('canni-timeline').replaceChildren(
     section({ title: 'Ranking page by day', icon: 'history', meta: plural(window.length, 'check'), body }),
     section({ title: 'Switches', icon: 'list-ordered', meta: plural(now.events.length, 'confirmed switch', 'confirmed switches'), body: switches, flush: rows.length > 0 }),
