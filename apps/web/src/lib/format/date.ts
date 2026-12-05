@@ -26,8 +26,16 @@ export function timeZoneAbbreviation(instant: Date | string, timeZone: string, l
   return part?.value ?? timeZone;
 }
 
-/** Table timestamp: "Sep 29, 18:32". Adds the year when it differs from the current year: "Sep 29, 2025, 18:32". */
+/**
+ * Table date of an instant: "Sep 29". Adds the year when it differs from the current year: "Sep 29, 2025".
+ * The time is not shown; `formatFullDateTime` gives it for the hover text.
+ */
 export function formatTableDateTime(instant: Date | string, timeZone: string, now: Date = new Date()): string {
+  return formatTableDate(instant, timeZone, now);
+}
+
+/** Log timestamp, for rows where several entries share a day: "Sep 29, 18:32", with the year when it is not this year. */
+export function formatLogDateTime(instant: Date | string, timeZone: string, now: Date = new Date()): string {
   const z = toZoned(instant, timeZone);
   const n = new TZDate(now.getTime(), timeZone);
   return sameYear(z, n) ? format(z, 'MMM d, HH:mm') : format(z, 'MMM d, yyyy, HH:mm');
@@ -50,15 +58,20 @@ export function formatIsoDate(instant: Date | string, timeZone: string): string 
   return format(toZoned(instant, timeZone), 'yyyy-MM-dd');
 }
 
-/** Detail timestamp: "Sep 29, 2026 · 18:32 EDT". Used in inspectors, detail pages and exports headers. */
-export function formatDetailDateTime(instant: Date | string, timeZone: string, locale = DEFAULT_LOCALE): string {
+/** Detail date: "Sep 29, 2026". Used in inspectors and detail pages; the time is in `formatFullDateTime`. */
+export function formatDetailDateTime(instant: Date | string, timeZone: string): string {
+  return format(toZoned(instant, timeZone), 'MMM d, yyyy');
+}
+
+/** Full timestamp: "Sep 29, 2026, 18:32 EDT". The hover text of every shortened date, and the detail of a log entry. */
+export function formatFullDateTime(instant: Date | string, timeZone: string, locale = DEFAULT_LOCALE): string {
   const z = toZoned(instant, timeZone);
-  return `${format(z, 'MMM d, yyyy')} · ${format(z, 'HH:mm')} ${timeZoneAbbreviation(instant, timeZone, locale)}`;
+  return `${format(z, 'MMM d, yyyy, HH:mm')} ${timeZoneAbbreviation(instant, timeZone, locale)}`;
 }
 
 /**
  * Relative time for freshness labels: "just now", "12m ago", "3h ago", "2d ago".
- * Beyond 7 days it falls back to the table date format.
+ * Beyond 7 days it falls back to the table date.
  */
 export function formatRelative(instant: Date | string, timeZone: string, now: Date = new Date()): string {
   const d = typeof instant === 'string' ? parseISO(instant) : instant;
