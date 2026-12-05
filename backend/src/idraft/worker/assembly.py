@@ -62,6 +62,7 @@ from idraft.collectors.seo_rank_ingest import ingest as ingest_ranks
 from idraft.collectors.submission import submit_batch
 from idraft.config.settings import Settings
 from idraft.db.engine import workspace_transaction
+from idraft.domain.search_engines import collected
 from idraft.providers.dataforseo.client import ALL_CALLS, FAMILY_LIMITS, DataForSeoClient
 from idraft.providers.dataforseo.llm_mentions import LlmMentions
 from idraft.providers.dataforseo.locations import fetch_locations
@@ -261,7 +262,7 @@ def production_registry(context: WorkerContext) -> Registry:
         registry.add_provider(DataForSeo(client, installation=context.settings.installation_id))
         registry.add_workload(KeywordMetricsWorkload())
         if context.raw_store is not None:
-            registry.add_workload(SeoRankWorkload())
+            registry.add_workload(SeoRankWorkload(bing_enabled=context.settings.bing_enabled))
             registry.add_workload(AiPromptWorkload())
     return registry
 
@@ -528,7 +529,9 @@ def assemble(context: WorkerContext, registry: Registry | None = None) -> Sequen
     async def queue_new_ranks(now: datetime) -> None:
         if SEO_RANK not in parts.workloads:
             return
-        queued = await queue_new_rank_keywords(context.sessions, now=now)
+        queued = await queue_new_rank_keywords(
+            context.sessions, now=now, engines=collected(context.settings.bing_enabled)
+        )
         if queued:
             _log.info("new keywords queued for a first rank check", runs=queued)
 

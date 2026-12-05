@@ -1,7 +1,7 @@
-"""Rank checks from Google organic SERPs (docs/06-dataforseo-seo-integration.md sections 2 and 3;
-docs/21-scheduler-workers.md section 3): the workload that plans a task for each tracked keyword
-due in a window and builds its `task_post` request, and the tick that checks new keywords at
-once.
+"""Rank checks from Google and Bing organic SERPs (docs/06-dataforseo-seo-integration.md sections
+2 and 3; docs/21-scheduler-workers.md section 3): the workload that plans a task for each
+tracked keyword due in a window and builds its `task_post` request, and the tick that checks new
+keywords at once.
 
 A task is one tracked keyword at one depth: subject type `tracked_keyword`, subject id
 `<tracked_keyword_id>:<depth>`, the location in its column. The depth is in the subject because
@@ -42,12 +42,20 @@ from idraft.db.tables import (
     tracked_keywords,
     workspaces,
 )
+from idraft.domain.search_engines import SearchEngine, collected
 from idraft.domain.tasks import scheduled_for
 from idraft.domain.workloads import TaskWorkload
 from idraft.keywords.trees import descendants
 from idraft.providers.contract import CanonicalRequest
 from idraft.providers.dataforseo.provider import CODE as DATAFORSEO
-from idraft.providers.dataforseo.serp import SERP_ORGANIC, SERP_ORGANIC_LIVE, SerpOrganicParams
+from idraft.providers.dataforseo.serp import (
+    SERP_BING_ORGANIC,
+    SERP_BING_ORGANIC_LIVE,
+    SERP_LIVE_ENDPOINTS,
+    SERP_ORGANIC,
+    SERP_ORGANIC_LIVE,
+    SerpOrganicParams,
+)
 from idraft.ranks.depth import UNAVAILABLE, depth_for, pages
 
 WORKLOAD: Final = TaskWorkload.SEO_RANK
@@ -71,6 +79,13 @@ MAX_CONFIRMATIONS: Final = 2
 # shows the check before it.
 _UNSETTLED: Final = ("pending", "submit_unknown", "submitted", "ready", "fetched")
 CHECK_NOW_DEPTHS: Final = (100,)
+# The endpoint of a check, by search engine and whether it is a live call.
+_ENDPOINTS: Final = {
+    ("google", False): SERP_ORGANIC,
+    ("google", True): SERP_ORGANIC_LIVE,
+    ("bing", False): SERP_BING_ORGANIC,
+    ("bing", True): SERP_BING_ORGANIC_LIVE,
+}
 _log = structlog.get_logger(__name__)
 
 
@@ -93,6 +108,7 @@ class Subject:
     tracked_keyword_id: UUID
     location_id: int
     depth: int
+    search_engine: str = "google"
 
 
 @dataclass(frozen=True, slots=True)
@@ -220,7 +236,7 @@ def _checked_today_elsewhere(
     t, task, run = tracked_keywords.c, collection_tasks.c, collection_runs.c
     return exists().where(
         task.workload == WORKLOAD.value,
-        task.provider_endpoint != SERP_ORGANIC_LIVE,
+        task.provider_endpoint.not_in(sorted(SERP_LIVE_ENDPOINTS)),
         task.subject_type == SUBJECT_TYPE,
         func.split_part(task.subject_id, ":", 1) == cast(t.id, Text),
         task.workspace_id == t.workspace_id,
@@ -252,6 +268,7 @@ async def _zone(db: AsyncSession, workspace_id: UUID, project_id: UUID) -> _Zone
 async def select_subjects(
     db: AsyncSession,
     window: ScheduleWindow,
+    engines: Collection[str] = ("google",),
 ) -> list[Subject]:
     """The project's actively tracked keywords the selector names that are due, once each, at
     the depth their profile gives for the window's project-local day.
@@ -269,7 +286,7 @@ async def select_subjects(
     day, day_start, day_end = local_day(zone.timezone, window.window_start)
     t, k, p = tracked_keywords.c, keywords.c, projects.c
     statement = (
-        select(t.id, t.location_id, t.depth_profile)
+        select(t.id, t.location_id, t.depth_profile, t.search_engine)
         .select_from(
             tracked_keywords.join(
                 keywords, and_(k.id == t.keyword_id, k.workspace_id == t.workspace_id)
@@ -282,7 +299,7 @@ async def select_subjects(
             t.project_id == project_id,
             t.deleted_at.is_(None),
             t.is_active,
-            t.search_engine == "google",
+            t.search_engine.in_(list(engines)),
             p.deleted_at.is_(None),
             func.char_length(k.text) <= KEYWORD_MAX,
             t.depth_profile.not_in(sorted(UNAVAILABLE)),
@@ -368,7 +385,7 @@ async def select_subjects(
             # A keyword with no check today (a weekly profile) still gets its first one now.
             depth = depth_for(row.depth_profile, deep_day=True)
         if depth is not None:
-            found.append(Subject(row.id, row.location_id, depth))
+            found.append(Subject(row.id, row.location_id, depth, row.search_engine))
     return sorted(found, key=lambda s: (s.location_id, str(s.tracked_keyword_id)))
 
 
@@ -388,16 +405,33 @@ async def estimate(
     and what each queued task adds: the asynchronous AI Overview (its own price row, else the
     queue's price of a page: the additive reading of doc 06 section 6.2) and the pass that
     resolves poisoned results (one more page at the queue's price, whatever the depth, measured
-    2026-11-23). None, and an error in the log, when the book has no page price: a run is never
-    planned on a guess of zero."""
-    if not subjects:
-        return Decimal(0)
+    2026-11-23). Bing checks are priced on Bing's endpoint: pages only, since Bing loads no
+    asynchronous AI Overview and has no resolving pass. None, and an error in the log, when the
+    book has no page price: a run is never planned on a guess of zero."""
+    total = Decimal(0)
+    for engine in sorted({s.search_engine for s in subjects}):
+        part = await _estimate_engine(
+            db,
+            [s for s in subjects if s.search_engine == engine],
+            engine=engine,
+            queue=queue,
+            on=on,
+        )
+        if part is None:
+            return None
+        total += part
+    return total
+
+
+async def _estimate_engine(
+    db: AsyncSession, subjects: Sequence[Subject], *, engine: str, queue: str, on: date
+) -> Decimal | None:
     p = provider_price_book.c
     rows = await db.execute(
         select(p.price_unit, p.unit_price_usd, p.conditions)
         .where(
             p.provider_code == DATAFORSEO,
-            p.endpoint == SERP_ORGANIC,
+            p.endpoint == (SERP_BING_ORGANIC if engine == "bing" else SERP_ORGANIC),
             p.valid_from <= on,
             (p.valid_to.is_(None)) | (p.valid_to > on),
         )
@@ -414,9 +448,11 @@ async def estimate(
         elif row.price_unit == "task" and conditions.get("async_ai_overview"):
             surcharge = Decimal(row.unit_price_usd)
     if page is None:
-        _log.error("no price for SERP pages", queue=queue, on=on.isoformat())
+        _log.error("no price for SERP pages", engine=engine, queue=queue, on=on.isoformat())
         return None
     total = sum((pages(s.depth) for s in subjects), 0) * page
+    if engine == "bing":
+        return total  # pages only
     if queue == "live":
         return total  # a live answer carries the AI Overview with it, and sends no resolving pass
     return total + len(subjects) * ((page if surcharge is None else surcharge) + page)
@@ -440,7 +476,6 @@ def new_tasks(subjects: Sequence[Subject], window: ScheduleWindow) -> list[NewTa
     """One task per subject, each at its own place in the window: the same place every run, so
     a keyword is checked at about the same local time every day."""
     queue = queue_of(window.provider_mode, window.selector)
-    endpoint = SERP_ORGANIC_LIVE if queue == "live" else SERP_ORGANIC
     return [
         NewTask(
             subject_type=SUBJECT_TYPE,
@@ -453,7 +488,7 @@ def new_tasks(subjects: Sequence[Subject], window: ScheduleWindow) -> list[NewTa
                 f"{subject.tracked_keyword_id}:{subject.depth}:{subject.location_id}:{queue}".encode()
             ).digest(),
             provider_code=DATAFORSEO,
-            provider_endpoint=endpoint,
+            provider_endpoint=_ENDPOINTS[(subject.search_engine, queue == "live")],
             scheduled_for=_due(window, subject),
         )
         for subject in subjects
@@ -462,12 +497,15 @@ def new_tasks(subjects: Sequence[Subject], window: ScheduleWindow) -> list[NewTa
 
 class SeoRankWorkload:
     """Plans rank tasks for a schedule's window or a manual run, and builds their SERP
-    requests."""
+    requests. Bing keywords are planned only with bing_enabled."""
 
     name: Final = WORKLOAD
 
+    def __init__(self, *, bing_enabled: bool = False) -> None:
+        self._engines = collected(bing_enabled)
+
     async def plan(self, db: AsyncSession, window: ScheduleWindow) -> Plan:
-        subjects = await select_subjects(db, window)
+        subjects = await select_subjects(db, window, self._engines)
         queue = queue_of(window.provider_mode, window.selector)
         cost = await estimate(db, subjects, queue=queue, on=window.window_start.date())
         snapshot: dict[str, Any] = {
@@ -605,7 +643,12 @@ async def run_queues(db: AsyncSession, run_ids: Collection[UUID]) -> dict[UUID, 
 # The new-keyword tick.
 
 
-async def queue_new_keywords(sessions: async_sessionmaker[AsyncSession], *, now: datetime) -> int:
+async def queue_new_keywords(
+    sessions: async_sessionmaker[AsyncSession],
+    *,
+    now: datetime,
+    engines: Collection[SearchEngine] = collected(False),
+) -> int:
     """A planned run for each collecting project with keywords never checked, once (plan
     decision R1): trigger `manual`, made by the system, selector `{"new": true}`; and one for
     each with keywords whose last check lost a rank, to ask again (up to `MAX_CONFIRMATIONS`
@@ -613,8 +656,8 @@ async def queue_new_keywords(sessions: async_sessionmaker[AsyncSession], *, now:
     same tick. A project with a rank run still waiting gets no other, nor does one whose run a
     budget blocked in the last `NEW_KEYWORD_QUIET`: the blocked run made no task and would
     otherwise be made again every minute. Returns how many runs were made."""
-    made = await _queue_runs(sessions, now, "new", [~_has_snapshot(), ~_recent_task(now)])
-    return made + await _queue_runs(sessions, now, "confirm", [_drop_unconfirmed(now)])
+    made = await _queue_runs(sessions, now, "new", [~_has_snapshot(), ~_recent_task(now)], engines)
+    return made + await _queue_runs(sessions, now, "confirm", [_drop_unconfirmed(now)], engines)
 
 
 async def _queue_runs(
@@ -622,6 +665,7 @@ async def _queue_runs(
     now: datetime,
     selector_key: str,
     wanted: Sequence[ColumnElement[bool]],
+    engines: Collection[SearchEngine],
 ) -> int:
     """A run with selector `{selector_key: true}` for each collecting project that has a
     keyword for which every condition of `wanted` holds."""
@@ -665,7 +709,7 @@ async def _queue_runs(
             .where(
                 t.deleted_at.is_(None),
                 t.is_active,
-                t.search_engine == "google",
+                t.search_engine.in_(list(engines)),
                 t.depth_profile.not_in(sorted(UNAVAILABLE)),
                 p.deleted_at.is_(None),
                 p.status == "active",

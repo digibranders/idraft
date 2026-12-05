@@ -98,6 +98,7 @@ async def track(
     *,
     device: str = "desktop",
     deleted: bool = False,
+    engine: str = "google",
 ) -> uuid.UUID:
     keyword = await fetchrow(
         pg,
@@ -110,13 +111,15 @@ async def track(
     tracked = await fetchrow(
         pg,
         "INSERT INTO seo.tracked_keywords (workspace_id, project_id, keyword_id, location_id, "
-        "language_code, device, deleted_at) VALUES ($1, $2, $3, $4, 'en', $5, $6) RETURNING id",
+        "language_code, device, deleted_at, search_engine) "
+        "VALUES ($1, $2, $3, $4, 'en', $5, $6, $7) RETURNING id",
         project.workspace_id,
         project.id,
         keyword["id"],
         LOCATION,
         device,
         NOW if deleted else None,
+        engine,
     )
     tracked_id: uuid.UUID = tracked["id"]
     return tracked_id

@@ -25,7 +25,13 @@ from idraft.collectors.seo_rank import (
 )
 from idraft.collectors.seo_rank_ingest import ingest
 from idraft.domain.workloads import TaskWorkload
-from idraft.providers.dataforseo.serp import SERP_ORGANIC, SERP_ORGANIC_LIVE, SerpOrganicParams
+from idraft.providers.dataforseo.serp import (
+    SERP_BING_ORGANIC,
+    SERP_BING_ORGANIC_LIVE,
+    SERP_ORGANIC,
+    SERP_ORGANIC_LIVE,
+    SerpOrganicParams,
+)
 from tests.api.auth.support import execute, fetch, fetchrow
 from tests.api.keywords.support import OTHER_LOCATION
 from tests.collectors.rank_support import Ledger, World, answer, fetched_task, make_world, track
@@ -34,6 +40,7 @@ from tests.collectors.test_fetching import MemoryStore
 from tests.conftest import PostgresServer
 
 WORKLOAD = SeoRankWorkload()
+BING_ON = SeoRankWorkload(bing_enabled=True)
 # The default deep-check weekday: the Monday of last week, past and in a month the partitions cover.
 _LAST_MONDAY = datetime.now(UTC).date() - timedelta(days=datetime.now(UTC).weekday() + 7)
 MONDAY = datetime.combine(_LAST_MONDAY, time(2), tzinfo=UTC)
@@ -78,8 +85,9 @@ async def _tracked(
     deleted: bool = False,
     device: str = "desktop",
     location: int | None = None,
+    engine: str = "google",
 ) -> uuid.UUID:
-    tracked_id = await track(pg, project, text, device=device, deleted=deleted)
+    tracked_id = await track(pg, project, text, device=device, deleted=deleted, engine=engine)
     await execute(
         pg,
         "UPDATE seo.tracked_keywords SET depth_profile = $2, priority = $3, schedule_id = $4, "
@@ -1065,3 +1073,47 @@ async def test_a_task_that_was_sent_counts_as_checked_even_when_its_run_was_canc
 async def fetch_one(pg: PostgresServer, statement: str, *arguments: Any) -> Any:
     row = await fetchrow(pg, statement, *arguments)
     return row["id"]
+
+
+# Bing.
+
+
+async def test_bing_keywords_are_planned_only_when_bing_is_switched_on(
+    worker_db: Ledger, migrated: PostgresServer, world: World
+) -> None:
+    project = world.project
+    google = await _tracked(migrated, project, "crm one")
+    bing = await _tracked(migrated, project, "crm one", engine="bing")
+
+    async with worker_db() as db:
+        off = await WORKLOAD.plan(db, _window(project))
+        on = await BING_ON.plan(db, _window(project))
+
+    assert [t.subject_id.split(":")[0] for t in off.tasks] == [str(google)]
+    endpoints = {t.subject_id.split(":")[0]: t.provider_endpoint for t in on.tasks}
+    assert endpoints == {str(google): SERP_ORGANIC, str(bing): SERP_BING_ORGANIC}
+    # Google: 10 pages, the AI Overview and the resolving pass. Bing: 10 pages, nothing else.
+    assert off.estimated_cost_usd == Decimal("0.0072")
+    assert on.estimated_cost_usd == Decimal("0.0132")
+
+
+async def test_a_live_check_of_a_bing_keyword_asks_bings_live_endpoint(
+    worker_db: Ledger, migrated: PostgresServer, world: World
+) -> None:
+    bing = await _tracked(migrated, world.project, "crm one", engine="bing")
+    selector = {"tracked_keyword_ids": [str(bing)], "live": True, "depth": 100}
+
+    async with worker_db() as db:
+        plan = await BING_ON.plan(db, _window(world.project, selector))
+
+    assert [t.provider_endpoint for t in plan.tasks] == [SERP_BING_ORGANIC_LIVE]
+    assert plan.estimated_cost_usd == Decimal("0.020")
+
+
+async def test_a_new_bing_keyword_gets_a_run_only_when_bing_is_switched_on(
+    worker_db: Ledger, migrated: PostgresServer, world: World
+) -> None:
+    await _tracked(migrated, world.project, "crm one", engine="bing")
+
+    assert await queue_new_keywords(worker_db, now=TUESDAY) == 0
+    assert await queue_new_keywords(worker_db, now=TUESDAY, engines=("google", "bing")) == 1
