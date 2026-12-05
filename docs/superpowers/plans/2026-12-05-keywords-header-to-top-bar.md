@@ -15,6 +15,18 @@ reaches the other pages. The real app changes first; the design preview copies i
 | "..." menu | Stays in the page header (Manage groups, Show archived, Check now). |
 | Table footer | Keywords only: hidden when it would show only the count. It stays when it has page controls (the All keywords view with server paging) or a note. Other tables keep their footer until the owner reviews them one by one. |
 
+## Keyword drawer (same branch)
+
+| Topic | Decision |
+|---|---|
+| "Groups and tags" card | Removed from the drawer (`links-section.tsx` and its `links` edit section). Tags stay editable through the table's bulk action Add tags. |
+| "Configuration history" card | Removed from the drawer (`history-section.tsx`). Nothing editable is lost. |
+| Group chip | Next to the keyword in the drawer header (the header's `badges` slot or beside the title): the first group's name, then a muted "+N" when the keyword is in more groups, with every group named in the tooltip. |
+| Chip click | Opens the group picker the card used (`groups/group-picker.tsx`) to move this keyword to another group, and saves the same way the card did. |
+| No group | No chip. Grouping such a keyword happens through the bulk action Move to group. |
+
+Remove the code and strings the two cards leave unused, including their queries in `inspector-queries.ts` if nothing else reads them, and their tests.
+
 ## Top bar order on Keywords
 
 Left to right after the breadcrumb: location (India), Sync, Export, Add, then the shell's own controls
@@ -48,6 +60,8 @@ which Keywords already uses for the location.
 6. The Keywords footer is gone in By group and in All keywords without paging, and present with paging.
 7. Other pages that use `SyncStatus` or `DataTable` look exactly as before.
 8. At 768 px and 375 px the top bar does not overflow: the breadcrumb truncates first.
-9. The design preview's Keywords page and top bar show the same result.
-10. Checks: `pnpm lint`, `pnpm typecheck`, vitest on the touched tests and the glossary test, prettier on
+9. The design preview's Keywords page, top bar and keyword drawer show the same result.
+10. The keyword drawer has no "Groups and tags" or "Configuration history" card. The header shows the group
+    chip as described, and a picked group is saved and shown in the table without a reload.
+11. Checks: `pnpm lint`, `pnpm typecheck`, vitest on the touched tests and the glossary test, prettier on
     changed files, and the Keywords e2e specs that name these buttons, run one at a time.
