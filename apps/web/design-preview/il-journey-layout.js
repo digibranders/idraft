@@ -11,7 +11,7 @@ export const MAX_CARDS = 300;
 export const MAX_STEPS = 12;
 
 export const other = (link, dir) => (dir === 'out' ? link.to : link.from);
-export const markerScope = (cards) => (cards === 'all' ? 'all' : 'editorial');
+export const markerScope = (cards) => cards;
 
 /** Links of a page in a direction. A redirect has one link out: its target. */
 export function linksOf(id, dir, scope) {
@@ -44,7 +44,7 @@ export function backsOf(item, scope) {
 export const canOpen = (item) => linksOf(item.id, item.dir, 'all').some((link) => !item.path.includes(other(link, item.dir)) && other(link, item.dir) !== item.id);
 
 /**
- * @param {{focus: string, cards: 'editorial'|'all', opened: Set<string>, more: Map<string, number>, groups: Set<string>}} journey
+ * @param {{focus: string, cards: 'editorial'|'auto'|'template'|'all', opened: Set<string>, more: Map<string, number>, groups: Set<string>}} journey
  * `more` holds, per "+N more" key, how many extra pages of PER_CARD were asked for.
  * @returns {{out: object[][], in: object[][], cardCount: number, moreKeys: Set<string>}} columns of items: card, stub, group, more, tierhead or head
  */
@@ -65,8 +65,8 @@ export function buildJourney(journey) {
         if (parent.key !== 'f' && !opened.has(parent.key)) return;
         const every = linksOf(parent.id, dir, 'all').filter((link) => other(link, dir) !== parent.id);
         const free = (link) => !parent.path.includes(other(link, dir));
-        const editorial = every.filter((link) => (cards === 'all' || scopeKey(link) === 'editorial') && free(link));
-        const grouped = cards === 'all' ? [] : GROUP_SCOPES.map((scope) => ({ scope, members: every.filter((link) => scopeKey(link) === scope) })).filter((group) => group.members.length > 0);
+        const editorial = every.filter((link) => (cards === 'all' || scopeKey(link) === cards) && free(link));
+        const grouped = cards !== 'editorial' ? [] : GROUP_SCOPES.map((scope) => ({ scope, members: every.filter((link) => scopeKey(link) === scope) })).filter((group) => group.members.length > 0);
         if (editorial.length === 0 && grouped.length === 0) return;
         items.push({ kind: 'head', parentId: parent.id });
         // Sorts and caps one list of links; each list has its own "+N more" button

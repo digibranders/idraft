@@ -6,6 +6,7 @@
  * "Preview state" switches the screen through the crawl states of spec section 9. A reload starts from the fixtures.
  */
 import { BUTTON_SM, icon, popover, toast } from './perf-ui.js';
+import { APP_BUTTON_SM } from './il-ui.js';
 import { el } from './prompts-parts.js';
 import {
   WORKLISTS, activePages, alertTierText, alertsFor, crawls, currentCrawl, depth, flags, isLive, links, lostToTop, opportunityCounts, pages, pct, plural, refresh, setCrawl, setRenderer, state, tierCode, tierFlow, tierIdOf, tierLabel, tierPosition, worklistCount, writeQuery,
@@ -228,7 +229,10 @@ function tabs() {
     node.setAttribute('role', 'tab');
     node.setAttribute('aria-selected', String(selected));
     // The icons go below xl: they are what makes six tabs too wide to share a row with the actions
-    node.append(icon(iconName, 'hidden size-icon-sm shrink-0 xl:block'), el('span', '', label));
+    // The label is laid twice, once heavy and hidden, so a tab keeps the width it has when it is the chosen one (tabs.tsx)
+    const words = el('span', 'grid');
+    words.append(el('span', 'col-start-1 row-start-1', label), el('span', 'invisible col-start-1 row-start-1 type-body-strong', label));
+    node.append(icon(iconName, 'hidden size-icon-sm shrink-0 xl:block'), words);
     const alerts = key === 'changes' ? alertsFor().length : 0;
     const open = key === 'opportunities' ? opportunityCounts().open : 0;
     // The badge is for sighted users; the hidden text gives the tab the name "Changes, 3 alerts"
@@ -305,9 +309,7 @@ function pageRow() {
     const crawl = currentCrawl();
     // Under Pages the controls take the page toolbar's height and look (as the scope selects of Keywords and
     // Cannibalization): the crawl picker is a bordered select, and every button is h-control
-    const crawlButton = el('button', outside
-      ? 'flex h-control-sm shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-border bg-surface px-2 type-body-strong text-foreground hover:bg-surface-hover aria-expanded:bg-surface-selected'
-      : 'flex h-control-sm shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2 type-body-strong text-foreground hover:bg-surface-hover');
+    const crawlButton = el('button', `${APP_BUTTON_SM} aria-expanded:bg-surface-selected`);
     crawlButton.type = 'button';
     crawlButton.setAttribute('aria-label', `Crawl shown: ${crawl.when}`);
     crawlButton.append(icon('radar', 'size-icon-sm text-foreground-tertiary'), el('span', 'num', `Crawled ${crawl.short.replace(/^(\d+) (\w+)$/, '$2 $1')}, ${plural(crawl.pages, 'page')}`));
@@ -325,12 +327,12 @@ function pageRow() {
     more.setAttribute('aria-label', 'More actions');
     more.append(icon('ellipsis', 'size-icon'));
     moreMenu(more);
-    const exportButton = el('button', `${BUTTON_SM} hidden md:flex`);
+    const exportButton = el('button', `${APP_BUTTON_SM} hidden md:flex`);
     exportButton.type = 'button';
     exportButton.append(icon('download', 'size-icon-sm text-foreground-tertiary'), el('span', '', 'Export'));
     exportMenu(exportButton);
     const running = state.review === 'running';
-    const now = el('button', `h-control-sm px-2 gap-2 shrink-0 rounded-md bg-primary text-primary-foreground type-body-strong flex items-center whitespace-nowrap hover:bg-primary-hover disabled:bg-surface-disabled disabled:text-foreground-disabled`);
+    const now = el('button', `h-control-sm px-2 gap-2 shrink-0 rounded-md border border-transparent bg-primary text-primary-foreground type-body-strong flex items-center whitespace-nowrap hover:bg-primary-hover disabled:bg-surface-disabled disabled:text-foreground-disabled`);
     now.type = 'button';
     now.disabled = running;
     now.append(icon('refresh-cw', `size-icon-sm ${running ? 'animate-spin' : ''}`), el('span', '', running ? 'Crawling' : 'Crawl now'));

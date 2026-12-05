@@ -4,9 +4,11 @@
  * state.journey. Which cards and rows exist is decided in il-journey-layout.js; this file draws them.
  */
 import { el } from './prompts-parts.js';
-import { BUTTON_SM, FIELD, icon, popover, segmented, selectField, toast } from './perf-ui.js';
+import { BUTTON_SM, FIELD, icon, popover, selectField, toast } from './perf-ui.js';
+import { APP_BUTTON_SM, appSegmented } from './il-ui.js';
+import { menuSelect } from './il-pages.js';
 import {
-  PLACEMENT_LABEL, SCOPE_WORD, activePages, depthWithoutAuto, findPaths, flags, ins, isLive, outs, pageById, plural, refresh, routeFromHome, scopeOf,
+  PLACEMENT_LABEL, SCOPE_MENU, SCOPE_WORD, activePages, depthWithoutAuto, findPaths, flags, ins, isLive, outs, pageById, plural, refresh, routeFromHome, scopeOf,
   setFocus, setTier, suggestedLinks, state, statusBadge, tierBadge, tierBg, tierCode, tierEdge, tierIdOf, tierLabel, tierPosition, tiers,
 } from './il-model.js';
 import { closeInspector, openInspector } from './il-drawer.js';
@@ -455,7 +457,8 @@ function column(label, nodes, focus = false) {
 }
 
 const MENU_ROW = 'flex h-row-compact w-full items-center gap-2 rounded-sm px-2 text-left hover:bg-surface-hover';
-const CONTROL = 'flex size-7 items-center justify-center rounded-sm text-foreground-secondary hover:bg-surface-hover disabled:text-foreground-disabled disabled:hover:bg-transparent';
+// IconButton of the app: a ghost button, size-control-sm, with the primary outline while it is on (button-variants.ts)
+const CONTROL = 'inline-flex size-control-sm shrink-0 items-center justify-center rounded-md border border-transparent text-foreground-secondary hover:bg-surface-hover hover:text-foreground aria-pressed:border-primary aria-pressed:bg-surface-selected aria-pressed:text-foreground disabled:text-foreground-disabled disabled:hover:bg-transparent';
 const SHORTCUTS = [
   ['Drag the background, or scroll', 'Pan'],
   ['Pinch, or Ctrl or Cmd and scroll', 'Zoom toward the cursor'],
@@ -591,12 +594,12 @@ function buildCanvas() {
     button.addEventListener('click', run);
     return button;
   };
-  const controls = el('div', 'absolute bottom-3 left-3 flex items-center gap-0.5 rounded-md border border-border bg-surface-elevated p-0.5 shadow-popover');
+  const controls = el('div', 'absolute bottom-3 left-3 flex items-center gap-1 rounded-md border border-border bg-surface p-1 shadow-popover');
   controls.setAttribute('role', 'toolbar');
   controls.setAttribute('aria-label', 'Canvas view');
   const zoomOut = control('zoom-out', 'Zoom out', () => zoomBy(0.8));
   const zoomIn = control('zoom-in', 'Zoom in', () => zoomBy(1.25));
-  const percent = el('button', `h-7 w-12 rounded-sm type-meta num text-foreground-secondary hover:bg-surface-hover ${FOCUS_RING}`);
+  const percent = el('button', `inline-flex h-control-sm min-w-12 items-center justify-center rounded-md border border-transparent px-2 type-body-strong num text-foreground-secondary hover:bg-surface-hover hover:text-foreground ${FOCUS_RING}`);
   percent.type = 'button';
   percent.setAttribute('aria-label', 'Zoom to 100%');
   percent.dataset.tip = 'Zoom to 100%';
@@ -620,19 +623,17 @@ function buildCanvas() {
     help.classList.toggle('block', open);
   });
   helpButton.setAttribute('aria-expanded', 'false');
-  const mapButton = control('square-dashed', 'Show the minimap', () => {
+  const mapButton = control('map', 'Show the minimap', () => {
     minimapOn = !minimapOn;
     minimap.root.style.display = minimapOn ? '' : 'none';
     mapButton.setAttribute('aria-pressed', String(minimapOn));
     mapButton.setAttribute('aria-label', minimapOn ? 'Hide the minimap' : 'Show the minimap');
     mapButton.dataset.tip = mapButton.getAttribute('aria-label');
-    mapButton.classList.toggle('bg-primary-subtle', minimapOn);
     if (minimapOn) minimap.update();
   });
   mapButton.setAttribute('aria-pressed', String(minimapOn));
-  mapButton.classList.toggle('bg-primary-subtle', minimapOn);
   minimap.root.style.display = minimapOn ? '' : 'none';
-  controls.append(zoomOut, percent, zoomIn, el('span', 'mx-0.5 h-4 w-px bg-border'), control('scan', 'Fit everything', fitView), control('crosshair', 'Centre on the focus page', centreOnFocus), resetLayout, mapButton, helpButton);
+  controls.append(zoomOut, percent, zoomIn, control('maximize-2', 'Fit everything', fitView), control('target', 'Centre on the focus page', centreOnFocus), resetLayout, mapButton, helpButton);
   function syncControls() {
     percent.textContent = `${Math.round(viewport.v.k * 100)}%`;
     zoomOut.disabled = viewport.v.k <= MIN_K + 0.001;
@@ -1514,39 +1515,25 @@ function pathFinder() {
 // Toolbar and footer
 
 function viewSwitch() {
-  const group = el('div', 'inline-flex h-control-sm p-0.5 rounded-md border border-border bg-surface-subtle gap-0.5');
-  group.setAttribute('role', 'group');
-  group.setAttribute('aria-label', 'View');
-  [['canvas', 'Canvas', 'workflow'], ['tree', 'Tree list', 'list-tree'], ['path', 'Path finder', 'route']].forEach(([value, label, name]) => {
-    const on = j().view === value;
-    const node = el('button', `px-2.5 rounded-sm flex items-center gap-1.5 whitespace-nowrap type-body ${FOCUS_RING} ${on ? 'bg-surface border border-border-strong type-body-strong text-foreground' : 'text-foreground-secondary hover:text-foreground'}`);
-    node.type = 'button';
-    node.setAttribute('aria-pressed', String(on));
-    node.dataset.restore = `journey-view:${value}`;
-    node.setAttribute('aria-label', label);
-    node.dataset.tip = label;
-    // Labels from xl; below that the icons carry the three views, which leaves room for the controls on one line
-    node.append(icon(name, 'size-icon-sm'), el('span', 'hidden xl:inline', label));
-    node.addEventListener('click', () => {
-      if (j().view === value) return;
-      j().view = value;
-      restore = `journey-view:${value}`;
-      refresh();
-    });
-    group.append(node);
+  const group = appSegmented(el, icon, [['canvas', 'Canvas', 'workflow'], ['tree', 'Tree list', 'list-tree'], ['path', 'Path finder', 'route']], j().view, 'View', (value) => {
+    if (j().view === value) return;
+    j().view = value;
+    restore = `journey-view:${value}`;
+    refresh();
+  });
+  group.querySelectorAll('button').forEach((node, index) => {
+    node.dataset.restore = `journey-view:${['canvas', 'tree', 'path'][index]}`;
   });
   return group;
 }
 
 /** A button with a popover of every page (search, tier badge); `onPick(id)` runs after it closes. */
-function pagePicker({ prefix, current, onPick, ariaLabel, popoverLabel }) {
+function pagePicker({ current, onPick, ariaLabel, popoverLabel }) {
   const page = pageById(current);
-  const trigger = el('button', `${BUTTON_SM} max-w-80 ${FOCUS_RING}`);
+  const trigger = el('button', `${APP_BUTTON_SM} max-w-80 ${FOCUS_RING}`);
   trigger.type = 'button';
   trigger.setAttribute('aria-label', `${ariaLabel}: ${page.path}. Change it.`);
-  if (prefix) trigger.append(el('span', 'type-body text-foreground-secondary whitespace-nowrap', prefix));
-  else trigger.append(icon('crosshair', 'size-icon text-foreground-tertiary'));
-  trigger.append(el('span', 'truncate type-table', page.path), icon('chevron-down', 'size-icon-sm text-foreground-tertiary'));
+  trigger.append(icon('crosshair', 'size-icon-sm text-foreground-tertiary'), el('span', 'truncate type-table', page.path), icon('chevron-down', 'size-icon-sm text-foreground-tertiary'));
   popover(trigger, (panel, api) => {
     const search = el('input', `${FIELD} w-full`);
     search.type = 'search';
@@ -1589,28 +1576,25 @@ function pagePicker({ prefix, current, onPick, ariaLabel, popoverLabel }) {
 
 const focusPicker = () => pagePicker({ current: j().focus, onPick: setFocus, ariaLabel: 'Focus page', popoverLabel: 'Choose the focus page' });
 
-function cardsSwitch() {
-  const group = segmented([['editorial', 'Editorial'], ['all', 'All links']], j().cards, (value) => {
+/** "Links: Editorial": the link scope menu of every tab (scope-menu.tsx). */
+function scopeMenu() {
+  const group = menuSelect('Links', SCOPE_MENU, j().cards, (value) => {
     if (j().cards === value) return;
     j().cards = value;
-    restore = `journey-cards:${value}`;
     [j().opened, j().more, j().groups, j().pinned, j().treeOpen].forEach((set) => set.clear());
     refresh();
   }, 'Links shown as cards');
   group.title = 'Links shown as cards';
-  group.querySelectorAll('button').forEach((node, index) => {
-    node.dataset.restore = `journey-cards:${['editorial', 'all'][index]}`;
-  });
   return group;
 }
 
 function layoutSwitch() {
-  const group = segmented([['step', 'By step'], ['tier', 'By tier']], j().layout, (value) => {
+  const group = appSegmented(el, icon, [['step', 'By step'], ['tier', 'By tier']], j().layout, 'Canvas layout', (value) => {
     if (j().layout === value) return;
     j().layout = value;
     restore = `journey-layout:${value}`;
     refresh();
-  }, 'Canvas layout');
+  });
   group.title = 'By step: the click journey. By tier: lanes from T4 to T1, so links up toward the money pages read left to right.';
   group.querySelectorAll('button').forEach((node, index) => {
     node.dataset.restore = `journey-layout:${['step', 'tier'][index]}`;
@@ -1618,50 +1602,38 @@ function layoutSwitch() {
   return group;
 }
 
-/** By tier: which tier lanes are shown, as one menu with a count instead of a chip per tier. The focus page's own lane always is. */
-function tiersMenu() {
+/**
+ * By tier: one chip for each tier and for Untiered, pressed while its lane is shown (layout-controls.tsx LaneChips). The
+ * lane of the focus page cannot be turned off, so its chip is pressed and disabled.
+ */
+function laneChips() {
   const focusLane = lanePos(j().focus);
-  const lanes = [{ pos: 99, label: 'Untiered' }, ...tiers.slice().reverse().map((tier) => ({ pos: tierPosition(tier.id), label: tierLabel(tier.id) }))];
-  const on = (lane) => lane.pos === focusLane || !j().laneHide.has(lane.pos);
-  const trigger = el('button', `${BUTTON_SM} aria-expanded:bg-surface-selected ${FOCUS_RING}`);
-  trigger.type = 'button';
-  trigger.dataset.restore = 'journey-tiers';
-  const count = el('span', 'num type-label text-foreground-tertiary', '');
-  trigger.append(icon('layers', 'size-icon-sm text-foreground-tertiary'), el('span', '', 'Tiers'), count, icon('chevron-down', 'size-icon-sm text-foreground-tertiary'));
-  const sync = () => {
-    count.textContent = `${lanes.filter(on).length} of ${lanes.length}`;
-    trigger.setAttribute('aria-label', `Tiers shown: ${count.textContent}`);
-  };
-  popover(trigger, (panel) => {
-    panel.classList.add('p-1');
-    lanes.forEach((lane) => {
-      const row = el('button', `${MENU_ROW} ${FOCUS_RING}`);
-      row.type = 'button';
-      row.setAttribute('role', 'menuitemcheckbox');
-      const mark = icon('check', 'size-icon-sm text-primary-text');
-      row.append(el('span', 'flex-1 truncate', lane.label), mark);
-      const paint = () => {
-        mark.style.visibility = on(lane) ? 'visible' : 'hidden';
-        row.setAttribute('aria-checked', String(on(lane)));
-      };
-      paint();
-      if (lane.pos === focusLane) {
-        row.disabled = true;
-        row.title = 'The focus page is in this tier, so it stays';
-      }
-      // The menu stays open, so several tiers can be turned off in one go; the canvas redraws behind it
-      row.addEventListener('click', () => {
-        if (j().laneHide.has(lane.pos)) j().laneHide.delete(lane.pos);
-        else j().laneHide.add(lane.pos);
-        paint();
-        sync();
-        active?.rebuild(null);
-      });
-      panel.append(row);
+  const lanes = [{ pos: 99, label: 'Untiered', code: 'Untiered' }, ...tiers.slice().reverse().map((tier) => ({ pos: tierPosition(tier.id), label: tierLabel(tier.id), code: tierCode(tier.id) }))];
+  const row = el('div', 'border-b border-border-subtle px-3 py-2');
+  const group = el('div', 'flex flex-wrap items-center gap-1.5');
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', 'Tiers shown');
+  lanes.forEach((lane) => {
+    const locked = lane.pos === focusLane;
+    const chip = el('button', `inline-flex h-control-sm shrink-0 items-center justify-center rounded-md border px-2 whitespace-nowrap type-body-strong ${FOCUS_RING} ${locked ? 'border-transparent bg-surface-disabled text-foreground-disabled' : 'border-border bg-surface text-foreground hover:bg-surface-hover aria-pressed:border-primary aria-pressed:bg-surface-selected'}`, lane.code);
+    chip.type = 'button';
+    chip.setAttribute('aria-label', lane.label);
+    chip.setAttribute('aria-pressed', String(locked || !j().laneHide.has(lane.pos)));
+    chip.dataset.restore = `journey-lane:${lane.pos}`;
+    if (locked) {
+      chip.disabled = true;
+      chip.title = 'The focus page is in this tier, so it stays';
+    }
+    chip.addEventListener('click', () => {
+      if (j().laneHide.has(lane.pos)) j().laneHide.delete(lane.pos);
+      else j().laneHide.add(lane.pos);
+      chip.setAttribute('aria-pressed', String(!j().laneHide.has(lane.pos)));
+      active?.rebuild(null);
     });
-  }, { label: 'Tiers shown' });
-  sync();
-  return trigger;
+    group.append(chip);
+  });
+  row.append(group);
+  return row;
 }
 
 /**
@@ -1669,24 +1641,12 @@ function tiersMenu() {
  * right. When it does not fit, the controls drop together to a second line, right aligned, instead of breaking apart.
  */
 function toolbar() {
-  const bar = el('div', 'flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border-subtle px-3 py-2');
-  const picker = j().view === 'path'
-    ? pagePicker({ prefix: 'Find the way to', current: j().focus, onPick: setFocus, ariaLabel: 'Find the way to', popoverLabel: 'Choose the page to find the way to' })
-    : focusPicker();
-  picker.classList.add('w-full');
-  const pickerBox = el('div', 'min-w-0 max-w-80 flex-[1_1_11rem]');
-  pickerBox.append(picker);
-  bar.append(viewSwitch(), pickerBox);
-  if (j().view === 'path') {
-    bar.append(el('span', 'type-meta text-foreground-tertiary', 'from the home page'));
-    return bar;
-  }
-  const controls = el('div', 'ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2');
-  controls.append(cardsSwitch());
-  if (j().view === 'canvas') {
-    controls.append(layoutSwitch());
-    if (j().layout === 'tier') controls.append(tiersMenu());
-  }
+  const bar = el('div', 'flex flex-wrap items-center gap-3 border-b border-border-subtle px-3 py-2');
+  const path = j().view === 'path';
+  bar.append(viewSwitch(), path
+    ? pagePicker({ current: j().focus, onPick: setFocus, ariaLabel: 'Find the way to', popoverLabel: 'Choose the page to find the way to' })
+    : focusPicker(), scopeMenu());
+  if (j().view === 'canvas') bar.append(layoutSwitch());
   if (j().view === 'tree') {
     const follow = selectField([['out', 'Links out'], ['in', 'Links in']], j().treeDir, (value) => {
       j().treeDir = value;
@@ -1695,9 +1655,8 @@ function toolbar() {
       refresh();
     }, 'Follow');
     follow.dataset.restore = 'journey-follow';
-    controls.append(follow);
+    bar.append(follow);
   }
-  bar.append(controls);
   return bar;
 }
 
@@ -1754,6 +1713,7 @@ export function render(host) {
   active = null;
   const panel = el('div', 'rounded-lg border border-border bg-surface overflow-hidden');
   panel.append(toolbar());
+  if (j().view === 'canvas' && j().layout === 'tier') panel.append(laneChips());
   let canvas = null;
   if (j().view === 'canvas') {
     canvas = buildCanvas();
