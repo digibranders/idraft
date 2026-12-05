@@ -16,7 +16,6 @@ import { GROUPS } from './kw-grouped-data.js';
 import { createSelect } from './aiov-controls.js';
 import { NEUTRAL_BADGE, el, icon } from './aiov-parts.js';
 import { initCannibalizationInspector, openCannibalizationKeyword, refreshCannibalizationInspector } from './canni-inspector.js';
-import { hideTopbarMarket, showTopbarMarket } from './page-market.js';
 
 const ui = window.PreviewUI;
 const view = ui.$('[data-view="cannibalization"]');
@@ -658,8 +657,6 @@ export const rowsOf = () => keywordRows({ device: state.device, group: state.gro
 
 function render() {
   if (ui.currentRoute().view !== 'cannibalization') return;
-  // The ranks of the tracked keywords are read for one country (kw-grouped-data.js), so the market is a fact of the page, not a filter
-  showTopbarMarket({ place: 'India', tip: 'Keyword ranks are read for India. The pages that compete for a keyword are the ones that rank for it there.' });
   [deviceSelect, groupSelect, periodSelect].forEach((select) => select.refresh());
   reset.classList.toggle('invisible', isDefaultScope());
   reset.classList.toggle('max-lg:hidden', isDefaultScope());
@@ -682,7 +679,6 @@ window.addEventListener('preview-route', (event) => {
 });
 window.addEventListener('preview-leave', (event) => {
   if (event.detail.from !== 'cannibalization') return;
-  hideTopbarMarket();
   history.replaceState(null, '', location.pathname + location.hash);
 });
 
