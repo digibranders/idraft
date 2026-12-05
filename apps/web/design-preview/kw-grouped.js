@@ -504,7 +504,9 @@ function syncButton() {
 
 /** An icon-only button of the top bar: 36 px, a 18 px icon, the name as its tooltip (components/app/shell/top-bar.tsx). */
 function topBarButton(iconName, label, tip = label, kind = GHOST) {
-  const node = button(kind, 'size-control', [icon(iconName, 'shrink-0 size-icon-md')], label);
+  // The filled Add button is 32 px with a 16 px icon, as the location chip and the avatar beside it; a 36 px fill looks oversized
+  const small = kind === PRIMARY;
+  const node = button(kind, small ? ICON_SM : 'size-control', [icon(iconName, `shrink-0 ${small ? 'size-icon-sm' : 'size-icon-md'}`)], label);
   node.dataset.tip = tip;
   return node;
 }
