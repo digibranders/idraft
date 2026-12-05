@@ -3,7 +3,7 @@
  * The drawers of the grouped Rankings mock, built as the app builds them (features/rankings/keyword-inspector and
  * grouped/group-inspector, components/app/inspector): a floating card with the title, its scope badges, Check now and
  * the position in the list, then the Overview tab of cards for a keyword (the metrics, the rank history, the volume by
- * month, tracking and competitors) or the figures and the keywords of a group.
+ * month and competitors) or the figures and the keywords of a group.
  * It opens from a row, closes with Escape and steps through the keywords of the table in its order.
  */
 import { UNGROUPED, archiveKeywords, deleteKeywords, groupNames, moveKeywords, recheck, series, store } from './kw-grouped-data.js';
@@ -12,10 +12,9 @@ import { confirmDialog } from './kw-dialog.js';
 import { el, NEUTRAL_BADGE } from './prompts-parts.js';
 import { listRow } from './prompts-extra-cells.js';
 import { chartHost, mountChart } from './aiov-charts.js';
-import { addScope, derived, groupOf, intentsOf, isRank, measures, monthly, plural, rankedBrands, refresh, shown, state, volumeText } from './kw-grouped-model.js';
+import { addScope, derived, groupOf, isRank, measures, monthly, plural, rankedBrands, refresh, shown, state, volumeText } from './kw-grouped-model.js';
 import { GHOST, ICON_SM, LINK, PRIMARY, SECONDARY, SIZE_SM, button, rankCell } from './kw-grouped-cells.js';
-import { INTENTS } from './intent-badges.js';
-import { openAdd, openRename, confirmDeleteGroup } from './kw-grouped-dialogs.js';
+import { openAdd, openRename, openTracking, confirmDeleteGroup } from './kw-grouped-dialogs.js';
 
 let host = null;
 let disposers = [];
@@ -354,7 +353,6 @@ function metricStrip(keyword) {
   return group;
 }
 
-const added = (keyword) => `${derived(keyword).added.replace(',', ', 2026 ·').replace(/(\d{2}:\d{2})/, '$1 GMT+5:30')} by Ana Brandt`;
 
 /** The group picker the chip opens (keyword-inspector/group-chip.tsx): the project's groups, Cancel and Save. */
 function groupPicker(chip, keyword) {
@@ -395,7 +393,6 @@ function groupPicker(chip, keyword) {
 function keywordPanel(keyword) {
   const panel = el('div', 'min-w-0 rounded-xs outline-none focus-visible:focus-ring flex flex-col gap-3 p-4');
   panel.setAttribute('role', 'tabpanel');
-  const intents = intentsOf(keyword);
   // The brands of the Brands column, best rank first with their rank: the competitors set up in the project are not listed
   const brands = rankedBrands(keyword);
   const rivals = el('div', '');
@@ -414,16 +411,6 @@ function keywordPanel(keyword) {
     metricStrip(keyword),
     rankHistory(keyword),
     volumeByMonth(keyword),
-    card('Tracking', 'sliders-horizontal', notYet('Editing tracking'), keyValues([
-      ['Target URL', plain('None')],
-      ['Priority', plain(String(keyword.priority))],
-      ['Intent', plain(intents.length === 0 ? 'Unknown' : intents.map((key) => INTENTS[key].label).join(', '))],
-      ['Funnel stage', plain('Unknown')],
-      ['Depth profile', plain('Standard')],
-      ['Schedule', plain("The project's default")],
-      ['Added through', plain('Added by hand')],
-      ['Added', plain(added(keyword))],
-    ])),
     card('Competitors', 'swords', null, rivals),
   );
   return panel;
@@ -532,6 +519,7 @@ function draw() {
         navigator.clipboard?.writeText(keyword.keyword);
         toast({ title: 'Keyword copied', tone: 'success' });
       }],
+      ['Edit tracking settings', () => openTracking(keyword)],
       [keyword.archived ? 'Unarchive keyword' : 'Archive keyword', () => {
         archiveKeywords(new Set([keyword.id]), !keyword.archived);
         closeDrawer();

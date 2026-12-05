@@ -329,3 +329,61 @@ export function openMove(ids, onDone) {
     } }),
   );
 }
+
+const STAGES = [['tofu', 'Top of funnel'], ['mofu', 'Middle of funnel'], ['bofu', 'Bottom of funnel'], ['retention', 'Retention'], ['unknown', 'Unknown']];
+const INTENT_CHOICES = [['informational', 'Informational'], ['commercial', 'Commercial'], ['transactional', 'Transactional'], ['navigational', 'Navigational'], ['local', 'Local'], ['unknown', 'Unknown']];
+const PRIORITY_CHOICES = [['1', '1, highest'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5, lowest']];
+
+/** A select of [value, label] pairs. */
+function choice(pairs, value) {
+  const node = el('select', SELECT);
+  pairs.forEach(([key, label]) => {
+    const item = el('option', '', label);
+    item.value = key;
+    node.append(item);
+  });
+  node.value = value;
+  return node;
+}
+
+/**
+ * Edit tracking settings (keyword-inspector/tracking-dialog.tsx, the form the Tracking card had): the target URL, the
+ * priority, the intent and the funnel stage, with Cancel and Save. Depth is changed from the Depth chip of the header.
+ */
+export function openTracking(keyword) {
+  const frame = openDialog({ title: 'Edit tracking settings', description: keyword.keyword, width: 'sm' });
+  const target = el('input', INPUT);
+  target.type = 'url';
+  target.value = keyword.target ?? '';
+  target.placeholder = 'https://eventussecurity.com/';
+  const priority = choice(PRIORITY_CHOICES, String(keyword.priority ?? 3));
+  const intent = choice(INTENT_CHOICES, keyword.intent ?? 'unknown');
+  const stage = choice(STAGES, keyword.stage ?? 'unknown');
+  const error = fieldError('Enter a full address that starts with http:// or https://');
+  error.hidden = true;
+  const save = button('Save', { className: BUTTON_PRIMARY });
+  save.addEventListener('click', () => {
+    const url = target.value.trim();
+    error.hidden = url === '' || /^https?:\/\/\S+$/.test(url);
+    if (!error.hidden) return;
+    keyword.target = url === '' ? null : url;
+    keyword.priority = Number(priority.value);
+    keyword.intent = intent.value;
+    keyword.stage = stage.value;
+    frame.close();
+    toast({ title: 'Tracking settings saved', tone: 'success' });
+    refresh();
+  });
+  frame.body.append(
+    el('div', 'flex flex-col gap-4'),
+  );
+  frame.body.firstChild.append(
+    field('Target URL', target, { hint: 'The page you want to rank for this keyword' }),
+    error,
+    field('Priority', priority),
+    field('Intent', intent, { hint: 'Setting it by hand keeps it when Labs sends a different one' }),
+    field('Funnel stage', stage),
+  );
+  frame.footer.append(button('Cancel', { className: BUTTON, onClick: frame.close }), save);
+  target.focus();
+}

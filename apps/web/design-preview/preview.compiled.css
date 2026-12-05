@@ -2512,9 +2512,6 @@
   .text-warning-text {
     color: var(--warning-text);
   }
-  .uppercase {
-    text-transform: uppercase;
-  }
   .italic {
     font-style: italic;
   }
