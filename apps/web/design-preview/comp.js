@@ -53,7 +53,8 @@ const changeCell = (value) => {
 };
 
 function strip(items, label) {
-  const dl = el('dl', 'grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-5 gap-px overflow-hidden rounded-lg border border-border bg-border');
+  const four = items.length === 4;
+  const dl = el('dl', `grid grid-cols-1 @xl:grid-cols-2 ${four ? '@4xl:grid-cols-4' : '@4xl:grid-cols-5'} gap-px overflow-hidden rounded-lg border border-border bg-border`);
   dl.setAttribute('aria-label', label);
   items.forEach(({ label: name, value, context }) => {
     const item = el('div', 'flex min-w-0 flex-col bg-surface px-5 py-3 @xl:[&:last-child:nth-child(odd)]:col-span-2 @4xl:[&:last-child:nth-child(odd)]:col-span-1');
@@ -103,6 +104,40 @@ function barCard(title, rows, format, height = CHART_HEIGHT) {
         yAxis: { type: 'value', ...axes.y, axisLabel: { ...axes.y.axisLabel, formatter: format } },
         tooltip: charts.tooltipTheme((list) => list.map((p) => ({ color: p.color, name: p.name, value: format(p.value) }))),
         series: [{ type: 'bar', barMaxWidth: 28, data: rows.map((r) => ({ value: r.value, itemStyle: { color: charts.token(r.token), borderRadius: [4, 4, 0, 0] } })) }],
+      };
+    }),
+  );
+  return card;
+}
+
+/** The full-width grouped bars of the app's AI visibility tab: a title row with the brands as chips, one group per platform. */
+function groupedCard(title, groups, series, format) {
+  const host = chartHost(240, title);
+  const body = el('div', 'flex flex-col');
+  body.append(host);
+  const card = compCard(title, 'How often each tracked brand is mentioned on each platform.', body, true);
+  const chips = el('ul', 'flex flex-wrap items-center gap-3');
+  chips.setAttribute('aria-label', `Series in ${title}`);
+  series.forEach((entry) => {
+    const dot = el('span', 'size-2 rounded-full');
+    queueMicrotask(() => { dot.style.background = charts.token(entry.token); });
+    const chip = el('span', 'inline-flex items-center gap-1.5 type-label');
+    chip.append(dot, document.createTextNode(entry.name));
+    const item = el('li', '');
+    item.append(chip);
+    chips.append(item);
+  });
+  card.firstChild.insertBefore(chips, card.firstChild.lastChild);
+  queueMicrotask(() =>
+    mountChart(host, () => {
+      const axes = charts.axisTheme();
+      return {
+        animation: false,
+        grid: { left: 44, right: 16, top: 12, bottom: 28, outerBoundsMode: 'none' },
+        xAxis: { type: 'category', data: groups, ...axes.x, axisLabel: { ...axes.x.axisLabel, interval: 0 } },
+        yAxis: { type: 'value', ...axes.y, axisLabel: { ...axes.y.axisLabel, formatter: format } },
+        tooltip: charts.tooltipTheme((list) => list.map((p) => ({ color: p.color, name: `${p.seriesName}, ${p.name}`, value: format(p.value) }))),
+        series: series.map((entry) => ({ type: 'bar', name: entry.name, barMaxWidth: 18, data: entry.values, itemStyle: { color: charts.token(entry.token), borderRadius: [3, 3, 0, 0] } })),
       };
     }),
   );
@@ -284,31 +319,38 @@ function visibilityTab({ model, entities }) {
   const cells = PLATFORMS.map((p) => ({ name: p.name, value: model.cells.visibility[p.code]?.value ?? null }));
   const best = [...cells].filter((c) => c.value !== null).sort((a, b) => b.value - a.value)[0];
   const totalLost = lost.reduce((sum, e) => sum + e.lost, 0);
+  const perPlatform = platformRates();
   return panel(
     strip(
       [
         { label: 'Your mention rate', value: pct(own.mention), context: 'of answers mention your brand' },
-        { label: 'Your strongest platform', value: best?.name ?? 'Not known', context: best ? `${pct(best.value)} visibility` : null },
+        { label: 'Your strongest platform', value: best?.name ?? 'Not known', context: best ? `${pct(best.value)} mention rate` : null },
         { label: 'Prompts lost', value: formatInteger(totalLost), context: 'a competitor leads' },
         { label: 'Most prompts lost to', value: top?.name ?? 'Not known', context: top ? `${formatInteger(top.lost)} prompts` : null },
-        { label: 'Platforms with data', value: `${own.platforms} / ${PLATFORMS.length}`, context: null },
       ],
       'AI visibility summary',
     ),
-    grid3(
-      barCard('AI visibility by platform', cells.map((c) => ({ name: c.name, value: c.value ?? 0, token: 'chart-1' })), (v) => `${Math.round(v * 100)}%`),
-      barCard('Prompts lost by competitor', lost.map((e) => ({ name: e.name, value: e.lost, token: e.token })), (v) => String(Math.round(v))),
-      donutCard('Prompts compared', [{ name: 'You lead', value: lost.reduce((s, e) => s + e.ahead, 0) || 1, token: 'chart-1' }, { name: 'Close', value: lost.reduce((s, e) => s + e.close, 0) || 1, token: 'chart-other' }, { name: 'They lead', value: totalLost || 1, token: 'chart-3' }], { value: formatInteger(totalLost), label: 'lost' }),
+    groupedCard(
+      'Mention rate by platform',
+      PLATFORMS.map((p) => p.name),
+      entities.slice(0, 6).map((e, i) => ({ name: e.name, token: e.token, values: perPlatform.map((p) => p.entities[i]?.mention ?? 0) })),
+      (v) => `${Math.round(v * 100)}%`,
     ),
     table(
-      [
-        { header: 'Brand', cell: (e) => brand(e) },
-        { header: 'Mention rate', cell: (e) => el('span', 'num', pct(e.mention)) },
-        { header: 'Prompts lost', cell: (e) => el('span', 'num', formatInteger(e.lost)) },
-        { header: 'Prompts ahead', cell: (e) => el('span', 'num', formatInteger(e.ahead)) },
-        { header: 'Prompts checked', cell: (e) => el('span', 'num', formatInteger(e.compared)) },
-      ],
-      lost,
+      [{ header: 'Brand', cell: (e) => brand(e) }, ...perPlatform.map((p) => ({ header: p.name, cell: (e) => { const hit = p.entities.find((x) => x.name === e.name); return el('span', 'num', pct(hit ? hit.mention : null)); } }))],
+      entities.slice(0, 6),
+    ),
+    grid2(
+      donutCard('Prompts lost split', lost.filter((e) => !e.own).map((e) => ({ name: e.name, value: e.lost, token: e.token })), { value: formatInteger(totalLost), label: 'prompts lost' }),
+      table(
+        [
+          { header: 'Brand', cell: (e) => brand(e) },
+          { header: 'Prompts lost', cell: (e) => el('span', 'num', formatInteger(e.lost)) },
+          { header: 'Prompts ahead', cell: (e) => el('span', 'num', formatInteger(e.ahead)) },
+          { header: 'Prompts checked', cell: (e) => el('span', 'num', formatInteger(e.compared)) },
+        ],
+        lost,
+      ),
     ),
   );
 }
