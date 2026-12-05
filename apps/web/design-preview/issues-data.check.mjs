@@ -94,15 +94,18 @@ for (const result of results) {
   });
 }
 
-// The totals count pages once and leave out sample checks and the link to Cannibalization
+// The totals count pages once and leave out the link to Cannibalization
 const totals = summary(results, pages.length);
+const ran = results.filter((result) => result.kind !== 'link');
+const pagesOf = (list) => new Set(list.flatMap((result) => result.findings.map((finding) => finding.page.id))).size;
 assert.equal(totals.pages, 11);
-assert.equal(totals.checks, CHECKS.filter((check) => check.find).length);
-assert.equal(totals.error, new Set([...found('status-4xx'), ...found('redirect-broken'), ...found('sitemap-broken'), ...found('broken-internal-links'), ...found('title-missing')]).size);
+assert.equal(totals.checks, CHECKS.filter((check) => !check.link).length);
+assert.equal(totals.error, pagesOf(ran.filter((result) => result.severity === 'error')));
+assert.ok(totals.error >= new Set([...found('status-4xx'), ...found('redirect-broken'), ...found('sitemap-broken'), ...found('broken-internal-links'), ...found('title-missing')]).size);
 assert.ok(totals.withIssue <= totals.pages && totals.withIssue >= totals.error);
-assert.equal(totals.passed + results.filter((result) => result.kind === 'crawl' && result.findings.length > 0).length, totals.checks);
-const flooded = summary(results.map((result) => (result.kind === 'sample' ? { ...result, findings: pages.map((each) => ({ page: each, detail: '' })) } : result)), pages.length);
-assert.deepEqual(flooded, totals, 'sample findings never move a total');
+assert.equal(totals.passed + ran.filter((result) => result.findings.length > 0).length, totals.checks);
+const flooded = summary(results.map((result) => (result.kind === 'link' ? { ...result, findings: pages.map((each) => ({ page: each, detail: '' })) } : result)), pages.length);
+assert.deepEqual(flooded, totals, 'the link to Cannibalization never moves a total');
 
 // The table order keeps a category together, the most severe first
 const ordered = sortResults(results);

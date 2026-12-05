@@ -12,3 +12,7 @@ export const tabClass = (on) =>
   `h-tab px-0.5 border-b-2 shrink-0 inline-flex items-center gap-1.5 whitespace-nowrap select-none focus-visible:focus-ring-inset ${
     on ? 'border-primary type-body-strong text-primary-text' : 'border-transparent type-body text-foreground-secondary hover:text-foreground'
   }`;
+
+/** The page tabs as the app draws them (Tabs, underline): 24 px between tabs, no side padding. */
+export const APP_TAB_BAR = TAB_BAR.replace('gap-5', 'gap-6');
+export const appTabClass = (on) => tabClass(on).replace('px-0.5 ', '');

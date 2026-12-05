@@ -455,9 +455,9 @@ export function sortResults(results) {
   return [...results].sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category) || SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || b.findings.length - a.findings.length);
 }
 
-/** The strip. Only checks that ran on the crawl count: sample checks and the Cannibalization link stay out. */
+/** The strip. Every check that ran counts, as on the live project (Search Console, ranks and AI answers are connected); the Cannibalization link is not a check on pages. */
 export function summary(results, pageCount) {
-  const ran = results.filter((result) => result.kind === 'crawl');
+  const ran = results.filter((result) => result.kind !== 'link');
   const pagesWith = (severity) => new Set(ran.filter((result) => !severity || result.severity === severity).flatMap((result) => result.findings.map((finding) => finding.page.id))).size;
   return {
     pages: pageCount,

@@ -5,7 +5,9 @@
   :root, :host {
     --spacing: 0.25rem;
     --container-xs: 20rem;
+    --container-sm: 24rem;
     --container-md: 28rem;
+    --container-lg: 32rem;
     --font-weight-normal: 400;
     --font-weight-medium: 500;
     --leading-tight: 1.25;
@@ -567,6 +569,9 @@
   .ml-2 {
     margin-left: calc(var(--spacing) * 2);
   }
+  .ml-3 {
+    margin-left: calc(var(--spacing) * 3);
+  }
   .ml-auto {
     margin-left: auto;
   }
@@ -1100,6 +1105,9 @@
   .w-\[30\%\] {
     width: 30%;
   }
+  .w-auto {
+    width: auto;
+  }
   .w-command {
     width: var(--size-command);
   }
@@ -1193,11 +1201,17 @@
   .max-w-full {
     max-width: 100%;
   }
+  .max-w-lg {
+    max-width: var(--container-lg);
+  }
   .max-w-md {
     max-width: var(--container-md);
   }
   .max-w-reading {
     max-width: 45rem;
+  }
+  .max-w-sm {
+    max-width: var(--container-sm);
   }
   .max-w-tooltip-max {
     max-width: var(--size-tooltip-max);
@@ -1267,6 +1281,9 @@
   }
   .min-w-full {
     min-width: 100%;
+  }
+  .min-w-max {
+    min-width: max-content;
   }
   .min-w-px {
     min-width: 1px;
@@ -2042,6 +2059,9 @@
   .px-4 {
     padding-inline: calc(var(--spacing) * 4);
   }
+  .px-5 {
+    padding-inline: calc(var(--spacing) * 5);
+  }
   .px-6 {
     padding-inline: calc(var(--spacing) * 6);
   }
@@ -2708,6 +2728,9 @@
     border-top-style: var(--tw-border-style);
     border-top-width: 0px;
   }
+  .first\:px-4:first-child {
+    padding-inline: calc(var(--spacing) * 4);
+  }
   .first\:pt-0:first-child {
     padding-top: 0px;
   }
@@ -2721,6 +2744,9 @@
   .last\:border-b-0:last-child {
     border-bottom-style: var(--tw-border-style);
     border-bottom-width: 0px;
+  }
+  .last\:px-4:last-child {
+    padding-inline: calc(var(--spacing) * 4);
   }
   .last\:pr-0:last-child {
     padding-right: 0px;

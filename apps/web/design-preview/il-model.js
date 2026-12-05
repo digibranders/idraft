@@ -346,8 +346,9 @@ export function tierBadge(tierId, { withName = false } = {}) {
   return badge;
 }
 
-const TONE = { negative: 'bg-negative-subtle text-negative-text', warning: 'bg-warning-subtle text-warning-text', neutral: 'bg-surface-subtle text-foreground-secondary' };
-export const flagBadge = (flag) => el('span', `inline-flex h-badge items-center rounded-sm px-1.5 type-label whitespace-nowrap ${TONE[flag.tone]}`, flag.label);
+// The app's Badge: 12 px medium, a 1 px border (clear for the coloured tones), 8 px sides
+const TONE = { negative: 'border-transparent bg-negative-subtle text-negative-text', warning: 'border-transparent bg-warning-subtle text-warning-text', neutral: 'border-neutral-border bg-neutral-subtle text-neutral-text' };
+export const flagBadge = (flag) => el('span', `inline-flex shrink-0 items-center gap-1 type-micro whitespace-nowrap h-badge rounded-sm border px-2 ${TONE[flag.tone]}`, flag.label);
 export function statusBadge(page) {
   if (page.status === 200) return el('span', 'type-table num text-foreground-secondary', '200');
   return flagBadge({ label: String(page.status), tone: page.status === 301 ? 'warning' : 'negative' });

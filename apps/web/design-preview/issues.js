@@ -1,4 +1,4 @@
-/* global document, window, location, history, URLSearchParams */
+/* global document, window, location, history, URLSearchParams, ResizeObserver */
 /**
  * The Issues page of the static preview (route #/issues, tab #/issues/on-page): every problem the site crawl found, in
  * two tabs. Technical is what stops a page being reached, crawled or indexed; On-page is what the page itself says
@@ -13,8 +13,8 @@
  * the daily rank checks, Search Console, Google Analytics and AI answers. Clicks (Search Console) put the checks and the
  * pages inside a check in the order to fix them.
  *
- * The stored crawl holds no clicks, visits, ranks or citations, so those checks and every Clicks figure are sample data
- * here: they show a "Sample data" badge and stay out of the strip and the tab counts.
+ * The stored crawl holds no clicks, visits, ranks or citations, so those checks and every Clicks figure are drawn from sample
+ * numbers. The live project has all of them connected, so they show as plain checks and count in the strip and the tab counts.
  */
 import { formatInteger, formatPercent } from './vendor/format/number.js';
 import { SEVERITIES, SOURCES, TABS } from './issues-data.js';
@@ -26,8 +26,7 @@ import { closeInspector, openInspector } from './il-drawer.js';
 import { isConflict, keywordRows } from './canni-data.js';
 import { el, icon } from './aiov-parts.js';
 import { checkbox } from './prompts-parts.js';
-import { na } from './tables.js';
-import { TAB_BAR, tabClass } from './page-tabs.js';
+import { APP_TAB_BAR, appTabClass } from './page-tabs.js';
 
 const ui = window.PreviewUI;
 const view = ui.$('[data-view="issues"]');
@@ -78,13 +77,7 @@ const countOf = (result) => (result.kind === 'link' ? conflictCount() : result.f
 // Small pieces
 
 const plural = (n, one, many = `${one}s`) => `${formatInteger(n)} ${n === 1 ? one : many}`;
-const BUTTON = 'h-control px-3 rounded-md border border-border bg-surface flex items-center gap-2 whitespace-nowrap type-body-strong text-foreground hover:bg-surface-hover focus-visible:focus-ring';
-const BUTTON_SM = 'h-control-sm px-2 rounded-md border border-border bg-surface flex items-center gap-1.5 whitespace-nowrap type-body-strong text-foreground hover:bg-surface-hover focus-visible:focus-ring';
-const HEADER = 'sticky top-0 z-(--z-table-header) h-row-header border-b border-border bg-surface-subtle px-3 align-middle font-normal text-left type-label text-foreground-secondary not-last:border-r not-last:border-r-border-subtle';
-const CELL = 'border-b border-border-subtle px-3';
-const SAMPLE_BADGE = 'h-badge inline-flex shrink-0 items-center px-1.5 rounded-sm border border-dashed border-border-strong type-label text-foreground-secondary whitespace-nowrap';
-const SAMPLE_WHY = 'The stored crawl did not keep this field, so the pages are picked for the preview and stay out of the totals';
-
+const BUTTON_SM = 'h-control-sm px-2 rounded-md border border-border bg-surface inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap type-body-strong text-foreground hover:bg-surface-hover focus-visible:focus-ring';
 const severityOf = (id) => SEVERITIES.find((severity) => severity.id === id);
 function severityBadge(id) {
   const severity = severityOf(id);
@@ -92,55 +85,70 @@ function severityBadge(id) {
   badge.dataset.tip = severity.what;
   return badge;
 }
-function sampleBadge(why = SAMPLE_WHY) {
-  const badge = el('span', SAMPLE_BADGE, 'Sample data');
-  badge.dataset.tip = why;
-  return badge;
-}
 const sourceOf = (id) => SOURCES.find((source) => source.id === id);
 const CLICKS_WHAT = 'Google Search clicks on the pages with this issue in the last 28 days, from Search Console';
-const CLICKS_SAMPLE = 'The sample crawl has no Search Console numbers, so every Clicks figure on this page is illustrative';
 
 // -------------------------------------------------------------------------------------------------
 // Toolbar: the crawl on the left, Crawl now and Export on the right
 
-const title = el('h1', 'sr-only', 'Issues');
-const foundBy = createSelect({ name: 'Found by', options: FOUND_BY, get: () => state.source, set: (id) => set({ source: id }), width: 'min-w-56', triggerWidth: 'sm:w-52' });
-const foundByWrap = el('div', 'w-full shrink-0 sm:w-auto');
+const title = el('h1', 'sr-only outline-none', 'Issues');
+const foundBy = createSelect({ name: 'Found by', options: FOUND_BY, get: () => state.source, set: (id) => set({ source: id }), width: 'min-w-56', triggerWidth: 'sm:w-auto' });
+// The app's small select: 32 px high, 8 px sides
+foundBy.trigger.className = foundBy.trigger.className.replace(/\bh-control\b/, 'h-control-sm').replace(/\bpx-3\b/, 'px-2').replace('w-full', 'w-auto');
+const foundByWrap = el('div', 'max-w-full min-w-0 shrink-0');
 foundByWrap.append(foundBy.trigger);
-const crawlLine = el('p', 'min-w-0 flex-1 truncate type-meta');
-const crawlNow = el('button', BUTTON);
+const crawlLine = el('p', 'min-w-0 truncate type-meta text-foreground-secondary');
+const crawlNow = el('button', BUTTON_SM);
 crawlNow.type = 'button';
 crawlNow.dataset.previewNote = 'Crawl now';
-crawlNow.append(icon('refresh-cw', 'size-icon-sm'), el('span', '', 'Crawl now'));
-const exportButton = el('button', BUTTON);
+crawlNow.append(icon('refresh-cw', 'size-icon-sm'), 'Crawl now');
+const exportButton = el('button', BUTTON_SM);
 exportButton.type = 'button';
 exportButton.dataset.previewNote = 'Exporting this table';
-exportButton.append(icon('download', 'size-icon-sm'), el('span', '', 'Export'));
-const toolbar = el('section', 'flex flex-wrap items-center gap-x-4 gap-y-2');
-toolbar.setAttribute('aria-label', 'Crawl and actions');
-const actions = el('div', 'flex items-center gap-3');
-actions.append(crawlNow, exportButton);
-toolbar.append(foundByWrap, crawlLine, actions);
+exportButton.append(icon('download', 'size-icon-sm'), 'Export');
+const toolbar = el('div', '@container flex min-w-0 flex-col gap-2');
+const toolbarRow = el('div', 'flex w-full max-w-full min-w-0 flex-wrap items-center gap-x-4 gap-y-2');
+const actions = el('div', 'ml-auto flex min-h-control-sm max-w-full flex-wrap items-center gap-3');
+actions.append(crawlLine, crawlNow, exportButton);
+toolbarRow.append(foundByWrap, actions);
+toolbar.append(title, toolbarRow);
 
 // -------------------------------------------------------------------------------------------------
 // MetricStrip: six measures on one line each, the figure at the right, the definition in the tooltip
 
-const strip = el('dl', 'grid grid-cols-2 @xl:grid-cols-3 @5xl:grid-cols-6 gap-px overflow-hidden rounded-lg border border-border bg-border-subtle');
-const stripGroup = el('div', '@container');
+const strip = el('dl', 'grid overflow-hidden rounded-lg border border-border bg-surface');
+const stripGroup = el('div');
 stripGroup.setAttribute('role', 'group');
 stripGroup.setAttribute('aria-label', 'Measures');
 stripGroup.append(strip);
 
+// The app's MetricStrip (md): one row when every cell gets 140 px, else two rows
+const MIN_CELL = 140;
+function fitStrip() {
+  const count = strip.children.length;
+  const width = strip.clientWidth;
+  if (count === 0 || width === 0) return;
+  const columns = width >= count * MIN_CELL + (count - 1) ? count : Math.min(count, Math.max(2, Math.min(Math.ceil(count / 2), Math.floor(width / MIN_CELL))));
+  strip.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
+  [...strip.children].forEach((cell, index) => {
+    cell.classList.toggle('border-l', index % columns !== 0);
+    cell.classList.toggle('border-border-subtle', index % columns !== 0 || index >= columns);
+    cell.classList.toggle('border-t', index >= columns);
+  });
+}
+new ResizeObserver(fitStrip).observe(strip);
+
 function stripItem({ label, value, hint }) {
-  const item = el('div', 'flex h-control min-w-0 items-center gap-2 bg-surface px-3');
-  const dt = el('dt', 'min-w-0 flex-1 truncate type-meta text-foreground-secondary', label);
-  const dd = el('dd', 'flex shrink-0 items-center gap-1.5 rounded-sm outline-none focus-visible:focus-ring-inset');
-  dd.append(el('span', 'num type-body-strong text-foreground', value));
+  const item = el('div', 'flex min-w-0 flex-col px-5 py-3');
+  const dt = el('dt', 'flex min-w-0 items-center gap-1 type-meta');
+  dt.append(el('span', 'block min-w-0 truncate text-foreground-tertiary', label));
+  const dd = el('dd', 'flex min-w-0 flex-col outline-none focus-visible:focus-ring-inset');
+  const line = el('span', 'flex min-w-0 items-baseline gap-2');
+  line.append(el('span', 'shrink-0 num text-foreground type-metric', value));
+  dd.append(line);
   dd.tabIndex = 0;
   dd.dataset.tip = hint;
   dd.setAttribute('aria-label', `${label}: ${value}. ${hint}`);
-  item.dataset.tip = hint;
   item.append(dt, dd);
   return item;
 }
@@ -154,14 +162,15 @@ function renderStrip(totals) {
     stripItem({ label: 'Pages with an error', value: formatInteger(totals.error), hint: `${severityOf('error').what} ${once}` }),
     stripItem({ label: 'Pages with a warning', value: formatInteger(totals.warning), hint: `${severityOf('warning').what} ${once}` }),
     stripItem({ label: 'Pages with a notice', value: formatInteger(totals.notice), hint: `${severityOf('notice').what} ${once}` }),
-    stripItem({ label: 'Checks passed', value: `${formatInteger(totals.passed)} of ${formatInteger(totals.checks)}`, hint: 'Checks that ran on this crawl and found no page. Checks marked Sample data are not counted.' }),
+    stripItem({ label: 'Checks passed', value: `${formatInteger(totals.passed)} of ${formatInteger(totals.checks)}`, hint: 'Checks that ran on this crawl and found no page.' }),
   );
+  fitStrip();
 }
 
 // -------------------------------------------------------------------------------------------------
 // Tabs, in the route; they sit at the start of the panel's toolbar
 
-const tabs = el('div', TAB_BAR);
+const tabs = el('div', APP_TAB_BAR);
 tabs.setAttribute('role', 'tablist');
 tabs.setAttribute('aria-label', 'Issue types');
 const tabLinks = Object.fromEntries(TABS.map((tab, index) => [tab.id, Object.assign(el('a', ''), { href: index === 0 ? '#/issues' : `#/issues/${tab.id}` })]));
@@ -171,10 +180,10 @@ function renderTabs(found) {
   TABS.forEach((tab) => {
     const link = tabLinks[tab.id];
     const on = state.tab === tab.id;
-    link.className = tabClass(on);
+    link.className = appTabClass(on);
     link.setAttribute('role', 'tab');
     link.setAttribute('aria-selected', String(on));
-    const badge = el('span', 'inline-flex h-5 min-w-5 items-center justify-center rounded-sm bg-neutral-subtle px-1 type-label num text-neutral-text', formatInteger(found[tab.id]));
+    const badge = el('span', 'inline-flex h-badge min-w-5 items-center justify-center rounded-sm bg-surface-subtle px-1 num type-label text-foreground-secondary', formatInteger(found[tab.id]));
     badge.setAttribute('aria-hidden', 'true');
     link.replaceChildren(el('span', '', tab.label), badge, el('span', 'sr-only', `, ${plural(found[tab.id], 'issue')} found`));
   });
@@ -183,7 +192,7 @@ function renderTabs(found) {
 // -------------------------------------------------------------------------------------------------
 // The panel: toolbar, the text of an open check, table, empty state, footer
 
-const panel = el('section', 'flex min-h-96 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-surface');
+const panel = el('div', 'overflow-hidden rounded-lg border border-border bg-surface');
 const panelBar = el('div', 'flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border-subtle px-3 py-2');
 const barLead = el('div', 'flex min-w-0 items-center gap-3');
 const searchWrap = el('div', 'flex h-control-sm w-64 max-w-full min-w-0 items-center gap-2 rounded-md border border-border bg-surface px-2 has-[input:focus-visible]:focus-ring');
@@ -198,49 +207,21 @@ const barControls = el('div', 'flex flex-wrap items-center gap-3');
 panelBar.append(barLead, searchWrap, barControls);
 
 const about = el('div', 'hidden shrink-0 border-b border-border-subtle px-3 py-2');
-const scroller = el('div', 'relative isolate min-h-0 flex-1 overflow-auto');
-const table = el('table', 'w-full table-fixed border-separate border-spacing-0 type-table');
-const colgroup = el('colgroup');
-const thead = el('thead');
-const tbody = el('tbody');
-table.append(colgroup, thead, tbody);
+const scroller = el('div', 'relative overflow-x-auto');
 const empty = el('div', 'hidden flex-col items-center gap-2 px-4 py-12 text-center');
-scroller.append(table, empty);
-const footer = el('div', 'flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-border-subtle px-3 py-2');
-const footText = el('span', 'type-meta num');
-const footNote = el('span', 'ml-auto type-meta');
+scroller.append(empty);
+const footer = el('div', 'min-h-12 border-t border-border-subtle px-3 py-2');
+const footText = el('span', 'block type-meta num');
+const footNote = el('span', 'ml-3 type-meta');
 footer.append(footText, footNote);
 panel.append(panelBar, about, scroller, footer);
 // The page title is outside the toolbar: the toolbar and the strip are hidden while one check is open
 view.replaceChildren(title, toolbar, stripGroup, tabs, panel);
 
-function setColumns(specs) {
-  colgroup.replaceChildren(...specs.map((spec) => {
-    const col = el('col');
-    if (spec.width) col.style.width = `${spec.width}px`;
-    return col;
-  }));
-  table.style.minWidth = `${specs.reduce((total, spec) => total + (spec.width ?? spec.min), 0)}px`;
-  const row = el('tr');
-  specs.forEach((spec) => {
-    const th = el('th', `${HEADER} ${spec.right ? 'text-right' : ''}`);
-    th.scope = 'col';
-    if (spec.label) th.append(el('span', '', spec.label));
-    else th.append(el('span', 'sr-only', spec.hidden));
-    if (spec.sample) {
-      const badge = sampleBadge(spec.sample);
-      badge.classList.add('ml-2');
-      badge.dataset.keepCase = '';
-      th.append(badge);
-    }
-    if (spec.tip) th.dataset.tip = spec.tip;
-    row.append(th);
-  });
-  thead.replaceChildren(row);
-}
-
+/** The table the scroller shows: the list of checks (the app's ChecksTable) or the detail table of one check. */
+let shown = null;
 function showEmpty(heading, text, action) {
-  table.classList.toggle('hidden', heading !== null);
+  shown?.classList.toggle('hidden', heading !== null);
   empty.classList.toggle('hidden', heading === null);
   empty.classList.toggle('flex', heading !== null);
   if (heading === null) return;
@@ -252,19 +233,6 @@ function showEmpty(heading, text, action) {
     children.push(button);
   }
   empty.replaceChildren(...children);
-}
-
-/** A row that opens something: the whole row takes the click, the button in its first cell takes the keyboard. */
-function rowShell(label, open) {
-  const row = el('tr', 'group h-row cursor-pointer bg-surface hover:bg-surface-hover');
-  row.addEventListener('click', (event) => {
-    if (!event.target.closest('button')) open();
-  });
-  const button = el('button', 'flex min-w-0 max-w-full items-center gap-2 rounded-sm text-left outline-none focus-visible:focus-ring');
-  button.type = 'button';
-  button.setAttribute('aria-label', label);
-  button.addEventListener('click', open);
-  return { row, button };
 }
 
 /** A group of toggle buttons (one pressed), as the Cannibalization filters. */
@@ -286,15 +254,6 @@ function pills(label, options, current, onPick) {
 // -------------------------------------------------------------------------------------------------
 // The list of checks, one block per category
 
-const LIST_COLUMNS = [
-  { label: 'Issue', min: 340 },
-  { label: 'Severity', width: 104 },
-  { label: 'Found by', width: 144, tip: 'The data the check comes from' },
-  { label: 'Pages', width: 152, right: true, tip: 'Pages with this issue' },
-  { label: 'Clicks', width: 176, right: true, tip: CLICKS_WHAT, sample: CLICKS_SAMPLE },
-  { label: 'Example', width: 200 },
-  { hidden: 'Open', width: 44 },
-];
 
 function renderList({ results, totals }) {
   const needle = state.search.trim().toLowerCase();
@@ -314,90 +273,131 @@ function renderList({ results, totals }) {
   about.classList.add('hidden');
   about.replaceChildren();
 
-  setColumns(LIST_COLUMNS);
-  const rows = [];
-  visible.forEach((result, index) => {
-    if (result.category !== visible[index - 1]?.category) {
-      const group = el('tr');
-      const th = el('th', 'h-7 border-b border-border-subtle bg-surface-subtle px-3 text-left align-middle font-normal type-label text-foreground-secondary', result.category);
-      th.colSpan = LIST_COLUMNS.length;
-      group.append(th);
-      rows.push(group);
-    }
-    rows.push(checkRow(result, totals));
-  });
-  tbody.replaceChildren(...rows);
-  table.setAttribute('aria-label', `${TABS.find((tab) => tab.id === state.tab).label} checks`);
+  shown = checksTable(visible, totals);
+  scroller.replaceChildren(shown, empty);
+  footer.className = 'min-h-12 border-t border-border-subtle px-3 py-2';
+  footText.className = 'block type-meta num';
+  footNote.textContent = '';
+  footer.replaceChildren(footText, footNote);
+  panelBar.className = 'flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border-subtle px-3 py-2';
   showEmpty(visible.length === 0 ? 'No checks match' : null, 'Change the search, the severity or where the check is found, or show the passed checks.', {
     label: 'Clear filters',
     run: () => set({ severity: DEFAULTS.severity, source: DEFAULTS.source, search: '', passed: true }),
   });
 
   footText.textContent = `${plural(visible.length, 'check')} of ${formatInteger(inTab.length)} on this tab`;
-  footNote.textContent = 'Rows and columns marked Sample data are illustrative and stay out of the totals.';
+  footNote.textContent = '';
+}
+
+const NA = (reason) => {
+  const text = el('span', 'num type-table text-foreground-tertiary', 'Not known');
+  if (reason) {
+    text.dataset.tip = reason;
+    text.tabIndex = 0;
+    text.className += ' rounded-sm outline-none focus-visible:focus-ring-inset';
+  }
+  return text;
+};
+const LIST_CELL = 'border-t border-border-subtle px-3 first:px-4 last:px-4';
+const LIST_HEAD = 'h-row-header px-3 text-left type-table-header whitespace-nowrap first:px-4 last:px-4';
+
+/** The checks of one tab, one block per category under a header row (the app's ChecksTable). */
+function checksTable(visible, totals) {
+  const wrap = el('table', 'w-full min-w-max');
+  wrap.setAttribute('aria-label', `${TABS.find((tab) => tab.id === state.tab).label} checks`);
+  wrap.append(el('caption', 'sr-only', `${TABS.find((tab) => tab.id === state.tab).label} checks`));
+  const head = el('tr');
+  [['Issue', 'min-w-72'], ['Severity', ''], ['Found by', '', 'The data the check comes from'], ['Pages', '', 'Pages with this issue'], ['Clicks', '', CLICKS_WHAT], ['Example', ''], ['Open', '']].forEach(([label, className, tip]) => {
+    const th = el('th', `${LIST_HEAD} ${className}`);
+    th.scope = 'col';
+    if (label === 'Open') th.append(el('span', 'sr-only', label));
+    else th.append(label);
+    if (tip) th.dataset.tip = tip;
+    head.append(th);
+  });
+  const thead = el('thead', 'bg-surface-subtle');
+  thead.append(head);
+  wrap.append(thead);
+  const groups = [];
+  visible.forEach((result) => {
+    if (groups.at(-1)?.category !== result.category) groups.push({ category: result.category, results: [] });
+    groups.at(-1).results.push(result);
+  });
+  groups.forEach((group) => {
+    const body = el('tbody');
+    const row = el('tr', 'h-row-compact');
+    const th = el('th', 'border-t border-border-subtle bg-surface-subtle px-4 text-left align-middle type-subsection-title text-foreground', group.category);
+    th.scope = 'rowgroup';
+    th.colSpan = 7;
+    row.append(th);
+    body.append(row, ...group.results.map((result) => checkRow(result, totals)));
+    wrap.append(body);
+  });
+  return wrap;
 }
 
 function checkRow(result, totals) {
   const count = countOf(result);
   const link = result.kind === 'link';
   const open = () => (link ? (location.hash = result.link.href) : set({ issue: result.id, search: '' }));
-  const { row, button } = rowShell(`Open ${result.name}`, open);
-  button.append(el('span', `truncate ${count > 0 ? 'text-foreground' : 'text-foreground-secondary'}`, result.name));
+  const row = el('tr', 'h-row-compact cursor-pointer bg-surface hover:bg-surface-hover');
+  row.addEventListener('click', (event) => {
+    if (!event.target.closest('button, a')) open();
+  });
+  const name = el('th', `${LIST_CELL} text-left font-normal`);
+  name.scope = 'row';
+  const button = el('button', 'flex max-w-full min-w-0 items-center rounded-sm text-left outline-none focus-visible:focus-ring');
+  button.type = 'button';
+  button.setAttribute('aria-label', `Open ${result.name}`);
+  button.addEventListener('click', open);
+  button.append(el('span', 'block truncate type-subsection-title text-foreground', result.name));
   // The name comes first in the tooltip: a long one is cut off in the cell
   button.dataset.tip = `${result.name}. ${result.why}`;
-  const first = el('td', CELL);
-  first.append(button);
+  name.append(button);
 
-  const severity = el('td', CELL);
+  const severity = el('td', LIST_CELL);
   severity.append(severityBadge(result.severity));
 
   const source = sourceOf(result.source);
-  const found = el('td', `${CELL} text-foreground-secondary`);
+  const found = el('td', `${LIST_CELL} type-table text-foreground-secondary`);
   const where = el('span', 'block truncate', source.label);
   where.dataset.tip = source.what;
   found.append(where);
 
-  const pages = el('td', `${CELL} text-right`);
-  const figure = el('span', 'inline-flex items-center justify-end gap-2');
-  if (result.kind === 'sample') figure.append(sampleBadge());
-  const number = el('span', `num ${count > 0 ? 'type-body-strong text-foreground' : 'text-foreground-tertiary'}`, link ? plural(count, 'keyword') : formatInteger(count));
-  if (!link && totals.pages > 0) number.dataset.tip = `${formatPercent(count / totals.pages, { decimals: count > 0 && count / totals.pages < 0.005 ? 1 : 0 })} of the ${formatInteger(totals.pages)} pages crawled`;
-  figure.append(number);
-  pages.append(figure);
-
-  const clicks = el('td', `${CELL} text-right num ${result.clicks > 0 ? 'text-foreground' : 'text-foreground-tertiary'}`);
-  if (link) clicks.append(na('Counted in keywords from the daily rank checks, not in pages'));
-  else clicks.textContent = formatInteger(result.clicks);
-
-  const example = el('td', `${CELL} text-foreground-secondary`);
-  if (link) example.append(el('span', 'truncate', 'Found by the rank checks, on its own page'));
-  else if (count === 0) {
-    const ok = el('span', 'inline-flex items-center gap-1.5');
-    ok.append(icon('circle-check', 'size-icon-sm text-positive-text'), el('span', '', 'Passed'));
-    example.append(ok);
+  const pages = el('td', LIST_CELL);
+  if (count === 0) {
+    const passed = el('span', 'inline-flex items-center gap-1.5 type-table text-foreground-secondary');
+    passed.append(icon('circle-check', 'size-icon-sm text-positive-text'), 'Passed');
+    pages.append(passed);
   } else {
-    const path = el('span', 'block truncate', result.findings[0].page.path);
-    path.dataset.tip = result.findings[0].page.path;
-    example.append(path);
+    const number = el('span', 'num type-table-strong text-foreground', link ? plural(count, 'keyword') : formatInteger(count));
+    if (!link && totals.pages > 0) number.dataset.tip = `${formatPercent(count / totals.pages, { decimals: count / totals.pages < 0.005 ? 1 : 0 })} of the ${formatInteger(totals.pages)} pages crawled`;
+    pages.append(number);
   }
 
-  const go = el('td', `${CELL} text-foreground-tertiary`);
+  const clicks = el('td', LIST_CELL);
+  if (link) clicks.append(NA('Counted in keywords from the daily rank checks, not in pages'));
+  else clicks.append(el('span', `num type-table ${result.clicks > 0 ? 'text-foreground' : 'text-foreground-tertiary'}`, formatInteger(result.clicks)));
+
+  const example = el('td', `${LIST_CELL} type-table text-foreground-secondary`);
+  if (count > 0 && !link) {
+    const path = el('span', 'block max-w-xs truncate font-mono', result.findings[0].page.path);
+    path.dataset.tip = result.findings[0].page.path;
+    example.append(path);
+  } else example.append(NA(link ? '' : 'No page to show'));
+
+  const go = el('td', `${LIST_CELL} text-foreground-tertiary`);
   go.append(icon(link ? 'arrow-up-right' : 'chevron-right', 'size-icon-sm'));
-  row.append(first, severity, found, pages, clicks, example, go);
+  row.append(name, severity, found, pages, clicks, example, go);
   return row;
 }
 
 // -------------------------------------------------------------------------------------------------
 // One check: what it is, how to fix it, and the pages it found
 
-const DETAIL_COLUMNS = [
-  { label: 'Page', min: 264 },
-  { label: 'What was found', width: 264 },
-  { label: 'Clicks', width: 168, right: true, tip: 'Google Search clicks on the page in the last 28 days, from Search Console. The pages with the most clicks come first', sample: CLICKS_SAMPLE },
-  { label: 'Status', width: 96 },
-  { label: 'Tier', width: 112 },
-  { label: 'Links in', width: 96, right: true, tip: 'Pages of the site that link to this page, any placement' },
-];
+const PAGE_SIZE = 50;
+let pageIndex = 0;
+let pagedIssue = '';
 
 function renderDetail({ site }, result) {
   const needle = state.search.trim().toLowerCase();
@@ -407,15 +407,16 @@ function renderDetail({ site }, result) {
   back.type = 'button';
   back.append(icon('chevron-left', 'size-icon-sm'), el('span', '', 'All issues'));
   back.addEventListener('click', () => set({ issue: '', search: '' }));
-  const name = el('h2', 'min-w-0 truncate type-body-strong text-foreground', result.name);
+  const name = el('h2', 'min-w-0 truncate type-subsection-title text-foreground outline-none', result.name);
   name.dataset.tip = result.name;
   const source = sourceOf(result.source);
   const where = flagBadge({ label: `Found by: ${source.label}`, tone: 'neutral' });
   where.dataset.tip = source.what;
   tabs.hidden = true;
   barLead.hidden = false;
+  barLead.className = 'contents';
+  panelBar.className = 'flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border-subtle px-3 py-1.5';
   barLead.replaceChildren(back, name, severityBadge(result.severity), where);
-  if (result.kind === 'sample') barLead.append(sampleBadge());
   // The page's own toolbar is hidden here, so the export of this check's pages sits at the end of the bar
   const exportPages = el('button', BUTTON_SM);
   exportPages.type = 'button';
@@ -437,33 +438,87 @@ function renderDetail({ site }, result) {
   about.replaceChildren(grid);
   about.classList.remove('hidden');
 
-  setColumns(DETAIL_COLUMNS);
-  table.setAttribute('aria-label', `Pages: ${result.name}`);
-  tbody.replaceChildren(...visible.map(({ page, detail, clicks }) => {
+  // A new check starts on its first page, and so does a new search
+  const key = `${result.id}:${needle}`;
+  if (pagedIssue !== key) {
+    pagedIssue = key;
+    pageIndex = 0;
+  }
+  const from = pageIndex * PAGE_SIZE;
+  const rows = visible.slice(from, from + PAGE_SIZE);
+  shown = detailTable(site, result, rows, visible);
+  scroller.replaceChildren(shown, empty);
+  showEmpty(visible.length === 0 ? (result.findings.length === 0 ? 'No pages have this issue' : 'No pages match') : null, result.findings.length === 0 ? 'The check ran on this crawl and passed.' : 'Change the search.', result.findings.length === 0 ? { label: 'All issues', run: () => set({ issue: '', search: '' }) } : { label: 'Clear search', run: () => set({ search: '' }) });
+
+  footer.className = `${visible.length === 0 ? 'hidden ' : ''}flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 border-t border-border-subtle px-3 py-2`;
+  footText.className = 'type-meta num';
+  footText.textContent = `Showing ${formatInteger(from + 1)} to ${formatInteger(from + rows.length)} of ${plural(visible.length, 'page')}`;
+  footNote.className = 'type-meta';
+  footNote.textContent = `Crawl of ${currentCrawl().when.replace(/^(\d+) (\w+) \d{4}$/, '$2 $1')}`;
+  const pager = el('div', 'ml-auto flex items-center gap-2');
+  [['chevron-left', 'Previous page', pageIndex === 0, -1], ['chevron-right', 'Next page', from + PAGE_SIZE >= visible.length, 1]].forEach(([name, label, off, step]) => {
+    const button = el('button', `size-control-sm shrink-0 rounded-md border border-border bg-surface inline-flex items-center justify-center text-foreground ${off ? 'text-foreground-disabled' : 'hover:bg-surface-hover'} focus-visible:focus-ring`);
+    button.type = 'button';
+    button.setAttribute('aria-label', label);
+    button.dataset.tip = label;
+    if (off) button.setAttribute('aria-disabled', 'true');
+    button.append(icon(name, 'size-icon-sm'));
+    button.addEventListener('click', () => {
+      if (off) return;
+      pageIndex += step;
+      render();
+    });
+    pager.append(button);
+  });
+  footer.replaceChildren(footText, footNote, pager);
+}
+
+/** The pages of one check (the app's CheckView table). */
+function detailTable(site, result, rows) {
+  const wrap = el('table', 'w-full min-w-max');
+  wrap.setAttribute('aria-label', `Pages: ${result.name}`);
+  wrap.append(el('caption', 'sr-only', `Pages of ${result.name}`));
+  const head = el('tr');
+  [['Page', 'min-w-64'], ['What was found', 'min-w-64'], ['Clicks', '', 'Google Search clicks on the page in the last 28 days, from Search Console'], ['Status', ''], ['Tier', ''], ['Links in', '', 'Pages of the site that link to this page, any placement']].forEach(([label, className, tip]) => {
+    const th = el('th', `${LIST_HEAD} ${className}`, label);
+    th.scope = 'col';
+    if (tip) th.dataset.tip = tip;
+    head.append(th);
+  });
+  const thead = el('thead', 'bg-surface-subtle');
+  thead.append(head);
+  const body = el('tbody');
+  body.append(...rows.map(({ page, detail, clicks }) => {
     // From a check, the drawer opens on its Issues tab and steps through the pages of this check
-    const { row, button } = rowShell(`Open ${page.path}`, () => openInspector(page.id, 'issues', () => visible.map((entry) => entry.page.id)));
-    button.append(el('span', 'truncate text-foreground', page.path));
+    const open = () => openInspector(page.id, 'issues', () => rows.map((entry) => entry.page.id));
+    const row = el('tr', 'h-row-compact cursor-pointer bg-surface hover:bg-surface-hover');
+    row.addEventListener('click', (event) => {
+      if (!event.target.closest('button, a')) open();
+    });
+    const first = el('th', `${LIST_CELL} text-left font-normal`);
+    first.scope = 'row';
+    const button = el('button', 'flex max-w-full min-w-0 items-center rounded-sm text-left outline-none focus-visible:focus-ring');
+    button.type = 'button';
+    button.setAttribute('aria-label', `Open ${page.path}`);
+    button.addEventListener('click', open);
+    button.append(el('span', 'block max-w-sm truncate font-mono type-table text-foreground', page.path));
     button.dataset.tip = page.title ? `${page.title} (${HOST}${page.path})` : `${HOST}${page.path}`;
-    const first = el('td', CELL);
     first.append(button);
-    const found = el('td', `${CELL} text-foreground-secondary`);
-    if (detail) {
-      const line = el('span', 'block truncate', detail);
-      line.dataset.tip = detail;
-      found.append(line);
-    } else found.append(na('Not kept in the stored crawl'));
-    const status = el('td', CELL);
-    status.append(statusBadge(page));
-    const tier = el('td', CELL);
+    const found = el('td', `${LIST_CELL} type-table text-foreground-secondary`);
+    if (detail) found.append(el('span', 'block max-w-lg truncate', detail));
+    else found.append(NA('No detail for this page'));
+    const clickCell = el('td', LIST_CELL);
+    clickCell.append(el('span', `num type-table ${clicks > 0 ? 'text-foreground' : 'text-foreground-tertiary'}`, formatInteger(clicks)));
+    const status = el('td', LIST_CELL);
+    if (page.status === 200) status.append(el('span', 'num type-table text-foreground-secondary', '200'));
+    else status.append(statusBadge(page));
+    const tier = el('td', LIST_CELL);
     tier.append(tierBadge(tierIdOf(page)));
-    row.append(first, found, el('td', `${CELL} text-right num ${clicks > 0 ? 'text-foreground' : 'text-foreground-tertiary'}`, formatInteger(clicks)), status, tier, el('td', `${CELL} text-right num text-foreground`, formatInteger(site.ins(page.id, 'all').length)));
+    row.append(first, found, clickCell, status, tier, el('td', `${LIST_CELL} num type-table text-foreground`, formatInteger(site.ins(page.id, 'all').length)));
     return row;
   }));
-  if (result.findings.length === 0) showEmpty('No pages have this issue', 'The check ran on this crawl and passed.', { label: 'All issues', run: () => set({ issue: '', search: '' }) });
-  else showEmpty(visible.length === 0 ? 'No pages match' : null, 'Change the search.', { label: 'Clear search', run: () => set({ search: '' }) });
-
-  footText.textContent = `${plural(visible.length, 'page')} of ${formatInteger(result.findings.length)}`;
-  footNote.textContent = `${result.kind === 'sample' ? 'Sample data: not counted in the totals. ' : ''}Crawl of ${currentCrawl().when}.`;
+  wrap.append(thead, body);
+  return wrap;
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -473,7 +528,7 @@ function render() {
   if (ui.currentRoute().view !== 'issues') return;
   const data = audit();
   const crawl = currentCrawl();
-  crawlLine.textContent = `${HOST} · crawl of ${crawl.when} · ${plural(crawl.pages, 'page')}`;
+  crawlLine.textContent = `${HOST.replace(/^https?:\/\//, '')}, crawl of ${crawl.when.replace(/^(\d+) (\w+) \d{4}$/, '$2 $1')}, ${plural(crawl.pages, 'page')}`;
   if (search.value !== state.search) search.value = state.search;
   renderStrip(data.totals);
   renderTabs(data.totals.found);
