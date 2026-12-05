@@ -237,6 +237,7 @@ describe('the keyword inspector, part 2', () => {
       author: { id: 'u1', name: 'Asha Rao' },
       body,
       mentions: [],
+      attachments: [],
       created_at: '2026-11-20T10:00:00Z',
       edited_at: null,
       can_edit: true,
@@ -264,7 +265,7 @@ describe('the keyword inspector, part 2', () => {
     const drawer = await screen.findByRole('complementary', { name: 'alpha' });
     await user.click(await within(drawer).findByRole('tab', { name: 'Notes' }));
     expect(await within(drawer).findByText('Merged the two guides')).toBeVisible();
-    await user.type(within(drawer).getByRole('textbox', { name: 'Add a note to alpha' }), 'Set the target page');
+    await user.type(within(drawer).getByRole('combobox', { name: 'Add a note to alpha' }), 'Set the target page');
     await user.click(within(drawer).getByRole('button', { name: 'Add note' }));
     await waitFor(() => expect(bodies).toEqual([{ body: 'Set the target page' }]));
     expect(await within(drawer).findByText('Set the target page')).toBeVisible();

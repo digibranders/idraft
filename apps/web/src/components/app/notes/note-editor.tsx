@@ -75,14 +75,14 @@ export function NoteEditor({
   // Escape closes the list for the word it was open on; typing opens it again
   const [dismissedAt, setDismissedAt] = useState<number | null>(null);
 
-  const found = focused ? triggerAt(value, caret) : null;
+  const found = focused ? triggerAt(value, caret, adapter.mentionKinds) : null;
   const trigger = found !== null && found.start === dismissedAt ? null : found;
   // A slash command offers only its own names, so nothing is asked of the API for it
   const { sources, loading, failed, retry } = adapter.useSources(
     trigger?.query ?? '',
     trigger !== null && trigger.kind !== 'command',
   );
-  const rows = trigger === null ? [] : suggestionsFor(trigger, sources);
+  const rows = trigger === null ? [] : suggestionsFor(trigger, sources, adapter.mentionKinds);
   const open = rows.length > 0;
   const activeIndex = Math.min(active, Math.max(rows.length - 1, 0));
   // A source that is still being read or failed is said, not left as a list that is quietly short
@@ -199,7 +199,7 @@ export function NoteEditor({
         aria-activedescendant={open ? suggestOptionId(listId, activeIndex) : undefined}
         // The box counts UTF-16 units, so it is stricter than the server's code point count (an emoji takes two here)
         maxLength={NOTE_MAX}
-        placeholder={t('placeholder')}
+        placeholder={adapter.placeholder}
         counter={
           value.length >= NOTE_COUNT_FROM
             ? t('count', { count: formatInteger(value.length), max: formatInteger(NOTE_MAX) })

@@ -31,6 +31,7 @@ import { DateStamp } from '@/components/app/date-stamp';
 import { Inspector } from '@/components/app/inspector/inspector';
 import type { InspectorNavigation } from '@/components/app/inspector/inspector-header';
 import { InspectorSection } from '@/components/app/inspector/inspector-section';
+import { NotesTab } from '@/components/app/notes/notes-tab';
 import { InspectorBody, InspectorPanel, InspectorTabs } from '@/components/app/inspector/inspector-tabs';
 import { KeyValues, type KeyValue } from '@/components/app/inspector/key-values';
 import { EmptyState } from '@/components/app/status/empty-state';
@@ -47,6 +48,7 @@ import type { ProjectEngine, Prompt } from '@/lib/api/types';
 import { EMPTY_VALUE, formatFullDateTime, formatInteger, formatList, formatRelative } from '@/lib/format';
 import { languageName } from '@/lib/format/language';
 import { useCountries } from '@/lib/locations/countries';
+import { usePromptNotesAdapter } from '@/lib/notes/adapters';
 import { useCan, useMembership } from '@/lib/permissions';
 
 /** The catalog key of each reason Run now refuses an engine (`422 validation_failed`, one item per engine). */
@@ -137,6 +139,7 @@ export function PromptInspector({
   const router = useRouter();
   const canTrigger = useCan('runs:trigger');
   const canWrite = useCan('prompts:write');
+  const canNote = useCan('notes:write');
   const { permissions } = useMembership();
   const { countries, isError: countriesFailed } = useCountries();
   const detail = useQuery(promptQuery(scope, promptId));
@@ -323,8 +326,12 @@ export function PromptInspector({
     ];
   };
 
-  // The tabs: the four built-in ones, which close over this component's state, and the entries of the seam
   const exists = isPromptId(promptId) && !notFound;
+  // The notes are read from the start, for the count on their tab; the tab shares the read
+  const notes = usePromptNotesAdapter(scope, promptId, prompt?.current_version.text ?? '');
+  const noteRead = notes.useRead(exists);
+  const noteCount = noteRead.state === 'ready' ? noteRead.total : 0;
+  // The tabs: the five built-in ones, which close over this component's state, and the entries of the seam
   const context: PromptTabContext = {
     scope,
     promptId,
@@ -397,6 +404,12 @@ export function PromptInspector({
       render: () => (
         <InspectorStats key={promptId} engines={engines} counts={counts} noCountsReason={countsReason} range={range} />
       ),
+    },
+    {
+      id: 'notes',
+      label: (translate) => translate('prompts.inspector.tabNotes'),
+      count: noteCount > 0 ? formatInteger(noteCount) : undefined,
+      render: () => <NotesTab adapter={notes} canNote={canNote} active={exists} />,
     },
   ];
   const tabs = promptTabs(builtInTabs, PROMPT_TAB_ENTRIES, context);
@@ -517,7 +530,11 @@ export function PromptInspector({
             label={t('tabsLabel')}
             value={current}
             onValueChange={onTabChange}
-            items={tabs.map((entry) => ({ value: entry.id, label: entry.label(root) }))}
+            items={tabs.map((entry) => ({
+              value: entry.id,
+              label: entry.label(root),
+              ...(entry.count === undefined ? {} : { count: entry.count }),
+            }))}
             overflowLabel={t('moreTabs')}
           >
             {tabs.map((entry) => (

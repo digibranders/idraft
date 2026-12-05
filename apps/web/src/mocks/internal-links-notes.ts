@@ -590,6 +590,9 @@ export function uploadFile(
   urlId: string,
   actor: NoteActor,
   upload: NoteUpload,
+  /** The API path of the stored file; the page's own route when left out. */
+  urlOf: (fileId: string) => string = (fileId) =>
+    `/api/v1/workspaces/${workspaceId}/projects/${projectId}/internal-links/pages/${urlId}/note-attachments/${fileId}`,
 ): UploadResult {
   const { bytes } = upload;
   if (bytes.length > NOTE_FILE_MAX_BYTES)
@@ -622,7 +625,7 @@ export function uploadFile(
     name: displayName(upload.name),
     type,
     bytes,
-    url: `/api/v1/workspaces/${workspaceId}/projects/${projectId}/internal-links/pages/${urlId}/note-attachments/${id}`,
+    url: urlOf(id),
     noteId: null,
     removed: false,
   };

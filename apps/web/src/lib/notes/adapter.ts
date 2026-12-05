@@ -1,5 +1,6 @@
 import type { Route } from 'next';
 
+import type { MentionKinds } from '@/lib/pages/note-mentions';
 import type { NoteSources } from '@/lib/pages/note-sources';
 import type { NoteFileUpload } from '@/lib/pages/note-uploads';
 import type { NoteScope, NoteWrites, NotesRead } from '@/lib/notes/writes';
@@ -20,6 +21,14 @@ export interface NotesAdapter {
   useUpload: () => NoteFileUpload;
   /** What the box offers to mention, for the word being typed. */
   useSources: (query: string, enabled: boolean) => NoteSources;
+  /** Names the box that adds a note ("Add a note to /pricing"). */
+  addLabel: string;
+  /** What the empty box says. */
+  placeholder: string;
+  /** The line over the retry button when the notes cannot be read. */
+  loadFailed: string;
+  /** The kinds of mention (`page`, `issue`, `keyword`) the box offers with `/` commands; teammates always. */
+  mentionKinds: MentionKinds;
   /** Opens the page of a page chip. */
   openPage: (urlId: string) => void;
   /** The route of a check on the Issues page; `null` when this kind of note has no issue chips. */

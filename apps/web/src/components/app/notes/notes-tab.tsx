@@ -28,8 +28,6 @@ import type { NotesAdapter } from '@/lib/notes/adapter';
 
 export interface NotesTabProps {
   adapter: NotesAdapter;
-  /** Names the box ("Add a note to /pricing"). */
-  addLabel: string;
   /** The viewer may add a note (`notes:write`). */
   canNote: boolean;
   /** The tab is open: only then are the notes asked for. */
@@ -45,7 +43,7 @@ export function NotesTab(props: NotesTabProps): ReactElement {
   return <NotesPanel key={props.adapter.draftId} {...props} />;
 }
 
-function NotesPanel({ adapter, addLabel, canNote, active }: NotesTabProps): ReactElement {
+function NotesPanel({ adapter, canNote, active }: NotesTabProps): ReactElement {
   const t = useTranslations('pages.drawer.notes');
   const common = useTranslations('common');
   const inspector = useTranslations('internalLinks.inspector');
@@ -215,7 +213,7 @@ function NotesPanel({ adapter, addLabel, canNote, active }: NotesTabProps): Reac
   } else if (read.state === 'error') {
     notes = (
       <InlineError
-        title={t('loadFailed')}
+        title={adapter.loadFailed}
         reason={inspector('loadFailedReason')}
         errorId={null}
         onRetry={read.retry}
@@ -271,7 +269,7 @@ function NotesPanel({ adapter, addLabel, canNote, active }: NotesTabProps): Reac
     <div ref={panel} tabIndex={-1} className="flex flex-col gap-3 outline-none">
       {canNote ? (
         <NoteEditor
-          label={addLabel}
+          label={adapter.addLabel}
           value={text}
           onChange={change}
           mentions={mentions}

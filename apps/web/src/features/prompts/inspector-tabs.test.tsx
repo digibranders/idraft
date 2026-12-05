@@ -273,16 +273,23 @@ describe('the tab capacity of the prompt inspector', () => {
 });
 
 describe('the tabs of the prompt inspector', () => {
-  it('has Latest, History, Citations, Competitors and Stats in that order, with Latest chosen and left out of the address', async () => {
+  it('has Latest, History, Citations, Competitors, Stats and Notes in that order, with Latest chosen and left out of the address', async () => {
     renderOn('viewer', opened);
     const inspector = await panel();
     const list = await within(inspector).findByRole('tablist', { name: 'Prompt sections' });
     const tabs = within(list).getAllByRole('tab');
-    ['Latest', 'History', 'Citations', 'Competitors', 'Stats'].forEach((name, place) =>
+    ['Latest', 'History', 'Citations', 'Competitors', 'Stats', 'Notes'].forEach((name, place) =>
       expect(tabs[place]).toHaveAccessibleName(name),
     );
-    expect(tabs).toHaveLength(5);
-    expect(tabs.map((tab) => tab.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false', 'false', 'false']);
+    expect(tabs).toHaveLength(6);
+    expect(tabs.map((tab) => tab.getAttribute('aria-selected'))).toEqual([
+      'true',
+      'false',
+      'false',
+      'false',
+      'false',
+      'false',
+    ]);
   });
 
   it('chooses a tab by click and by the arrow keys, and keeps the choice in the address', async () => {
