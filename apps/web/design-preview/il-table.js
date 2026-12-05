@@ -19,6 +19,9 @@ export const COLUMN_TYPE = {
   rank: { width: 80, min: 80, max: 136, flex: false },
   rankDelta: { width: 96, min: 96, max: 96, flex: false },
   url: { width: 260, min: 160, max: 480, flex: false },
+  volume: { width: 96, min: 96, max: 120, flex: false },
+  volumeTrend: { width: 160, min: 152, max: 200, flex: false },
+  sparkline: { width: 88, min: 88, max: 120, flex: false },
 };
 
 /** resolveWidths of lib/tables/column-types.ts: the flex column takes what the others leave, then the others shrink toward their minimums. */

@@ -13,17 +13,20 @@ import { openAddDialog, WATCH_LIMIT } from './perf-add.js';
 import { sparkline } from './perf-chart.js';
 import { HOST_NAME, listPages, queryCountOf, removePages } from './perf-data.js';
 import { conflictsOfPath } from './canni-data.js';
-import { tierBadge, tierCode, tierIdOf } from './il-model.js';
+import { tierBadge, tierCode, tierIdOf, tierLabel, tiers } from './il-model.js';
 import { QUERY_KEYS, pageModel, readState, rangesOf, sparkOf, writeState } from './perf-model.js';
-import { BUTTON_PRIMARY, BUTTON_SM, badge, button, closePopovers, downloadCsv, icon, popoverOpen, resizeHandle, selectField, toast } from './perf-ui.js';
+import { BUTTON, BUTTON_PRIMARY, BUTTON_SM, badge, button, closePopovers, downloadCsv, icon, popover, popoverOpen, resizeHandle, selectField, toast } from './perf-ui.js';
 import { el } from './prompts-parts.js';
+import { checkbox } from './kw-grouped-cells.js';
+import { ROW, footer, headerCell as plainHeader, panelToolbar, resolveWidths, sized, tableState } from './il-table.js';
+import { APP_BUTTON_SM } from './il-ui.js';
 import { leavePagesHost, showPagesIn } from './il.js';
 import { closeInspector, crawlPageOf, openInspector, redrawInspector } from './il-drawer.js';
 import * as inventoryTab from './il-pages.js';
 import * as overviewTab from './pages-overview.js';
 
 // The app's small primary button (Button primary, size sm): 32 px high, 8 px sides
-const PRIMARY_SM = 'h-control-sm px-2 rounded-md bg-primary text-primary-foreground type-body-strong flex items-center gap-2 whitespace-nowrap hover:bg-primary-hover';
+const PRIMARY_SM = 'h-control-sm px-2 rounded-md border border-transparent bg-primary text-primary-foreground type-body-strong flex items-center gap-2 whitespace-nowrap hover:bg-primary-hover';
 
 /**
  * A row of Monitoring opens the same page drawer as All pages, on its Search tab, and steps through the rows of this
@@ -128,38 +131,39 @@ function visibleRows() {
 // -------------------------------------------------------------------------------------------------
 // Pieces of the list
 
-function metricCell(row, key) {
-  const td = el('td', 'px-3 whitespace-nowrap');
-  if (row.loading || state.review === 'syncing') {
-    td.append(el('span', 'inline-block h-3 w-16 rounded-sm bg-surface-hover animate-skeleton-pulse'));
-    return td;
+const TONE = { positive: 'text-positive-text', negative: 'text-negative-text', neutral: 'text-foreground-secondary' };
+
+/** MetricValueCell of the app: the value and its change side by side, the change in the smaller type step. */
+function valueAndChange(value, change) {
+  const wrap = el('span', 'flex min-w-0 items-baseline gap-1.5 whitespace-nowrap');
+  wrap.append(el('span', 'num', value));
+  if (change) {
+    const node = el('span', `num type-meta ${TONE[change.tone] ?? TONE.neutral}`, change.text);
+    if (change.note) node.dataset.tip = change.note;
+    wrap.append(node);
   }
+  return wrap;
+}
+
+function metricCell(row, key) {
+  if (row.loading || state.review === 'syncing') return cellOf(skeleton(64));
   const tile = row.model.tiles[key];
-  td.append(el('span', 'num type-table text-foreground', tile.cur === null ? 'Not collected yet' : formatMetric(key, tile.cur)));
-  // The change is a smaller, lighter figure than the value, so the value is read first
-  if (tile.change && tile.cur !== null && tile.change.text !== 'Not collected yet') td.append(' ', changeSpan(tile.change, 'ml-1', true));
-  return td;
+  if (tile.cur === null) return cellOf(el('span', 'text-foreground-tertiary', '-'));
+  return cellOf(valueAndChange(formatMetric(key, tile.cur), tile.change && tile.change.text !== 'Not collected yet' ? tile.change : null));
 }
 
 /** How many queries showed the page, with the change from the period before. More queries is good news. */
 function queriesCell(row) {
-  const td = el('td', 'px-3 whitespace-nowrap');
-  if (row.loading || state.review === 'syncing') {
-    td.append(el('span', 'inline-block h-3 w-12 rounded-sm bg-surface-hover animate-skeleton-pulse'));
-    return td;
-  }
-  td.append(el('span', 'num type-table text-foreground', row.queries.cur === null ? 'Not collected yet' : formatInt(row.queries.cur)));
+  if (row.loading || state.review === 'syncing') return cellOf(skeleton(48));
   const { cur, prev } = row.queries;
-  if (cur !== null && prev !== null && cur !== prev) {
-    const change = { text: `${cur > prev ? '+' : '-'}${formatInt(Math.abs(cur - prev))}`, tone: cur > prev ? 'positive' : 'negative', note: `${formatInt(prev)} queries in the period before` };
-    td.append(' ', changeSpan(change, 'ml-1', true));
-  }
-  return td;
+  if (cur === null) return cellOf(el('span', 'text-foreground-tertiary', '-'));
+  const change = prev !== null && cur !== prev ? { text: `${cur > prev ? '+' : '-'}${formatInt(Math.abs(cur - prev))}`, tone: cur > prev ? 'positive' : 'negative', note: `${formatInt(prev)} queries in the period before` } : null;
+  return cellOf(valueAndChange(formatInt(cur), change));
 }
 
 /** Whether the page competes with another page of the site, from the Cannibalization page's checks. */
 function cannibalCell(row) {
-  const td = el('td', 'px-3 whitespace-nowrap');
+  const td = el('td', `${CELL} whitespace-nowrap`);
   const { keywords, likely, co, unstable } = row.conflicts;
   if (keywords === 0) {
     td.append(el('span', 'type-table text-foreground-tertiary', 'None'));
@@ -179,137 +183,160 @@ function cannibalCell(row) {
   return td;
 }
 
-function headerCell(label, key) {
-  const th = el('th', `px-1 border-r border-border-subtle ${key === 'path' ? '' : ''}`);
-  th.setAttribute('aria-sort', state.sort === key ? 'ascending' : state.sort === `-${key}` ? 'descending' : 'none');
+// The columns of monitoring-columns.tsx: no Indexing column, and the Trend sparkline at the end
+const COLUMNS = [
+  { ...sized('page', 'keyword'), id: 'path', label: 'Page', sort: 'path' },
+  { ...sized('tier', 'rank', 104), id: 'tier', label: 'Tier', min: 104 },
+  { ...sized('health', 'rank', 136), id: 'attention', label: 'Health', sort: 'attention', min: 136 },
+  { ...sized('clicks', 'volumeTrend', 152), id: 'clicks', label: 'Clicks', sort: 'clicks' },
+  { ...sized('impressions', 'volumeTrend', 152), id: 'impressions', label: 'Impressions', sort: 'impressions' },
+  { ...sized('ctr', 'volumeTrend', 152), id: 'ctr', label: 'CTR', sort: 'ctr' },
+  { ...sized('position', 'rank', 136), id: 'position', label: 'Average position', sort: 'position', min: 136 },
+  { ...sized('queries', 'volumeTrend', 152), id: 'queries', label: 'Queries', sort: 'queries' },
+  { ...sized('cannibalization', 'volume', 120), id: 'cannibal', label: 'Cannibalization', sort: 'cannibal' },
+  { ...sized('trend', 'sparkline'), id: 'trend', label: 'Trend' },
+];
+const grid = tableState();
+
+/** A header cell with a sort button when the column sorts (the label and, while it is the sort, the arrow). */
+function headerCell(column, last) {
+  const th = plainHeader(column.label, { last });
+  if (!column.sort) return th;
+  const key = column.sort;
   const active = state.sort === key || state.sort === `-${key}`;
-  const node = el('button', `w-full h-8 px-2 rounded-md flex items-center gap-1 type-label hover:bg-surface-hover hover:text-foreground`);
-  node.type = 'button';
-  node.append(label, icon(!active ? 'arrow-up-down' : state.sort.startsWith('-') ? 'arrow-down-wide-narrow' : 'arrow-up-narrow-wide', `size-icon-xs ${active ? '' : 'text-foreground-muted'}`));
-  node.addEventListener('click', () => {
+  th.setAttribute('aria-sort', state.sort === key ? 'ascending' : state.sort === `-${key}` ? 'descending' : 'none');
+  const wrap = th.firstChild;
+  const label = wrap.firstChild;
+  const button = el('button', 'flex min-w-0 items-center gap-1 rounded-sm');
+  button.type = 'button';
+  label.classList.toggle('text-foreground', active);
+  label.replaceWith(button);
+  button.append(label);
+  if (active) button.append(icon(state.sort.startsWith('-') ? 'arrow-down' : 'arrow-up', 'size-icon-sm shrink-0 text-foreground'));
+  button.addEventListener('click', () => {
     const first = key === 'path' ? key : `-${key}`;
     set({ sort: state.sort === first ? (first.startsWith('-') ? key : `-${key}`) : first });
   });
-  th.append(node);
   return th;
 }
 
-function renderTable(rows, ranges) {
-  const wrap = el('div', 'relative isolate min-h-0 flex-1 overflow-auto rounded-lg border border-border bg-surface');
-  const table = el('table', 'w-full border-collapse type-table min-w-272');
-  const thead = el('thead', 'bg-surface-subtle');
-  const head = el('tr', 'h-row-header text-left');
-  const all = el('th', 'w-10 pl-4 pr-2 border-r border-border-subtle');
-  const allBox = el('input', 'size-4 rounded-sm accent-primary align-middle');
-  allBox.type = 'checkbox';
-  allBox.setAttribute('aria-label', 'Select all pages');
-  allBox.checked = rows.length > 0 && rows.every(({ page }) => selected.has(page.id));
-  allBox.addEventListener('change', () => {
-    selected = allBox.checked ? new Set(rows.map(({ page }) => page.id)) : new Set();
-    render();
-  });
-  all.append(allBox);
-  head.append(all, headerCell('Page', 'path'));
-  head.append(el('th', 'hidden 2xl:table-cell px-3 type-label border-r border-border-subtle', 'Tier'));
-  head.append(headerCell('Health', 'attention'));
-  // Health is the search trend plus the index status (D-PP-8), so the index status is always in view
-  head.append(el('th', 'px-3 type-label border-r border-border-subtle', 'Indexing'));
-  head.append(headerCell('Clicks', 'clicks'), headerCell('Impressions', 'impressions'), headerCell('CTR', 'ctr'), headerCell('Average position', 'position'), headerCell('Queries', 'queries'), headerCell('Cannibalization', 'cannibal'));
-  head.append(el('th', 'hidden 2xl:table-cell px-3 type-label', 'Trend'));
-  // The header stays in view while the rows scroll. The table collapses its borders, which do not travel with a pinned
-  // cell, so the line under the header is drawn as an inset shadow.
-  // The box and the page stay at the left when the table is wider than the panel and scrolls sideways
-  head.querySelectorAll('th').forEach((th, index) => th.classList.add('sticky', 'top-0', index === 0 ? 'left-0' : index === 1 ? 'left-10' : 'left-auto', index < 2 ? 'z-(--z-sticky)' : 'z-(--z-table-header)', 'bg-surface-subtle', 'shadow-[inset_0_-1px_0_var(--color-border)]'));
-  thead.append(head);
-  const tbody = el('tbody');
-  if (rows.length === 0) {
-    const empty = el('tr');
-    const cell = el('td', 'px-4 py-8 text-center type-body text-foreground-secondary', 'No tracked pages match these filters.');
-    cell.colSpan = 12;
-    empty.append(cell);
-    tbody.append(empty);
-  }
-  rows.forEach((row) => {
-    const { page, model } = row;
-    const tr = el('tr', `h-row-compact border-t border-border-subtle hover:bg-surface-hover ${state.page === page.id ? 'bg-surface-selected' : 'bg-surface'}`);
-    const boxCell = el('td', 'sticky left-0 z-(--z-pinned-cell) w-10 bg-inherit pl-4 pr-2');
-    const box = el('input', 'size-4 rounded-sm accent-primary align-middle');
-    box.type = 'checkbox';
-    box.checked = selected.has(page.id);
-    box.setAttribute('aria-label', `Select ${page.path}`);
-    box.addEventListener('change', () => {
-      if (box.checked) selected.add(page.id); else selected.delete(page.id);
-      render();
-    });
-    boxCell.append(box);
-    // The title is cut with an ellipsis instead of widening the whole table
-    const pathCell = el('td', 'sticky left-10 z-(--z-pinned-cell) min-w-48 max-w-56 bg-inherit px-3');
-    const open = el('button', 'type-body-strong text-link hover:underline text-left break-all');
-    open.type = 'button';
-    open.dataset.pageId = String(page.id);
-    open.textContent = page.path;
-    open.addEventListener('click', (event) => {
-      event.stopPropagation();
-      openPageDrawer(page);
-    });
-    // The page title says what the page is; the host is the same on every row
-    const title = el('span', 'block truncate type-meta', crawledOf(page)?.title ?? '');
-    title.dataset.tip = `${HOST_NAME}${page.path}`;
-    pathCell.append(open, title);
-    const tierCell = el('td', 'hidden 2xl:table-cell px-3');
-    tierCell.append(tierBadge(tierOfTracked(page)));
-    const health = el('td', 'px-3');
-    if (row.loading || state.review === 'syncing') health.append(el('span', 'inline-block h-3 w-16 rounded-sm bg-surface-hover animate-skeleton-pulse'));
-    else health.append(healthBadge(model.health.verdict));
-    const indexCell = el('td', 'px-3 whitespace-nowrap');
-    const [indexText, indexTone] = INDEX_LABEL[model.index.state];
-    indexCell.append(badge(indexText, indexTone));
-    const trend = el('td', 'hidden 2xl:table-cell px-3');
-    if (!row.loading && state.review !== 'syncing') trend.append(sparkline(sparkOf(page.id, state, ranges)));
-    tr.append(boxCell, pathCell, tierCell, health, indexCell, metricCell(row, 'clicks'), metricCell(row, 'impressions'), metricCell(row, 'ctr'), metricCell(row, 'position'), queriesCell(row), cannibalCell(row), trend);
-    tr.addEventListener('click', (event) => {
-      if (event.target.closest('input, button, a')) return;
-      openPageDrawer(page);
-    });
-    tbody.append(tr);
-  });
-  table.append(thead, tbody);
-  wrap.append(table);
-  return wrap;
-}
+const CELL = 'border-b border-border-subtle bg-inherit px-3 align-middle';
 
-function renderSummary(allRows) {
-  const counts = {};
-  allRows.forEach(({ model }) => { counts[model.health.verdict] = (counts[model.health.verdict] ?? 0) + 1; });
-  const line = el('div', 'flex items-center gap-2 flex-wrap');
-  line.append(el('span', 'type-body-strong', `${allRows.length} pages`));
-  const order = ['lost', 'sharp_drop', 'declining', 'stable', 'growing', 'new', 'low_data', 'no_data'];
-  order.filter((key) => counts[key]).forEach((key) => {
-    const node = el('button', `h-badge px-2 rounded-sm type-micro flex items-center gap-1 whitespace-nowrap border ${state.health === key ? 'border-primary bg-primary-subtle text-primary-text' : 'border-border-subtle bg-surface text-foreground-secondary hover:bg-surface-hover'}`);
-    node.type = 'button';
-    node.append(HEALTH[key].label, el('span', 'num type-micro', String(counts[key])));
-    node.setAttribute('aria-pressed', String(state.health === key));
-    node.addEventListener('click', () => set({ health: state.health === key ? '' : key }));
-    line.append(node);
-  });
-  if (state.health) line.append(button('Show all', { className: `${BUTTON_SM} text-foreground-secondary`, onClick: () => set({ health: '' }) }));
-  // Search the tracked pages by path or title
-  const search = el('label', 'relative ml-auto flex items-center');
-  const field = el('input', 'h-control-sm w-56 max-w-full pl-8 pr-2 rounded-md border border-border bg-surface type-body text-foreground placeholder:text-foreground-tertiary');
-  field.type = 'search';
-  field.placeholder = 'Search pages';
-  field.setAttribute('aria-label', 'Search tracked pages');
-  field.value = searchText;
+/** The panel of the table, as the app's DataTable draws it: toolbar, header, rows, footer. */
+function renderTable(rows, ranges, total) {
+  const columns = COLUMNS.filter((column) => !grid.hidden.has(column.id) && (column.id !== 'cannibal' || rows.some((row) => row.conflicts.keywords > 0)));
+  const panel = el('div', 'overflow-hidden rounded-lg border border-border bg-surface');
+  const { bar, field } = panelToolbar({ placeholder: 'Search pages', value: searchText, count: `${total} ${total === 1 ? 'tracked page' : 'tracked pages'}`, columns: COLUMNS, table: grid, redraw: render });
   field.dataset.perfSearch = '';
   field.addEventListener('input', () => {
     searchText = field.value;
     typingSearch = true;
     render();
   });
-  search.append(icon('search', 'size-icon-sm absolute left-2.5 text-foreground-tertiary pointer-events-none'), field);
-  line.append(search);
-  return line;
+  const size = Math.max(1, grid.pageSize);
+  if (grid.pageIndex * size >= rows.length) grid.pageIndex = 0;
+  const from = rows.length === 0 ? 0 : grid.pageIndex * size + 1;
+  const to = Math.min(rows.length, (grid.pageIndex + 1) * size);
+  const scroller = el('div', 'relative overflow-auto');
+  panel.append(bar, scroller);
+  const table = el('table', 'table-fixed border-separate border-spacing-0 type-table');
+  table.setAttribute('aria-label', 'Tracked pages');
+  const widths = el('colgroup');
+  const thead = el('thead');
+  const head = el('tr', 'h-row-header');
+  const all = el('th', 'border-b border-border bg-surface-subtle px-2 align-middle border-r border-r-border-subtle');
+  all.scope = 'col';
+  const allBox = checkbox('Select all pages', rows.length > 0 && rows.every(({ page }) => selected.has(page.id)));
+  allBox.box.addEventListener('change', () => {
+    selected = allBox.box.checked ? new Set(rows.map(({ page }) => page.id)) : new Set();
+    render();
+  });
+  all.append(allBox.wrap);
+  head.append(all, ...columns.map((column, index) => headerCell(column, index === columns.length - 1)));
+  thead.append(head);
+  const tbody = el('tbody');
+  rows.slice(from - 1, to).forEach((row) => {
+    const { page, model } = row;
+    const tr = el('tr', `${ROW(grid.density)} hover:bg-surface-hover ${state.page === page.id ? 'bg-surface-selected' : 'bg-surface'}`);
+    const boxCell = el('td', `${CELL} px-2`);
+    const box = checkbox(`Select ${page.path}`, selected.has(page.id));
+    box.box.addEventListener('change', () => {
+      if (box.box.checked) selected.add(page.id); else selected.delete(page.id);
+      render();
+    });
+    boxCell.append(box.wrap);
+    const cells = {
+      path: () => {
+        const th = el('th', `${CELL} text-left font-normal`);
+        th.scope = 'row';
+        const open = el('button', 'block w-full truncate type-table text-foreground text-left hover:underline');
+        open.type = 'button';
+        open.dataset.pageId = String(page.id);
+        open.textContent = page.path;
+        open.dataset.tip = `${HOST_NAME}${page.path}`;
+        open.addEventListener('click', (event) => {
+          event.stopPropagation();
+          openPageDrawer(page);
+        });
+        th.append(open);
+        return th;
+      },
+      tier: () => cellOf(tierBadge(tierOfTracked(page))),
+      attention: () => cellOf(row.loading || state.review === 'syncing' ? skeleton(64) : healthBadge(model.health.verdict)),
+      clicks: () => metricCell(row, 'clicks'),
+      impressions: () => metricCell(row, 'impressions'),
+      ctr: () => metricCell(row, 'ctr'),
+      position: () => metricCell(row, 'position'),
+      queries: () => queriesCell(row),
+      cannibal: () => cannibalCell(row),
+      trend: () => cellOf(row.loading || state.review === 'syncing' ? skeleton(64) : sparkline(sparkOf(page.id, state, ranges))),
+    };
+    tr.append(boxCell, ...columns.map((column) => cells[column.id]()));
+    tr.addEventListener('click', (event) => {
+      if (event.target.closest('input, button, a')) return;
+      openPageDrawer(page);
+    });
+    tbody.append(tr);
+  });
+  table.append(widths, thead, tbody);
+  scroller.append(table);
+  if (rows.length === 0) {
+    const empty = el('div', 'flex flex-col items-center gap-2 px-4 py-12 text-center');
+    const clear = el('button', 'h-control-sm rounded-md border border-border bg-surface px-2 type-body-strong text-foreground hover:bg-surface-hover', 'Clear filters');
+    clear.type = 'button';
+    clear.addEventListener('click', () => {
+      searchText = '';
+      set({ tier: '', health: '' });
+    });
+    empty.append(el('h3', 'type-subsection-title text-foreground', 'No tracked pages match these filters.'), el('p', 'max-w-reading type-meta', 'Change or clear the filters to see more of the tracked pages.'), clear);
+    scroller.append(empty);
+  }
+  panel.append(footer({ from, to, total: rows.length, table: grid, redraw: render }));
+  // The panel is in the page when it is measured: the widths come from the room it has
+  window.requestAnimationFrame(() => {
+    const room = Math.max(1, scroller.clientWidth - 40);
+    const resolved = resolveWidths(columns, room);
+    widths.replaceChildren(el('col'), ...columns.map((column) => {
+      const col = el('col');
+      col.style.width = `${resolved.get(column.id)}px`;
+      return col;
+    }));
+    widths.firstChild.style.width = '40px';
+    table.style.width = `${40 + columns.reduce((sum, column) => sum + resolved.get(column.id), 0)}px`;
+  });
+  return panel;
 }
+
+const cellOf = (node) => {
+  const td = el('td', `${CELL} whitespace-nowrap`);
+  td.append(node);
+  return td;
+};
+const skeleton = (width) => {
+  const bar = el('span', 'inline-block h-3 rounded-sm bg-surface-hover animate-skeleton-pulse');
+  bar.style.width = `${width}px`;
+  return bar;
+};
 
 function renderBulk(rows) {
   const bar = el('div', 'rounded-lg border border-border bg-surface-subtle px-3 py-2 flex items-center gap-3 flex-wrap');
@@ -440,6 +467,7 @@ function frame() {
   // table scrolls inside its panel with its header pinned. Below 480 px of height the page scrolls as a whole.
   view.className = 'flex h-page-body min-h-page-body-min flex-col gap-3 px-3 pt-3 pb-5 md:px-4 lg:px-5';
   const toolbar = el('div', 'flex flex-wrap items-center gap-x-3 gap-y-2 md:flex-nowrap');
+  refs.toolbar = toolbar;
 
   const nav = el('ul', 'flex gap-6 border-b border-border');
   const navWrap = el('nav', 'min-w-0 shrink-0 overflow-x-auto');
@@ -469,10 +497,10 @@ function frame() {
   refs.tabs = nav;
 
   // The context of the tab: Monitoring shows the Search Console property here, All pages the crawl (il.js fills it)
-  refs.meta = el('p', 'min-w-0 truncate type-meta');
+  refs.meta = el('p', 'min-w-0 truncate type-meta text-foreground-secondary');
   refs.crawlContext = el('div', 'flex min-w-0 items-center');
   const context = el('div', 'scrollbar-none flex min-w-0 flex-1 basis-full items-center gap-3 overflow-x-auto md:basis-0');
-  context.append(refs.crawlContext, refs.meta);
+  context.append(refs.crawlContext);
 
   // Actions: the mock's own Preview state first, then the page's buttons. All pages: il.js fills crawlActions and crawlReview.
   refs.crawlReview = el('div', 'flex items-center');
@@ -485,20 +513,33 @@ function frame() {
   review.append(refs.review);
   refs.reviewWrap = review;
   // The app's two buttons are small and carry no icon
-  refs.export = button('Export CSV', { className: `${BUTTON_SM} hidden lg:flex`, onClick: () => exportRows(visibleRows().rows) });
+  refs.export = button('Export CSV', { className: APP_BUTTON_SM, onClick: () => exportRows(visibleRows().rows) });
+  // SyncStatus of the app: when Search Console was last read, and a way to read it now
+  refs.sync = el('span', 'inline-flex flex-wrap items-center gap-x-2 gap-y-1 align-middle');
+  const syncedText = el('span', 'cursor-default type-meta text-foreground-secondary', 'Synced 2 hours ago');
+  syncedText.dataset.tip = 'Search Console synced 2 hours ago. Data through Oct 24, 2026.';
+  const syncNow = el('button', APP_BUTTON_SM);
+  syncNow.type = 'button';
+  syncNow.append(icon('refresh-cw', 'size-icon-sm text-foreground-tertiary'), el('span', '', 'Sync now'));
+  syncNow.addEventListener('click', () => toast({ title: 'Syncing Search Console', description: 'In the product the latest days load in a few minutes.', tone: 'info' }));
+  refs.sync.append(syncedText, syncNow);
   refs.add = button('Add pages', { className: PRIMARY_SM, onClick: openAdd });
   const actions = el('div', 'flex items-center gap-2 md:ml-auto');
-  actions.append(review, refs.crawlReview, refs.export, refs.add, refs.crawlActions);
+  actions.append(refs.meta, review, refs.crawlReview, refs.sync, refs.export, refs.add, refs.crawlActions);
   toolbar.append(navHolder, context, actions);
 
   refs.banner = el('div', 'flex flex-col gap-2 empty:hidden');
   filters = buildFilters({ get, set, scope: 'list' });
+  // One row, as in the app: the tabs, Period and Compare with and the Filter chips, then the status and the buttons
+  refs.filtersSlot = el('div', 'min-w-0 shrink-0');
+  refs.filtersSlot.append(filters.root);
+  toolbar.insertBefore(refs.filtersSlot, context);
   // The body takes what the toolbar leaves; the panel inside it (All pages or Monitoring) scrolls its own table
   refs.body = el('div', 'flex min-h-0 flex-1 flex-col gap-3');
   refs.pageSlot = el('div', 'flex min-h-0 flex-1 flex-col overflow-auto');
   const head = el('div', '@container flex min-w-0 flex-col gap-2');
   head.append(el('h1', 'sr-only outline-none', 'Pages'), toolbar);
-  view.append(head, refs.banner, refs.pageSlot, filters.root, refs.body);
+  view.append(head, refs.banner, refs.pageSlot, refs.body);
 }
 
 /** The tabs as the underlined row of Competitors. */
@@ -520,6 +561,52 @@ function banner(text, tone, extra) {
   return row;
 }
 
+/** The Filter button and the chips of its choices, in the toolbar after Period and Compare with (FilterBar of the app: Tier and Health). */
+function filterExtras(all) {
+  refs.filterExtras?.remove();
+  const holder = el('div', 'flex flex-wrap items-center gap-2');
+  const add = el('button', 'inline-flex h-control-sm shrink-0 items-center justify-center gap-2 rounded-md border border-transparent bg-transparent px-2 type-body-strong text-foreground-secondary hover:bg-surface-hover aria-expanded:bg-surface-selected');
+  add.type = 'button';
+  add.append(icon('plus', 'size-icon-sm'), el('span', '', 'Filter'));
+  const counts = {};
+  all.forEach(({ model }) => { counts[model.health.verdict] = (counts[model.health.verdict] ?? 0) + 1; });
+  const item = 'w-full min-h-9 px-2 rounded-md flex items-center gap-2 type-body text-foreground text-left hover:bg-surface-hover focus-visible:bg-surface-hover';
+  popover(add, (panel, api) => {
+    panel.classList.add('p-1', 'flex', 'flex-col', 'max-h-96', 'overflow-y-auto');
+    const group = (heading, options, current, key) => {
+      panel.append(el('p', 'px-2 pt-2 pb-1 type-label text-foreground-tertiary', heading));
+      options.forEach(([value, text]) => {
+        const row = el('button', item);
+        row.type = 'button';
+        row.setAttribute('role', 'menuitemradio');
+        row.setAttribute('aria-checked', String(value === current));
+        row.append(el('span', 'flex-1 truncate', text), value === current ? icon('check', 'size-icon-sm text-primary-text') : el('span', 'size-4'));
+        row.addEventListener('click', () => {
+          api.close();
+          set({ [key]: value === current ? '' : value });
+        });
+        panel.append(row);
+      });
+    };
+    group('Tier', [...tiers.map((entry) => [entry.id, tierLabel(entry.id)]), ['none', 'Untiered']], state.tier, 'tier');
+    group('Health', Object.keys(counts).map((key) => [key, `${HEALTH[key].label} (${counts[key]})`]), state.health, 'health');
+  }, { label: 'Filter' });
+  // The add button goes once both fields are in use
+  if (!(state.tier && state.health)) holder.append(add);
+  const chip = (text, clear) => {
+    const node = el('button', 'h-control-sm pl-2 pr-1 rounded-md border border-border bg-surface flex items-center gap-1 whitespace-nowrap type-body text-foreground hover:bg-surface-hover');
+    node.type = 'button';
+    node.setAttribute('aria-label', `Remove filter ${text}`);
+    node.append(el('span', '', text), icon('x', 'size-icon-sm text-foreground-tertiary'));
+    node.addEventListener('click', clear);
+    holder.append(node);
+  };
+  if (state.tier) chip(`Tier: ${state.tier === 'none' ? 'Untiered' : tierLabel(state.tier)}`, () => set({ tier: '' }));
+  if (state.health) chip(`Health: ${HEALTH[state.health]?.label ?? state.health}`, () => set({ health: '' }));
+  filters.bar.append(holder);
+  refs.filterExtras = holder;
+}
+
 function render() {
   if (!mounted) return;
   renderTabs();
@@ -528,10 +615,13 @@ function render() {
   refs.review.value = state.review;
   // All pages has the crawl's own Preview state; this one switches the Search Console states of Monitoring
   const fromCrawl = tab !== 'performance';
+  // Monitoring has more in its row (the tabs, Period, Compare with, the filters and the buttons): it wraps, as the app's does
+  refs.toolbar.classList.toggle('md:flex-nowrap', fromCrawl);
+  refs.toolbar.classList.toggle('gap-x-4', !fromCrawl);
   [refs.reviewWrap, refs.meta].forEach((node) => (node.hidden = fromCrawl));
   [refs.crawlContext, refs.crawlActions, refs.crawlReview].forEach((node) => (node.hidden = !fromCrawl));
   if (fromCrawl) {
-    [filters.root, refs.add, refs.export, refs.pageSlot].forEach((node) => (node.hidden = true));
+    [filters.root, refs.add, refs.export, refs.sync, refs.pageSlot].forEach((node) => (node.hidden = true));
     refs.body.hidden = false;
     unmountDetail();
     // A drawer opened from Monitoring steps through Monitoring's rows: it does not stay open over All pages
@@ -543,10 +633,11 @@ function render() {
   const connected = state.review !== 'notconnected';
   const pages = state.review === 'nopages' ? [] : listPages();
   const wholePage = state.shell === 'page' && state.page && tab === 'performance' && connected && pages.length > 0;
-  refs.meta.textContent = connected ? `${HOST_NAME}, final data to ${formatDay(FINAL_THROUGH, true)}` : 'Search Console is not connected';
+  refs.meta.textContent = connected ? `Final data to ${formatDay(FINAL_THROUGH, true)}` : 'Search Console is not connected';
   // The row is short on room, so the line says the least; the tooltip has the full sentence
-  refs.meta.dataset.tip = connected ? `Search Console property ${HOST_NAME}. Final data through ${formatDay(FINAL_THROUGH, true)} (Pacific Time).` : 'Search Console is not connected.';
+  refs.meta.dataset.tip = connected ? `${HOST_NAME}, Search Console property ${HOST_NAME}. Final data to ${formatDay(FINAL_THROUGH, true)}, Pacific Time.` : 'Search Console is not connected.';
   refs.export.hidden = !connected || pages.length === 0;
+  refs.sync.hidden = !connected;
   refs.add.hidden = !connected;
   filters.root.hidden = wholePage || !connected || pages.length === 0 || tab !== 'performance';
   refs.pageSlot.hidden = !wholePage;
@@ -591,15 +682,10 @@ function render() {
   // A selection holds only rows that can be seen: a search or a filter drops the others, so "Stop tracking" and
   // "Export selection" act on what the bar counts
   selected = new Set([...selected].filter((id) => rows.some(({ page }) => page.id === id)));
-  const ranged = el('p', 'type-meta');
-  // A month is named once: "September 2026", not "September 2026 (September 2026)"
-  const spelled = (range) => (range.label === rangeText(range) ? range.label : `${range.label} (${rangeText(range)})`);
-  ranged.textContent = ranges.compare ? `${spelled(ranges.current)} against ${ranges.compare.label}. ${compareName(state.compare, ranges.current)}. Changes in clicks and impressions are per day when the ranges differ in length.` : `${ranges.current.label}. No comparison.`;
-
   const all = matchingPages().map((page) => ({ page, model: pageModel(page.id, state) }));
-  refs.body.append(renderSummary(all));
+  filterExtras(all);
   if (selected.size > 0) refs.body.append(renderBulk(rows));
-  refs.body.append(renderTable(rows, ranges), ranged);
+  refs.body.append(renderTable(rows, ranges, rows.length));
   mountDetail();
   if (typingSearch) {
     typingSearch = false;
