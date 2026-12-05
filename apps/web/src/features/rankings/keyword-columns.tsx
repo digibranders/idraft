@@ -1,13 +1,11 @@
 'use client';
 
-import { Link as LinkIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 
 import { IntentBadges, intentTip } from '@/components/app/intent-badges';
 import { col, type UnknownValue } from '@/components/app/data-table/columns';
 import type { DataTableColumn } from '@/components/app/data-table/types';
-import { Icon } from '@/components/ui/icon';
 import type { EntityRef, TrackedKeywordRow } from '@/lib/api/types';
 import { EMPTY_VALUE, formatInteger } from '@/lib/format';
 import { languageName } from '@/lib/format/language';
@@ -19,9 +17,8 @@ import { GscTrendCell, gscTrendWords } from './gsc-trend-cell';
 import type { Device, PairedRow } from './keyword-pairs';
 import type { KeywordCountry } from './keyword-countries';
 import { useCountries } from './keyword-scope';
-import { RankingPagesCard, rankingPages } from './ranking-pages';
+import { RankingPagesPopover, rankingPages } from './ranking-pages';
 import { useCompetitorColumns, useRankColumns } from './rank-columns';
-import { CELL_CONTROL } from '@/lib/tables/grid-focus';
 import type { SortKey } from '@/lib/tables/table-state';
 
 /**
@@ -62,6 +59,9 @@ export const keywordText = (row: TrackedKeywordRow): string => row.keyword.text;
  * location, as one keyword is tracked in more than one place, and the language when it is not the project's.
  * The row holds both devices, so the device is not part of the name.
  */
+/** The Keyword column: wide enough for nearly every name at 14 px. */
+const KEYWORD_COLUMN_WIDTH = 340;
+
 export function useKeywordRowName(projectLanguage: string | null): (row: TrackedKeywordRow) => string {
   const t = useTranslations('rankings.columns');
   const locale = useLocale();
@@ -154,6 +154,9 @@ export function useKeywordColumns(
     const columns: DataTableColumn<PairedRow>[] = [
       col.keyword<TrackedKeywordRow>('keyword', keywordText, {
         header: t('keyword'),
+        // 14 px names, the link with its count and a child row's indent show in full (owner, 2026-12-05)
+        width: KEYWORD_COLUMN_WIDTH,
+        minWidth: KEYWORD_COLUMN_WIDTH,
         // Only a warning is worth a tooltip here: the ranking page is not the target page
         detail: (row) =>
           row.state.target_url_match === false
@@ -164,30 +167,12 @@ export function useKeywordColumns(
             : undefined,
         marker: (row) => (row.state.target_url_match === false ? <TargetMismatchMarker /> : null),
         trailing: (row) => {
-          const url = row.state.current.url;
-          if (!url || row.state.current.state !== 'ranked') return null;
-          const pages = rankingPages(row, device);
-          const count = pages.length > 0 ? pages.length : Math.max(1, row.state.ranking_url_count ?? 1);
-          const parts = { keyword: row.keyword.text, url: url.canonical_url, count };
-          const link = (
-            <a
-              {...CELL_CONTROL}
-              href={url.canonical_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={count > 1 ? t('openRankingPageMany', parts) : t('openRankingPage', parts)}
-              onClick={(e) => e.stopPropagation()}
-              className="flex h-7 min-w-7 shrink-0 items-center justify-center gap-0.5 rounded-md px-1 text-foreground-muted hover:bg-surface-hover hover:text-foreground"
-            >
-              <Icon icon={LinkIcon} size="default" />
-              {count > 1 ? <span className="num type-micro text-warning-text">{count}</span> : null}
-            </a>
-          );
-          return pages.length === 0 ? (
-            link
-          ) : (
-            <RankingPagesCard trigger={link} pages={pages} checkedAt={row.state.last_observed_at} timeZone={timeZone} />
-          );
+          const { url, rank, state } = row.state.current;
+          if (!url || state !== 'ranked') return null;
+          // The pages the rows carry; a row that carries none has the one page its state names
+          const listed = rankingPages(row, device);
+          const pages = listed.length > 0 ? listed : rank === null ? [] : [{ url, rank, sharesRank: false }];
+          return pages.length === 0 ? null : <RankingPagesPopover keyword={row.keyword.text} pages={pages} />;
         },
       }),
       // The name by ISO code, as a keyword's location may be a city of the country
@@ -271,9 +256,10 @@ export function useKeywordColumns(
         header: t('added'),
         headerTooltip: common('timesIn', { timeZone }),
         priority: 4,
-        width: 112,
+        width: 104,
         timeZone,
         secondary: true,
+        dateOnly: true,
       }),
     ];
     return columns;

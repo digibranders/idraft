@@ -26,6 +26,8 @@ export interface RankHistoryChartOptions {
   events?: boolean;
   /** The project's time zone, for the day of an event that does not carry the instant of a check. Default UTC. */
   timeZone?: string;
+  /** Whether the guide lines carry their "Top 3" labels. Default true; the inspector card draws none. */
+  guideLabels?: boolean;
 }
 
 /** What `ChartFrame` needs to draw the history. */
@@ -56,7 +58,17 @@ export function useRankHistoryChart(
   options: RankHistoryChartOptions,
 ): { state: RankHistoryChartState; frame: RankHistoryFrame | null } {
   const t = useTranslations('rankings.rankHistory');
-  const { height, days = DEFAULT_DAYS, deep, absolute, competitorIds, metaSuffix, events = false, timeZone } = options;
+  const {
+    height,
+    days = DEFAULT_DAYS,
+    deep,
+    absolute,
+    competitorIds,
+    metaSuffix,
+    events = false,
+    timeZone,
+    guideLabels,
+  } = options;
 
   const model = useMemo(
     () =>
@@ -109,12 +121,13 @@ export function useRankHistoryChart(
             failedIndices,
             failedLabel: t('checkFailed'),
             guide: (rank) => t('guide', { rank }),
+            ...(guideLabels === undefined ? {} : { guideLabels }),
             bandLabel: (depth) => t('band', { depth }),
             axisName: t('axisName'),
             deepIndices: model.deepIndices,
             deepLabel: t('deepCheck'),
           }),
-    [model, failedIndices, height, t, eventMarks],
+    [model, failedIndices, height, t, eventMarks, guideLabels],
   );
 
   if (model === null) return { state: 'loading', frame: null };

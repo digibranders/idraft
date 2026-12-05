@@ -40,7 +40,7 @@ import {
   useCountries,
   useKeywordScope,
 } from './keyword-scope';
-import { KeywordInspector, type InspectorEditState } from './keyword-inspector/keyword-inspector';
+import { KeywordInspector } from './keyword-inspector/keyword-inspector';
 import { isProjectCompetitor } from './keyword-inspector/inspector-queries';
 import {
   PAGE_SIZE_CHOICES,
@@ -71,7 +71,6 @@ import { Banner } from '@/components/app/status/banner';
 import { EmptyState } from '@/components/app/status/empty-state';
 import { InlineError } from '@/components/app/status/inline-error';
 import { SyncIconButton } from '@/components/app/status/sync-icon-button';
-import { DiscardChangesDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Menu, type MenuItemDef } from '@/components/ui/menu';
@@ -87,7 +86,6 @@ import { useDebouncedValue } from '@/lib/dom/use-debounced-value';
 import { useProductSync } from '@/lib/integrations/use-product-sync';
 import { projectEntitiesQuery } from '@/lib/entities/project-entities';
 import { formatInteger, formatList, formatRelative } from '@/lib/format';
-import { useLeaveGuard } from '@/lib/navigation/use-leave-guard';
 import { useCan } from '@/lib/permissions';
 import { keywordDetailPath } from '@/lib/routes/paths';
 import {
@@ -171,7 +169,6 @@ export function RankingsScreen({
 }: RankingsScreenProps): ReactNode {
   const t = useTranslations('rankings');
   const common = useTranslations('common');
-  const discard = useTranslations('account.discard');
   const competitorT = useTranslations('rankings.competitor');
   const columnsT = useTranslations('rankings.columns');
   const rankT = useTranslations('rankings.rank');
@@ -470,26 +467,16 @@ export function RankingsScreen({
   const errorId = useErrorId(list.error);
 
   // The keyword inspector: opened from a row, stepping in the table's order, asking before it leaves a
-  // keyword with unsaved changes (16-drawers-dialogs-popovers.md section 2.5)
+  // keyword
   const inspector = useInspector();
   const openId = inspector.target?.type === 'keyword' ? inspector.target.id : null;
   const openGroupId = inspector.target?.type === 'group' ? inspector.target.id : null;
   const [order, setOrder] = useState<readonly string[]>([]);
-  const [editState, setEditState] = useState<InspectorEditState>('clean');
-  const [pendingLeave, setPendingLeave] = useState<{ run: () => void } | null>(null);
-  const [discards, setDiscards] = useState(0);
-  const leaveGuard = useLeaveGuard(editState !== 'clean');
-  // A save on its way holds the inspector on its keyword; unsaved changes are asked about first
-  const guarded = (run: () => void): void => {
-    if (editState === 'saving') return;
-    if (editState === 'dirty') setPendingLeave({ run });
-    else run();
-  };
   const at = inspector.position(order);
   const step = (direction: 'next' | 'previous'): void => {
     // A step past either end goes nowhere, so it asks nothing
     if (at === null || (direction === 'next' ? at.index === at.count - 1 : at.index === 0)) return;
-    guarded(() => inspector.step(direction, order));
+    inspector.step(direction, order);
   };
   const openRow = openId === null ? null : (rawList.rows.find((row) => row.tracked_keyword_id === openId) ?? null);
   const onRowOpen = (row: TrackedKeywordRow, intent: 'inspector' | 'new-tab'): void => {
@@ -500,7 +487,7 @@ export function RankingsScreen({
       return;
     }
     if (row.tracked_keyword_id === openId) return;
-    guarded(() => inspector.open(target));
+    inspector.open(target);
   };
   const setColumns = (next: readonly string[] | null): void => {
     // The table cannot offer a column that is out of view, so a change to the others keeps it chosen:
@@ -511,7 +498,7 @@ export function RankingsScreen({
         : next;
     void setView({ cols: kept === null ? null : formatColumns(kept) });
   };
-  const openGroup = (groupId: string): void => guarded(() => inspector.open({ type: 'group', id: groupId }));
+  const openGroup = (groupId: string): void => inspector.open({ type: 'group', id: groupId });
   const groupActions = useGroupActions({
     scope,
     canWrite,
@@ -576,7 +563,6 @@ export function RankingsScreen({
       : byGroup && (listStatus === 'ready' || listStatus === 'refetching') && grouped.table.rows.length === 0
         ? 'filtered-empty'
         : listStatus;
-  const onEditStateChange = useCallback((state: InspectorEditState) => setEditState(state), []);
 
   const setSort = (next: readonly SortKey[]): void => {
     void setView({ sort: sameSort(next, DEFAULT_SORT) ? null : formatSort(next) });
@@ -720,13 +706,11 @@ export function RankingsScreen({
       primaryAction={canWrite ? addButton : undefined}
     />
   );
-  // A keyword tracked already opens in the inspector, in the archived view when it is archived; like any
-  // other move of the inspector, it asks first about unsaved changes
-  const showKeyword = (id: string, archived: boolean): void =>
-    guarded(() => {
-      if (archived !== view.archived) void setView({ archived: archived ? true : null });
-      inspector.open({ type: 'keyword', id });
-    });
+  // A keyword tracked already opens in the inspector, in the archived view when it is archived
+  const showKeyword = (id: string, archived: boolean): void => {
+    if (archived !== view.archived) void setView({ archived: archived ? true : null });
+    inspector.open({ type: 'keyword', id });
+  };
   // The tracked count is of active keywords, so the Archived view does not quote it
   const noMatchesReason = view.archived
     ? t('noMatches.reasonArchived', { count: activeFilters })
@@ -787,12 +771,10 @@ export function RankingsScreen({
               }
         }
         onStep={at === null ? undefined : step}
-        onClose={() => guarded(() => inspector.close())}
-        onEditStateChange={onEditStateChange}
-        discards={discards}
+        onClose={() => inspector.close()}
         hiddenByFilters={hiddenByFilters}
         frequentAction={checkNow.inspectorAction}
-        onOpenPage={() => guarded(() => router.push(keywordDetailPath(workspaceSlug, projectSlug, openId)))}
+        onOpenPage={() => router.push(keywordDetailPath(workspaceSlug, projectSlug, openId))}
       />
     );
 
@@ -976,6 +958,7 @@ export function RankingsScreen({
               }
               bulkActions={canWrite ? groupedBulkActions : undefined}
               hideCountOnlyFooter
+              bodyType="body"
             />
           ) : (
             <DataTable<PairedRow>
@@ -1022,6 +1005,7 @@ export function RankingsScreen({
               }
               bulkActions={canWrite ? bulkActions : undefined}
               hideCountOnlyFooter
+              bodyType="body"
             />
           )}
         </div>
@@ -1053,28 +1037,6 @@ export function RankingsScreen({
           defaults={defaults}
         />
       ) : null}
-      <DiscardChangesDialog
-        open={pendingLeave !== null || leaveGuard.pending !== null}
-        title={discard('title')}
-        description={t('inspector.discard.description')}
-        keepEditingLabel={discard('keepEditing')}
-        discardLabel={discard('discard')}
-        onKeepEditing={() => {
-          setPendingLeave(null);
-          leaveGuard.stay();
-        }}
-        onDiscard={() => {
-          if (pendingLeave === null) {
-            leaveGuard.leave();
-            return;
-          }
-          setPendingLeave(null);
-          // The inspector ends its edit, whether or not the action moves it to another keyword
-          setDiscards((count) => count + 1);
-          setEditState('clean');
-          pendingLeave.run();
-        }}
-      />
     </InspectorLayout>
   );
 }

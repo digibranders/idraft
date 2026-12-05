@@ -5,7 +5,7 @@ import { CopyButton } from '@/components/app/cells/copy-button';
 import { CollectionStatusIcon, type CollectionStatus } from '@/components/app/status/collection-progress';
 import { Badge } from '@/components/ui/badge';
 import { Truncate } from '@/components/ui/truncate';
-import { EMPTY_VALUE, formatCurrency, formatDuration, formatInteger, formatTableDateTime } from '@/lib/format';
+import { EMPTY_VALUE, formatCurrency, formatDuration, formatInteger, formatTableDate, formatTableDateTime } from '@/lib/format';
 import { COLUMN_TYPES, type ColumnType } from '@/lib/tables/column-types';
 import { cn } from '@/lib/utils';
 
@@ -260,6 +260,8 @@ export const col = {
     options: Options & {
       timeZone: string;
       secondary?: boolean | undefined;
+      /** The day only (`Sep 29`), without the time. */
+      dateOnly?: boolean | undefined;
       /** What a row without a date shows; `Not known` when the column gives none. */
       unknown?: ((row: TRow) => UnknownValue) | undefined;
       /** A word before the date, such as a "Stale" marker; `null` for a row without one. */
@@ -286,7 +288,9 @@ export const col = {
         }
         const date = (
           <span className={cn('num', options.secondary === true && 'text-foreground-tertiary', kept)}>
-            {formatTableDateTime(instant, options.timeZone)}
+            {options.dateOnly === true
+              ? formatTableDate(instant, options.timeZone)
+              : formatTableDateTime(instant, options.timeZone)}
           </span>
         );
         return marker === null ? date : <Marked marker={marker}>{date}</Marked>;

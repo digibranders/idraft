@@ -7,6 +7,8 @@ export interface RankAxisExtras {
   failedIndices?: readonly number[];
   failedLabel?: string;
   guide: (rank: number) => string;
+  /** Whether the guide lines carry their "Top 3" labels at the right edge; on by default. Off, the margin that held them narrows. */
+  guideLabels?: boolean;
   bandLabel: (depth: number) => string;
   /** The y axis title, "Rank (1 = best)". */
   axisName?: string;
@@ -64,7 +66,7 @@ export function rankAxis(
   tokens: ChartTokens,
   extras: RankAxisExtras,
 ): Record<string, unknown> {
-  const { depthMax, plotHeight, bands, guide, bandLabel } = extras;
+  const { depthMax, plotHeight, bands, guide, bandLabel, guideLabels = true } = extras;
 
   const existingY = (base.yAxis as Record<string, unknown> | undefined) ?? {};
   const existingGrid = (base.grid as Record<string, unknown> | undefined) ?? {};
@@ -119,7 +121,8 @@ export function rankAxis(
 
   const grid = {
     ...existingGrid,
-    right: 52,
+    // The right edge holds the guide labels and the series end labels; without the guide labels it needs less
+    right: guideLabels ? 52 : 32,
     // The axis title sits above the plot
     ...(extras.axisName === undefined ? {} : { top: AXIS_NAME_ROOM }),
   };
@@ -140,7 +143,7 @@ export function rankAxis(
       name: guide(rank),
       lineStyle: { type: 'dashed', width: 1, color: tokens.axis },
       label: {
-        show: labeled.has(rank),
+        show: guideLabels && labeled.has(rank),
         position: 'end',
         formatter: guide(rank),
         color: tokens.label,

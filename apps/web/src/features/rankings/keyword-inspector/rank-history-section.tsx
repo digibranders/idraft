@@ -23,7 +23,7 @@ export interface RankHistorySectionProps {
 export function RankHistorySection({ scope }: RankHistorySectionProps): ReactElement {
   const t = useTranslations('rankings.rankHistory');
   const history = useQuery(rankHistoryQuery(scope));
-  const { state, frame } = useRankHistoryChart(history.data?.data, { height: 180 });
+  const { state, frame } = useRankHistoryChart(history.data?.data, { height: 180, guideLabels: false });
 
   if (history.isPending) {
     return <InspectorSection title={t('title')} icon={LineChart} status="loading" />;

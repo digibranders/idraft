@@ -4,8 +4,6 @@ import type { UrlUpdateEvent } from 'nuqs/adapters/testing';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import en from '../../../messages/en.json';
-
 import type { Integration, TrackedKeywordRow, TrackedKeywordState } from '@/lib/api/types';
 import { integrationFactory } from '@/mocks/factories/integrations';
 import { MOCK_ENTITY_IDS } from '@/mocks/entity-fixtures';
@@ -196,7 +194,7 @@ describe('Rankings', () => {
     );
   });
 
-  it('copies a keyword from inspector and links the ranking URL without opening the keyword', async () => {
+  it('copies a keyword from inspector and opens the ranking pages without opening the keyword', async () => {
     const url = urlWrites();
     const { user } = renderWithProviders(as('viewer'), { onUrlUpdate: url.onUrlUpdate });
     const grid = await loadedGrid();
@@ -204,10 +202,7 @@ describe('Rankings', () => {
     const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     // The first row that ranks with a URL
-    const openPattern = new RegExp(
-      '^' + en.rankings.columns.openRankingPage.replace('{keyword}', '.*').replace('{url}', 'https?:\\/\\/\\S+') + '$',
-    );
-    const link = within(grid).getAllByRole('link', { name: openPattern })[0];
+    const link = within(grid).getAllByRole('button', { name: /^Pages ranking for / })[0];
     const row = link?.closest('tr');
     const header = row === null || row === undefined ? undefined : within(row).getByRole('rowheader');
     const keyword = header?.querySelector('.truncate')?.textContent;
@@ -223,17 +218,9 @@ describe('Rankings', () => {
     }
     // The row header is named by the keyword alone, whatever buttons it holds
     expect(header).toHaveAccessibleName(keyword);
-    expect(link).toHaveAttribute('href', expect.stringMatching(/^https:\/\//));
-    expect(link).toHaveAttribute('target', '_blank');
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-    const keep = (event: Event): void => event.preventDefault();
-    // Capturing: the link's own handler stops the click before it reaches the document
-    document.addEventListener('click', keep, true);
-    try {
-      await user.click(link);
-    } finally {
-      document.removeEventListener('click', keep, true);
-    }
+    await user.click(link);
+    expect(await screen.findByRole('dialog', { name: `Pages ranking for ${keyword}` })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
     // Nothing of that opened the keyword; a click on the keyword itself still does
     expect(url.latest().has('inspect')).toBe(false);
     await user.click(header);
@@ -597,11 +584,8 @@ describe('Rankings rank columns', () => {
     expect(within(rankCell).getByText(`${change > 0 ? '↑' : '↓'}${String(Math.abs(change))}`)).toHaveClass(
       change > 0 ? 'text-positive-text' : 'text-negative-text',
     );
-    const expectedLink = en.rankings.columns.openRankingPage
-      .replace('{keyword}', moved.text)
-      .replace('{url}', moved.state.current.url?.canonical_url ?? '');
-    const link = within(header).getByRole('link', { name: expectedLink });
-    expect(link).toHaveAttribute('href', moved.state.current.url?.canonical_url);
+    const link = within(header).getByRole('button', { name: `Pages ranking for ${moved.text}` });
+    expect(link).toHaveAttribute('aria-haspopup', 'dialog');
   });
 
   it('says how many pages rank when the keyword has more than one, beside the arrow', async () => {
@@ -612,11 +596,9 @@ describe('Rankings rank columns', () => {
     renderWithProviders(as('viewer'));
     const grid = await loadedGrid();
     const row = within(grid).getByRole('row', { name: new RegExp(multi.text) });
-    const expectedLink = en.rankings.columns.openRankingPageMany
-      .replace('{keyword}', multi.text)
-      .replace('{url}', multi.state.current.url?.canonical_url ?? '')
-      .replace('{count}', String(multi.state.ranking_url_count));
-    const link = within(row).getByRole('link', { name: expectedLink });
+    const link = within(row).getByRole('button', {
+      name: `Pages ranking for ${multi.text}: ${String(multi.state.ranking_url_count)} pages`,
+    });
     expect(link).toBeInTheDocument();
   });
 
@@ -630,15 +612,9 @@ describe('Rankings rank columns', () => {
       .find((candidate) => named(candidate, multi.text));
     if (!header) throw new Error(`No row for ${multi.text}`);
 
-    await user.hover(within(header).getByRole('link'));
+    await user.click(within(header).getByRole('button', { name: /^Pages ranking for / }));
 
-    expect(
-      await screen.findByText(
-        `${String(multi.state.ranking_url_count)} pages rank for this keyword`,
-        {},
-        { timeout: 3000 },
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: `Pages ranking for ${multi.text}` })).toBeInTheDocument();
     expect(screen.getByText('Best rank')).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /^\// }).length).toBeGreaterThanOrEqual(multi.state.ranking_url_count);
   });
@@ -857,7 +833,7 @@ describe('Rankings rank columns', () => {
     expect(within(grid).getByRole('columnheader', { name: /Best rank/ })).toBeInTheDocument();
   });
 
-  it('shows the first competitor column by default, lists others in column chooser, and shows Not tracked when excluded', async () => {
+  it('hides every competitor column by default, lists them in the column chooser, and shows Not tracked when excluded', async () => {
     const asked: string[] = [];
     server.events.on('request:start', ({ request }) => {
       const url = new URL(request.url, 'http://localhost');
@@ -869,9 +845,8 @@ describe('Rankings rank columns', () => {
       const { user } = renderWithProviders(as('viewer'));
       const grid = await loadedGrid();
 
-      // First competitor column (Brightwave Digital) is present by default
-      expect(within(grid).getByRole('columnheader', { name: /^Brightwave Digital/ })).toBeInTheDocument();
-      // Other competitor columns (e.g. Meridian Growth) are off by default
+      // Every competitor column is off by default, the first one included
+      expect(within(grid).queryByRole('columnheader', { name: /^Brightwave Digital/ })).toBeNull();
       expect(within(grid).queryByRole('columnheader', { name: /^Meridian Growth/ })).toBeNull();
 
       // Open column chooser

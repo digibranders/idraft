@@ -2729,13 +2729,11 @@
       "reportName": "keyword-import-{date}.csv"
     },
     "pages": {
-      "label": "Pages that rank for this keyword",
-      "title": "{count, plural, one {Ranking page} other {# pages rank for this keyword}}",
+      "label": "Pages ranking for {keyword}",
       "page": "Page",
       "best": "Best rank",
       "subResult": "Sub-result of the page above",
-      "checked": "At the last check, {time}.",
-      "competing": "Pages competing for one keyword can hold each other back."
+      "open": "{count, plural, one {Pages ranking for {keyword}} other {Pages ranking for {keyword}: # pages}}"
     },
     "export": {
       "open": "Export",
@@ -3125,8 +3123,6 @@
     },
     "columns": {
       "keyword": "Keyword",
-      "openRankingPage": "Open the ranking page of {keyword}: {url}",
-      "openRankingPageMany": "Open the ranking page of {keyword}: {url}. {count} pages rank for this keyword",
       "rowName": "{keyword}, {location}",
       "rowNameLanguage": "{keyword}, {location}, {language}",
       "country": "Location",
@@ -3453,7 +3449,8 @@
         "keywordCopied": "Keyword copied",
         "changeDepth": "Change depth profile",
         "archive": "Archive keyword",
-        "unarchive": "Unarchive keyword"
+        "unarchive": "Unarchive keyword",
+        "editTracking": "Edit tracking settings"
       },
       "archive": {
         "archived": "1 keyword archived",
@@ -3524,16 +3521,7 @@
       },
       "competitors": {
         "title": "Competitors",
-        "description": "Rank checks compare this keyword against these competitors.",
-        "added": "Added for this keyword",
-        "leftOut": "Left out for this keyword: {names}",
-        "none": "No competitors for this keyword",
-        "noneReason": "The project has no SEO competitors, or they are all left out here.",
-        "noCandidates": "The project has no competitors yet",
-        "noCandidatesReason": "Add them in Project settings, then choose them here.",
-        "watch": "Watched",
-        "fieldset": "Competitors for this keyword",
-        "failed": "The competitors did not load"
+        "none": "No brand ranks for this keyword yet"
       },
       "depthDialog": {
         "title": "Change depth profile",
@@ -3553,6 +3541,11 @@
         "label": "Groups: {groups}",
         "edit": "Groups: {groups}. Change groups",
         "more": "+{count}"
+      },
+      "trackingDialog": {
+        "title": "Edit tracking settings",
+        "description": "Settings of “{keyword}”",
+        "done": "Tracking settings saved"
       }
     }
   },

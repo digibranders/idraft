@@ -13,7 +13,7 @@ import { formatInteger } from '@/lib/format';
 /** How many names the cell shows before "+N". */
 const NAMES_SHOWN = 3;
 
-interface RankedBrand {
+export interface RankedBrand {
   id: string;
   name: string;
   colorIndex: number | null;
@@ -78,22 +78,32 @@ export function KeywordBrandsCell({ row }: { row: TrackedKeywordRow }): ReactEle
           </>
         }
       >
-        {brands.map((brand, index) => (
-          <ListRow
-            key={brand.id}
-            place={index + 1}
-            own={brand.own}
-            main={
-              <span className="flex min-w-0 items-center gap-2">
-                <EntitySwatch own={brand.own} colorIndex={brand.colorIndex} />
-                <span className="truncate type-body text-foreground">{brand.name}</span>
-                {brand.own ? <Badge className="shrink-0">{t('brandsYou')}</Badge> : null}
-              </span>
-            }
-            value={<span className="num type-body text-foreground">{formatInteger(brand.rank)}</span>}
-          />
-        ))}
+        <BrandRows brands={brands} />
       </ListPopover>
     </MarkedList>
+  );
+}
+
+/** The rows of a list of ranked brands: place, swatch, name (the own site marked), rank. The popover and the drawer draw them. */
+export function BrandRows({ brands }: { brands: readonly RankedBrand[] }): ReactElement {
+  const t = useTranslations('rankings.columns');
+  return (
+    <>
+      {brands.map((brand, index) => (
+        <ListRow
+          key={brand.id}
+          place={index + 1}
+          own={brand.own}
+          main={
+            <span className="flex min-w-0 items-center gap-2">
+              <EntitySwatch own={brand.own} colorIndex={brand.colorIndex} />
+              <span className="truncate type-body text-foreground">{brand.name}</span>
+              {brand.own ? <Badge className="shrink-0">{t('brandsYou')}</Badge> : null}
+            </span>
+          }
+          value={<span className="num type-body text-foreground">{formatInteger(brand.rank)}</span>}
+        />
+      ))}
+    </>
   );
 }

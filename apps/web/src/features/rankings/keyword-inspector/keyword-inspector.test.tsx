@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { delay, getResponse, http, HttpResponse } from 'msw';
+import { getResponse, http, HttpResponse } from 'msw';
 import type { UrlUpdateEvent } from 'nuqs/adapters/testing';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -116,6 +116,17 @@ async function openFromRow(
   return inspectorOf(keyword);
 }
 
+/** Opens "Edit tracking settings" from the More menu of the open keyword. */
+async function openTracking(
+  user: ReturnType<typeof renderWithProviders>['user'],
+  inspector: HTMLElement,
+  keyword = 'seo agency',
+): Promise<HTMLElement> {
+  await user.click(within(inspector).getByRole('button', { name: `More actions for ${keyword}` }));
+  await user.click(await screen.findByRole('menuitem', { name: 'Edit tracking settings' }));
+  return screen.findByRole('dialog', { name: 'Edit tracking settings' });
+}
+
 describe('The keyword inspector', () => {
   it('opens from a row with the keyword’s scope, metrics, months and settings', async () => {
     const url = urlWrites();
@@ -130,8 +141,9 @@ describe('The keyword inspector', () => {
     expect(within(metrics).getByText('$24.10')).toBeInTheDocument();
     expect(within(metrics).getByText('High competition')).toBeInTheDocument();
     expect(await within(inspector).findByText(/^12 months · DataForSEO Labs/)).toBeInTheDocument();
-    const tracking = section(inspector, 'Tracking');
-    expect(within(tracking).getByText('1, highest')).toBeInTheDocument();
+    // Tracking settings are not a card: they open from the More menu
+    expect(within(inspector).queryByText('Tracking')).toBeNull();
+    expect(within(inspector).getByRole('heading', { name: 'Competitors' })).toBeInTheDocument();
     // Groups show as a chip in the header and the history is not a card: a keyword in no group has no chip
     expect(within(inspector).queryByText('Groups and tags')).toBeNull();
     expect(within(inspector).queryByText('Configuration history')).toBeNull();
@@ -160,22 +172,23 @@ describe('The keyword inspector', () => {
     expect(within(inspector).getByRole('button', { name: /^More actions/ })).toBeInTheDocument();
   });
 
-  it('saves the tracking settings in place, and the row follows', async () => {
+  it('saves the tracking settings from the More menu, and the row follows', async () => {
     const { user } = renderWithProviders(as('editor'));
     const inspector = await openFromRow(user, 'seo agency');
-    await user.click(within(inspector).getByRole('button', { name: 'Edit Tracking' }));
-    const tracking = section(inspector, 'Tracking');
-    await user.type(within(tracking).getByRole('textbox', { name: /Target URL/ }), 'not a url');
-    await user.click(within(inspector).getByRole('button', { name: 'Save' }));
-    expect(await within(tracking).findByText(/starts with http/)).toBeInTheDocument();
-    await user.clear(within(tracking).getByRole('textbox', { name: /Target URL/ }));
-    await user.type(within(tracking).getByRole('textbox', { name: /Target URL/ }), 'https://fynix.io/agency');
-    await user.click(within(tracking).getByRole('combobox', { name: 'Priority' }));
+    const dialog = await openTracking(user, inspector);
+    await user.type(within(dialog).getByRole('textbox', { name: /Target URL/ }), 'not a url');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await within(dialog).findByText(/starts with http/)).toBeInTheDocument();
+    await user.clear(within(dialog).getByRole('textbox', { name: /Target URL/ }));
+    await user.type(within(dialog).getByRole('textbox', { name: /Target URL/ }), 'https://fynix.io/agency');
+    await user.click(within(dialog).getByRole('combobox', { name: 'Priority' }));
     await user.click(await screen.findByRole('option', { name: '3' }));
-    await user.click(within(inspector).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(within(inspector).queryByRole('button', { name: 'Save' })).toBeNull());
-    expect(within(section(inspector, 'Tracking')).getByText('https://fynix.io/agency')).toBeInTheDocument();
-    expect(within(section(inspector, 'Tracking')).getByText('3')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Tracking settings saved')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit tracking settings' })).toBeNull());
+    // The saved values are what the dialog opens with next
+    const again = await openTracking(user, inspector);
+    expect(within(again).getByRole('textbox', { name: /Target URL/ })).toHaveValue('https://fynix.io/agency');
   });
 
   it('shows a saved value in the keyword’s row without reading the whole list again', async () => {
@@ -184,11 +197,11 @@ describe('The keyword inspector', () => {
     const inspector = await openFromRow(user, 'seo agency');
     const before = listReads();
     expect(priorityInRow('seo agency')).toBe('1');
-    await user.click(within(inspector).getByRole('button', { name: 'Edit Tracking' }));
-    await user.click(within(section(inspector, 'Tracking')).getByRole('combobox', { name: 'Priority' }));
+    const dialog = await openTracking(user, inspector);
+    await user.click(within(dialog).getByRole('combobox', { name: 'Priority' }));
     await user.click(await screen.findByRole('option', { name: '3' }));
-    await user.click(within(inspector).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(within(inspector).queryByRole('button', { name: 'Save' })).toBeNull());
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit tracking settings' })).toBeNull());
     await waitFor(() => expect(priorityInRow('seo agency')).toBe('3'));
     expect(listReads()).toBe(before);
   });
@@ -198,11 +211,11 @@ describe('The keyword inspector', () => {
     const { user } = renderWithProviders(as('editor'), { searchParams: '?prio=..1' });
     const inspector = await openFromRow(user, 'seo agency');
     const before = listReads();
-    await user.click(within(inspector).getByRole('button', { name: 'Edit Tracking' }));
-    await user.click(within(section(inspector, 'Tracking')).getByRole('combobox', { name: 'Priority' }));
+    const dialog = await openTracking(user, inspector);
+    await user.click(within(dialog).getByRole('combobox', { name: 'Priority' }));
     await user.click(await screen.findByRole('option', { name: '3' }));
-    await user.click(within(inspector).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(within(inspector).queryByRole('button', { name: 'Save' })).toBeNull());
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit tracking settings' })).toBeNull());
     // The filter says priority 1 at most: the row is gone from the list, which was read again
     await waitFor(() => expect(listReads()).toBeGreaterThan(before));
     await waitFor(() =>
@@ -210,23 +223,29 @@ describe('The keyword inspector', () => {
     );
   });
 
-  it('asks before it leaves a keyword with unsaved changes', async () => {
+  it('asks before the tracking dialog drops unsaved changes', async () => {
     const { user } = renderWithProviders(as('editor'));
     const inspector = await openFromRow(user, 'seo agency');
-    await user.click(within(inspector).getByRole('button', { name: 'Edit Tracking' }));
-    await user.type(within(inspector).getByRole('textbox', { name: /Target URL/ }), 'https://fynix.io/x');
-    await user.click(within(inspector).getByRole('button', { name: 'Close' }));
+    const dialog = await openTracking(user, inspector);
+    await user.type(within(dialog).getByRole('textbox', { name: /Target URL/ }), 'https://fynix.io/x');
+    await user.keyboard('{Escape}');
     const question = await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' });
     await user.click(within(question).getByRole('button', { name: 'Keep editing' }));
-    expect(within(inspector).getByRole('textbox', { name: /Target URL/ })).toHaveValue('https://fynix.io/x');
-    await user.click(within(inspector).getByRole('button', { name: /^Next keyword/ }));
+    expect(within(dialog).getByRole('textbox', { name: /Target URL/ })).toHaveValue('https://fynix.io/x');
+    await user.keyboard('{Escape}');
     await user.click(
       within(await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' })).getByRole('button', {
         name: 'Discard changes',
       }),
     );
-    const next = await inspectorOf('backlink checker');
-    expect(within(next).queryByRole('textbox', { name: /Target URL/ })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit tracking settings' })).toBeNull());
+  });
+
+  it('offers no tracking settings to a viewer', async () => {
+    const { user } = renderWithProviders(as('viewer'));
+    const inspector = await openFromRow(user, 'seo agency');
+    await user.click(within(inspector).getByRole('button', { name: 'More actions for seo agency' }));
+    expect(screen.queryByRole('menuitem', { name: 'Edit tracking settings' })).toBeNull();
   });
 
   it('shows a read-only group chip to a viewer, and none for a keyword in no group', async () => {
@@ -253,17 +272,13 @@ describe('The keyword inspector', () => {
     expect(chip).toHaveTextContent(/\+1$/);
   });
 
-  it('leaves a competitor out for this keyword', async () => {
+  it('lists the brands that rank for the keyword in the Competitors card, with no Edit button', async () => {
     const { user } = renderWithProviders(as('editor'));
     const inspector = await openFromRow(user, 'seo agency');
     const competitors = section(inspector, 'Competitors');
     expect(await within(competitors).findByText('Rankforge')).toBeInTheDocument();
-    await user.click(within(competitors).getByRole('button', { name: 'Edit Competitors' }));
-    await user.click(within(competitors).getByRole('checkbox', { name: 'Rankforge' }));
-    await user.click(within(inspector).getByRole('button', { name: 'Save' }));
-    expect(
-      await within(section(inspector, 'Competitors')).findByText(/Left out for this keyword: Rankforge/),
-    ).toBeInTheDocument();
+    expect(within(competitors).queryByRole('button', { name: /Edit/ })).toBeNull();
+    expect(within(competitors).queryByText(/Rank checks compare/)).toBeNull();
   });
 
   it('changes the depth profile through its dialog', async () => {
@@ -369,36 +384,14 @@ describe('The keyword inspector', () => {
     expect(screen.getAllByText('Try again.').length).toBeGreaterThan(0);
   });
 
-  it('keeps focus through edit mode: into the first field, then back to Edit', async () => {
+  it('returns focus to the More actions button when the tracking dialog is cancelled', async () => {
     const { user } = renderWithProviders(as('editor'));
     const inspector = await openFromRow(user, 'seo agency');
-    await user.click(within(inspector).getByRole('button', { name: 'Edit Tracking' }));
-    expect(within(inspector).getByRole('textbox', { name: /Target URL/ })).toHaveFocus();
-    await user.click(within(inspector).getByRole('button', { name: 'Cancel' }));
-    expect(await within(inspector).findByRole('button', { name: 'Edit Tracking' })).toHaveFocus();
-  });
-
-  it('asks nothing for an action that would not leave the keyword, and holds it while a save runs', async () => {
-    server.use(
-      http.patch(mswPath(DETAIL), async () => {
-        await delay(400);
-      }),
-    );
-    const { user } = renderWithProviders(as('editor'));
-    const inspector = await openFromRow(user, 'seo agency');
-    await user.click(within(inspector).getByRole('button', { name: 'Edit Tracking' }));
-    await user.type(within(inspector).getByRole('textbox', { name: /Target URL/ }), 'https://fynix.io/x');
-    // The row already open, and Previous on the first keyword, go nowhere
-    await user.click(screen.getAllByRole('rowheader')[0] ?? inspector);
-    await user.keyboard('k');
-    expect(screen.queryByRole('alertdialog')).toBeNull();
-    await user.click(within(inspector).getByRole('button', { name: 'Save' }));
-    // J during the save stays on the keyword, which then leaves edit mode with the value saved
-    await user.keyboard('j');
-    expect(screen.queryByRole('alertdialog')).toBeNull();
-    await waitFor(() => expect(within(inspector).queryByRole('button', { name: 'Save' })).toBeNull());
-    expect(screen.getByRole('complementary', { name: 'seo agency' })).toBeInTheDocument();
-    expect(within(inspector).getByText('https://fynix.io/x')).toBeInTheDocument();
+    const dialog = await openTracking(user, inspector);
+    expect(within(dialog).getByRole('textbox', { name: /Target URL/ })).toHaveFocus();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit tracking settings' })).toBeNull());
+    expect(within(inspector).getByRole('button', { name: 'More actions for seo agency' })).toHaveFocus();
   });
 
   it('says the keyword is hidden when the search leaves it out of the table', async () => {

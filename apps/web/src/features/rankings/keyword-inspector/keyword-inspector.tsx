@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { ChartColumn } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useRef, useState, type ReactElement, type ReactNode } from 'react';
 
 import { CompetitorsSection } from './competitors-section';
 import { DepthDialog } from './depth-dialog';
@@ -11,20 +11,17 @@ import { KeywordMetricStrip, VolumeByMonth } from './demand-section';
 import { GroupChip } from './group-chip';
 import { RankHistorySection } from './rank-history-section';
 import { detailQuery, type KeywordScope } from './inspector-queries';
-import type { EditableSection, SectionEdit } from './section-edit';
 import { SectionError } from './section-error';
-import { TrackingSection } from './tracking-section';
+import { TrackingDialog } from './tracking-dialog';
 import { useKeywordArchive } from './use-keyword-archive';
 import type { ProjectScope } from '../rankings-queries';
 import { Inspector } from '@/components/app/inspector/inspector';
-import { InspectorFooter } from '@/components/app/inspector/inspector-footer';
 import type { InspectorNavigation } from '@/components/app/inspector/inspector-header';
 import { InspectorSection } from '@/components/app/inspector/inspector-section';
 import { InspectorPanel, InspectorTabs } from '@/components/app/inspector/inspector-tabs';
 import { Banner } from '@/components/app/status/banner';
 import { EmptyState } from '@/components/app/status/empty-state';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import type { MenuItemDef } from '@/components/ui/menu';
 import { announce } from '@/lib/a11y/announcer';
 import { isApiProblem } from '@/lib/api/problem';
@@ -47,32 +44,15 @@ export interface KeywordInspectorProps {
   navigation: InspectorNavigation | null;
   onStep: ((direction: 'next' | 'previous') => void) | undefined;
   onClose: () => void;
-  /**
-   * Whether a section holds unsaved changes, which the screen asks about before the inspector leaves the
-   * keyword, or is saving them, which holds the inspector on the keyword until the answer.
-   */
-  onEditStateChange: (state: InspectorEditState) => void;
-  /** Counts the person's "Discard changes": each one ends the edit, even when the keyword stays the same. */
-  discards: number;
   /** The keyword is not among the rows the filters match (24-page-templates.md section 9.3, States). */
   hiddenByFilters: boolean;
   /** Frequent action button in header (e.g. Check now). */
   frequentAction?: ((trackedId: string, active: boolean) => ReactNode) | undefined;
-  /** "Open page" in the header: the keyword's full page (the screen asks about unsaved changes first). */
+  /** "Open page" in the header: the keyword's full page. */
   onOpenPage: () => void;
 }
 
 type Tab = 'overview';
-
-export type InspectorEditState = 'clean' | 'dirty' | 'saving';
-
-/** The section being edited, of which keyword, and its form's state. */
-interface EditState {
-  id: string;
-  section: EditableSection;
-  dirty: boolean;
-  saving: boolean;
-}
 
 /**
  * The keyword inspector of Rankings for step 5 part 1 (23-application-patterns.md section 4.2, 16 section
@@ -89,8 +69,6 @@ export function KeywordInspector({
   navigation,
   onStep,
   onClose,
-  onEditStateChange,
-  discards,
   hiddenByFilters,
   frequentAction,
   onOpenPage,
@@ -98,7 +76,6 @@ export function KeywordInspector({
   const t = useTranslations('rankings.inspector');
   const filters = useTranslations('rankings.filters');
   const depthLabel = useDepthLabel();
-  const common = useTranslations('common');
   const inspector = useTranslations('inspector');
   const locale = useLocale();
   const canWrite = useCan('keywords:write');
@@ -106,47 +83,9 @@ export function KeywordInspector({
   const detail = useQuery(detailQuery(keywordScope));
   const data = detail.data?.data ?? null;
 
-  // Edit mode belongs to one keyword. Its handlers carry the keyword's id, so a save that answers after the
-  // person moved on ends nothing of the keyword now shown. Stepping or a discard starts in read mode.
-  const formId = useId();
-  const [editing, setEditing] = useState<EditState | null>(null);
-  const [shown, setShown] = useState({ id: trackedKeywordId, discards });
-  if (shown.id !== trackedKeywordId || shown.discards !== discards) {
-    setShown({ id: trackedKeywordId, discards });
-    setEditing(null);
-  }
-  const current = editing?.id === trackedKeywordId ? editing : null;
-  const section = current?.section ?? null;
-  const saving = current?.saving ?? false;
-  const update = useCallback((id: string, change: Partial<Pick<EditState, 'dirty' | 'saving'>>): void => {
-    setEditing((state) => {
-      if (state === null || state.id !== id) return state;
-      const next = { ...state, ...change };
-      return next.dirty === state.dirty && next.saving === state.saving ? state : next;
-    });
-  }, []);
-  const handlers = useMemo(
-    () => ({
-      stop: (): void => setEditing((state) => (state?.id === trackedKeywordId ? null : state)),
-      setDirty: (dirty: boolean): void => update(trackedKeywordId, { dirty }),
-      setSaving: (pending: boolean): void => update(trackedKeywordId, { saving: pending }),
-    }),
-    [trackedKeywordId, update],
-  );
-  const editOf = (name: EditableSection): SectionEdit => ({
-    active: section === name,
-    available: canWrite && section === null,
-    start: () => setEditing({ id: trackedKeywordId, section: name, dirty: false, saving: false }),
-    formId,
-    ...handlers,
-  });
-  const editState: InspectorEditState =
-    current === null ? 'clean' : current.saving ? 'saving' : current.dirty ? 'dirty' : 'clean';
-  useEffect(() => onEditStateChange(editState), [editState, onEditStateChange]);
-  useEffect(() => () => onEditStateChange('clean'), [onEditStateChange]);
-
   const [depthOpen, setDepthOpen] = useState(false);
-  // Where focus goes back to when the depth dialog closes: the More button its item was in
+  const [trackingOpen, setTrackingOpen] = useState(false);
+  // Where focus goes back to when a dialog of the More menu closes: the More button its item was in
   const moreButton = useRef<HTMLButtonElement>(null);
   const setActive = useKeywordArchive(scope);
 
@@ -166,6 +105,7 @@ export function KeywordInspector({
       : []),
     ...(data !== null && canWrite
       ? [
+          { id: 'tracking', label: t('more.editTracking'), onSelect: () => setTrackingOpen(true) },
           { id: 'depth', label: t('more.changeDepth'), onSelect: () => setDepthOpen(true) },
           data.is_active
             ? { id: 'archive', label: t('more.archive'), onSelect: () => void setActive(false, data, true) }
@@ -194,7 +134,6 @@ export function KeywordInspector({
         </Badge>
         <Badge>{t('depth', { depth: depthLabel(scopeOf.depth_profile) })}</Badge>
         {scopeOf.is_active ? null : <Badge tone="warning">{t('archived')}</Badge>}
-        {data === null ? null : <GroupChip scope={keywordScope} detail={data} canWrite={canWrite} />}
       </>
     );
   const fetchedAt = (data ?? row)?.metrics?.fetched_at ?? null;
@@ -214,6 +153,7 @@ export function KeywordInspector({
         positionText,
         navigation,
         badges,
+        titleAdornment: data === null ? null : <GroupChip scope={keywordScope} detail={data} canWrite={canWrite} />,
         frequentAction: frequentAction?.(trackedKeywordId, scopeOf?.is_active ?? false),
         onOpenPage,
         freshness:
@@ -221,22 +161,6 @@ export function KeywordInspector({
         moreActions,
         moreButtonRef: moreButton,
       }}
-      footer={
-        section === null ? undefined : (
-          <InspectorFooter
-            secondary={
-              <Button variant="secondary" onClick={handlers.stop} disabled={saving}>
-                {common('cancel')}
-              </Button>
-            }
-            primary={
-              <Button type="submit" form={formId} variant="primary" loading={saving}>
-                {common('save')}
-              </Button>
-            }
-          />
-        )
-      }
     >
       <InspectorTabs<Tab>
         label={t('tabs')}
@@ -273,8 +197,21 @@ export function KeywordInspector({
                 <>
                   <RankHistorySection scope={keywordScope} />
                   <VolumeByMonth workspaceId={scope.workspaceId} detail={data} />
-                  <TrackingSection scope={keywordScope} detail={data} timeZone={timeZone} edit={editOf('tracking')} />
-                  <CompetitorsSection scope={keywordScope} detail={data} edit={editOf('competitors')} />
+                  {row === null ? null : <CompetitorsSection row={row} />}
+                  <TrackingDialog
+                    key={[
+                      data.tracked_keyword_id,
+                      data.target_url?.canonical_url,
+                      data.priority,
+                      data.intent,
+                      data.funnel_stage,
+                    ].join('|')}
+                    scope={keywordScope}
+                    detail={data}
+                    open={trackingOpen}
+                    onOpenChange={setTrackingOpen}
+                    finalFocus={moreButton}
+                  />
                   <DepthDialog
                     key={`${data.tracked_keyword_id}:${String(data.config_version)}`}
                     scope={keywordScope}
