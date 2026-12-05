@@ -11,7 +11,7 @@
  * Numbers come from canni-data.js. Every control writes the address, so a link reopens the same view.
  */
 import { formatInteger, formatPercent, formatSignedInteger } from './vendor/format/number.js';
-import { DEVICES, MIN_CHECKS, OWN_DOMAIN, PERIODS, VERDICTS, colorsOf, conflictHeadline, dateOf, isConflict, keywordRows, pageKeys, pageOf } from './canni-data.js';
+import { DEVICES, OWN_DOMAIN, PERIODS, VERDICTS, colorsOf, conflictHeadline, dateOf, isConflict, keywordRows, pageKeys, pageOf } from './canni-data.js';
 import { GROUPS } from './kw-grouped-data.js';
 import { createSelect } from './aiov-controls.js';
 import { NEUTRAL_BADGE, el, icon } from './aiov-parts.js';
@@ -29,6 +29,7 @@ const SHOW = [
   { id: 'all', label: 'All keywords' },
   { id: 'conflicts', label: 'Conflicts' },
   { id: 'likely', label: 'Likely' },
+  { id: 'early', label: 'Early signs' },
 ];
 const DEFAULTS = { device: 'desktop', group: 'all', days: 30, show: 'all', search: '', sort: { key: 'urls', dir: 'desc' } };
 export const state = { ...DEFAULTS };
@@ -142,9 +143,9 @@ export function historyStrip(now, { height = 16, label } = {}) {
 // Toolbar: the scope on the left, Export on the right
 
 const title = el('h1', 'sr-only', 'Cannibalization');
-const deviceSelect = createSelect({ name: 'Device', options: DEVICES.map((device) => ({ id: device.id, label: device.label })), get: () => state.device, set: (id) => set({ device: id }), width: 'min-w-44', triggerWidth: 'sm:w-44' });
+const deviceSelect = createSelect({ name: 'Device', options: DEVICES.map((device) => ({ id: device.id, label: device.label })), get: () => state.device, set: (id) => set({ device: id }), width: 'min-w-44', triggerWidth: 'sm:w-36' });
 const groupSelect = createSelect({ name: 'Group', options: [{ id: 'all', label: 'All groups' }, ...GROUPS.map((group) => ({ id: group.name, label: group.name }))], get: () => state.group, set: (id) => set({ group: id }), width: 'min-w-60', triggerWidth: 'sm:w-56' });
-const periodSelect = createSelect({ name: 'Period', options: PERIODS.map((period) => ({ id: String(period.id), label: period.label, note: `${dateOf(90 - period.id)} to ${dateOf(89)}` })), get: () => String(state.days), set: (id) => set({ days: Number(id) }), width: 'min-w-56', triggerWidth: 'sm:w-48' });
+const periodSelect = createSelect({ name: 'Period', options: PERIODS.map((period) => ({ id: String(period.id), label: period.label, note: `${dateOf(90 - period.id)} to ${dateOf(89)}` })), get: () => String(state.days), set: (id) => set({ days: Number(id) }), width: 'min-w-56', triggerWidth: 'sm:w-44' });
 
 const reset = el('button', 'size-control shrink-0 rounded-md flex items-center justify-center text-foreground-secondary hover:bg-surface-hover hover:text-foreground');
 reset.type = 'button';
@@ -159,14 +160,14 @@ scopeBar.setAttribute('role', 'group');
 scopeBar.setAttribute('aria-label', 'Scope');
 scopeBar.append(deviceSelect.trigger, groupSelect.trigger, periodSelect.trigger, reset);
 
-const exportButton = el('button', BUTTON);
+const exportButton = el('button', 'h-control-sm px-2 rounded-md border border-border bg-surface flex items-center gap-2 whitespace-nowrap type-body-strong text-foreground hover:bg-surface-hover focus-visible:focus-ring');
 exportButton.type = 'button';
 exportButton.dataset.previewNote = 'Exporting this table';
 exportButton.append(icon('download', 'size-icon-sm'), el('span', '', 'Export'));
 const toolbar = el('section', 'flex flex-wrap items-center gap-x-4 gap-y-2');
 toolbar.setAttribute('aria-label', 'Scope and actions');
-const right = el('div', 'flex items-center gap-x-4 min-w-0 xl:ml-auto');
-right.append(exportButton);
+const right = el('div', 'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 xl:ml-auto');
+right.append(exportButton, el('p', 'min-w-0 type-meta'));
 toolbar.append(title, scopeBar, right);
 
 // -------------------------------------------------------------------------------------------------
@@ -182,7 +183,7 @@ function stripItem({ label, value, delta, what, how }) {
   const item = el('div', 'flex h-control min-w-0 items-center gap-2 bg-surface px-3');
   const dt = el('dt', 'min-w-0 flex-1 truncate type-meta text-foreground-secondary', label);
   const dd = el('dd', 'flex shrink-0 items-center gap-1.5 rounded-sm outline-none focus-visible:focus-ring-inset');
-  dd.append(el('span', `num type-body-strong ${value === 'Not known' ? 'text-foreground-tertiary' : 'text-foreground'}`, value));
+  dd.append(el('span', `num type-body-strong ${value === 'Not known' || value === 'None yet' ? 'text-foreground-tertiary' : 'text-foreground'}`, value));
   if (delta) {
     delta.classList.add('shrink-0', 'type-body-strong');
     dd.append(delta);
@@ -202,12 +203,12 @@ function renderCannibalizationStrip(headline) {
   const { ranked } = headline;
   const days = state.days;
   strip.replaceChildren(
-    stripItem({ label: 'Keywords with a conflict', value: formatInteger(headline.conflicts.value), delta: countDelta(headline.conflicts.value, headline.conflicts.before), what: `${ofRanked(headline.conflicts.value, ranked)} ranked keywords have a conflict.`, how: 'Likely cannibalization, co-ranking and unstable page together. A keyword with fewer than 10 ranked checks in the period is not judged.' }),
-    stripItem({ label: 'Likely cannibalization', value: formatInteger(headline.likely.value), delta: countDelta(headline.likely.value, headline.likely.before), what: VERDICTS.likely.what, how: 'Evidence of competition, not proof of cause. The rules and their thresholds are in the detector (cannibalization_v1).' }),
-    stripItem({ label: 'Co-ranking', value: formatInteger(headline.co.value), delta: countDelta(headline.co.value, headline.co.before), what: VERDICTS.co_ranking.what, how: 'Two pages in the top 20 on the same check. A page nested under another result does not count.' }),
-    stripItem({ label: 'Unstable page', value: formatInteger(headline.unstable.value), delta: countDelta(headline.unstable.value, headline.unstable.before), what: VERDICTS.unstable.what, how: 'The ranking page changed on at least 2 of every 10 checks, and the rank did not get worse.' }),
-    stripItem({ label: 'Search volume at risk', value: formatInteger(headline.volume.value), what: `Monthly searches of the ${plural(headline.volume.keywords, 'keyword')} with likely cannibalization.`, how: 'The sum of the keyword volumes (provider values). It sizes the problem and does not estimate lost clicks.' }),
-    stripItem({ label: 'Typical rank gap', value: headline.penalty.value === null ? 'Not known' : `${formatInteger(headline.penalty.value)} places`, what: 'How many places lower a keyword ranks, in the middle of the likely cases, when another page is the ranking page.', how: `Median over ${plural(headline.penalty.keywords, 'keyword')} with likely cannibalization, in the last ${days} days.` }),
+    stripItem({ label: 'Keywords with a conflict', value: formatInteger(headline.conflicts.value), delta: countDelta(headline.conflicts.value, headline.conflicts.before), what: `${ofRanked(headline.conflicts.value, ranked)} keywords with a verdict have a conflict.`, how: 'Likely cannibalization, co-ranking and unstable page together. A keyword has a verdict from 10 ranked checks in the period, and only while its ranking page sits within the top 30.' }),
+    stripItem({ label: 'Likely cannibalization', value: formatInteger(headline.likely.value), delta: countDelta(headline.likely.value, headline.likely.before), what: 'Keywords where two or more of your pages swap the best rank and the keyword ranks 3 or more places worse when the other page ranks.', how: 'Evidence of competition, not proof of cause.' }),
+    stripItem({ label: 'Co-ranking', value: formatInteger(headline.co.value), delta: countDelta(headline.co.value, headline.co.before), what: 'Keywords where two of your pages are both in the top 20 on at least half of the checks.', how: 'A page nested under another of your results (a sub-result) does not count.' }),
+    stripItem({ label: 'Unstable page', value: formatInteger(headline.unstable.value), delta: countDelta(headline.unstable.value, headline.unstable.before), what: 'Keywords where the ranking page changes often and the rank does not get worse for it.', how: 'The ranking page changed on at least 2 of every 10 checks, and the rank did not get worse.' }),
+    stripItem({ label: 'Search volume at risk', value: formatInteger(headline.volume.value), what: `Monthly searches of the ${plural(headline.volume.keywords, 'keyword')} with likely cannibalization.`, how: 'The sum of the keyword search volumes, as the provider reports them. It sizes the problem and does not estimate lost clicks.' }),
+    stripItem({ label: 'Typical rank gap', value: headline.penalty.value === null ? 'None yet' : `${formatInteger(headline.penalty.value)} ${headline.penalty.value === 1 ? 'place' : 'places'}`, what: 'How many places lower a keyword ranks, in the middle of the likely cases, when another page is the ranking page.', how: `The median over ${plural(headline.penalty.keywords, 'keyword')} with likely cannibalization, in the last ${days} days.` }),
   );
 }
 
@@ -569,12 +570,16 @@ function searchTotals(row) {
   return { impressions, clicks: Math.round(impressions * Math.min(0.32, 0.31 / rank ** 0.85)), position: rank + 0.4 };
 }
 
+/** Too early for a verdict, yet a second page ranked beside the first or the ranking page changed (the app's early_sign). */
+const isEarlySign = (row) => row.now.verdict === 'insufficient' && (row.now.pages.length > 1 || row.now.events.length > 0);
+
 function renderKeywords(rows) {
   const needle = state.search.toLowerCase();
   const visible = rows.filter((row) => {
     if (needle !== '' && !row.keyword.toLowerCase().includes(needle)) return false;
     if (state.show === 'all') return row.now.verdict !== 'unranked';
     if (state.show === 'conflicts') return isConflict(row);
+    if (state.show === 'early') return isEarlySign(row);
     return row.now.verdict === state.show;
   });
   const sort = state.sort;
@@ -583,6 +588,7 @@ function renderKeywords(rows) {
     urls: (row) => urlsOf(row).length,
     impressions: (row) => searchTotals(row).impressions,
     clicks: (row) => searchTotals(row).clicks,
+    location: () => LOCATION,
     position: (row) => searchTotals(row).position ?? Number.MAX_SAFE_INTEGER,
   }[sort.key] ?? ((row) => urlsOf(row).length);
   sorted(visible, sort, value, (a, b) => a.keyword.localeCompare(b.keyword));
@@ -601,7 +607,7 @@ function renderKeywords(rows) {
   const headRow = el('tr');
   headRow.append(
     sortHeader('Keyword', 'keyword', sort, onSort, { className: 'left-0' }),
-    plainHeader('Location', { tip: 'Where the keyword is checked. The Search Console numbers are for the country of this location' }),
+    sortHeader('Location', 'location', sort, onSort, { tip: 'Where the keyword is checked. The Search Console numbers are for the country of this location' }),
     sortHeader('URLs', 'urls', sort, onSort, { tip: 'How many of your pages ranked for the keyword in the period. Open it for the list with addresses and numbers' }),
     sortHeader('Impressions', 'impressions', sort, onSort, { tip: 'Times your site showed in Google for this keyword, from Search Console, over all your pages' }),
     sortHeader('Clicks', 'clicks', sort, onSort, { tip: 'Clicks to your site from Google for this keyword, from Search Console' }),
@@ -634,11 +640,12 @@ function renderKeywords(rows) {
 
   const counts = { conflicts: rows.filter(isConflict).length, all: rows.filter((row) => row.now.verdict !== 'unranked').length };
   counts.likely = rows.filter((row) => row.now.verdict === 'likely').length;
+  counts.early = rows.filter(isEarlySign).length;
   barControls.replaceChildren(pills('Show', SHOW, state.show, (id) => set({ show: id }), counts));
   barRight.replaceChildren();
   search.placeholder = 'Search keywords';
   const early = rows.filter((row) => row.now.verdict === 'insufficient').length;
-  footText.textContent = `${plural(visible.length, 'keyword')}${early > 0 ? ` · ${plural(early, 'keyword')} too early to judge (fewer than ${MIN_CHECKS} ranked checks)` : ''}`;
+  footText.textContent = `${plural(visible.length, 'keyword')}${early > 0 ? ` · ${formatInteger(early)} too early to judge` : ''}`;
 
   if (visible.length === 0 && state.search === '' && state.show !== 'all') showEmpty('No conflicts in this scope', `No keyword in the last ${state.days} days has two of your pages competing. Choose a longer period, or look at all keywords.`, { label: 'Show all keywords', run: () => set({ show: 'all' }) });
   else if (visible.length === 0) showEmpty('No keywords match', `No keyword contains "${state.search}".`, { label: 'Clear search', run: clearSearch });

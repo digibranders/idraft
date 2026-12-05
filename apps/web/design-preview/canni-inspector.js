@@ -13,7 +13,7 @@
  */
 import { formatInteger, formatPercent } from './vendor/format/number.js';
 import { DAYS, MIN_CHECKS, OWN_DOMAIN, VERDICTS, dateOf, pageKeys, pageOf, titleOverlap } from './canni-data.js';
-import { NEUTRAL_BADGE, cardFrame, el, emptyBody, icon, infoButton } from './aiov-parts.js';
+import { NEUTRAL_BADGE, el, emptyBody, icon, tableToggle } from './aiov-parts.js';
 import { MARKER_SHAPES, chartHost, mountChart } from './aiov-charts.js';
 import { activePages } from './il-model.js';
 import { keywordSubject, noteCount, notesTab } from './il-notes.js';
@@ -54,11 +54,41 @@ function table(heads, rows) {
   return node;
 }
 
+/** The "i" button of the drawer (a 24 px ghost icon button): its words show on hover or focus. */
+function infoTip(label, tip) {
+  const button = el('button', 'size-6 shrink-0 rounded-md inline-flex items-center justify-center text-foreground-secondary hover:bg-surface-hover hover:text-foreground focus-visible:focus-ring');
+  button.type = 'button';
+  button.dataset.tip = tip;
+  button.setAttribute('aria-label', label);
+  button.append(icon('info', 'size-icon-sm'));
+  return button;
+}
+
+/** One card of the drawer body (the app's InspectorSection): 48 px header with icon, title, meta and one control. */
+function section({ title, icon: glyph, meta, action, flush = false, body }) {
+  const root = el('section', `rounded-lg border border-border bg-surface${flush ? ' overflow-hidden' : ''}`);
+  const head = el('div', `flex items-center gap-2 px-4 ${meta === undefined ? 'h-12' : 'min-h-12 py-3'}`);
+  if (glyph) head.append(icon(glyph, 'size-icon shrink-0 text-foreground-tertiary'));
+  const text = el('div', `min-w-0 flex-1 ${meta === undefined ? 'flex items-baseline gap-2' : 'flex flex-wrap items-baseline gap-x-2 gap-y-0'}`);
+  text.append(el('h3', `min-w-0 ${meta === undefined ? 'truncate' : 'wrap-anywhere'} type-subsection-title`, title));
+  if (meta !== undefined) text.append(el('span', 'min-w-0 num type-meta wrap-anywhere', meta));
+  head.append(text);
+  if (action) {
+    const holder = el('div', 'shrink-0');
+    holder.append(action);
+    head.append(holder);
+  }
+  const content = el('div', flush ? '' : 'px-4 pb-4');
+  content.append(...(Array.isArray(body) ? body : [body]));
+  root.append(head, content);
+  return root;
+}
+
 /** One figure: its name with an "i" button that says what it counts, then the number. */
 function kv(label, value, tip) {
   const item = el('div', 'flex min-w-0 flex-col');
   const name = el('dt', 'flex items-center gap-0.5 type-label text-foreground-tertiary', label);
-  name.append(infoButton(label, tip));
+  name.append(infoTip(`About ${label}`, tip));
   item.append(name, el('dd', 'num type-section-title text-foreground', value));
   return item;
 }
@@ -66,8 +96,13 @@ function kv(label, value, tip) {
 /** Why a keyword has no verdict, in one line. A keyword with a verdict shows its three figures and no sentence. */
 function noVerdictLine(row) {
   const { now } = row;
-  if (now.verdict === 'unranked') return `None of your pages was in the top 100 in the last ${row.days} days.`;
-  if (now.verdict === 'insufficient') return `Only ${plural(now.rankedChecks, 'check')} in this period ranked the keyword, and ${MIN_CHECKS} are needed before the detector says anything.`;
+  if (now.verdict === 'unranked') return 'None of your pages ranked in the top 100.';
+  if (now.verdict === 'insufficient') {
+    const [first, second] = now.pages;
+    if (now.events.length > 0) return `The ranking page changed ${now.events.length === 1 ? 'once' : `${now.events.length} times`} in ${plural(now.rankedChecks, 'check')}. Too early for a verdict.`;
+    if (second) return `${pageOf(second.page).path} also ranked on ${second.ranked} of ${now.rankedChecks} checks, beside ${pageOf(first.page).path}. Too early for a verdict.`;
+    return `${now.rankedChecks} of ${MIN_CHECKS} checks so far.`;
+  }
   return null;
 }
 
@@ -87,7 +122,7 @@ function rankChart(row, shown) {
   const labels = window.map((check) => dateOf(check.d));
   const lines = shown.map((id) => ({ id, name: `${keys.get(id).letter}: ${pageOf(id).short}`, letter: keys.get(id).letter, token: keys.get(id).token, values: window.map((check) => check.ranks.find((rank) => rank.page === id)?.rank ?? null) }));
   const all = lines.flatMap((line) => line.values).filter((value) => value !== null);
-  const host = chartHost(188, `Rank of each of your pages for ${row.keyword} over the last ${row.days} days. ${lines.map((line) => `${line.name}: median ${row.now.pages.find((entry) => entry.page === line.id).median}`).join('. ')}`);
+  const host = chartHost(180, `Rank of each of your pages for ${row.keyword} over the last ${row.days} days. ${lines.map((line) => `${line.name}: median ${row.now.pages.find((entry) => entry.page === line.id).median}`).join('. ')}`);
   const markers = row.days <= 30;
   disposeRank = mountChart(
     host,
@@ -95,7 +130,7 @@ function rankChart(row, shown) {
       const axes = charts.axisTheme();
       return {
         animation: false,
-        grid: { left: 36, right: 30, top: 10, bottom: 24, outerBoundsMode: 'none' },
+        grid: { left: 36, right: 28, top: 10, bottom: 24, outerBoundsMode: 'none' },
         xAxis: { type: 'category', data: labels, boundaryGap: false, ...axes.x },
         yAxis: { type: 'value', inverse: true, minInterval: 1, min: Math.max(1, Math.min(...all) - 2), max: Math.max(...all) + 2, ...axes.y },
         tooltip: charts.tooltipTheme((list) => list.map((param) => ({ color: param.color, name: param.seriesName, value: param.value === null || param.value === undefined ? 'not ranked' : `rank ${param.value}` }))),
@@ -143,62 +178,77 @@ const CAUSES = (row) => {
   if (other) {
     const overlap = titleOverlap(now.primary, other.page);
     if (overlap >= 0.3) list.push(`The titles share ${pct0(overlap)} of their words: ${pageOf(now.primary).title} and ${pageOf(other.page).title}.`);
-    const [a, b] = [pageOf(now.primary).kind, pageOf(other.page).kind];
-    list.push(a === b ? `Both are ${a === 'article' ? 'articles' : 'service pages'} about the same topic, so Google has no clear choice.` : 'A guide and a service page answer the same keyword. Check which one the searcher wants.');
+    const [a, b] = [pageOf(now.primary).path, pageOf(other.page).path];
+    const [sa, sb] = [a.split('/')[1] ?? '', b.split('/')[1] ?? ''];
+    list.push(sa === sb ? `Same section of the site: both pages are under /${sa}, so they may answer the same question and leave Google no clear choice.` : `Different sections of the site, /${sa} and /${sb}. The address is the only page type we have, so check which one the searcher wants.`);
   }
   if (row.onTarget === false) list.push(`The target page is ${pageOf(row.target).path}, but ${pageOf(now.current).path} ranks.`);
-  if (now.verdict === 'co_ranking') list.push('Two pages in the top 20 can be fine: a guide beside a service page can each win a different searcher.');
+  if (now.verdict === 'co_ranking') list.push('Two pages in the top 20 can be fine: each may win a different searcher.');
   list.push('Internal links and anchor text may point several pages at the same phrase. Check the links to each page.');
   return list;
 };
+
+const LEGEND_SHAPES = ['M4 0a4 4 0 1 0 0 8a4 4 0 1 0 0-8z', 'M0 0h8v8H0z', 'M4 0L8 8H0z', 'M4 0L8 4L4 8L0 4z'];
+
+/** The Rank by page card: the app's ChartFrame (inspector variant) with series legend and the table switch. */
+function rankCard(row, shown, keys) {
+  const root = el('section', 'rounded-lg border border-border bg-surface px-4 pt-3 pb-4');
+  const frame = el('section', 'flex h-full flex-col gap-3 py-1');
+  const top = el('div', 'flex flex-wrap items-center gap-x-4 gap-y-2');
+  const title = el('div', 'flex min-w-0 shrink grow basis-56 flex-col');
+  const heading = el('div', 'flex items-center gap-2');
+  heading.append(el('h3', 'type-subsection-title', 'Rank by page'));
+  const meta = el('div', 'flex flex-wrap items-center gap-x-2');
+  meta.append(el('p', 'type-meta', 'Lower is better'));
+  title.append(heading, meta);
+  const legend = el('ul', 'flex flex-wrap items-center gap-3');
+  legend.setAttribute('aria-label', 'Series in Rank by page');
+  shown.forEach((id, index) => {
+    const item = el('li');
+    const label = el('span', 'inline-flex items-center gap-1.5 type-label text-foreground');
+    label.innerHTML = `<svg aria-hidden="true" viewBox="0 0 8 8" width="8" height="8" fill="var(--${keys.get(id).token})" class="shrink-0"><path d="${LEGEND_SHAPES[index % LEGEND_SHAPES.length]}"></path></svg>`;
+    label.append(`${keys.get(id).letter}: ${pageOf(id).path}`);
+    item.append(label);
+    legend.append(item);
+  });
+  const group = el('div', 'flex items-center gap-1');
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', 'Rank by page view');
+  const toggle = tableToggle(() => {
+    asTable = !asTable;
+    fillEvidence(row);
+    return asTable;
+  });
+  toggle.setAttribute('aria-pressed', String(asTable));
+  group.append(toggle);
+  top.append(title, ...(asTable ? [] : [legend]), group);
+  frame.append(top, asTable ? rankTable(row, shown) : rankChart(row, shown));
+  root.append(frame);
+  return root;
+}
 
 function fillEvidence(row) {
   const { now } = row;
   const summary = el('dl', 'grid grid-cols-3 gap-3');
   summary.append(
-    kv('Rank gap', now.penalty > 0 ? `+${formatInteger(now.penalty)}` : 'Not known', 'Places lower the keyword ranks when another page, not the page to compare with, is the ranking page'),
-    kv('Switches', formatInteger(now.events.length), `Confirmed switches in the last ${row.days} days. ${plural(now.flickers, 'one-check change')} not counted`),
-    kv('Together', now.coRate > 0 ? pct0(now.coRate) : 'Not known', 'Share of checks with two of your pages in the top 20'),
+    kv('Rank gap', now.penalty > 0 ? `+${formatInteger(now.penalty)}` : 'Not known', 'Places lower the keyword ranks when another page, not the page to compare with, is the ranking page.'),
+    kv('Switches', formatInteger(now.events.length), `Confirmed switches in the last ${row.days} days.${now.flickers > 0 ? ` ${plural(now.flickers, 'one-check change', 'one-check changes')} ${now.flickers === 1 ? 'was' : 'were'} not counted.` : ''}`),
+    kv('Together', now.coRate > 0 ? pct0(now.coRate) : 'Not known', 'Share of checks with two of your pages in the top 20.'),
   );
   const line = noVerdictLine(row);
   const body = el('div', 'flex flex-col gap-3');
   body.append(line === null ? summary : el('p', 'type-body text-foreground', line));
   const about = `${VERDICTS[now.verdict].what} This is evidence of competition between your pages, not proof of cause.`;
   const blocks = [
-    cardFrame({ key: 'canni.evidence', title: 'What the checks show', meta: `${plural(now.rankedChecks, 'ranked check')}`, body }),
-    cardFrame({ key: 'canni.pages', title: 'Your pages for this keyword', meta: plural(keyRows(row).length, 'page'), body: pagesTable(row), flush: true }),
+    section({ title: 'What the checks show', icon: 'file-search', meta: plural(now.rankedChecks, 'ranked check'), action: infoTip('About this evidence', about), body }),
+    section({ title: 'Your pages for this keyword', icon: 'layers', meta: plural(keyRows(row).length, 'page'), body: pagesTable(row), flush: true }),
   ];
 
   const keys = pageKeys(now);
   const shown = [...keys.keys()].filter((id) => now.pages.find((entry) => entry.page === id).ranked >= 3).slice(0, 4);
-  if (shown.length > 0) {
-    const legend = el('ul', 'flex flex-wrap gap-x-4 gap-y-1.5 pb-2');
-    shown.forEach((id) => {
-      const item = el('li', 'inline-flex min-w-0 items-center gap-1.5 type-meta text-foreground');
-      item.append(page.pageMark(keys.get(id).letter, keys.get(id).token), el('span', 'sr-only', `Page ${keys.get(id).letter}: `), el('span', 'truncate', pageOf(id).short));
-      item.dataset.tip = pageOf(id).path;
-      legend.append(item);
-    });
-    // Chart and Table are two buttons of one group, so each keeps its name and says which is on
-    const toggle = el('div', 'inline-flex rounded-md border border-border bg-surface p-0.5');
-    toggle.setAttribute('role', 'group');
-    toggle.setAttribute('aria-label', 'Show as');
-    [['Chart', false], ['Table', true]].forEach(([label, table]) => {
-      const on = asTable === table;
-      const button = el('button', `h-6 px-2 rounded-sm whitespace-nowrap focus-visible:focus-ring ${on ? 'bg-primary-subtle text-primary-text type-body-strong' : 'type-body text-foreground-secondary hover:bg-surface-hover hover:text-foreground'}`, label);
-      button.type = 'button';
-      button.setAttribute('aria-pressed', String(on));
-      button.addEventListener('click', () => {
-        asTable = table;
-        fillEvidence(row);
-      });
-      toggle.append(button);
-    });
-    disposeRank?.();
-    disposeRank = null;
-    const chartBody = asTable ? [rankTable(row, shown)] : [legend, rankChart(row, shown)];
-    blocks.push(cardFrame({ key: 'canni.rank', title: 'Rank by page', meta: 'lower is better', tools: [toggle], body: chartBody, flush: asTable }));
-  }
+  disposeRank?.();
+  disposeRank = null;
+  if (shown.length > 0) blocks.push(rankCard(row, shown, keys));
 
   const causes = el('ul', 'flex flex-col gap-2');
   CAUSES(row).forEach((text) => {
@@ -206,11 +256,7 @@ function fillEvidence(row) {
     item.append(icon('circle-help', 'size-icon-sm mt-0.5 shrink-0 text-foreground-tertiary'), el('span', '', text));
     causes.append(item);
   });
-  blocks.push(cardFrame({ key: 'canni.causes', title: 'Possible causes to check', body: causes }));
-  // The "i" button sits after the title, on the title's own row
-  const withInfo = (card, title, text) => card.querySelector('h2').parentElement.append(infoButton(title, text));
-  withInfo(blocks[0], 'What the checks show', about);
-  withInfo(blocks[blocks.length - 1], 'Possible causes to check', 'Hypotheses, not findings');
+  blocks.push(section({ title: 'Possible causes to check', icon: 'list-checks', action: infoTip('About the possible causes', 'Hypotheses, not findings'), body: causes }));
   panel('canni-evidence').replaceChildren(...blocks);
 }
 
@@ -286,7 +332,7 @@ function pagesTable(row) {
   });
   if (rows.length === 0) return emptyBody('No page ranks', 'None of your pages was in the top 100 in this period.');
   const head = el('tr', 'border-b border-border-subtle');
-  [['URL', 'sticky left-0 z-10 bg-surface !text-left'], ['Impressions', 'w-px'], ['Impr. share', 'w-px'], ['Clicks', 'w-px'], ['Clicks share', 'w-px'], ['Avg position', 'w-px'], ['Target', 'sticky right-0 z-10 w-px bg-surface']].forEach(([label, className]) => {
+  [['URL', 'sticky left-0 z-10 bg-surface !text-left'], ['Impressions', 'w-px'], ['Impr. share', 'w-px'], ['Clicks', 'w-px'], ['Click share', 'w-px'], ['Avg position', 'w-px'], ['Target', 'sticky right-0 z-10 w-px bg-surface']].forEach(([label, className]) => {
     const th = el('th', `${HEAD} ${className}`, label);
     th.scope = 'col';
     head.append(th);
@@ -299,15 +345,18 @@ function pagesTable(row) {
   node.append(thead, tbody);
   const scroller = el('div', 'overflow-x-auto');
   scroller.append(node);
-  const links = el('div', 'flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border-subtle px-4 py-3');
-  [['link', 'Plan a merge or redirect', 'Opens Internal links on the links between the two pages.', 'Planning a merge'], ['search', 'Open the SERP snapshot', 'Opens the keyword on the Keywords page, on its SERP snapshots.', 'Opening the SERP']].forEach(([name, label, tip, note]) => {
+  const links = el('div', 'flex flex-col gap-2 border-t border-border-subtle px-4 py-3');
+  links.append(el('p', 'type-meta', `Search Console, ${dateOf(DAYS - row.days)} to ${dateOf(DAYS - 1)}. Shares are among these pages. A search that shows two of them counts for each, so the rows do not add up to the keyword's total.`));
+  const actions = el('div', 'flex flex-wrap items-center gap-x-4 gap-y-2');
+  [['git-merge', 'Plan a merge or redirect', 'Opens Internal links on the links between the two pages.', 'Planning a merge'], ['scan-search', 'Open the SERP snapshot', 'Opens the keyword on the Keywords page, on its SERP snapshots.', 'Opening the SERP']].forEach(([name, label, tip, note]) => {
     const button = el('button', 'inline-flex items-center gap-1.5 rounded-sm type-body text-link hover:underline focus-visible:focus-ring');
     button.type = 'button';
     button.dataset.tip = tip;
     button.dataset.previewNote = note;
     button.append(icon(name, 'size-icon-sm'), el('span', '', label));
-    links.append(button);
+    actions.append(button);
   });
+  links.append(actions);
   return [scroller, links];
 }
 
@@ -398,8 +447,8 @@ function fillTimeline(row) {
       ? emptyBody('No confirmed switch', now.flickers > 0 ? `${plural(now.flickers, 'one-check change')} did not hold, so it is not counted.` : 'The ranking page did not change in this period.')
       : table([{ label: 'When', className: 'w-20' }, { label: 'Switch' }, { label: 'Rank', className: 'w-20' }, { label: 'Type', className: 'w-24' }], rows);
   panel('canni-timeline').replaceChildren(
-    cardFrame({ key: 'canni.lanes', title: 'Ranking page by day', meta: plural(window.length, 'check'), body }),
-    cardFrame({ key: 'canni.switches', title: 'Switches', meta: `${plural(now.events.length, 'confirmed switch', 'confirmed switches')}`, body: switches, flush: rows.length > 0 }),
+    section({ title: 'Ranking page by day', icon: 'history', meta: plural(window.length, 'check'), body }),
+    section({ title: 'Switches', icon: 'list-ordered', meta: plural(now.events.length, 'confirmed switch', 'confirmed switches'), body: switches, flush: rows.length > 0 }),
   );
 }
 
@@ -438,7 +487,7 @@ export function initCannibalizationInspector(options) {
     noun: 'keyword',
     back: 'Cannibalization',
     // Wide enough for the pages table and its Search Console columns; every drawer can be dragged wider or narrower
-    width: 760,
+    width: 800,
     defaultTab: 'canni-evidence',
     has: (id) => Boolean(rowOf(id)),
     fill,
