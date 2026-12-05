@@ -101,3 +101,13 @@ Bing keyword data languages (3): de, en, fr. Not in Bing, from the web form list
 
 - Add a test like `test_every_path_the_parser_reads_exists_in_the_fixtures` (`backend/tests/providers/dataforseo/test_serp_parse.py`) for the Bing parser's `READS_PATHS`, reading `tests/fixtures/dataforseo/bing/registry.json`, plus the schema hash and the every-fixture-parses tests. Add a `task_get/advanced` Bing fixture from the first standard run. Also capture a real Copilot answer, a local pack and a people_also_ask item before the parser claims to handle them; this run found none.
 - The location map: Bing SERP codes equal the Google codes in 99.64 percent of the list, with no renumbering, so a Bing value in `core.provider_location_map` is not needed on this evidence. Confirm with the stored queries on the dev database and, by the owner or the ops session, on production. Ask DataForSEO support why Germany (2276, `de`) and the UAE (2784, `en`) returned 40102, and use pt-BR, pt-PT, zh-CN and zh-TW as Bing language codes only after `LanguageCode` accepts them.
+
+## Recapture (standard queue and richer queries)
+
+Run once the same day for 0.0076 USD (6 standard tasks, 2 live calls). Fixtures: `task_get_advanced_std_nyc_dentist.json`, `task_get_advanced_std_us_iphone.json`, `live_advanced_live_us_crm.json`, `live_advanced_live_us_iphone.json`, listed in `registry_recapture.json`.
+
+- Item types: `organic` only in all four kept answers. No `ai_overview`, `local_pack`, `people_also_ask`, `featured_snippet` or `answer_box`.
+- Standard and live gave the same answer type and the same `se_results_count` (32000) for "iphone 15 price".
+- 40102 "No Search Results." came back for 4 of 6 standard tasks (US "what is zero trust security", US "best crm software", Germany `de`, UAE `en`), each charged 0.0006 USD. The two US queries had results on live.
+- The standard dentist task at New York City (1023191) echoed a country-level `check_url` (`cc=us`).
+- Nothing was retried.

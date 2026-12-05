@@ -154,6 +154,11 @@ Contradicts the design:
 2. **Bing SERP answers were sparse.** Ten captured answers held only `organic` and, on mobile, `related_searches`. No local pack ("dentist" and "pizza" at New York City), no People also ask, no featured snippet, no answer box, no Copilot answer (`ai_overview`), even for queries chosen to attract one. `se_results_count` was 0 on every mobile answer. The Bing SERP feature list in 4.1 is what the API can return, not what it returned here. The Copilot decision (a SERP feature only) cannot be built or tested against a real answer yet.
 3. **Two calls returned status 40102 "No Search Results" and were charged:** Germany (2276) in German and the United Arab Emirates (2784) in English. Both codes exist in the Bing list, so it is not a code mismatch. Cause unknown.
 
+Recapture (same day, $0.0076, fixtures `task_get_advanced_*` and `live_advanced_live_*` in `backend/tests/fixtures/dataforseo/bing/`):
+- The standard queue returns the same thing as live: for "iphone 15 price" both gave `organic` only with `se_results_count` 32000. Richer queries ("best crm software", "iphone 15 price") gave `organic` only too. In 14 kept answers over two runs the only item types are `organic` and `related_searches`. The request shape is not the cause, as far as the parameters DataForSEO documents for Bing go.
+- **Status 40102 "No Search Results" is intermittent and charged.** 4 of 6 standard tasks returned it, including two US queries ("what is zero trust security", "best crm software") that returned results on live, plus Germany and the UAE again. Each was charged $0.0006. Phase 2 must treat 40102 on Bing as a failed check to retry and count, never as "not ranked" or "beyond depth", and the cost ledger must record the charge.
+- The dentist task echoed a country-level `check_url` (`cc=us`) with city location 1023191, so whether Bing applied the city location is not shown.
+
 Open after phase 0: the Copilot answer and richer SERP features (needs more captures, the standard queue, or an answer from DataForSEO support); the 40102 cause; production locations in use.
 
 No gap was found that needs a provider other than DataForSEO.
