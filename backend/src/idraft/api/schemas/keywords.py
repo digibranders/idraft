@@ -37,6 +37,7 @@ from idraft.api.schemas.common import (
 )
 from idraft.api.schemas.entities import EntityRef
 from idraft.api.schemas.metrics import MetricValue, Usd
+from idraft.domain.search_engines import SearchEngine
 from idraft.ranks.depth import UNAVAILABLE
 
 _SYSTEMS: Final = {"desktop": ("windows", "macos"), "mobile": ("android", "ios")}
@@ -131,8 +132,11 @@ class TrackedKeywordCreate(Body):
     location_id: LocationId | None = None
     language_code: LanguageCode | None = None
     device: DeviceChoice | None = Field(default=None, description="`both` makes two rows.")
-    search_engine: Literal["google"] = Field(
-        default="google", description="Bing arrives with its collection."
+    search_engine: SearchEngine | None = Field(
+        default=None,
+        description="Left out: the project's `seo.default_search_engines`, one row each. `bing` "
+        "needs Bing tracking turned on, a location Bing has (`filter[supports]=serp_bing`) and "
+        "a language Bing has.",
     )
     os: Os | None = None
     depth_profile: OfferedDepthProfile | None = None

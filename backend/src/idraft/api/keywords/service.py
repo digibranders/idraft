@@ -70,10 +70,12 @@ from idraft.api.schemas.operations import SeoSettings
 from idraft.api.workspaces.access import WorkspaceAccess
 from idraft.db import dictionaries
 from idraft.db.engine import workspace_transaction
+from idraft.domain.search_engines import collected
 from idraft.extraction.urls import CanonicalUrl, UrlRejectedError, canonicalize
 from idraft.keywords import writer
 from idraft.keywords.links import one_per_single_valued_vocabulary, terms_to_add
 from idraft.keywords.text import KeywordRefusedError, check_keyword, normalize
+from idraft.providers.dataforseo.serp import BING_LANGUAGES
 
 # Fields a change compares with the stored row; `target_url` is compared by its URL id.
 _COMPARED: Final = (
@@ -111,6 +113,7 @@ class _References:
     """What the items of one request name, as far as the project may use it."""
 
     locations: frozenset[int]
+    bing_locations: frozenset[int]
     schedules: frozenset[UUID]
     groups: frozenset[UUID]
     terms: Mapping[UUID, TermRecord]
@@ -126,6 +129,7 @@ class _Plan:
     location_id: int
     language_code: str
     devices: tuple[writer.Device, ...]
+    engines: tuple[str, ...]
     depth_profile: str
     frequency: str
     target: CanonicalUrl | None
@@ -139,7 +143,7 @@ class _Plan:
                 location_id=self.location_id,
                 language_code=self.language_code,
                 device=device,
-                search_engine=item.search_engine,
+                search_engine=engine,
                 os=item.os,
                 depth_profile=self.depth_profile,
                 target_url_id=target_url_id,
@@ -151,6 +155,7 @@ class _Plan:
                 frequency=self.frequency,
                 schedule_id=item.schedule_id,
             )
+            for engine in self.engines
             for device in self.devices
         ]
 
@@ -284,7 +289,7 @@ def _overrides(given: CompetitorOverrides) -> dict[UUID, str]:
 
 
 def _check(
-    item: TrackedKeywordCreate, defaults: _Defaults, refs: _References
+    item: TrackedKeywordCreate, defaults: _Defaults, refs: _References, *, bing_enabled: bool
 ) -> _Plan | list[FieldError]:
     """The item's plan, or every field found wrong, in the order of the body."""
     found: list[FieldError] = []
@@ -305,6 +310,42 @@ def _check(
         found.append(
             FieldError("language_code", "language_required", "The project has no default language.")
         )
+    allowed = collected(bing_enabled)
+    if item.search_engine is not None:
+        engines: tuple[str, ...] = (item.search_engine,)
+    else:
+        # A project default is read through the switch: turning Bing off never blocks Google.
+        engines = tuple(e for e in defaults.seo.default_search_engines if e in allowed) or (
+            "google",
+        )
+    if "bing" in engines:
+        if not bing_enabled:
+            found.append(
+                FieldError(
+                    "search_engine", "search_engine_not_enabled", "Bing tracking is not turned on."
+                )
+            )
+        else:
+            if (
+                location_id is not None
+                and location_id in refs.locations
+                and location_id not in refs.bing_locations
+            ):
+                found.append(
+                    FieldError(
+                        "location_id",
+                        "location_not_on_bing",
+                        "Bing has no results for this location.",
+                    )
+                )
+            if language_code is not None and language_code not in BING_LANGUAGES:
+                found.append(
+                    FieldError(
+                        "language_code",
+                        "language_not_on_bing",
+                        "Bing does not search in this language.",
+                    )
+                )
     target: CanonicalUrl | None = None
     if item.target_url is not None:
         try:
@@ -346,6 +387,7 @@ def _check(
         location_id=location_id,
         language_code=language_code,
         devices=writer.devices(item.device or defaults.seo.default_device),
+        engines=engines,
         depth_profile=item.depth_profile or defaults.seo.default_depth_profile,
         frequency=item.frequency or defaults.seo.default_frequency,
         target=target,
@@ -370,8 +412,11 @@ def _two_in_a_single_valued_vocabulary(
 
 
 class KeywordService:
-    def __init__(self, *, sessions: async_sessionmaker[AsyncSession]) -> None:
+    def __init__(
+        self, *, sessions: async_sessionmaker[AsyncSession], bing_enabled: bool = False
+    ) -> None:
         self._sessions = sessions
+        self._bing_enabled = bing_enabled
 
     def _transaction(self, access: WorkspaceAccess) -> AbstractAsyncContextManager[AsyncSession]:
         return workspace_transaction(self._sessions, access.workspace_id, user_id=access.user_id)
@@ -385,14 +430,14 @@ class KeywordService:
         item: TrackedKeywordCreate,
         info: RequestInfo,
     ) -> list[TrackedRecord]:
-        """One row per device. `409 duplicate` when the project tracks the keyword already,
-        archived included; a deleted one comes back with its stored settings (plan decision
-        D3)."""
+        """One row per device and search engine. `409 duplicate` when the project tracks the
+        keyword already, archived included; a deleted one comes back with its stored settings
+        (plan decision D3)."""
         now = datetime.now(UTC)
         async with self._transaction(access) as db:
             defaults = await self._defaults(db, access, project_id)
             refs = await self._references(db, access, project_id, defaults, [item])
-            checked = _check(item, defaults, refs)
+            checked = _check(item, defaults, refs, bing_enabled=self._bing_enabled)
             if isinstance(checked, list):
                 raise invalid_fields(checked)
             targets = await self._targets(db, [checked.target])
@@ -441,7 +486,7 @@ class KeywordService:
             plans: dict[int, _Plan] = {}
             rejected: list[tuple[int, str, str]] = []
             for index, item in enumerate(body.items):
-                checked = _check(item, defaults, refs)
+                checked = _check(item, defaults, refs, bing_enabled=self._bing_enabled)
                 if isinstance(checked, list):
                     rejected.append((index, checked[0].code, checked[0].message))
                 else:
@@ -1308,12 +1353,10 @@ class KeywordService:
             for entity_id in _overrides(item.competitor_overrides)
         }
         terms = await repository.project_terms(db, workspace_id, project_id, term_ids)
+        named = {location for location in location_ids if location is not None}
         return _References(
-            locations=frozenset(
-                await repository.active_locations(
-                    db, {location for location in location_ids if location is not None}
-                )
-            ),
+            locations=frozenset(await repository.active_locations(db, named)),
+            bing_locations=frozenset(await repository.bing_locations(db, named)),
             schedules=frozenset(
                 await repository.rank_schedules(db, workspace_id, project_id, schedule_ids)
             ),

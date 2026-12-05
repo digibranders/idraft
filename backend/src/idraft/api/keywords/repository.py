@@ -49,6 +49,7 @@ from idraft.db.tables import (
     locations,
     project_entities,
     projects,
+    provider_location_map,
     schedules,
     taxonomy_terms,
     taxonomy_vocabularies,
@@ -262,6 +263,20 @@ async def active_locations(db: AsyncSession, location_ids: Collection[int]) -> s
         )
     )
     return {row.id for row in rows}
+
+
+async def bing_locations(db: AsyncSession, location_ids: Collection[int]) -> set[int]:
+    """The locations among these that Bing's SERP list has (`serp_bing`, set by the location
+    sync)."""
+    m = provider_location_map.c
+    rows = await db.execute(
+        select(m.location_id).where(
+            m.provider_code == "dataforseo",
+            _among_ints(m.location_id, location_ids),
+            m.supports.contains(["serp_bing"]),
+        )
+    )
+    return {row.location_id for row in rows}
 
 
 async def rank_schedules(

@@ -34626,11 +34626,20 @@
             "title": "Schedule Id"
           },
           "search_engine": {
-            "const": "google",
-            "default": "google",
-            "description": "Bing arrives with its collection.",
-            "title": "Search Engine",
-            "type": "string"
+            "anyOf": [
+              {
+                "enum": [
+                  "google",
+                  "bing"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Left out: the project's `seo.default_search_engines`, one row each. `bing` needs Bing tracking turned on, a location Bing has (`filter[supports]=serp_bing`) and a language Bing has.",
+            "title": "Search Engine"
           },
           "target_url": {
             "anyOf": [
@@ -63225,7 +63234,7 @@
         ]
       },
       "post": {
-        "description": "Defaults come from the project: its location and language, and `settings.seo`. `409 duplicate` with `existing_id` when the project tracks the keyword already, archived included; a deleted one comes back with its stored settings. `422 quota_exceeded` carries `limit`, `used` and `requested`.",
+        "description": "Defaults come from the project: its location and language, and `settings.seo`. `409 duplicate` with `existing_id` when the project tracks the keyword already, archived included; a deleted one comes back with its stored settings. `422 quota_exceeded` carries `limit`, `used` and `requested`. A Bing row is 422 search_engine_not_enabled, location_not_on_bing or language_not_on_bing where Bing cannot be checked.",
         "operationId": "create_tracked_keyword_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords_post",
         "parameters": [
           {
@@ -63281,7 +63290,7 @@
             "description": "Error, as RFC 9457 problem details. `code` is the stable machine value."
           }
         },
-        "summary": "Track a keyword (two rows for device both)",
+        "summary": "Track a keyword (a row per device and search engine)",
         "tags": [
           "keywords"
         ]

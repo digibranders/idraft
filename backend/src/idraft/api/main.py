@@ -318,7 +318,7 @@ def create_app(
                 entities=EntityService(sessions=sessions),
                 project_entities=ProjectEntityService(sessions=sessions),
                 taxonomy=TaxonomyService(sessions=sessions),
-                keywords=KeywordService(sessions=sessions),
+                keywords=KeywordService(sessions=sessions, bing_enabled=settings.bing_enabled),
                 keyword_groups=GroupService(sessions=sessions),
                 runs=RunService(sessions=sessions, pauses=RedisPauses(redis)),
                 schedules=ScheduleService(sessions=sessions),

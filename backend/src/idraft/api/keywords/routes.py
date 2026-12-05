@@ -524,11 +524,13 @@ async def bulk_delete_tracked_keywords(
 @router.post(
     "",
     status_code=201,
-    summary="Track a keyword (two rows for device both)",
+    summary="Track a keyword (a row per device and search engine)",
     description="Defaults come from the project: its location and language, and "
     "`settings.seo`. `409 duplicate` with `existing_id` when the project tracks the keyword "
     "already, archived included; a deleted one comes back with its stored settings. "
-    "`422 quota_exceeded` carries `limit`, `used` and `requested`.",
+    "`422 quota_exceeded` carries `limit`, `used` and `requested`. A Bing row is 422 "
+    "search_engine_not_enabled, location_not_on_bing or language_not_on_bing where Bing cannot "
+    "be checked.",
 )
 async def create_tracked_keyword(
     project_id: UUID,
