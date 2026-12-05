@@ -3,7 +3,7 @@
  * One row per mention with the source, the target, the suggested anchor and a decision (Accept plans the fix, Dismiss
  * hides it, Undo reopens it). Exports `render(host)` and `exportRows()`.
  */
-import { BUTTON_SM, copyText, downloadCsv, icon, iconButton, toast } from './perf-ui.js';
+import { copyText, downloadCsv, icon, iconButton, toast } from './perf-ui.js';
 import { el } from './prompts-parts.js';
 import { APP_BUTTON_SM } from './il-ui.js';
 import { footer, panelToolbar, tableState } from './il-table.js';

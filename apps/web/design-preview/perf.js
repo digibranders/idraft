@@ -6,8 +6,8 @@
  * The state lives in the query string, so a link reproduces a view. "Preview state" at the top right switches the
  * screen through the states of section 5.10 (not connected, empty, first sync, reconnect, Google busy).
  */
-import { FINAL_THROUGH, HEALTH, attentionKey, compareName, formatDay, formatInt, formatMetric, rangeText } from './perf-calc.js';
-import { createDetail, changeSpan, healthBadge } from './perf-detail.js';
+import { FINAL_THROUGH, HEALTH, attentionKey, formatDay, formatInt, formatMetric } from './perf-calc.js';
+import { createDetail, healthBadge } from './perf-detail.js';
 import { build as buildFilters } from './perf-filters.js';
 import { openAddDialog, WATCH_LIMIT } from './perf-add.js';
 import { sparkline } from './perf-chart.js';
@@ -15,7 +15,7 @@ import { HOST_NAME, listPages, queryCountOf, removePages } from './perf-data.js'
 import { conflictsOfPath } from './canni-data.js';
 import { tierBadge, tierCode, tierIdOf, tierLabel, tiers } from './il-model.js';
 import { QUERY_KEYS, pageModel, readState, rangesOf, sparkOf, writeState } from './perf-model.js';
-import { BUTTON, BUTTON_PRIMARY, BUTTON_SM, badge, button, closePopovers, downloadCsv, icon, popover, popoverOpen, resizeHandle, selectField, toast } from './perf-ui.js';
+import { BUTTON_PRIMARY, BUTTON_SM, badge, button, closePopovers, downloadCsv, icon, popover, popoverOpen, resizeHandle, selectField, toast } from './perf-ui.js';
 import { el } from './prompts-parts.js';
 import { checkbox } from './kw-grouped-cells.js';
 import { ROW, footer, headerCell as plainHeader, panelToolbar, resolveWidths, sized, tableState } from './il-table.js';

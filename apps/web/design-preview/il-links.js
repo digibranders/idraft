@@ -8,7 +8,7 @@ import { el } from './prompts-parts.js';
 import { PLACEMENT_LABEL, SCOPE_MENU, SCOPE_WORD, activeN, isActiveLink, links, pageById, plural, refresh, scopeOf, state, statusBadge, tierBadge, tierCode, tierIdOf } from './il-model.js';
 import { openInspector } from './il-drawer.js';
 import { searchPathOf } from './il-data.js';
-import { applyRestore, menuSelect, setRestore } from './il-pages.js';
+import { applyRestore, menuSelect } from './il-pages.js';
 import { ROW, footer, headerCell, panelToolbar, resolveWidths, sized, tableState } from './il-table.js';
 import { popover } from './perf-ui.js';
 
@@ -36,7 +36,6 @@ let typing = false;
 // Which links the table lists: the ones the crawl in view has, the ones it lost since the crawl before, or both
 let status = 'active';
 const isLost = (link) => activeN() > 1 && link.lastSeen === activeN() - 1;
-const scopeName = (scope) => SCOPE_MENU.find(([key]) => key === scope)[1];
 
 const path = (id) => pageById(id).path;
 
