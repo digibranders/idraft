@@ -1,15 +1,18 @@
 import { Download } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { buildPromptExport, exportFileName } from '../export-rows';
+import { buildPromptExport, exportFileName, workbookFileName } from '../export-rows';
 import type { PromptRow } from '../prompt-columns';
 import type { DateRange } from '../prompt-model';
 import { usePromptExportLabels } from './export-labels';
-import { buildPromptWorkbook, workbookFileName } from './prompts-workbook';
 import type { MenuItemDef } from '@/components/ui/menu';
 import { toast } from '@/components/ui/toast';
 import type { ProjectEngine } from '@/lib/api/types';
 import { csvBlob, downloadBlob } from '@/lib/csv/csv-write';
+import { buildWorkbook } from '@/lib/export/build-workbook';
+import { readWorkbookColors } from '@/lib/export/export-colors';
+import { sheetFromTable } from '@/lib/export/infer-columns';
+import { useExportWords } from '@/lib/export/use-export-words';
 
 export interface ScopeExport {
   /** `export-csv` and `export-xlsx`, for the page's More menu. */
@@ -32,6 +35,7 @@ export interface ScopeExportInput {
 export function useScopeExport({ rows, engines, range, waiting }: ScopeExportInput): ScopeExport {
   const t = useTranslations('prompts');
   const labels = usePromptExportLabels();
+  const words = useExportWords();
   const disabledReason = waiting ?? (rows.length === 0 ? t('facets.export.none') : undefined);
 
   /** Writes the file `make` builds, and says how many prompts it holds or that it could not be made. */
@@ -71,7 +75,14 @@ export function useScopeExport({ rows, engines, range, waiting }: ScopeExportInp
         disabledReason,
         onSelect: () =>
           void write(async () => ({
-            blob: await buildPromptWorkbook(buildPromptExport(rows, engines, labels), t('facets.export.sheet')),
+            blob: await buildWorkbook(
+              {
+                context: [[t('facets.export.window'), `${range.from} to ${range.to}`]],
+                sheets: [sheetFromTable(t('facets.export.sheet'), buildPromptExport(rows, engines, labels))],
+                words,
+              },
+              readWorkbookColors(),
+            ),
             name: workbookFileName(range),
           })),
       },

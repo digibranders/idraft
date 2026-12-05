@@ -106,7 +106,6 @@ export function AiUnitCosts({ scope, projectName, engineProjectId, prices }: AiU
       <h2 id={headingId} className="type-section-title">
         {t('aiAnswers.title')}
       </h2>
-      <p className="type-meta">{t('aiAnswers.note')}</p>
       {query.isError && hasRows ? (
         <div role="status" className="flex flex-wrap items-center gap-3">
           <p className="type-meta">{t('aiAnswers.stale')}</p>

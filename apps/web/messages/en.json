@@ -2283,7 +2283,6 @@
     "priceBook": "Price book",
     "aiAnswers": {
       "title": "Cost per AI answer",
-      "note": "Averages of the cost the provider reported for each answer, over the answers counted. An answer with no reported cost is not counted.",
       "engine": "Platform",
       "perAnswer": "Cost per answer",
       "perAnswerAndCount": "Cost per answer and answers counted",
@@ -2737,7 +2736,7 @@
     },
     "export": {
       "open": "Export",
-      "xlsx": "Excel workbook with summary",
+      "xlsx": "Excel workbook",
       "csv": "CSV, table only",
       "failed": {
         "title": "The export did not finish",
@@ -2763,7 +2762,7 @@
         "intent": "Intent",
         "priority": "Priority",
         "groups": "Groups",
-        "checked": "Last checked"
+        "checked": "Last checked (UTC)"
       }
     },
     "add": {
@@ -3700,7 +3699,6 @@
         "failedReason": "The snapshot list and the picker above are still usable."
       },
       "loading": "Loading the results",
-      "titlesNote": "Titles are kept only for your pages, your competitors and the latest results.",
       "returned": "{returned, plural, one {# of the top {depth} results was returned.} other {# of the top {depth} results were returned.}}",
       "empty": {
         "pending": "No SERP snapshot yet",
@@ -4257,7 +4255,6 @@
       "search": "Search groups and prompts",
       "topic": "Group",
       "prompts": "Prompts",
-      "weighted": "Each prompt counts once, whatever the number of its answers.",
       "refreshFailed": "The group counts could not be refreshed. The last counts loaded are shown.",
       "expand": "Expand {name}, {count, plural, one {# prompt} other {# prompts}}",
       "collapse": "Collapse {name}, {count, plural, one {# prompt} other {# prompts}}",
@@ -4437,7 +4434,6 @@
         "metricShare": "Share of voice",
         "cell": "{value}, {basis}",
         "leads": "leads on {engine}",
-        "footnote": "The tracked set of the answers read, at most 20 brands, your brand first. The leading competitor on each platform is in bold.",
         "emptyTitle": "No tracked competitor",
         "emptyReason": "Add a competitor in Brands and aliases to compare it here.",
         "entitiesLink": "Open Brands and aliases",
@@ -4885,7 +4881,6 @@
       "refusedReason": "A refused answer is left out of every count.",
       "refused": "The platform declined to answer. The answer is left out of every count.",
       "partial": "The answer was cut off. It counts with what it holds.",
-      "adsNote": "Ads in the answer are left out of the mentions and the citations.",
       "matchLabels": {
         "own": "your brand",
         "competitor": "tracked brand",
@@ -5089,6 +5084,7 @@
         "csv": "Export CSV",
         "xlsx": "Export XLSX",
         "sheet": "Prompts",
+        "window": "Period",
         "none": "No prompts to export in this view",
         "waiting": "The list is still loading"
       },
@@ -5414,9 +5410,7 @@
         "interval": "Interval",
         "sample": "Sample",
         "notEnough": "Not enough data",
-        "noValid": "No valid answers",
-        "footer": "A rate is successes over valid answers in the period, each replicate counting once. Intervals are Wilson score intervals on a shared scale of 0% to 100%. A rate needs at least 4 answers; below that the count is shown instead.",
-        "openHint": "Choose a platform name to open the statistics of that rate."
+        "noValid": "No valid answers"
       }
     },
     "groupHeaderTips": {
@@ -8273,7 +8267,6 @@
       "answerTab": "Answer",
       "sourcesTab": "Sites cited",
       "answerTitle": "Answer",
-      "excerptNote": "The data provider keeps an excerpt of the answer, not all of it.",
       "showFull": "Show full excerpt",
       "showLess": "Show less",
       "fanoutTitle": "Fan-out queries",
@@ -8366,8 +8359,7 @@
         "pages": "Pages cited",
         "pagesCaption": "The pages of your site cited most in Copilot and Bing AI answers",
         "page": "Page",
-        "citedIn": "Citations",
-        "note": "Bing reports citations for about 3 months and has no clicks."
+        "citedIn": "Citations"
       }
     },
     "read": {
@@ -9248,7 +9240,6 @@
           "pageCited": "Cited",
           "pagesEmptyTitle": "Nothing retrieved",
           "pagesEmptyReason": "The answers that issued it list no retrieved page.",
-          "pagesNote": "ChatGPT does not say which search found which page.",
           "roles": {
             "own": "Your site",
             "competitor": "Competitor",
@@ -9439,7 +9430,6 @@
     "newTip": "First seen {date}. Not issued in the {days, number} days before this period.",
     "citedLabel": "{count, plural, one {# domain} other {# domains}} cited in the same answers, show them",
     "citedTitle": "Cited in the same answers",
-    "citedAssociation": "These domains were cited in answers that issued this fan-out query. The data does not say which fan-out query found which domain.",
     "citedNone": "None cited",
     "citedUnits": "{units, plural, one {# unit} other {# units}}",
     "minLabel": "Fewest answers",
@@ -10079,7 +10069,14 @@
   "promptDetail": {},
   "sources": {},
   "notes": {},
-  "exports": {},
+  "exports": {
+    "about": "About",
+    "sheet": "Sheet",
+    "rows": "Rows",
+    "notKnown": "An empty cell means not known, never zero.",
+    "times": "Times are in UTC.",
+    "capped": "First {shown, number} of {total, number} rows. The CSV file holds every row."
+  },
   "savedViews": {},
   "commandPalette": {},
   "matrix": {},
@@ -10673,8 +10670,7 @@
         },
         "basis": {
           "period": "{start} to {end}, project days",
-          "compared": "against {start} to {end}",
-          "note": "These cards count answers of the prompts you track now (not paused or archived) on ChatGPT, Gemini and Google AI Mode. The number above counts every answer of the last 28 days, including Google AI Overview and paused or archived prompts, so it can be higher."
+          "compared": "against {start} to {end}"
         },
         "state": {
           "noPromptsTitle": "No prompts are tracked yet",
@@ -10689,7 +10685,6 @@
         "fine": "Fine",
         "toFix": "To fix",
         "seeInIssues": "See in Issues",
-        "footer": "Read from the stored HTML of the latest crawl, so it shows the page as the crawler saw it.",
         "olderCrawl": "This is the outline from the latest crawl, not from the crawl you are viewing.",
         "truncated": "This page is very long. The outline covers its first part.",
         "loadFailed": "The outline of this page could not be loaded",
@@ -12339,7 +12334,6 @@
       "before": "{metric} before",
       "change": "{metric} change"
     },
-    "breakdownLengths": "The two periods differ in length, so the change is the difference of the totals.",
     "devices": {
       "desktop": "Desktop",
       "mobile": "Mobile",

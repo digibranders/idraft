@@ -149,7 +149,6 @@ function BingBody({ report }: { report: BingReport }): ReactElement {
         errorState={null}
         emptyText={t('noFigures')}
       />
-      <p className="type-meta">{t('bingReport.note')}</p>
     </div>
   );
 }
