@@ -382,7 +382,7 @@ export function stackedRows({ rows, segments, empty = 'No answers yet', inline =
         bar.append(part);
       });
       // The exact shares sit under the bar: color alone never carries them
-      const values = el('div', 'flex flex-wrap gap-x-3 gap-y-0.5 type-table num text-foreground-secondary');
+      const values = el('div', 'flex flex-wrap gap-x-3 gap-y-0.5 type-label num text-foreground-secondary');
       segments.forEach((segment, index) => {
         const item = el('span', 'inline-flex items-center gap-1');
         const dot = el('span', 'size-1.5 rounded-full');

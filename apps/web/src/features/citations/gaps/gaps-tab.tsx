@@ -77,7 +77,7 @@ export function GapsTab(props: GapsTabProps): ReactElement {
       {
         id: 'group',
         header: t('gaps.columns.group'),
-        width: 136,
+        width: 152,
         sortKey: 'topic',
         cellClassName: 'truncate text-foreground-secondary',
         cell: (row) =>

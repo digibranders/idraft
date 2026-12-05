@@ -64,7 +64,7 @@ function ChangesBody({
   return (
     <dl className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-2">
-        <dt className="type-table text-foreground-secondary">{t('editorialIn')}</dt>
+        <dt className="type-label text-foreground-secondary">{t('editorialIn')}</dt>
         <dd
           className={cn(
             'num type-table',
@@ -75,9 +75,9 @@ function ChangesBody({
         </dd>
       </div>
       <div className="flex items-center justify-between gap-2">
-        <dt className="type-table text-foreground-secondary">{t('depth')}</dt>
+        <dt className="type-label text-foreground-secondary">{t('depth')}</dt>
         <dd
-          className={cn('type-table', parts.depth === null ? TONE_CLASS.neutral : TONE_CLASS[depthTone(parts.depth)])}
+          className={cn('type-label', parts.depth === null ? TONE_CLASS.neutral : TONE_CLASS[depthTone(parts.depth)])}
         >
           {parts.depth === null ? t('unchangedValue') : depthText(t, parts.depth)}
         </dd>

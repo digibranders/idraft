@@ -157,7 +157,7 @@ export default function UnlinkedMentionsCard({ item, live }: CardProps): ReactEl
                   }}
                 />
               </div>
-              <span className="num type-table whitespace-nowrap text-foreground-secondary">{figureOf(row)}</span>
+              <span className="num type-label whitespace-nowrap text-foreground-secondary">{figureOf(row)}</span>
               {group === undefined ? null : <Badge tone="neutral">{group}</Badge>}
             </div>
           </li>

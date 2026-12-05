@@ -88,11 +88,9 @@ function Harness({
   search: searchFromOutside,
   footerNote,
   hideCountOnlyFooter,
-  bodyType,
 }: {
   footerNote?: string;
   hideCountOnlyFooter?: boolean;
-  bodyType?: 'table' | 'body';
   toolbarParts?: ToolbarParts;
   sortFallback?: readonly SortKey[];
   startVisible?: readonly string[] | null;
@@ -141,7 +139,6 @@ function Harness({
         toolbarParts={toolbarParts}
         footerNote={footerNote}
         hideCountOnlyFooter={hideCountOnlyFooter}
-        bodyType={bodyType}
         sortFallback={sortFallback}
         columnState={{ visible, onChange: setVisible }}
         search={search}
@@ -3504,13 +3501,10 @@ describe('DataTable toolbar opt-outs', () => {
     expect(footer.parentElement).toHaveClass('border-t');
   });
 
-  it('sets the body text at 12 px by default and at 14 px when bodyType is body', () => {
-    const view = renderWithProviders(<Harness rows={rowsOf(3)} />);
+  it('sets the body text at 14 px with the shared table style', () => {
+    renderWithProviders(<Harness rows={rowsOf(3)} />);
     expect(grid()).toHaveClass('type-table');
     expect(grid()).not.toHaveClass('type-body');
-    view.rerender(<Harness rows={rowsOf(3)} bodyType="body" />);
-    expect(grid()).toHaveClass('type-body');
-    expect(grid()).not.toHaveClass('type-table');
   });
 
   it('keeps a count-only footer by default and drops it when hideCountOnlyFooter is set', () => {

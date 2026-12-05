@@ -96,7 +96,9 @@ export function PageList({ pages }: { pages: readonly DrawerPage[] }): ReactElem
           <EntitySwatch shape="dot" own={page.swatch.own} colorIndex={page.swatch.colorIndex} />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate type-body text-foreground">{displayUrl(page.url).display}</span>
-            {page.note === undefined ? null : <span className="truncate type-meta">{page.note}</span>}
+            {page.note === undefined ? null : (
+              <span className="truncate type-table text-foreground-tertiary">{page.note}</span>
+            )}
           </span>
           {page.engines === undefined ? null : (
             <Tooltip content={page.enginesTip ?? ''} purpose="label" disabled={page.enginesTip === undefined}>
@@ -112,7 +114,7 @@ export function PageList({ pages }: { pages: readonly DrawerPage[] }): ReactElem
               </span>
             </Tooltip>
           )}
-          <span className="w-10 shrink-0 text-right num type-meta">{page.countText}</span>
+          <span className="w-10 shrink-0 text-right num type-table text-foreground-tertiary">{page.countText}</span>
         </li>
       ))}
     </ul>

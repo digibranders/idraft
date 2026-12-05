@@ -21,8 +21,8 @@ export interface DeltaTip {
 
 export interface DeltaProps {
   input: MetricDeltaInput;
-  /** `md` reads as body strong (a strip); `sm` as meta. */
-  size?: 'sm' | 'md' | undefined;
+  /** `md` reads as body strong (a strip); `sm` as meta; `table` as the text of a table cell. */
+  size?: 'sm' | 'md' | 'table' | undefined;
   /** `interim` while the API sends no `is_detectable` (parity spec decision D-2). Default `paired`. */
   test?: DeltaTest | undefined;
   /** `false`: the cell or strip item that holds the delta carries the tooltip, where the keyboard reaches it. */
@@ -35,7 +35,7 @@ const TONE = {
   negative: cn('text-negative-text'),
   neutral: cn('text-foreground-secondary'),
 } as const satisfies Record<ChangeTone, string>;
-const SIZE = { sm: cn('type-meta'), md: cn('type-body-strong') } as const;
+const SIZE = { sm: cn('type-meta'), md: cn('type-body-strong'), table: cn('type-table') } as const;
 /** Joins the sentences of one tooltip, which carry no full stop of their own. */
 export const SENTENCE_BREAK = '. ';
 

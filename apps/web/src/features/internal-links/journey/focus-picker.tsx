@@ -114,7 +114,7 @@ export function FocusPicker({
           // A redirect page shares its path with the page it leads to, so it says where it points
           <span className="flex w-full items-center gap-2">
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate type-table">{row.path}</span>
+              <span className="truncate type-label text-foreground">{row.path}</span>
               <span className="truncate type-meta text-foreground-secondary">
                 {t('redirectsTo', { path: targetPath(row.redirect_url) })}
               </span>
@@ -123,7 +123,7 @@ export function FocusPicker({
           </span>
         ) : (
           <span className="flex w-full items-center gap-2">
-            <span className="min-w-0 flex-1 truncate type-table">{row.path}</span>
+            <span className="min-w-0 flex-1 truncate type-label text-foreground">{row.path}</span>
             <TierBadge tier={row.tier} />
           </span>
         )
@@ -145,7 +145,7 @@ export function FocusPicker({
           onClick={() => setOpened(true)}
         >
           <Icon icon={Crosshair} size="sm" className="text-foreground-tertiary" />
-          <span className="truncate type-table">{path}</span>
+          <span className="truncate type-label text-foreground">{path}</span>
           <Icon icon={ChevronDown} size="sm" className="text-foreground-tertiary" />
         </Button>
       }

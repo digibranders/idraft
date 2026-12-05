@@ -8,8 +8,8 @@ import { col } from '@/components/app/data-table/columns';
 import type { DataTableColumn } from '@/components/app/data-table/types';
 import { EMPTY_VALUE } from '@/lib/format';
 
-/** The column's width in the preview: three names and "+7" with the mark before them. */
-export const BRANDS_WIDTH = 272;
+/** The column's width in the preview (360 at 14 px text): three names and "+7" with the mark before them. */
+export const BRANDS_WIDTH = 360;
 
 export interface BrandsColumnOptions<TRow> {
   id?: string;

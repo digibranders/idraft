@@ -230,7 +230,7 @@ function suggestionsSection(page) {
   shown.forEach((item) => {
     const row = el('li', 'flex items-start gap-2 py-1.5 border-b border-border-subtle');
     const text = el('div', 'min-w-0 flex-1 flex flex-col items-start');
-    const open = el('button', 'max-w-full truncate type-table text-foreground text-left hover:text-primary-text');
+    const open = el('button', 'max-w-full truncate type-label text-foreground text-left hover:text-primary-text');
     open.type = 'button';
     open.textContent = pageById(item.id).path;
     open.addEventListener('click', () => openInspector(item.id));
@@ -389,7 +389,7 @@ function pageList(title, items, idOf, page) {
     const row = el('li', 'border-b border-border-subtle');
     const open = el('button', 'w-full flex flex-col py-1.5 text-left hover:text-primary-text');
     open.type = 'button';
-    open.append(el('span', 'truncate type-table text-foreground', other.path), el('span', 'truncate type-label text-foreground-tertiary', `"${link.anchor}", ${PLACEMENT_LABEL[link.placement].toLowerCase()}`));
+    open.append(el('span', 'truncate type-label text-foreground', other.path), el('span', 'truncate type-label text-foreground-tertiary', `"${link.anchor}", ${PLACEMENT_LABEL[link.placement].toLowerCase()}`));
     open.addEventListener('click', () => openInspector(other.id));
     row.append(open);
     list.append(row);

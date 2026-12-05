@@ -322,7 +322,7 @@ export function unlinkedCard(ctx) {
     const countsText = row.counts.map((count) => `${engineName(count.code)} ${count.k} of ${count.n}`).join(' and ');
     const head = row.counts.length === 1 ? `${only.k} of ${only.n} answers on ${engineName(only.code)} mention you and cite none of your pages` : `${countsText} answers mention you and cite none of your pages. Average of ${names(row.counts.map((count) => count.code))}, each platform counting once`;
     li.dataset.tip = row.leftOut.length === 0 ? head : `${head}. Left out, fewer than 4 valid answers: ${names(row.leftOut)}`;
-    meta.append(track, el('span', 'type-table num text-foreground-secondary whitespace-nowrap', figure), el('span', NEUTRAL_BADGE, row.topic));
+    meta.append(track, el('span', 'type-label num text-foreground-secondary whitespace-nowrap', figure), el('span', NEUTRAL_BADGE, row.topic));
     li.append(meta);
     list.append(li);
   });

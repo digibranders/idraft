@@ -180,7 +180,7 @@ function LinkCardView(props: LinkCardProps): ReactElement {
           props.highlighted && HIGHLIGHT,
         )}
       >
-        <span className="truncate type-table text-foreground">{props.path}</span>
+        <span className="truncate type-label text-foreground">{props.path}</span>
         <span className="flex min-w-0 items-center gap-2">
           <span className="min-w-0 flex-1 truncate type-label text-foreground-secondary">{props.line}</span>
           <span className="shrink-0 type-meta text-foreground-tertiary">{props.note}</span>
@@ -220,7 +220,7 @@ function LinkCardView(props: LinkCardProps): ReactElement {
           {props.open === null ? null : (
             <Icon icon={props.open ? ChevronDown : ChevronRight} size="xs" className="text-foreground-tertiary" />
           )}
-          <span className={cn('truncate text-foreground', props.focus ? 'type-body-strong' : 'type-table')}>
+          <span className={cn('truncate text-foreground', props.focus ? 'type-body-strong' : 'type-label')}>
             {props.path}
           </span>
         </span>

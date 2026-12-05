@@ -28,7 +28,7 @@ describe('SerpFeatureListView', () => {
 
     const icons = container.querySelectorAll('svg[data-slot="icon"]');
     expect(icons).toHaveLength(5);
-    expect(screen.getByText('+2')).toHaveClass('type-table', 'num');
+    expect(screen.getByText('+2')).toHaveClass('type-label', 'num');
   });
 
   it('renders None in tertiary after a check with no features, and Pending when not checked', () => {

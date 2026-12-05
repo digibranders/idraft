@@ -619,7 +619,7 @@ function renderGaps(rows) {
   });
   gapOrder = visible.map((row) => row.id);
 
-  setColumns([null, 136, 120, ...competitors.map(() => 120), 184]);
+  setColumns([null, 152, 120, ...competitors.map(() => 120), 184]);
   const onSort = (next) => set({ gapSort: next });
   const headRow = el('tr');
   headRow.append(

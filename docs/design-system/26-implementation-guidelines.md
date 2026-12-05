@@ -153,8 +153,8 @@ Density is a CVA axis on table rows: `density: { default: 'h-row', compact: 'h-r
 | `type-body` | 14 / 20 | 400 | Body, navigation, controls, tabs |
 | `type-body-strong` | 14 / 20 | 500 | Active tab, active nav item, button labels, entity names in feeds |
 | `type-prose` | 14 / 22 | 400 | AI answer text, long help |
-| `type-table` | 12 / 16 | 400 | Table cells |
-| `type-table-strong` | 12 / 16 | 500 | A strong table cell (total row) |
+| `type-table` | 14 / 20 | 400 | Table cells and second lines |
+| `type-table-strong` | 14 / 20 | 500 | A strong table cell (group, subtotal, total row) |
 | `type-table-header` | 12 / 16 | 400, 0.04em, uppercase, tertiary | Table column headers |
 | `type-meta` | 13 / 20 | 400, tertiary | Meta lines, times, metric strip labels |
 | `type-label` | 12 / 16 | 400, tertiary | Key-value labels, secondary lines in table cells, legends, axis labels, sidebar group labels |

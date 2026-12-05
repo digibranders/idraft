@@ -15,7 +15,7 @@ export function RateCell({ cell }: { cell: Cell }): ReactElement {
 export function ChangeCell({ cell }: { cell: Cell }): ReactElement {
   return (
     <Delta
-      size="sm"
+      size="table"
       tip={false}
       input={{ value: changeOf(cell), unit: 'points', polarity: 'higher_is_better', isDetectable: null }}
     />

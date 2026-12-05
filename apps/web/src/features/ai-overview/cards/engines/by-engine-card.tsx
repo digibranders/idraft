@@ -93,12 +93,12 @@ function AiOverviewCellView({ figure, t }: { figure: AiOverviewFigure; t: Transl
     );
   }
   if (figure.state === 'insufficient') {
-    return <span className="type-meta text-foreground-tertiary">{t('aiThin', { count: figure.shown })}</span>;
+    return <span className="type-table text-foreground-tertiary">{t('aiThin', { count: figure.shown })}</span>;
   }
   return (
     <div className="flex flex-col">
       <span className="num type-table text-foreground">{formatPercent(figure.value)}</span>
-      <span className="num type-meta">
+      <span className="num type-table text-foreground-tertiary">
         {t('aiCounts', { k: figure.cited, n: figure.shown, keywords: figure.keywords })}
       </span>
     </div>
@@ -119,7 +119,7 @@ function RateCellView({
 }): ReactElement {
   if (cell.state === 'insufficient') {
     return kind === 'shareOfVoice' ? (
-      <span className="type-meta text-foreground-tertiary">{t('thinShare', { count: cell.answers })}</span>
+      <span className="type-table text-foreground-tertiary">{t('thinShare', { count: cell.answers })}</span>
     ) : (
       <SmallSampleMarker answers={cell.answers} form="text" />
     );
@@ -158,7 +158,7 @@ function OwnCitationView({ own, t }: { own: OwnCitation; t: Translate }): ReactE
     return (
       <div className="flex flex-col">
         <span className="text-foreground-tertiary">{EMPTY_VALUE}</span>
-        <span className="type-meta text-foreground-tertiary">
+        <span className="type-table text-foreground-tertiary">
           {t(own.status === 'brandedOnly' ? 'ownBrandedOnly' : 'ownNotRead')}
         </span>
       </div>
@@ -170,7 +170,7 @@ function OwnCitationView({ own, t }: { own: OwnCitation; t: Translate }): ReactE
       <span className="num type-table text-foreground">
         {own.state === 'ok' ? formatPercent(own.value) : t('thin', { count: own.n })}
       </span>
-      <span className="num type-meta">{t('units', { k: own.k, n: own.n })}</span>
+      <span className="num type-table text-foreground-tertiary">{t('units', { k: own.k, n: own.n })}</span>
     </div>
   );
 }

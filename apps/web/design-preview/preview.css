@@ -66,16 +66,18 @@
 @source "./issues.js";
 @source "./pages-overview.js";
 @source "./md-strip.js";
-/* Every table: all data at 12 px / 16 px and header labels in capitals (owner decisions of 2026-10-29).
-   Unlayered on purpose: it wins over the type-* utilities that the mock-up cells carry. The app does this
-   with the type-table and type-table-header tokens; the preview's hand-written markup is too varied for that.
-   A table that carries data-app-type is built with those tokens already (the Keywords table): it is left alone. */
+/* Every table: all data at 14 px / 20 px and header labels in capitals (owner decisions of 2026-12-05, which
+   replace the 12 px of 2026-10-29). Unlayered on purpose: it wins over the type-* utilities that the mock-up
+   cells carry. The app does this with the type-table and type-table-header tokens; the preview's hand-written
+   markup is too varied for that. Small markers (rank change, link count, badges, chips) keep 12 px: they carry
+   type-label or type-micro, which this rule leaves alone. Second lines grow to 14 px and keep their colour.
+   A table that carries data-app-type is built with those tokens already (Keywords, Pages): it is left alone. */
 table:not([data-app-type]) tbody td,
-table:not([data-app-type]) tbody td *,
+table:not([data-app-type]) tbody td *:not(.type-label, .type-micro, :is(.type-label, .type-micro):not(td, th) *),
 table:not([data-app-type]) tbody th,
-table:not([data-app-type]) tbody th * {
-  font-size: 0.75rem;
-  line-height: 1rem;
+table:not([data-app-type]) tbody th *:not(.type-label, .type-micro, :is(.type-label, .type-micro):not(td, th) *) {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
 }
 table thead th {
   text-transform: uppercase;

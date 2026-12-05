@@ -11,18 +11,18 @@ function utility(name: string): string {
   return match[1].replace(/\s+/g, ' ');
 }
 
-describe('the table type utilities (owner decisions of 2026-10-29)', () => {
-  it('sets table body text to 12 / 16 px, weight 400', () => {
+describe('the table type utilities (owner decisions of 2026-10-29 and 2026-12-05)', () => {
+  it('sets table body text to 14 / 20 px, weight 400', () => {
     const block = utility('type-table');
-    expect(block).toContain('font-size: 0.75rem');
-    expect(block).toContain('line-height: 1rem');
+    expect(block).toContain('font-size: 0.875rem');
+    expect(block).toContain('line-height: 1.25rem');
     expect(block).toContain('font-weight: 400');
   });
 
   it('keeps weight 500 at the table size for a strong cell', () => {
     const block = utility('type-table-strong');
-    expect(block).toContain('font-size: 0.75rem');
-    expect(block).toContain('line-height: 1rem');
+    expect(block).toContain('font-size: 0.875rem');
+    expect(block).toContain('line-height: 1.25rem');
     expect(block).toContain('font-weight: 500');
   });
 

@@ -36,8 +36,12 @@ const SAMPLES: Readonly<Record<TypeStyle, { className: string; sample: string; u
     sample: 'Visibility is the share of tracked keywords for which the site is in the top 10.',
     use: 'Running text of more than two lines',
   },
-  table: { className: 'type-table', sample: 'crm pricing comparison', use: 'Table cells, 12 / 16 in every table' },
-  'table-strong': { className: 'type-table-strong', sample: 'Total', use: 'A strong table cell, such as a total row' },
+  table: { className: 'type-table', sample: 'crm pricing comparison', use: 'Table cells, 14 / 20 in every table' },
+  'table-strong': {
+    className: 'type-table-strong',
+    sample: 'Total',
+    use: 'A strong table cell: group, subtotal and total rows',
+  },
   'table-header': {
     className: 'type-table-header',
     sample: 'Search volume',
@@ -86,7 +90,7 @@ export function TypographySection(): ReactNode {
     <>
       <SpecimenGroup
         title="Type utilities"
-        note="03 section 2. Size, line height and weight come together. Table text is 12 / 16 with capital headers (owner decisions of 2026-10-29)."
+        note="03 section 2. Size, line height and weight come together. Table text is 14 / 20 with 12 px capital headers (owner decisions of 2026-10-29)."
       >
         <TableScroll label="Type utilities">
           <table className="w-full border-collapse type-table">

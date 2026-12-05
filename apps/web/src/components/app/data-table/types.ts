@@ -302,9 +302,4 @@ export interface DataTableProps<TRow> {
    * controls (`server`) or a `footerNote` stays. Off by default, so every table keeps its footer.
    */
   hideCountOnlyFooter?: boolean | undefined;
-  /**
-   * The size of the body text: `table` (12 / 16, the default) or `body` (14 / 20, regular). Column headers stay at
-   * 12 px, and a group row stays 14 px medium. Off by default, so every other table keeps its text.
-   */
-  bodyType?: 'table' | 'body' | undefined;
 }
