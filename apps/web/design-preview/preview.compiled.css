@@ -1461,9 +1461,6 @@
   .grid-cols-\[20px_minmax\(0\,1fr\)\] {
     grid-template-columns: 20px minmax(0,1fr);
   }
-  .grid-cols-\[120px_minmax\(0\,1fr\)\] {
-    grid-template-columns: 120px minmax(0,1fr);
-  }
   .grid-cols-\[auto_1fr\] {
     grid-template-columns: auto 1fr;
   }
