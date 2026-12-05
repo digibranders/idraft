@@ -14,8 +14,9 @@ import { richLineOption } from './aiov-rich.js';
 import { NEUTRAL_BADGE, el, icon } from './aiov-parts.js';
 import { na, table } from './tables.js';
 import { seeded } from './prompts-data.js';
-import { GHOST, PRIMARY, SECONDARY, button } from './kw-grouped-cells.js';
+import { GHOST, SECONDARY, button } from './kw-grouped-cells.js';
 import { popover } from './perf-ui.js';
+import { mountTopBarActions, topBarMenuButton } from './topbar-actions.js';
 
 const ui = window.PreviewUI;
 const charts = window.PreviewCharts;
@@ -400,7 +401,7 @@ function filterBar() {
   return line;
 }
 
-/** The toolbar of components: filters on the left, then the count, the saved view, More and Add competitor. */
+/** The toolbar: filters on the left, then the count, the saved view and More. Add competitor is in the top bar. */
 function toolbar(tab, count) {
   const section = el('section', 'bg-background -mx-3 -my-2 px-3 py-2 md:-mx-4 md:px-4 lg:-mx-5 lg:px-5 sticky top-topbar z-(--z-sticky)');
   section.setAttribute('aria-label', 'Competitors filters and actions');
@@ -422,9 +423,7 @@ function toolbar(tab, count) {
   view.dataset.previewNote = 'Saved views are turned off in this preview';
   const more = button(SECONDARY, 'size-control-sm px-0', [icon('ellipsis', 'shrink-0 size-icon-sm')], 'More actions');
   more.dataset.previewNote = 'More actions are turned off in this preview';
-  const add = button(PRIMARY, 'h-control px-3', [icon('plus', 'size-icon'), el('span', '', 'Add competitor')]);
-  add.dataset.previewNote = 'Adding a competitor is turned off in this preview';
-  right.append(document.createTextNode(`${count} tracked ${count === 1 ? 'competitor' : 'competitors'}`), view, more, add);
+  right.append(document.createTextNode(`${count} tracked ${count === 1 ? 'competitor' : 'competitors'}`), view, more);
   row.append(left, right);
   wrap.append(row);
   section.append(wrap);
@@ -458,6 +457,10 @@ function render() {
   const body = { competitors: () => competitorsTab(d), mentions: () => metricTab(d, 'mentions'), citations: () => metricTab(d, 'citations'), sov: () => metricTab(d, 'sov'), visibility: () => visibilityTab(d), seo: () => seoTab(d) }[tab]();
   view.replaceChildren(toolbar(tab, d.entities.length - 1), tabs(tab), body);
 }
+
+mountTopBarActions('competitors', () => [
+  topBarMenuButton('plus', 'Add competitor', [{ iconName: 'plus', label: 'Add competitor', run: () => ui.toast({ title: 'Adding a competitor is turned off in this preview', tone: 'info' }) }], { primary: true }),
+]);
 
 // Only on its own page: render() clears every chart of every page (disposeCharts), so drawing while the scripts load
 // wiped the charts of the page the person opened (AI visibility, Citations)

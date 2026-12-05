@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban } from 'lucide-react';
+import { Ban, Plus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 
@@ -27,6 +27,7 @@ import { useUrlFilters } from '@/components/app/filters/use-url-filters';
 import { InspectorLayout } from '@/components/app/inspector/inspector-layout';
 import { CountryScopeControl, type CountryScopeLabels } from '@/components/app/scope/country-scope-control';
 import { PAGE_CLASS, PageHeader } from '@/components/app/shell/page-header';
+import { TopBarActions } from '@/components/app/shell/top-bar-actions';
 import { TopBarPortal } from '@/components/app/shell/top-bar-slot';
 import { Banner } from '@/components/app/status/banner';
 import { EmptyState } from '@/components/app/status/empty-state';
@@ -318,6 +319,14 @@ function CompetitorsContent({
               onCountryChange={(iso) => setScope({ country: iso })}
             />
           </TopBarPortal>
+          {addCompetitor === null ? null : (
+            <TopBarActions
+              add={{
+                label: t('header.addCompetitor'),
+                items: [{ id: 'add-competitor', label: t('header.addCompetitor'), icon: Plus, onSelect: addCompetitor }],
+              }}
+            />
+          )}
           <div className={PAGE_CLASS}>
             <CompetitorsToolbar
               filters={enginesReady || engines.data === undefined ? filterRow : null}
