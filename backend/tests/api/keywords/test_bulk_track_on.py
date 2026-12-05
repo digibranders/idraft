@@ -205,6 +205,11 @@ async def test_bing_is_refused_while_switched_off(
         response = await _track_on(
             api, workspace, project, owner, ids=[a], search_engine="bing", dry_run=True
         )
+        # The scope is checked first: a project that is not there is 404, not the switch's 422.
+        elsewhere = await _track_on(
+            api, workspace, uuid.uuid4(), owner, ids=[a], search_engine="bing", dry_run=True
+        )
 
     assert problem(response) == (422, "validation_failed")
     assert errors(response) == [("search_engine", "search_engine_not_enabled")]
+    assert problem(elsewhere)[0] == 404

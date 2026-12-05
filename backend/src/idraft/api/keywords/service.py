@@ -1053,20 +1053,22 @@ class KeywordService:
         copy the project tracks already is skipped; a deleted one comes back with its own
         settings. Each copy counts against the quota. With `dry_run` nothing is written."""
         engine = body.search_engine
-        if engine == "bing" and not self._bing_enabled:
-            raise invalid_fields(
-                [
-                    FieldError(
-                        "search_engine",
-                        "search_engine_not_enabled",
-                        "Bing tracking is not turned on.",
-                    )
-                ]
-            )
         now = datetime.now(UTC)
         async with self._transaction(access) as db:
             await self._defaults(db, access, project_id)
             ids = await self._subjects(db, access, project_id, body.ids, body.filter)
+            # After the scope checks: a project or keyword the caller cannot see is 404, whatever
+            # the body asks for.
+            if engine == "bing" and not self._bing_enabled:
+                raise invalid_fields(
+                    [
+                        FieldError(
+                            "search_engine",
+                            "search_engine_not_enabled",
+                            "Bing tracking is not turned on.",
+                        )
+                    ]
+                )
             sources = await repository.track_on_sources(db, access.workspace_id, ids, engine)
             bing_places = (
                 await repository.bing_locations(db, {source.location_id for source in sources})
