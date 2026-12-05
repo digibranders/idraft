@@ -42,6 +42,12 @@ let editing = null;
 
 export const noteCount = (page) => store.get(page.path)?.length ?? 0;
 
+/** Sample notes for a subject that has none yet (keywords and prompts): `entries` are `{ author, at, text, mentions?, files? }`. */
+export function seedNotes(key, entries) {
+  if (store.has(key)) return;
+  store.set(key, entries.map(({ author, at, text, mentions = [], files = [] }) => note(author, at, text, { mentions, files })));
+}
+
 /**
  * The notes of a keyword on the Cannibalization page use the same box and list as a page's, kept under `keyword:<id>`
  * (the real app keeps them per tracked keyword, so the same notes show wherever the keyword opens). The subject is

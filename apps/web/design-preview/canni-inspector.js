@@ -16,7 +16,8 @@ import { DAYS, MIN_CHECKS, OWN_DOMAIN, VERDICTS, dateOf, pageKeys, pageOf, title
 import { NEUTRAL_BADGE, el, emptyBody, icon, tableToggle } from './aiov-parts.js';
 import { MARKER_SHAPES, chartHost, mountChart } from './aiov-charts.js';
 import { activePages } from './il-model.js';
-import { keywordSubject, noteCount, notesTab } from './il-notes.js';
+import { noteCount, notesTab } from './il-notes.js';
+import { keywordNotesSubject } from './notes-samples.js';
 
 /** The market the ranks are read for (the page shows it in the top bar). */
 const MARKET = 'India';
@@ -369,7 +370,7 @@ function pagesTable(row) {
 
 /** What the team wrote about the keyword, newest first; the same box and list as the page drawer's Notes tab. */
 function fillNotes(row) {
-  const subject = keywordSubject(row.id, row.keyword);
+  const subject = keywordNotesSubject(row.keyword);
   const blocks = notesTab(subject, {
     redraw: (key) => {
       fillNotes(row);

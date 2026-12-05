@@ -11,6 +11,8 @@ import { icon, popover, toast } from './perf-ui.js';
 import { confirmDialog } from './kw-dialog.js';
 import { el, NEUTRAL_BADGE } from './prompts-parts.js';
 import { listRow } from './prompts-extra-cells.js';
+import { noteCount, notesTab } from './il-notes.js';
+import { keywordNotesSubject, noteBadge, openSitePage } from './notes-samples.js';
 import { chartHost, mountChart } from './aiov-charts.js';
 import { addScope, derived, groupOf, isRank, measures, monthly, plural, rankedBrands, refresh, shown, state, volumeText } from './kw-grouped-model.js';
 import { GHOST, ICON_SM, LINK, PRIMARY, SECONDARY, SIZE_SM, button, rankCell } from './kw-grouped-cells.js';
@@ -27,7 +29,11 @@ export function closeDrawer() {
   host = null;
 }
 
+/** The tab of the keyword drawer that is shown: it stays across a redraw, and a keyword opens on Overview. */
+let keywordTab = 'overview';
+
 export function openKeyword(id) {
+  if (state.open?.type !== 'keyword' || state.open.id !== id) keywordTab = 'overview';
   state.open = { type: 'keyword', id };
   draw();
 }
@@ -585,12 +591,43 @@ function draw() {
     const tabs = el('div', 'relative flex gap-6 scrollbar-none max-w-full overflow-x-auto border-b border-border mt-1 shrink-0 px-4');
     tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-label', 'Keyword sections');
-    const tab = el('button', 'relative inline-flex h-tab shrink-0 cursor-pointer items-center gap-1.5 type-body-strong text-primary-text outline-none select-none focus-visible:focus-ring-inset after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary', 'Overview');
-    tab.type = 'button';
-    tab.setAttribute('role', 'tab');
-    tab.setAttribute('aria-selected', 'true');
-    tabs.append(tab);
-    scroll.append(keywordPanel(keyword));
+    const TAB = 'relative inline-flex h-tab shrink-0 cursor-pointer items-center gap-1.5 outline-none select-none focus-visible:focus-ring-inset after:absolute after:inset-x-0 after:bottom-0 after:h-0.5';
+    const subject = keywordNotesSubject(keyword.keyword);
+    const panels = { overview: keywordPanel(keyword), notes: el('div', 'flex min-w-0 flex-col gap-3 p-4') };
+    panels.notes.setAttribute('role', 'tabpanel');
+    const buttons = {};
+    const select = (name) => {
+      keywordTab = name;
+      Object.entries(buttons).forEach(([key, node]) => {
+        const on = key === name;
+        node.setAttribute('aria-selected', String(on));
+        node.tabIndex = on ? 0 : -1;
+        node.className = `${TAB} ${on ? 'type-body-strong text-primary-text after:bg-primary' : 'type-body text-foreground-secondary hover:text-foreground'}`;
+      });
+      scroll.replaceChildren(panels[name]);
+    };
+    const fillNotes = (focusKey) => {
+      panels.notes.replaceChildren(...notesTab(subject, {
+        redraw: (key) => {
+          fillNotes(key);
+        },
+        openPage: openSitePage,
+        goToCheck: () => {},
+      }));
+      if (focusKey) panels.notes.querySelector(`[data-restore="${focusKey}"]`)?.focus();
+      const count = noteCount(subject);
+      buttons.notes.replaceChildren('Notes', ...(count > 0 ? noteBadge(count, plural) : []));
+    };
+    [['overview', 'Overview'], ['notes', 'Notes']].forEach(([key, label]) => {
+      const node = el('button', TAB, label);
+      node.type = 'button';
+      node.setAttribute('role', 'tab');
+      node.addEventListener('click', () => select(key));
+      buttons[key] = node;
+      tabs.append(node);
+    });
+    fillNotes();
+    select(keywordTab);
     bodyWrap.append(tabs, scroll);
   } else scroll.append(groupPanel(open.name));
   frame.append(head, bodyWrap ?? scroll);
