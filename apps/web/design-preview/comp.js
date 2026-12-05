@@ -56,12 +56,12 @@ function strip(items, label) {
   const four = items.length === 4;
   const dl = el('dl', `grid grid-cols-1 @xl:grid-cols-2 ${four ? '@4xl:grid-cols-4' : '@4xl:grid-cols-5'} gap-px overflow-hidden rounded-lg border border-border bg-border`);
   dl.setAttribute('aria-label', label);
-  items.forEach(({ label: name, value, context }) => {
+  items.forEach(({ label: name, value, context, text }) => {
     const item = el('div', 'flex min-w-0 flex-col bg-surface px-5 py-3 @xl:[&:last-child:nth-child(odd)]:col-span-2 @4xl:[&:last-child:nth-child(odd)]:col-span-1');
     const dt = el('dt', 'flex min-w-0 items-center gap-1 type-meta');
     dt.append(el('span', 'block min-w-0 truncate text-foreground-tertiary', name));
     const dd = el('dd', 'flex min-w-0 flex-col');
-    dd.append(el('span', 'num shrink-0 type-metric text-foreground', value));
+    dd.append(text ? el('span', 'flex min-w-0 items-center type-body-strong h-8', value) : el('span', 'num shrink-0 type-metric text-foreground', value));
     if (context) dd.append(el('span', 'block min-w-0 truncate type-meta text-foreground-tertiary', context));
     item.append(dt, dd);
     dl.append(item);
@@ -111,11 +111,11 @@ function barCard(title, rows, format, height = CHART_HEIGHT) {
 }
 
 /** The full-width grouped bars of the app's AI visibility tab: a title row with the brands as chips, one group per platform. */
-function groupedCard(title, groups, series, format) {
-  const host = chartHost(240, title);
-  const body = el('div', 'flex flex-col');
+function groupedCard(title, groups, series, format, { wide = true, height = 240, stacked = false } = {}) {
+  const host = chartHost(height, title);
+  const body = el('div', 'flex flex-col gap-3');
   body.append(host);
-  const card = compCard(title, 'How often each tracked brand is mentioned on each platform.', body, true);
+  const card = compCard(title, 'How often each tracked brand is mentioned on each platform.', body, wide);
   const chips = el('ul', 'flex flex-wrap items-center gap-3');
   chips.setAttribute('aria-label', `Series in ${title}`);
   series.forEach((entry) => {
@@ -127,7 +127,9 @@ function groupedCard(title, groups, series, format) {
     item.append(chip);
     chips.append(item);
   });
-  card.firstChild.insertBefore(chips, card.firstChild.lastChild);
+  // A narrow card keeps its chips under the title, where they can wrap
+  if (wide) card.firstChild.insertBefore(chips, card.firstChild.lastChild);
+  else body.prepend(chips);
   queueMicrotask(() =>
     mountChart(host, () => {
       const axes = charts.axisTheme();
@@ -137,7 +139,7 @@ function groupedCard(title, groups, series, format) {
         xAxis: { type: 'category', data: groups, ...axes.x, axisLabel: { ...axes.x.axisLabel, interval: 0 } },
         yAxis: { type: 'value', ...axes.y, axisLabel: { ...axes.y.axisLabel, formatter: format } },
         tooltip: charts.tooltipTheme((list) => list.map((p) => ({ color: p.color, name: `${p.seriesName}, ${p.name}`, value: format(p.value) }))),
-        series: series.map((entry) => ({ type: 'bar', name: entry.name, barMaxWidth: 18, data: entry.values, itemStyle: { color: charts.token(entry.token), borderRadius: [3, 3, 0, 0] } })),
+        series: series.map((entry) => ({ type: 'bar', name: entry.name, ...(stacked ? { stack: 'total' } : {}), barMaxWidth: stacked ? 28 : 18, data: entry.values, itemStyle: { color: charts.token(entry.token), ...(stacked ? {} : { borderRadius: [3, 3, 0, 0] }) } })),
       };
     }),
   );
@@ -362,26 +364,30 @@ function seoTab({ entities }) {
   const top10 = brands.map((e, i) => ({ name: e.name, token: e.token, value: rows.filter((r) => r.ranks[i] !== null && r.ranks[i] <= 10).length }));
   const trail = rows.filter((r) => r.ranks[0] === null || r.ranks.slice(1).some((x) => x !== null && x < r.ranks[0])).length;
   const ranked = rows.map((r) => r.ranks[0]).filter((x) => x !== null);
-  const buckets = [['Top 3', 1, 3], ['4 to 10', 4, 10], ['11 to 20', 11, 20], ['21 and below', 21, 100]].map(([name, lo, hi], i) => ({ name, value: ranked.filter((x) => x >= lo && x <= hi).length / KEYWORDS.length, token: `chart-${i + 1}` }));
-  buckets.push({ name: 'Not ranked', value: rows.filter((r) => r.ranks[0] === null).length / KEYWORDS.length, token: 'chart-other' });
-  const rankCell = (r) => (r === null ? na('This brand is not in the top 100 at the latest check.') : el('span', 'num', `#${r}`));
+  const BANDS = [['Top 3', 1, 3, 'chart-1'], ['4 to 10', 4, 10, 'chart-3'], ['11 to 20', 11, 20, 'chart-4'], ['21 and below', 21, 100, 'chart-5']];
+  const countsOf = (index) => [...BANDS.map(([, lo, hi]) => rows.filter((r) => r.ranks[index] !== null && r.ranks[index] >= lo && r.ranks[index] <= hi).length), rows.filter((r) => r.ranks[index] === null).length];
+  const bandNames = [...BANDS.map(([name]) => name), 'Not ranked'];
+  const bandTokens = [...BANDS.map(([, , , token]) => token), 'chart-other'];
+  const buckets = countsOf(0).map((value, i) => ({ name: bandNames[i], value, token: bandTokens[i] }));
+  const perBrand = brands.map((e, i) => countsOf(i));
+  const rankCell = (r) => el('span', 'tabular-nums', r === null ? '-' : String(r));
   return panel(
     strip(
       [
-        { label: 'Your keywords in the top 10', value: String(top10[0].value), context: `of ${KEYWORDS.length} keywords` },
-        { label: 'Keywords where you trail', value: String(trail), context: 'a competitor ranks higher' },
-        { label: 'Top competitor', value: String([...top10.slice(1)].sort((a, b) => b.value - a.value)[0].value), context: [...top10.slice(1)].sort((a, b) => b.value - a.value)[0].name },
-        { label: 'Your average position', value: ranked.length ? (ranked.reduce((a, b) => a + b, 0) / ranked.length).toFixed(1) : 'Not known', context: 'over the keywords you rank for' },
         { label: 'Keywords tracked', value: String(KEYWORDS.length), context: null },
+        { label: 'Your keywords in the top 10', value: String(top10[0].value), context: `${Math.round((top10[0].value / KEYWORDS.length) * 100)}% of tracked keywords` },
+        { label: 'Your average position', value: ranked.length ? (ranked.reduce((a, b) => a + b, 0) / ranked.length).toFixed(1) : 'Not known', context: 'over the keywords you rank for' },
+        { label: 'Keywords where you trail', value: String(trail), context: `of ${KEYWORDS.length} keywords` },
+        { label: 'Top competitor', value: [...top10.slice(1)].sort((a, b) => b.value - a.value)[0].name, context: `${[...top10.slice(1)].sort((a, b) => b.value - a.value)[0].value} keywords in the top 10`, text: true },
       ],
       'SEO ranking summary',
     ),
     grid3(
+      donutCard('Your rank distribution', buckets, { value: `${Math.round((top10[0].value / KEYWORDS.length) * 100)}%`, label: 'in the top 10' }),
       barCard('Keywords in the top 10', top10, (v) => String(Math.round(v))),
-      donutCard('Your rank distribution', buckets, { value: `${top10[0].value}`, label: 'in the top 10' }),
-      barCard('Rank distribution', buckets, (v) => `${Math.round(v * 100)}%`),
+      groupedCard('Rank distribution', brands.map((e) => e.name), bandNames.map((name, i) => ({ name, token: bandTokens[i], values: perBrand.map((c) => c[i]) })), (v) => String(Math.round(v)), { wide: false, height: 224, stacked: true }),
     ),
-    table([{ header: 'Keyword', cell: (r) => r.keyword }, ...brands.map((e, i) => ({ header: e.name, cell: (r) => rankCell(r.ranks[i]) })), { header: 'Competitors ahead', cell: (r) => el('span', 'num', String(r.ranks.slice(1).filter((x) => x !== null && (r.ranks[0] === null || x < r.ranks[0])).length)) }], rows),
+    table([{ header: 'Keyword', cell: (r) => el('span', 'type-body-strong', r.keyword) }, ...brands.map((e, i) => ({ header: e.name, cell: (r) => rankCell(r.ranks[i]) })), { header: 'Competitors ahead', cell: (r) => el('span', 'num', String(r.ranks.slice(1).filter((x) => x !== null && (r.ranks[0] === null || x < r.ranks[0])).length)) }], rows),
   );
 }
 
