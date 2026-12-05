@@ -412,7 +412,7 @@ SubdomainList = Annotated[
 
 
 class InternalLinksSettings(BaseModel):
-    schedule: CrawlScheduleName = "weekly"
+    schedule: CrawlScheduleName = "monthly"
     render_javascript: bool = Field(
         default=False, description="Crawls render JavaScript; each page costs ten times as much."
     )

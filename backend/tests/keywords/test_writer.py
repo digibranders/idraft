@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -61,6 +62,7 @@ async def _write(
     items: Sequence[NewTrackedKeyword],
     *,
     created_by: uuid.UUID | None = None,
+    now: datetime = NOW,
 ) -> WriteResult:
     async with workspace_transaction(sessions, workspace.id) as db:
         return await write_tracked_keywords(
@@ -70,7 +72,7 @@ async def _write(
             items=items,
             source="manual",
             created_by=created_by,
-            now=NOW,
+            now=now,
         )
 
 
@@ -245,19 +247,20 @@ async def test_the_first_tracked_keyword_creates_the_projects_metrics_schedule(
     ) == (
         "keyword_metrics",
         "monthly",
-        20,
+        1,
         "Asia/Kolkata",
-        "03:00:00",
-        2,
+        "00:00:00",
+        9,
         "live",
         '{"stale_days": 25}',
         True,
     )
-    # 03:00 in Kolkata on 20 October is 21:30 UTC on the 19th.
-    assert schedule["next_run_at"] == datetime(2026, 10, 19, 21, 30, tzinfo=UTC)
+    # The keyword was written on 1 October in Kolkata, so the next 00:00 on the 1st there is
+    # 1 November: 18:30 UTC on 31 October.
+    assert schedule["next_run_at"] == datetime(2026, 10, 31, 18, 30, tzinfo=UTC)
 
 
-async def test_the_first_tracked_keyword_also_starts_daily_rank_collection(
+async def test_the_first_tracked_keyword_also_starts_monthly_rank_collection(
     sessions: Sessions, migrated: PostgresServer
 ) -> None:
     workspace = await make_workspace(migrated)
@@ -271,23 +274,101 @@ async def test_the_first_tracked_keyword_also_starts_daily_rank_collection(
 
     (schedule,) = await fetch(
         migrated,
-        "SELECT workload, cadence, timezone, window_start_local, window_hours, provider_mode, "
-        "selector, next_run_at, is_active FROM ops.schedules "
+        "SELECT workload, name, cadence, month_day, timezone, window_start_local, window_hours, "
+        "provider_mode, selector, next_run_at, is_active FROM ops.schedules "
         "WHERE project_id = $1 AND workload = 'seo_rank'",
         project,
     )
     assert (
+        schedule["name"],
         schedule["cadence"],
+        schedule["month_day"],
         schedule["timezone"],
         schedule["window_start_local"].isoformat(),
         schedule["window_hours"],
         schedule["provider_mode"],
         schedule["selector"],
         schedule["is_active"],
-    ) == ("daily", "Asia/Kolkata", "02:00:00", 6, "standard_queue", '{"all": true}', True)
-    # 02:00 in Kolkata on 20 October is 20:30 UTC on the 19th (the writes happen on 19 October).
-    assert schedule["next_run_at"].utcoffset() is not None
-    assert schedule["next_run_at"].astimezone(UTC).time().isoformat() == "20:30:00"
+    ) == (
+        "Monthly rank checks",
+        "monthly",
+        1,
+        "Asia/Kolkata",
+        "00:00:00",
+        9,
+        "standard_queue",
+        '{"all": true}',
+        True,
+    )
+    assert schedule["next_run_at"] == datetime(2026, 10, 31, 18, 30, tzinfo=UTC)
+
+
+@pytest.mark.usefixtures("location")
+@pytest.mark.parametrize(
+    ("written_at", "zone", "anchor"),
+    [
+        (datetime(2026, 11, 5, 12, 0, tzinfo=UTC), "UTC", 5),
+        (datetime(2026, 12, 30, 12, 0, tzinfo=UTC), "UTC", 28),
+        # 20:23 in Kolkata on 24 November is 14:53 UTC: Eventus.
+        (datetime(2026, 11, 24, 14, 53, tzinfo=UTC), "Asia/Kolkata", 24),
+        # Past midnight UTC on the 6th, still the 5th in New York.
+        (datetime(2026, 11, 6, 3, 0, tzinfo=UTC), "America/New_York", 5),
+        # Still the 5th in UTC, already the 6th in Kolkata.
+        (datetime(2026, 11, 5, 20, 0, tzinfo=UTC), "Asia/Kolkata", 6),
+    ],
+)
+async def test_the_first_keyword_sets_the_anchor_day_all_monthly_collection_reads(
+    sessions: Sessions,
+    migrated: PostgresServer,
+    written_at: datetime,
+    zone: str,
+    anchor: int,
+) -> None:
+    workspace = await make_workspace(migrated)
+    project = await make_project(migrated, workspace.id)
+    await execute(migrated, "UPDATE core.projects SET timezone = $2 WHERE id = $1", project, zone)
+
+    await _write(sessions, workspace, project, [_item("a")], now=written_at)
+
+    stored = await fetch(
+        migrated, "SELECT collection_anchor_day FROM core.projects WHERE id = $1", project
+    )
+    assert stored[0]["collection_anchor_day"] == anchor
+    rows = await fetch(
+        migrated,
+        "SELECT workload, month_day, window_start_local, window_hours, next_run_at "
+        "FROM ops.schedules WHERE project_id = $1 ORDER BY workload",
+        project,
+    )
+    assert [(r["workload"], r["month_day"]) for r in rows] == [
+        ("keyword_metrics", anchor),
+        ("seo_rank", anchor),
+    ]
+    for row in rows:
+        assert row["window_start_local"].isoformat() == "00:00:00"
+        assert row["window_hours"] == 9
+        local = row["next_run_at"].astimezone(ZoneInfo(zone))
+        assert (local.day, local.hour, local.minute) == (anchor, 0, 0)
+        assert row["next_run_at"] > written_at
+
+
+@pytest.mark.usefixtures("location")
+async def test_the_first_keyword_moves_a_website_anchor_but_a_later_one_does_not(
+    sessions: Sessions, migrated: PostgresServer
+) -> None:
+    workspace = await make_workspace(migrated)
+    project = await make_project(migrated, workspace.id)
+    await execute(
+        migrated, "UPDATE core.projects SET collection_anchor_day = 3 WHERE id = $1", project
+    )
+
+    await _write(sessions, workspace, project, [_item("a")], now=NOW)
+    await _write(sessions, workspace, project, [_item("b")], now=NOW.replace(day=17))
+
+    stored = await fetch(
+        migrated, "SELECT collection_anchor_day FROM core.projects WHERE id = $1", project
+    )
+    assert stored[0]["collection_anchor_day"] == 1
 
 
 async def test_a_rank_schedule_a_person_deleted_is_not_made_again(

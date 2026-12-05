@@ -162,7 +162,7 @@ def link_settings(stored: Mapping[str, Any] | None) -> LinkSettings:
     """The project's `internal_links` settings with their defaults (spec 7.8)."""
     part = (stored or {}).get("internal_links") or {}
     return LinkSettings(
-        schedule=CrawlSchedule(part.get("schedule", CrawlSchedule.WEEKLY)),
+        schedule=CrawlSchedule(part.get("schedule", CrawlSchedule.MONTHLY)),
         render_javascript=bool(part.get("render_javascript", False)),
         allowed_subdomains=tuple(part.get("allowed_subdomains", ())),
     )
@@ -346,6 +346,7 @@ async def _queue_scheduled(sessions: async_sessionmaker[AsyncSession], now: date
                     projects.c.workspace_id,
                     projects.c.timezone,
                     projects.c.settings,
+                    projects.c.collection_anchor_day,
                     started.c.last,
                 )
                 .join(workspaces, workspaces.c.id == projects.c.workspace_id)
@@ -368,6 +369,7 @@ async def _queue_scheduled(sessions: async_sessionmaker[AsyncSession], now: date
         with _isolated("queue", row.id):
             if not crawl_due(
                 schedule=link_settings(row.settings).schedule,
+                anchor_day=row.collection_anchor_day,
                 last_started=row.last,
                 timezone=row.timezone,
                 project_id=row.id,
