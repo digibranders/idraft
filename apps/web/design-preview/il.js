@@ -20,7 +20,7 @@ import * as oppsTab from './il-opps.js';
 import { closeInspector, redrawInspector } from './il-drawer.js';
 import { openAddWebsite, openCrawlSettings, openImportTiers, openRules } from './il-dialogs.js';
 import { mountSettings } from './il-settings.js';
-import { TAB_BAR, tabClass } from './page-tabs.js';
+import { APP_TAB_BAR, appTabClass } from './page-tabs.js';
 
 const view = document.querySelector('[data-view="internal-links"]');
 // A fixed-height page like Pages, Keywords and Cannibalization (template T2): the header row stays put and the tab
@@ -218,12 +218,12 @@ function exportMenu(trigger) {
 function tabs() {
   // Six tabs are wider than a phone: the group scrolls inside itself instead of widening the page
   // `relative` keeps the screen-reader-only badge text inside this scroller instead of widening the page
-  const group = el('div', TAB_BAR);
+  const group = el('div', APP_TAB_BAR);
   group.setAttribute('role', 'tablist');
   group.setAttribute('aria-label', 'Internal links views');
   TABS.forEach(([key, label, iconName], index) => {
     const selected = state.tab === key;
-    const node = el('a', tabClass(selected));
+    const node = el('a', appTabClass(selected));
     node.href = index === 0 ? '#/internal-links' : `#/internal-links/${key}`;
     node.setAttribute('role', 'tab');
     node.setAttribute('aria-selected', String(selected));
@@ -276,10 +276,7 @@ function statItems() {
     ['No editorial links in', String(active.filter((page) => flags(page).some((flag) => flag.key === 'editorialOrphan' || flag.key === 'orphan')).length)],
     ...(lostTop > 0 ? [[`Lost editorial links to ${alertTierText()}`, String(lostTop), goChanges, 'Show what changed since the last crawl', true]] : []),
   ];
-  // Pages > All pages is the inventory, not the link report: it keeps the one number that acts on the list (the
-  // pages without a tier). The link numbers stay on Internal links.
-  const shown = outside ? items.filter(([label]) => label === 'Tiered') : items;
-  return shown.map(([label, value, run, title, negative]) => {
+  return items.map(([label, value, run, title, negative]) => {
     const item = el(run ? 'button' : 'span', 'flex shrink-0 items-baseline gap-1.5 whitespace-nowrap');
     if (run) {
       item.type = 'button';
@@ -300,7 +297,7 @@ function pageRow() {
   const ready = state.review !== 'nowebsite' && state.review !== 'first';
   const wrap = el('div', 'flex flex-col gap-2');
   const row = el('div', 'flex flex-wrap items-center gap-x-3 gap-y-2 md:flex-nowrap');
-  if (!outside) wrap.append(tabs());
+  if (!outside) row.append(tabs());
   const context = el('div', 'flex min-w-0 items-center gap-3');
   const scroller = el('div', 'flex min-h-control-sm min-w-0 flex-1 items-center gap-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden');
   if (ready) {
@@ -310,10 +307,10 @@ function pageRow() {
     // Cannibalization): the crawl picker is a bordered select, and every button is h-control
     const crawlButton = el('button', outside
       ? 'flex h-control-sm shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-border bg-surface px-2 type-body-strong text-foreground hover:bg-surface-hover aria-expanded:bg-surface-selected'
-      : 'flex h-control-sm shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 -ml-2 type-body text-foreground-secondary hover:bg-surface-hover hover:text-foreground');
+      : 'flex h-control-sm shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2 type-body-strong text-foreground hover:bg-surface-hover');
     crawlButton.type = 'button';
     crawlButton.setAttribute('aria-label', `Crawl shown: ${crawl.when}`);
-    crawlButton.append(icon('radar', 'size-icon-sm text-foreground-tertiary'), el('span', 'num', `Crawled ${crawl.short}, ${plural(crawl.pages, 'page')}`), ...(outside ? [] : [icon('chevron-down', 'size-icon-sm text-foreground-tertiary')]));
+    crawlButton.append(icon('radar', 'size-icon-sm text-foreground-tertiary'), el('span', 'num', `Crawled ${crawl.short}, ${plural(crawl.pages, 'page')}`));
     crawlMenu(crawlButton);
     scroller.append(crawlButton);
     if (crawl.id !== crawls[0].id) {
