@@ -213,6 +213,7 @@ function topBar() {
   if (running) now.querySelector('svg').classList.add('animate-spin');
   now.addEventListener('click', crawlNow);
   const exports = topBarMenuButton('download', 'Export', [
+    { iconName: 'file-chart-column', label: 'Excel workbook', run: () => toast({ title: 'The Excel workbook is not in this preview', description: 'The export is built in the app.', tone: 'info' }) },
     { iconName: 'download', label: 'Export this tab (CSV)', run: exportCurrent },
     { iconName: 'file-text', label: 'Client summary (HTML)', run: clientSummary },
     { iconName: 'link-2', label: 'Share link', run: openShareLink },

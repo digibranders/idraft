@@ -228,6 +228,7 @@ exportButton.dataset.tip = 'Export';
 popover(exportButton, (panel, api) => {
   panel.classList.add('p-1', 'flex', 'flex-col');
   const note = (name) => () => ui.toast({ title: `${name} is not in this preview`, description: 'The export is built in the app.', tone: 'info' });
+  menuItem(panel, api, 'Excel workbook', { run: note('The Excel workbook') });
   menuItem(panel, api, 'CSV, table only', { run: note('The CSV export') });
 }, { label: 'Export' });
 

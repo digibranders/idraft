@@ -529,7 +529,7 @@ function renderTopBar() {
   const crawl = currentCrawl();
   const now = topBarButton('refresh-cw', 'Crawl now', { tip: `Crawl now. Last crawl ${crawl.when.replace(/^(\d+) (\w+) \d{4}$/, '$2 $1')}` });
   now.dataset.previewNote = 'Crawl now';
-  const exportMenu = topBarMenuButton('download', 'Export', [{ iconName: 'download', label: 'Export this table (CSV)', run: () => ui.toast({ title: 'Exporting this table', tone: 'info' }) }]);
+  const exportMenu = topBarMenuButton('download', 'Export', [{ iconName: 'file-chart-column', label: 'Excel workbook', run: () => ui.toast({ title: 'The Excel workbook is not in this preview', description: 'The export is built in the app.', tone: 'info' }) }, { iconName: 'download', label: 'Export this table (CSV)', run: () => ui.toast({ title: 'Exporting this table', tone: 'info' }) }]);
   setTopBarActions('issues', [now, exportMenu]);
 }
 
