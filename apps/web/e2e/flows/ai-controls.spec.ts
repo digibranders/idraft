@@ -162,7 +162,7 @@ test.describe('the mobile list in its three frames at 1280 px', () => {
     });
   }
 
-  test('cuts the long prompt with an ellipsis and shows an unknown rate as n/a', async ({ page }) => {
+  test('cuts the long prompt with an ellipsis and shows an unknown rate as Not known', async ({ page }) => {
     const frame = group(page, FRAMES_GROUP).locator('[data-specimen-frame="320"]');
     await frame.scrollIntoViewIfNeeded();
     const longRow = listRows(frame).filter({ hasText: BY_MENTION[1] });
@@ -170,7 +170,7 @@ test.describe('the mobile list in its three frames at 1280 px', () => {
     const cut = await identity.evaluate((node) => node.scrollWidth > node.clientWidth);
     expect(cut).toBe(true);
     const unknown = listRows(frame).filter({ hasText: BY_MENTION[5] });
-    await expect(unknown).toContainText('n/a');
+    await expect(unknown).toContainText('Not known');
     await expect(unknown).not.toContainText('0%');
   });
 });
@@ -208,7 +208,7 @@ test.describe('the live list or table', () => {
     }
     // The change is spoken in words and the unknown rate is not a zero
     await expect(rows.nth(0)).toHaveAccessibleName(/Mention rate 70\.0% .*21 of 30 answers/);
-    await expect(rows.nth(5)).toHaveAccessibleName(/Mention rate n\/a/);
+    await expect(rows.nth(5)).toHaveAccessibleName(/Mention rate Not known/);
   });
 
   test('is reached by Tab row by row and opened by Enter and Space', async ({ page }) => {
@@ -577,26 +577,24 @@ test.describe('the date range picker at 1280 px', () => {
     await open(page, 'light', 1280);
   });
 
-  test('opens by keyboard on the applied preset, applies the 7 day preset and says so', async ({ page }) => {
+  test('opens by keyboard on the applied preset, applies Last month and says so', async ({ page }) => {
     const live = specimen(page, 'date-default');
     const trigger = pickerOf(live);
-    await expect(trigger).toHaveAccessibleName('Date range: Last 28 days (28d), Oct 17 to Nov 13, 2026');
+    await expect(trigger).toHaveAccessibleName('Date range: Last 30 days (30d), Oct 15 to Nov 13, 2026');
     await expect(live.getByText('Address keys: none', { exact: true })).toBeVisible();
     const dialog = await openByKeyboard(page, trigger);
-    await expect(dialog.getByRole('button', { name: 'Last 28 days', exact: true })).toBeFocused();
-    await expect(dialog.getByRole('button', { name: 'Last 28 days', exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    // A preset's name holds its dates after its words ("Last 30 days Oct 15 to Nov 13, 2026")
+    await expect(dialog.getByRole('button', { name: /^Last 30 days / })).toBeFocused();
+    await expect(dialog.getByRole('button', { name: /^Last 30 days / })).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('Shift+Tab');
-    await expect(dialog.getByRole('button', { name: 'Last 7 days', exact: true })).toBeFocused();
+    await expect(dialog.getByRole('button', { name: /^Last month / })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
-    await expect(trigger).toHaveAccessibleName('Date range: Last 7 days (7d), Nov 7 to Nov 13, 2026');
-    await expect(trigger).toHaveText('Last 7 days', { useInnerText: true });
-    await expect(page.locator(POLITE_REGION)).toHaveText('Date range: Last 7 days');
-    await expect(live.getByText('Address keys: win=7d', { exact: true })).toBeVisible();
+    await expect(trigger).toHaveAccessibleName('Date range: Last month (31d), Oct 1 to Oct 31, 2026');
+    await expect(trigger).toHaveText('Last month', { useInnerText: true });
+    await expect(page.locator(POLITE_REGION)).toHaveText('Date range: Last month');
+    await expect(live.getByText('Address keys: win=last_month', { exact: true })).toBeVisible();
   });
 
   test('refuses a range over 91 days in words, and applies a valid one by Enter on Apply', async ({ page }) => {
@@ -636,7 +634,7 @@ test.describe('the date range picker at 1280 px', () => {
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
-    await expect(trigger).toHaveAccessibleName('Date range: Last 28 days (28d), Oct 17 to Nov 13, 2026');
+    await expect(trigger).toHaveAccessibleName('Date range: Last 30 days (30d), Oct 15 to Nov 13, 2026');
     await expect(live.getByText('Address keys: none', { exact: true })).toBeVisible();
   });
 
@@ -799,10 +797,10 @@ test.describe('the date range picker on a phone and beyond', () => {
 
 test.describe('the label of the date range button', () => {
   for (const [width, text] of [
-    [390, '28d'],
-    [639, '28d'],
-    [640, 'Last 28 days'],
-    [1280, 'Last 28 days'],
+    [390, '30d'],
+    [639, '30d'],
+    [640, 'Last 30 days'],
+    [1280, 'Last 30 days'],
   ] as const) {
     test(`reads ${text} at ${String(width)} px, and its name holds that text`, async ({ page }) => {
       await open(page, 'light', width);
@@ -826,7 +824,7 @@ test.describe('the date range in the top bar', () => {
         const fits = await bar.evaluate((node) => node.scrollWidth <= node.clientWidth);
         expect(fits).toBe(true);
         const trigger = pickerOf(bar);
-        await expect(trigger).toHaveText(width < 640 ? '28d' : 'Last 28 days', { useInnerText: true });
+        await expect(trigger).toHaveText(width < 640 ? '30d' : 'Last 30 days', { useInnerText: true });
         await expect(bar.getByRole('button', { name: 'Location', exact: true })).toBeVisible();
         const box = await trigger.boundingBox();
         const barBox = await bar.boundingBox();
