@@ -1,8 +1,9 @@
 'use client';
 
 import type { LucideIcon } from 'lucide-react';
-import type { ReactElement, ReactNode } from 'react';
+import { useRef, type ReactElement, type ReactNode } from 'react';
 
+import { CardInfoButton } from '@/components/app/chart/card-info';
 import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -26,6 +27,11 @@ export interface InspectorSectionProps {
    * empty state that pads itself. A skeleton and an error keep the 16 px edges.
    */
   flush?: boolean | undefined;
+  /**
+   * A fixed sentence that explains the card. It sits behind an (i) button after the title, the same button the chart
+   * cards use, and is never printed in the body.
+   */
+  info?: ReactNode;
   /** At most one control, right-aligned: "View all", a `Select`, a badge or Edit. */
   action?: ReactNode;
   /**
@@ -55,6 +61,7 @@ export function InspectorSection({
   meta,
   titleSize = 'default',
   flush,
+  info,
   action,
   stackAction = false,
   status,
@@ -63,6 +70,7 @@ export function InspectorSection({
   skeleton,
   children,
 }: InspectorSectionProps): ReactElement {
+  const infoRef = useRef<HTMLDivElement>(null);
   return (
     <section
       aria-busy={status === 'loading' ? true : undefined}
@@ -97,6 +105,14 @@ export function InspectorSection({
             {title}
           </h3>
           {meta === undefined ? null : <span className="min-w-0 num type-meta wrap-anywhere">{meta}</span>}
+          {info === undefined ? null : (
+            <>
+              <CardInfoButton title={title} footnote={info} footnoteRef={infoRef} />
+              <div ref={infoRef} className="sr-only">
+                {info}
+              </div>
+            </>
+          )}
         </div>
         {action === undefined || action === null ? null : (
           <div className={cn('shrink-0', stackAction && 'basis-full @sm:basis-auto')}>{action}</div>

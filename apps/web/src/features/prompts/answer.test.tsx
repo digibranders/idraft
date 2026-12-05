@@ -210,7 +210,6 @@ describe('the answer viewer: what it shows', () => {
     const sources = screen.getByRole('list', { name: 'Citations in this answer' });
     expect(within(sources).getByText('Your site')).toBeInTheDocument();
     expect(within(sources).getByText('Third party')).toBeInTheDocument();
-    expect(screen.getByText('Ads in the answer are left out of the mentions and the citations.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Download the raw answer' })).toBeNull();
     expect(await axe(container)).toHaveNoViolations();
   });
@@ -1530,20 +1529,6 @@ describe('the answer viewer: sources, the ads note and the details, row by row',
       expect(within(item).getByText(`a${String(at + 1)}.example`)).toBeInTheDocument();
       expect(within(item).getByText(roles[at] ?? '')).toBeInTheDocument();
     });
-  });
-
-  it('says ads are left out in the Evidence and Formatted views, and not for an answer with no text (WB-ANS-05)', async () => {
-    const note = 'Ads in the answer are left out of the mentions and the citations.';
-    serve(detail({}));
-    const view = renderOn('viewer', opened('2000001'));
-    await screen.findByText(note);
-    await view.user.click(screen.getByRole('radio', { name: 'Formatted' }));
-    expect(screen.getByText(note)).toBeInTheDocument();
-    view.unmount();
-    serve(detail({ status: 'empty', answer_text: null }));
-    renderOn('viewer', opened('2000001'));
-    await screen.findByText('The platform gave no answer');
-    expect(screen.queryByText(note)).toBeNull();
   });
 
   it('lists the engine, the time of the answer in the time zone of the project, the model and the outcome (WB-ANS-07)', async () => {

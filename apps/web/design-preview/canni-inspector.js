@@ -3,16 +3,14 @@
  * The keyword drawer of the Cannibalization page, in the right inspector (440 px, inspect=cann-keyword:<id>). Its tab
  * list and empty panels are in index.html, because interactions.js wires inspector tabs once at load.
  *
- * - Evidence: what the detector found in a sentence, the three figures behind it, one line per page of the rank over
- *   time (the chart that shows both co-ranking and switching), the causes worth checking (hypotheses, said so). The pages
- *   table, with each page's Search Console numbers and the set-as-target button, sits under the three figures.
- * - Timeline: which page ranked on each check, one lane per page, and the confirmed switches.
+ * - Evidence: the pages table, with each page's Search Console numbers and the set-as-target button, then one line per
+ *   page of the rank over time (the chart that shows both co-ranking and switching).
  * - Notes: what the team wrote about the keyword (the page drawer's box and list, kept per keyword).
  *
  * It reads the scope of the page behind it, so its numbers match the table, and fills again when the scope changes.
  */
 import { formatInteger, formatPercent } from './vendor/format/number.js';
-import { DAYS, MIN_CHECKS, OWN_DOMAIN, VERDICTS, dateOf, pageKeys, pageOf, titleOverlap } from './canni-data.js';
+import { DAYS, OWN_DOMAIN, dateOf, pageKeys, pageOf } from './canni-data.js';
 import { NEUTRAL_BADGE, el, emptyBody, icon, tableToggle } from './aiov-parts.js';
 import { MARKER_SHAPES, chartHost, mountChart } from './aiov-charts.js';
 import { activePages } from './il-model.js';
@@ -38,16 +36,6 @@ function rowOf(id) {
   return page.rows().find((row) => row.id === id);
 }
 
-/** The "i" button of the drawer (a 24 px ghost icon button): its words show on hover or focus. */
-function infoTip(label, tip) {
-  const button = el('button', 'size-6 shrink-0 rounded-md inline-flex items-center justify-center text-foreground-secondary hover:bg-surface-hover hover:text-foreground focus-visible:focus-ring');
-  button.type = 'button';
-  button.dataset.tip = tip;
-  button.setAttribute('aria-label', label);
-  button.append(icon('info', 'size-icon-sm'));
-  return button;
-}
-
 /** One card of the drawer body (the app's InspectorSection): 48 px header with icon, title, meta and one control. */
 function section({ title, icon: glyph, meta, action, flush = false, body }) {
   const root = el('section', `rounded-lg border border-border bg-surface${flush ? ' overflow-hidden' : ''}`);
@@ -66,28 +54,6 @@ function section({ title, icon: glyph, meta, action, flush = false, body }) {
   content.append(...(Array.isArray(body) ? body : [body]));
   root.append(head, content);
   return root;
-}
-
-/** One figure: its name with an "i" button that says what it counts, then the number. */
-function kv(label, value, tip) {
-  const item = el('div', 'flex min-w-0 flex-col');
-  const name = el('dt', 'flex items-center gap-0.5 type-label text-foreground-tertiary', label);
-  name.append(infoTip(`About ${label}`, tip));
-  item.append(name, el('dd', 'num type-section-title text-foreground', value));
-  return item;
-}
-
-/** Why a keyword has no verdict, in one line. A keyword with a verdict shows its three figures and no sentence. */
-function noVerdictLine(row) {
-  const { now } = row;
-  if (now.verdict === 'unranked') return 'None of your pages ranked in the top 100.';
-  if (now.verdict === 'insufficient') {
-    const [first, second] = now.pages;
-    if (now.events.length > 0) return `The ranking page changed ${now.events.length === 1 ? 'once' : `${now.events.length} times`} in ${plural(now.rankedChecks, 'check')}. Too early for a verdict.`;
-    if (second) return `${pageOf(second.page).path} also ranked on ${second.ranked} of ${now.rankedChecks} checks, beside ${pageOf(first.page).path}. Too early for a verdict.`;
-    return `${now.rankedChecks} of ${MIN_CHECKS} checks so far.`;
-  }
-  return null;
 }
 
 function header(row) {
@@ -176,23 +142,6 @@ function rankTable(row, shown) {
   return wrap;
 }
 
-const CAUSES = (row) => {
-  const { now } = row;
-  const other = now.pages.find((entry) => entry.page !== now.primary && entry.ranked >= 3);
-  const list = [];
-  if (other) {
-    const overlap = titleOverlap(now.primary, other.page);
-    if (overlap >= 0.3) list.push(`The titles share ${pct0(overlap)} of their words: ${pageOf(now.primary).title} and ${pageOf(other.page).title}.`);
-    const [a, b] = [pageOf(now.primary).path, pageOf(other.page).path];
-    const [sa, sb] = [a.split('/')[1] ?? '', b.split('/')[1] ?? ''];
-    list.push(sa === sb ? `Same section of the site: both pages are under /${sa}, so they may answer the same question and leave Google no clear choice.` : `Different sections of the site, /${sa} and /${sb}. The address is the only page type we have, so check which one the searcher wants.`);
-  }
-  if (row.onTarget === false) list.push(`The target page is ${pageOf(row.target).path}, but ${pageOf(now.current).path} ranks.`);
-  if (now.verdict === 'co_ranking') list.push('Two pages in the top 20 can be fine: each may win a different searcher.');
-  list.push('Internal links and anchor text may point several pages at the same phrase. Check the links to each page.');
-  return list;
-};
-
 const LEGEND_SHAPES = ['M4 0a4 4 0 1 0 0 8a4 4 0 1 0 0-8z', 'M0 0h8v8H0z', 'M4 0L8 8H0z', 'M4 0L8 4L4 8L0 4z'];
 
 /** The Rank by page card: the app's ChartFrame (inspector variant) with series legend and the table switch. */
@@ -234,34 +183,13 @@ function rankCard(row, shown, keys) {
 
 function fillEvidence(row) {
   const { now } = row;
-  const summary = el('dl', 'grid grid-cols-3 gap-3');
-  summary.append(
-    kv('Rank gap', now.penalty > 0 ? `+${formatInteger(now.penalty)}` : 'Not known', 'Places lower the keyword ranks when another page, not the page to compare with, is the ranking page.'),
-    kv('Switches', formatInteger(now.events.length), `Confirmed switches in the last ${row.days} days.${now.flickers > 0 ? ` ${plural(now.flickers, 'one-check change', 'one-check changes')} ${now.flickers === 1 ? 'was' : 'were'} not counted.` : ''}`),
-    kv('Together', now.coRate > 0 ? pct0(now.coRate) : 'Not known', 'Share of checks with two of your pages in the top 20.'),
-  );
-  const line = noVerdictLine(row);
-  const body = el('div', 'flex flex-col gap-3');
-  body.append(line === null ? summary : el('p', 'type-body text-foreground', line));
-  const about = `${VERDICTS[now.verdict].what} This is evidence of competition between your pages, not proof of cause.`;
-  const blocks = [
-    section({ title: 'What the checks show', icon: 'file-search', meta: plural(now.rankedChecks, 'ranked check'), action: infoTip('About this evidence', about), body }),
-    section({ title: 'Your pages for this keyword', icon: 'layers', meta: plural(keyRows(row).length, 'page'), body: pagesTable(row), flush: true }),
-  ];
+  const blocks = [section({ title: 'Your pages for this keyword', icon: 'layers', meta: plural(keyRows(row).length, 'page'), body: pagesTable(row), flush: true })];
 
   const keys = pageKeys(now);
   const shown = [...keys.keys()].filter((id) => now.pages.find((entry) => entry.page === id).ranked >= 3).slice(0, 4);
   disposeRank?.();
   disposeRank = null;
   if (shown.length > 0) blocks.push(rankCard(row, shown, keys));
-
-  const causes = el('ul', 'flex flex-col gap-2');
-  CAUSES(row).forEach((text) => {
-    const item = el('li', 'flex gap-2 type-body text-foreground');
-    item.append(icon('circle-help', 'size-icon-sm mt-0.5 shrink-0 text-foreground-tertiary'), el('span', '', text));
-    causes.append(item);
-  });
-  blocks.push(section({ title: 'Possible causes to check', icon: 'list-checks', action: infoTip('About the possible causes', 'Hypotheses, not findings'), body: causes }));
   panel('canni-evidence').replaceChildren(...blocks);
 }
 
@@ -350,19 +278,7 @@ function pagesTable(row) {
   node.append(thead, tbody);
   const scroller = el('div', 'overflow-x-auto');
   scroller.append(node);
-  const links = el('div', 'flex flex-col gap-2 border-t border-border-subtle px-4 py-3');
-  links.append(el('p', 'type-meta', `Search Console, ${dateOf(DAYS - row.days)} to ${dateOf(DAYS - 1)}. Shares are among these pages. A search that shows two of them counts for each, so the rows do not add up to the keyword's total.`));
-  const actions = el('div', 'flex flex-wrap items-center gap-x-4 gap-y-2');
-  [['git-merge', 'Plan a merge or redirect', 'Opens Internal links on the links between the two pages.', 'Planning a merge'], ['scan-search', 'Open the SERP snapshot', 'Opens the keyword on the Keywords page, on its SERP snapshots.', 'Opening the SERP']].forEach(([name, label, tip, note]) => {
-    const button = el('button', 'inline-flex items-center gap-1.5 rounded-sm type-body text-link hover:underline focus-visible:focus-ring');
-    button.type = 'button';
-    button.dataset.tip = tip;
-    button.dataset.previewNote = note;
-    button.append(icon(name, 'size-icon-sm'), el('span', '', label));
-    actions.append(button);
-  });
-  links.append(actions);
-  return [scroller, links];
+  return [scroller];
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -395,100 +311,6 @@ function fillNotes(row) {
 }
 
 // -------------------------------------------------------------------------------------------------
-// Timeline
-
-function fillTimeline(row) {
-  const { now } = row;
-  const window = row.series.checks.slice(DAYS - row.days);
-  const keys = pageKeys(now);
-  const shown = [...keys.keys()].filter((id) => now.pages.find((entry) => entry.page === id).ranked >= 1);
-  const lanes = el('div', 'flex flex-col gap-1.5');
-  // The lanes are a picture; the list of switches below is their text, and this says what the picture holds
-  lanes.setAttribute('role', 'img');
-  lanes.setAttribute('aria-label', `Ranking page on each of the last ${window.length} checks. ${shown.map((id) => `Page ${keys.get(id).letter}, ${pageOf(id).short}: ranking page on ${now.pages.find((entry) => entry.page === id).best} checks`).join('. ')}. The switches are listed below`);
-  shown.forEach((id) => {
-    const line = el('div', 'grid grid-cols-[120px_minmax(0,1fr)] items-center gap-2');
-    const name = el('span', 'flex min-w-0 items-center gap-1.5 type-meta text-foreground');
-    name.append(page.pageMark(keys.get(id).letter, keys.get(id).token), el('span', 'truncate', pageOf(id).short));
-    name.dataset.tip = pageOf(id).path;
-    const cells = el('span', 'flex h-4 items-stretch gap-px');
-    window.forEach((check) => {
-      const cell = el('span', 'min-w-px flex-1 rounded-xs bg-surface-subtle');
-      const ranked = check.ranks.find((rank) => rank.page === id);
-      const best = check.best?.page === id;
-      if (!check.readable) cell.classList.add('border', 'border-border-strong');
-      else if (ranked) {
-        cell.style.background = `var(--${keys.get(id).token})`;
-        if (!best) cell.style.opacity = '0.4';
-      }
-      cell.dataset.tip = !check.readable ? `${dateOf(check.d)}: result address hidden, not read` : ranked ? `${dateOf(check.d)}: rank ${ranked.rank}${best ? ', the ranking page' : ', ranked beside the ranking page'}` : `${dateOf(check.d)}: not in the top 100`;
-      cells.append(cell);
-    });
-    line.append(name, cells);
-    lanes.append(line);
-  });
-  const axis = el('div', 'grid grid-cols-[120px_minmax(0,1fr)] gap-2');
-  const ticks = el('span', 'flex justify-between type-meta');
-  ticks.append(el('span', '', dateOf(window[0].d)), el('span', '', dateOf(window[Math.floor(window.length / 2)].d)), el('span', '', dateOf(window[window.length - 1].d)));
-  axis.append(el('span'), ticks);
-  const legend = el('p', 'type-meta', 'Full color: the ranking page. Faded: ranked beside it. Outlined: the result address was hidden, so the check names no page.');
-  const body = el('div', 'flex flex-col gap-2');
-  body.append(lanes, axis, legend);
-
-  // The table of inspector-timeline.tsx (SwitchTable): newest first, the two pages stacked, then rank, held and type
-  const line = (id, strong) => {
-    const wrap = el('span', 'inline-flex min-w-0 items-start gap-1.5');
-    wrap.append(page.pageMark(keys.get(id).letter, keys.get(id).token), el('span', 'sr-only', `Page ${keys.get(id).letter}`), el('span', `wrap-anywhere ${strong ? 'type-body-strong text-foreground' : 'text-foreground-secondary'}`, pageOf(id).path));
-    return wrap;
-  };
-  const td = (className, ...children) => {
-    const node = el('td', className);
-    node.append(...children);
-    return node;
-  };
-  const rows = [...now.events].reverse().map((event) => {
-    const tr = el('tr', 'border-t border-border-subtle align-top');
-    const change = el('span', 'flex flex-col gap-0.5');
-    const to = el('span', 'flex items-center gap-1.5');
-    to.append(icon('chevron-right', 'size-icon-sm shrink-0 text-foreground-tertiary'), el('span', 'sr-only', 'changed to'), line(event.to, true));
-    change.append(line(event.from, false), to);
-    const type = el('span', NEUTRAL_BADGE, event.revert ? 'Flip-flop' : 'Moved');
-    tr.append(
-      td('py-2 pr-2 pl-4 whitespace-nowrap text-foreground-secondary', dateOf(event.d)),
-      td('min-w-0 px-2 py-2', change),
-      td('px-2 py-2 num whitespace-nowrap text-foreground-secondary', `${event.before} to ${event.after}`),
-      td('px-2 py-2 num whitespace-nowrap text-foreground-secondary', plural(event.held, 'day')),
-      td('py-2 pr-4 pl-2', type),
-    );
-    return tr;
-  });
-  const switchTable = () => {
-    const node = el('table', 'w-full type-table');
-    node.append(el('caption', 'sr-only', 'Confirmed switches of the ranking page'));
-    const headRow = el('tr', 'border-t border-border-subtle bg-surface-subtle');
-    ['When', 'Switch', 'Rank', 'Held', 'Type'].forEach((label) => {
-      const th = el('th', 'px-2 py-2 text-left font-normal type-label text-foreground-tertiary first:pl-4 last:pr-4', label);
-      th.scope = 'col';
-      headRow.append(th);
-    });
-    const head = el('thead');
-    head.append(headRow);
-    const body = el('tbody');
-    body.append(...rows);
-    node.append(head, body);
-    return node;
-  };
-  const switches =
-    rows.length === 0
-      ? emptyBody('No confirmed switch', now.flickers > 0 ? `${plural(now.flickers, 'one-check change')} did not hold, so it is not counted.` : 'The ranking page did not change in this period.')
-      : switchTable();
-  panel('canni-timeline').replaceChildren(
-    section({ title: 'Ranking page by day', icon: 'history', meta: plural(window.length, 'check'), body }),
-    section({ title: 'Switches', icon: 'list-ordered', meta: plural(now.events.length, 'confirmed switch', 'confirmed switches'), body: switches, flush: rows.length > 0 }),
-  );
-}
-
-// -------------------------------------------------------------------------------------------------
 // Registration and entry points
 
 function fill(id) {
@@ -499,7 +321,6 @@ function fill(id) {
   const full = { ...row, days: page.scope().days };
   header(full);
   fillEvidence(full);
-  fillTimeline(full);
   fillNotes(full);
 }
 

@@ -74,17 +74,25 @@ function fieldsOf(problem: RangeProblem | null): Readonly<Record<keyof Draft, bo
   }
 }
 
-interface TriggerProps extends Omit<ButtonProps, 'children' | 'className' | 'aria-label' | 'variant' | 'size'> {
+export interface TriggerProps extends Omit<ButtonProps, 'children' | 'className' | 'aria-label' | 'variant' | 'size'> {
   accessibleName: string;
   long: string;
   short: string;
   tooltip: string;
-  zoneNote: string;
+  zoneNote?: string | undefined;
   size: 'sm' | 'md';
 }
 
 /** The button. It passes the popover's props and ref on to the button, as a popover trigger must. */
-function PickerTrigger({ accessibleName, long, short, tooltip, zoneNote, size, ...props }: TriggerProps): ReactElement {
+export function PickerTrigger({
+  accessibleName,
+  long,
+  short,
+  tooltip,
+  zoneNote,
+  size,
+  ...props
+}: TriggerProps): ReactElement {
   return (
     <Tooltip content={tooltip} detail={zoneNote} side="bottom" purpose="label">
       <Button variant="secondary" size={size} aria-label={accessibleName} {...props}>

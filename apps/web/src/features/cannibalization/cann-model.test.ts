@@ -2,11 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
   chipCount,
-  countChange,
   daySlots,
-  evidenceLine,
   filterKeywords,
-  hasVerdict,
+  groupFilterValues,
+  groupFromFilterValues,
   isKeywordGone,
   messageKey,
   namedPages,
@@ -19,7 +18,7 @@ import {
   truncation,
   writeCann,
 } from './cann-model';
-import type { CannKeyword, CannPage } from '@/lib/api/types';
+import type { CannKeyword } from '@/lib/api/types';
 import { cannKeyword, cannPage } from '@/mocks/cannibalization-fixture';
 
 const page = cannPage;
@@ -72,18 +71,6 @@ describe('filterKeywords', () => {
   });
   it('searches the keyword text without case', () => {
     expect(names(filterKeywords(ROWS, { ...filters, search: 'ALP' }))).toEqual(['alpha']);
-  });
-});
-
-describe('countChange', () => {
-  it('is a signed number against the period before', () => {
-    expect(countChange({ value: 12, before: 9 }, true)).toEqual({ text: '+3', before: 9 });
-    expect(countChange({ value: 4, before: 9 }, true)?.text).toBe('−5');
-  });
-  it('is nothing when unchanged, unknown, or the period before has no keyword with enough checks', () => {
-    expect(countChange({ value: 4, before: 4 }, true)).toBeNull();
-    expect(countChange({ value: 4, before: null }, true)).toBeNull();
-    expect(countChange({ value: 4, before: 2 }, false)).toBeNull();
   });
 });
 
@@ -172,9 +159,6 @@ describe('messageKey', () => {
   });
 });
 
-const META = { min_checks: 10, judge_rank: 30 };
-const PAIR = [page('a', 'A', 20, { path: '/services/soc' }), page('b', 'B', 8, { path: '/blog/guide' })];
-
 describe('the early signs', () => {
   const early = keyword('early', 'insufficient', { early_sign: true, second_page_checks: 3 });
   it('lists them on their chip, and the chip counts come from the API', () => {
@@ -208,12 +192,6 @@ describe('the early signs', () => {
         early: 1,
       }),
     ).toBe(6);
-  });
-  it('knows which verdicts are verdicts', () => {
-    expect(['likely', 'co_ranking', 'unstable', 'none'].every((v) => hasVerdict(v as CannKeyword['verdict']))).toBe(
-      true,
-    );
-    expect(['insufficient', 'too_deep', 'unranked'].some((v) => hasVerdict(v as CannKeyword['verdict']))).toBe(false);
   });
 });
 
@@ -269,85 +247,20 @@ describe('daySlots', () => {
   });
 });
 
-describe('evidenceLine', () => {
-  const row = (verdict: CannKeyword['verdict'], extra: Partial<CannKeyword> = {}): CannKeyword =>
-    keyword('k', verdict, { pages: PAIR, ...extra });
-  it('says who takes turns and how many places lower', () => {
-    expect(evidenceLine(row('likely', { rank_gap: 6.4 }), META)).toEqual({
-      key: 'likely',
-      values: { a: 'A /services/soc', b: 'B /blog/guide', places: 6 },
-    });
+describe('the Group filter of the filter bar', () => {
+  const GROUP = '0b1c2d3e-0000-4000-8000-000000000001';
+  it('has no chip while every group shows', () => {
+    expect(groupFilterValues('all')).toEqual({});
   });
-  it('says the share of checks two pages were in the top 20', () => {
-    expect(evidenceLine(row('co_ranking', { together_rate: 0.6 }), META)).toEqual({
-      key: 'coRanking',
-      values: { a: 'A /services/soc', b: 'B /blog/guide', share: '60%' },
-    });
+  it('has one chip with the group id as its value', () => {
+    expect(groupFilterValues(GROUP)).toEqual({ group: { kind: 'enum', values: [GROUP] } });
   });
-  it('counts the changes of an unstable page', () => {
-    const event = {
-      date: '2026-11-03',
-      from_url_id: 'a',
-      to_url_id: 'b',
-      rank_before: 3,
-      rank_after: 3,
-      held_days: 3,
-      is_flip_flop: false,
-    };
-    expect(evidenceLine(row('unstable', { switches: [event, event] }), META)).toEqual({
-      key: 'unstable',
-      values: { count: 2 },
-    });
+  it('reads a chip back as the group, and no chip as every group', () => {
+    expect(groupFromFilterValues({ group: { kind: 'enum', values: [GROUP] } })).toBe(GROUP);
+    expect(groupFromFilterValues({})).toBe('all');
+    expect(groupFromFilterValues({ group: { kind: 'enum', values: [] } })).toBe('all');
   });
-  it('says one page ranks alone, or ranks with another that shows now and then', () => {
-    expect(evidenceLine(row('none', { pages: [PAIR[0] as CannPage] }), META).key).toBe('noneAlone');
-    expect(evidenceLine(row('none'), META)).toEqual({
-      key: 'noneSeveral',
-      values: { a: 'A /services/soc', b: 'B /blog/guide' },
-    });
-  });
-  it('names the second page of an early sign, even one that ranked only twice', () => {
-    const pages = [page('a', 'A', 6, { path: '/services/soc' }), page('b', 'B', 2, { path: '/blog/guide' })];
-    expect(
-      evidenceLine(row('insufficient', { pages, early_sign: true, second_page_checks: 2, ranked_checks: 6 }), META),
-    ).toEqual({ key: 'earlyPage', values: { a: 'A /services/soc', b: 'B /blog/guide', n: 2, checks: 6 } });
-  });
-  it('says a switch alone, then the plain count of checks', () => {
-    const event = {
-      date: '2026-11-03',
-      from_url_id: 'a',
-      to_url_id: 'b',
-      rank_before: 3,
-      rank_after: 3,
-      held_days: 3,
-      is_flip_flop: false,
-    };
-    expect(
-      evidenceLine(
-        row('insufficient', { early_sign: true, second_page_checks: 0, switches: [event], ranked_checks: 6 }),
-        META,
-      ),
-    ).toEqual({ key: 'earlySwitch', values: { count: 1, checks: 6 } });
-    expect(evidenceLine(row('insufficient', { ranked_checks: 6 }), META)).toEqual({
-      key: 'insufficient',
-      values: { checks: 6, min: 10 },
-    });
-  });
-  it('says the depth of a keyword too deep to judge, and that none ranked', () => {
-    expect(evidenceLine(row('too_deep', { best_median: 44.4 }), META)).toEqual({
-      key: 'tooDeep',
-      values: { rank: 44, judge: 30 },
-    });
-    expect(evidenceLine(row('unranked'), META).key).toBe('unranked');
-  });
-  it('never carries a gap, a switch count or a share for a row with no verdict', () => {
-    for (const verdict of ['insufficient', 'too_deep', 'unranked'] as const) {
-      const { values } = evidenceLine(
-        row(verdict, { rank_gap: 9, together_rate: 0.5, early_sign: true, second_page_checks: 3 }),
-        META,
-      );
-      expect(Object.keys(values)).not.toContain('places');
-      expect(Object.keys(values)).not.toContain('share');
-    }
+  it('ignores a value that is not an enum choice', () => {
+    expect(groupFromFilterValues({ group: { kind: 'text', operator: 'contains', text: 'x' } })).toBe('all');
   });
 });

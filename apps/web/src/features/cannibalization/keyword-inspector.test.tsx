@@ -26,14 +26,7 @@ const PROPS: CannScreenProps = {
   workspaceId: MOCK_WORKSPACE.workspace_id,
   workspaceSlug: 'digibranders',
   project: { id: fynix.project_id, slug: 'fynix', name: 'Fynix' },
-  keywordInspector: (
-    <CannKeywordInspector
-      workspaceId={MOCK_WORKSPACE.workspace_id}
-      workspaceSlug="digibranders"
-      projectId={fynix.project_id}
-      projectSlug="fynix"
-    />
-  ),
+  keywordInspector: <CannKeywordInspector workspaceId={MOCK_WORKSPACE.workspace_id} projectId={fynix.project_id} />,
 };
 
 const PAGES = [
@@ -109,39 +102,16 @@ describe('the keyword inspector', () => {
     const { asked } = serve();
     const { container } = render({ searchParams: 'inspect=cann-keyword:alpha&device=mobile&days=14' });
     const drawer = await screen.findByRole('complementary', { name: 'alpha' });
-    expect(await within(drawer).findByText('+6')).toBeVisible();
-    expect(within(drawer).queryByText(/took turns as the ranking page/)).toBeNull();
     expect(within(drawer).getByText('India')).toBeVisible();
     expect(within(drawer).getByRole('heading', { name: 'Rank by page' })).toBeVisible();
-    // causes are hypotheses, and the target mismatch is named
-    expect(within(drawer).getByRole('button', { name: 'About the possible causes' })).toHaveAccessibleDescription(
-      'Hypotheses, not findings',
-    );
-    expect(within(drawer).getByText('The target page is /blog/compared, but /blog/guide ranks.')).toBeVisible();
-    expect(within(drawer).getByRole('link', { name: 'Open the SERP snapshot' })).toHaveAttribute(
-      'href',
-      '/digibranders/fynix/seo/keywords/alpha?tab=snapshots',
-    );
-    expect(within(drawer).getByText('Same section of the site', { exact: false })).toBeVisible();
+    // the checks card, the causes card and the links under the pages table are not in the drawer
+    expect(within(drawer).queryByRole('heading', { name: 'What the checks show' })).toBeNull();
+    expect(within(drawer).queryByRole('heading', { name: 'Possible causes to check' })).toBeNull();
+    expect(within(drawer).queryByRole('link', { name: 'Open the SERP snapshot' })).toBeNull();
+    expect(within(drawer).queryByRole('link', { name: 'Plan a merge or redirect' })).toBeNull();
     expect(asked[0]?.searchParams.get('device')).toBe('mobile');
     expect(asked[0]?.searchParams.get('days')).toBe('14');
     expect(await axe(container)).toHaveNoViolations();
-  });
-
-  it('shows the lanes and the switches on the Timeline tab', async () => {
-    serve();
-    render({ searchParams: 'inspect=cann-keyword:alpha&itab=timeline' });
-    const lanes = await screen.findByRole('group', { name: /Ranking page on each of the last 2 checks\./ });
-    expect(lanes).toHaveAccessibleName(/Page A, \/blog\/guide: ranking page on 1 check\./);
-    const cells = within(screen.getByRole('group', { name: /Page A, \/blog\/guide: one cell per check/ })).getAllByRole(
-      'img',
-    );
-    expect(cells).toHaveLength(2);
-    expect(cells[0]).toHaveAccessibleName('Nov 1: rank 3, the ranking page');
-    const table = screen.getByRole('table', { name: 'Confirmed switches of the ranking page' });
-    expect(within(table).getByText('Flip-flop')).toBeVisible();
-    expect(within(table).getByText('4 to 9')).toBeVisible();
-    expect(within(table).getByText('5 days')).toBeVisible();
   });
 
   it('lists each page with its badges, its address as an external link and its numbers in the pages table', async () => {
@@ -170,7 +140,7 @@ describe('the keyword inspector', () => {
       '0%',
       'Not known',
     ]);
-    expect(screen.getByText(/^Search Console, Oct 28 to Nov 24, 2026\. Shares are among these pages\./)).toBeVisible();
+    expect(screen.queryByText(/Shares are among these pages/)).toBeNull();
     expect(
       within(within(table).getByRole('row', { name: /\/blog\/compared/ })).getByRole('button', {
         name: 'Clear target page, now /blog/compared',
@@ -178,16 +148,16 @@ describe('the keyword inspector', () => {
     ).toBeVisible();
   });
 
-  it('has three tabs, Evidence, Timeline and Notes, and no Options card', async () => {
+  it('has two tabs, Evidence and Notes, and no Timeline or Options card', async () => {
     serve();
     render({ searchParams: 'inspect=cann-keyword:alpha&itab=pages' });
     const drawer = await screen.findByRole('complementary', { name: 'alpha' });
-    expect(within(drawer).getAllByRole('tab')).toHaveLength(3);
+    expect(within(drawer).getAllByRole('tab')).toHaveLength(2);
     expect(within(drawer).getByRole('tab', { name: 'Notes' })).toBeVisible();
     expect(within(drawer).getByRole('tab', { name: 'Evidence' })).toBeVisible();
-    expect(within(drawer).getByRole('tab', { name: 'Timeline' })).toBeVisible();
+    expect(within(drawer).queryByRole('tab', { name: 'Timeline' })).not.toBeInTheDocument();
     expect(within(drawer).queryByRole('tab', { name: 'Pages' })).not.toBeInTheDocument();
-    expect(await within(drawer).findByRole('heading', { name: 'What the checks show' })).toBeVisible();
+    expect(await within(drawer).findByRole('heading', { name: /Your pages for this keyword/ })).toBeVisible();
     expect(within(drawer).queryByRole('heading', { name: 'Options' })).not.toBeInTheDocument();
   });
 
@@ -217,21 +187,6 @@ describe('the keyword inspector, part 2', () => {
     render({ searchParams: 'inspect=cann-keyword:alpha' });
     const drawer = await screen.findByRole('complementary', { name: 'alpha' });
     expect(await within(drawer).findByText('Group: Services / Audits')).toBeVisible();
-  });
-
-  it('explains each figure and says one-check changes were not counted', async () => {
-    serve();
-    server.use(
-      http.get(`${BASE}/keywords/alpha`, () =>
-        HttpResponse.json({ data: cannDetail({ ...KEYWORD, one_check_changes: 2 }, CHECKS) }),
-      ),
-    );
-    render({ searchParams: 'inspect=cann-keyword:alpha' });
-    const drawer = await screen.findByRole('complementary', { name: 'alpha' });
-    const about = await within(drawer).findByRole('button', { name: 'About Switches' });
-    expect(about).toHaveAccessibleDescription(
-      /Confirmed switches in the last 30 days\. 2 one-check changes were not counted\./,
-    );
   });
 
   it('sets a page as the target page with one press and says so', async () => {
@@ -271,7 +226,6 @@ describe('the keyword inspector, part 2', () => {
     serve();
     render({ searchParams: 'inspect=cann-keyword:alpha' }, 'viewer');
     await screen.findByRole('complementary', { name: 'alpha' });
-    expect(await screen.findByText('Setting a target page needs permission to edit keywords.')).toBeVisible();
     expect(screen.queryByRole('button', { name: /target page/ })).not.toBeInTheDocument();
   });
 

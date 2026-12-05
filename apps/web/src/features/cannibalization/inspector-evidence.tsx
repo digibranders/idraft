@@ -1,19 +1,14 @@
 'use client';
 
-import { CircleHelp, FileSearch, ListChecks } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo, type ReactElement, type ReactNode } from 'react';
 
-import { causesOf, pageRefs, rankLines, roleOfLetter, type PageRef } from './cann-evidence';
-import { evidenceLine, hasVerdict, messageKey } from './cann-model';
-import { InfoTip } from './cann-parts';
+import { pageRefs, rankLines, roleOfLetter, type PageRef } from './cann-evidence';
 import { ChartFrame } from '@/components/app/chart/chart-frame';
-import { InspectorSection } from '@/components/app/inspector/inspector-section';
-import { Icon } from '@/components/ui/icon';
 import type { CannKeywordDetail } from '@/lib/api/types';
 import type { CategorySeries } from '@/lib/charts/category-chart';
 import type { ChartTokens } from '@/lib/design/read-tokens';
-import { formatChartDate, formatInteger, formatPercent } from '@/lib/format';
+import { formatChartDate, formatInteger } from '@/lib/format';
 
 export interface InspectorEvidenceProps {
   detail: CannKeywordDetail;
@@ -22,93 +17,13 @@ export interface InspectorEvidenceProps {
   pages: ReactNode;
 }
 
-/**
- * Evidence (docs/33 section 7.2), top to bottom: the three figures and the sentence they back, the pages table with
- * its target button, the rank of each page, the causes to check. What a figure counts and how far the evidence goes
- * sit behind "i" buttons, not in the body.
- */
+/** Evidence (docs/33 section 7.2): the pages table with its target button, then the rank of each page. */
 export function InspectorEvidence({ detail, days, pages }: InspectorEvidenceProps): ReactElement {
-  const t = useTranslations('cannibalization.inspector');
-  const verdicts = useTranslations('cannibalization.verdict');
-  const lines = useTranslations('cannibalization.line');
-  const { keyword } = detail;
-  // A keyword with no verdict says one line of why and shows no figure
-  const line = hasVerdict(keyword.verdict) ? null : evidenceLine(keyword, detail.meta);
-  const gap = Math.round(keyword.rank_gap);
   return (
     <>
-      <InspectorSection
-        title={t('evidence.title')}
-        icon={FileSearch}
-        meta={t('evidence.meta', { count: keyword.ranked_checks })}
-        action={
-          <InfoTip
-            label={t('evidence.aboutLabel')}
-            tip={t('evidence.note', { what: verdicts(`${messageKey(keyword.verdict)}.what`) })}
-          />
-        }
-        status="ready"
-      >
-        <div className="flex flex-col gap-3">
-          {line === null ? (
-            <dl className="grid grid-cols-3 gap-3">
-              <Figure
-                label={t('evidence.gap')}
-                value={gap > 0 ? `+${formatInteger(gap)}` : formatInteger(0)}
-                tip={t('evidence.tips.gap')}
-              />
-              <Figure
-                label={t('evidence.switches')}
-                value={formatInteger(keyword.switches.length)}
-                tip={
-                  keyword.one_check_changes > 0
-                    ? t('evidence.tips.switchesHeld', { days, count: keyword.one_check_changes })
-                    : t('evidence.tips.switches', { days })
-                }
-              />
-              <Figure
-                label={t('evidence.together')}
-                value={formatPercent(keyword.together_rate, { decimals: 0 })}
-                tip={t('evidence.tips.together')}
-              />
-            </dl>
-          ) : (
-            <p className="type-body text-foreground">{lines(line.key, line.values)}</p>
-          )}
-        </div>
-      </InspectorSection>
       {pages}
       <RankByPage detail={detail} days={days} />
-      <InspectorSection
-        title={t('causes.title')}
-        icon={ListChecks}
-        action={<InfoTip label={t('causes.aboutLabel')} tip={t('causes.meta')} />}
-        status="ready"
-      >
-        <ul className="flex flex-col gap-2">
-          {causesOf(detail).map((cause) => (
-            <li key={cause.key} className="flex gap-2 type-body text-foreground">
-              <Icon icon={CircleHelp} size="sm" className="mt-0.5 shrink-0 text-foreground-tertiary" />
-              <span>{t(`causes.${cause.key}`, cause.values)}</span>
-            </li>
-          ))}
-        </ul>
-      </InspectorSection>
     </>
-  );
-}
-
-/** One figure: its name with an "i" button that says what it counts, then the number. */
-function Figure({ label, value, tip }: { label: string; value: string; tip: string }): ReactElement {
-  const t = useTranslations('cannibalization.inspector.evidence');
-  return (
-    <div className="flex min-w-0 flex-col">
-      <dt className="flex items-center gap-0.5 type-label text-foreground-tertiary">
-        {label}
-        <InfoTip label={t('aboutFigure', { name: label })} tip={tip} />
-      </dt>
-      <dd className="num type-section-title text-foreground">{value}</dd>
-    </div>
   );
 }
 

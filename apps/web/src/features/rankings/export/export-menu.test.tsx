@@ -50,7 +50,7 @@ describe('Export', () => {
     const { user } = renderWithProviders(rankingsAs('viewer'));
     await loadedGrid();
     await user.click(screen.getByRole('button', { name: 'Export' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Excel workbook with summary' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Excel workbook' }));
 
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(names[0]).toMatch(/\.xlsx$/);

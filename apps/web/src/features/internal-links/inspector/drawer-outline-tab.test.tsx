@@ -132,9 +132,6 @@ describe('a healthy page', () => {
     }
     // Languages has no chip with no pairs; the other five blocks have nothing to fix
     expect(screen.getAllByText('Fine')).toHaveLength(5);
-    expect(
-      screen.getByText('Read from the stored HTML of the latest crawl, so it shows the page as the crawler saw it.'),
-    ).toBeInTheDocument();
   });
 
   it('folds with Enter and opens with Space, keeping the focus, and keeps the choice on another page', async () => {
@@ -361,13 +358,11 @@ describe('the states', () => {
     expect(await screen.findByRole('group', { name: 'Outline numbers' })).toBeInTheDocument();
   });
 
-  it('puts the line about an older crawl above the strip and the footer last', async () => {
+  it('puts the line about an older crawl above the strip', async () => {
     renderWithProviders(<Harness urlId={HEALTHY} context={contextOf({ older: true })} />);
     const strip = await screen.findByRole('group', { name: 'Outline numbers' });
     const older = screen.getByText('This is the outline from the latest crawl, not from the crawl you are viewing.');
     expect(older.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const footer = screen.getByText(/^Read from the stored HTML/);
-    expect(block('Headings').compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('waits for the read when an older crawl is in view, so a row that redirected there but is live now shows its outline', async () => {

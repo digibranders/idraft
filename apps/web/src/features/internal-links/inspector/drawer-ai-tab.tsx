@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import type { ReactElement, ReactNode } from 'react';
 
 import { AiAlongsideCard } from './ai-alongside-card';
-import { AiBasisNote, AiPeriod } from './ai-basis';
+import { AiPeriod } from './ai-basis';
 import { AiPromptsCard } from './ai-prompts-card';
 import { AiTrendCard } from './ai-trend-card';
 import type { PageDrawerContext } from './page-drawer-context';
@@ -88,7 +88,6 @@ export function DrawerAiTab({ context, urlId, detail, citations }: DrawerAiTabPr
           <AiPromptsCard ai={ai} onOpenPrompt={context.openPrompt} />
           <AiTrendCard ai={ai} />
           <AiAlongsideCard ai={ai} onOpenPage={context.openPage} />
-          <AiBasisNote />
         </>
       );
     }

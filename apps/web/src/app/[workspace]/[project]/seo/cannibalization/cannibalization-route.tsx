@@ -25,12 +25,7 @@ export async function CannibalizationRoute({
       workspaceSlug={membership.workspace.slug}
       project={{ id: current.project_id, slug: current.slug, name: current.name }}
       keywordInspector={
-        <CannKeywordInspector
-          workspaceId={membership.workspace.workspace_id}
-          workspaceSlug={membership.workspace.slug}
-          projectId={current.project_id}
-          projectSlug={current.slug}
-        />
+        <CannKeywordInspector workspaceId={membership.workspace.workspace_id} projectId={current.project_id} />
       }
     />
   );

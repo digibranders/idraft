@@ -111,15 +111,7 @@ describe('FanoutQueryList', () => {
     expect(within(item ?? document.body).queryByRole('link')).toBeNull();
   });
 
-  it('says once that the cited domains are an association, only when a row has some', () => {
-    const { unmount } = renderWithProviders(<FanoutQueryList {...props()} />);
-    expect(screen.getAllByText(/The data does not say which fan-out query found which domain\./)).toHaveLength(1);
-    unmount();
-    renderWithProviders(<FanoutQueryList {...props({ rows: [ROWS[1] ?? row()], total: 1 })} />);
-    expect(screen.queryByText(/The data does not say which fan-out query found which domain\./)).toBeNull();
-  });
-
-  it('leaves the note and the cited domains out when showCited is off', () => {
+  it('leaves the cited domains out when showCited is off', () => {
     renderWithProviders(<FanoutQueryList {...props({ showCited: false })} />);
     expect(screen.queryByText(/The data does not say which fan-out query found which domain\./)).toBeNull();
     expect(screen.queryByText('hubspot.com')).toBeNull();

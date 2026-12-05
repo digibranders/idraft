@@ -10,6 +10,8 @@ const LIST = '/digibranders/fynix/seo/keywords';
 const FLAT = 'loc=0&view=flat';
 const KEYWORDS = `${LIST}?${FLAT}`;
 const DETAIL = /\/digibranders\/fynix\/seo\/keywords\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+/** The day the mock world is read on: the same day as the commit that last moved these tests to the mock dates. */
+const MOCK_CLOCK = new Date('2026-11-11T12:00:00Z');
 const THEME_KEY = 'idraft.theme';
 /** The ranked fixture keyword the layout tests open, and the stale and pending ones the states tests open. */
 const RANKED = { id: mockId('tracked', 1), text: 'seo agency berlin' };
@@ -55,26 +57,31 @@ const rowHeader = (page: Page, keyword: string): Locator =>
     .filter({ hasText: new RegExp(`^\\s*${keyword}\\b`) })
     .first();
 
-/** The widths the chart is laid out at: the evidence column is 8 of 12 from 1280 px and the full width below. */
+/**
+ * The widths the chart is laid out at: the evidence column is 8 of 12 from 896 px of the Overview panel's own width
+ * (0903b436, "Card grids follow the width of the page"), which is from 1024 px of window, and the full width below.
+ */
 const CHART_WIDTHS = [
   { width: 1440, height: 900, share: 'column' },
   { width: 1280, height: 800, share: 'column' },
-  { width: 1024, height: 768, share: 'full' },
+  { width: 1024, height: 768, share: 'column' },
   { width: 390, height: 844, share: 'full' },
 ] as const;
 
 /** The share of the Overview panel's width the chart card takes. */
-/** Rows of controls the toolbar may take: one from 1024 px, two at 390 px. */
-const ROWS_MAX: Record<number, number> = { 1440: 1, 1280: 1, 1024: 1, 390: 2 };
+/** Rows of controls the toolbar may take: one from 1280 px, two at 1024 px (the card is the 8 of 12 column there), three at 390 px. */
+const ROWS_MAX: Record<number, number> = { 1440: 1, 1280: 1, 1024: 2, 390: 3 };
 /**
  * The most pixels the page may spend above the chart canvas, per width (header, metric strip, tabs, the card's
  * head), and the lowest the canvas may end. Task 4 bound these at 440 and 600 px (and the canvas inside the
  * first screen) before the strip existed; the six cell strip adds about 115 px at desktop and about 190 px at
  * 390, so the bounds are the measured values (496, 496, 488 and 753 px) with a little room. The strip's own
- * height is bounded in its layout test. At 390 px the chart's canvas now ends below the first screen.
+ * height is bounded in its layout test. At 390 px the strip takes three rows and the toolbar three, so the chart's
+ * canvas ends below the first screen (886 px above it and 1126 px at its foot, measured). At 1024 px the card is the
+ * 8 of 12 column, its toolbar takes two rows, and the canvas ends at 804 px.
  */
-const CHART_TOP_MAX: Record<number, number> = { 1440: 520, 1280: 520, 1024: 520, 390: 780 };
-const CHART_BOTTOM_MAX: Record<number, number> = { 1440: 900, 1280: 800, 1024: 768, 390: 1020 };
+const CHART_TOP_MAX: Record<number, number> = { 1440: 520, 1280: 520, 1024: 600, 390: 920 };
+const CHART_BOTTOM_MAX: Record<number, number> = { 1440: 900, 1280: 800, 1024: 840, 390: 1160 };
 const SHARE = { column: [0.6, 0.72], full: [0.99, 1.01] } as const;
 
 /** A CSS colour (a custom property too) as red, green, blue and alpha, each 0 to 255, however the browser writes it. */
@@ -147,13 +154,13 @@ async function pixelsNear(panel: Locator, colour: readonly number[], fromFractio
 
 const STRIP_LABELS = ['Rank', 'Best rank', 'Average rank', 'Days in top 10', 'Volume', 'Google AI Overview'] as const;
 /**
- * Rows of cells the metric strip takes: one while every cell keeps 140 px, else two (23 section 2.3). At 1024 px
- * the content is wide enough for six cells of 140 px, so the strip stays on one row there; below 768 px it
- * wraps to two rows of three.
+ * Rows of cells the metric strip takes: one while every cell keeps 140 px (23 section 2.3). At 1024 px the content
+ * is wide enough for six cells of 140 px, so the strip stays on one row there. On a phone the cells are as many as
+ * fit, two at the least, so 390 px takes three rows of two (fc8b1491 and 0fb65a8f, "WP-16" review fixes).
  */
-const STRIP_ROWS: Record<number, number> = { 1440: 1, 1280: 1, 1024: 1, 390: 2 };
-/** The most height the strip may take: one row of cells, two rows at 390 px. */
-const STRIP_HEIGHT_MAX: Record<number, number> = { 1440: 110, 1280: 110, 1024: 110, 390: 210 };
+const STRIP_ROWS: Record<number, number> = { 1440: 1, 1280: 1, 1024: 1, 390: 3 };
+/** The most height the strip may take: one row of cells, three rows at 390 px. */
+const STRIP_HEIGHT_MAX: Record<number, number> = { 1440: 110, 1280: 110, 1024: 110, 390: 310 };
 
 const metricStrip = (page: Page): Locator => page.getByRole('group', { name: 'Summary for this keyword' });
 
@@ -262,6 +269,14 @@ async function chartDescription(panel: Locator): Promise<string> {
 }
 
 test.describe('keyword detail', () => {
+  // The mock rank walk runs day by day up to the browser's clock, so what a keyword ranks today moves with the
+  // date. Starting the clock on a set day keeps "seo agency berlin" ranked with a ranking page, and the rest of
+  // the fixtures as the tests read them, whatever day the suite runs on. The clock still runs, as chart
+  // animations need it.
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setSystemTime(MOCK_CLOCK);
+  });
+
   test('opens from the inspector with Open page, and Back returns to the list with the inspector open', async ({
     page,
   }) => {
@@ -680,7 +695,10 @@ test.describe('keyword detail', () => {
         test(`lays the metric strip out at ${String(width)} px`, async ({ page }, testInfo) => {
           const noise: string[] = [];
           page.on('console', (message) => {
-            if (message.type() === 'error' || message.type() === 'warning') noise.push(message.text());
+            // The site icons are not part of the mocked API (the same as in the Link map test): the request is not the strip's
+            if ((message.type() === 'error' || message.type() === 'warning') && !/favicons/.test(message.text())) {
+              noise.push(message.text());
+            }
           });
           await page.setViewportSize({ width, height });
           await signIn(page, EDITOR);
@@ -704,15 +722,15 @@ test.describe('keyword detail', () => {
           const rows = [...new Set(cells.map((cell) => Math.round(cell.y)))].sort((a, b) => a - b);
           const expectedRows = STRIP_ROWS[width] ?? 0;
           expect(rows).toHaveLength(expectedRows);
-          // The cells of the first row, and the ones that wrapped under them: three, or none on one row
+          // The cells of the first row, and the ones that wrapped under them: two a row at 390 px, none on one row
           const first = cells.filter((cell) => Math.round(cell.y) === rows[0]);
           const wrapped = cells.filter((cell) => Math.round(cell.y) !== rows[0]);
-          expect(wrapped).toHaveLength(expectedRows === 2 ? 3 : 0);
+          expect(wrapped).toHaveLength(expectedRows === 1 ? 0 : STRIP_LABELS.length - 2);
           expect(first).toHaveLength(STRIP_LABELS.length - wrapped.length);
           const firstBottom = Math.max(...first.map((cell) => cell.y + cell.height));
           for (const cell of wrapped) expect(cell.y).toBeGreaterThanOrEqual(firstBottom - 1);
           // Side by side, in order, without touching, and inside the strip
-          for (const row of [first, wrapped]) {
+          for (const row of rows.map((y) => cells.filter((cell) => Math.round(cell.y) === y))) {
             const byX = [...row].sort((a, b) => a.x - b.x);
             byX.slice(1).forEach((cell, index) => {
               const before = byX[index];
@@ -787,7 +805,7 @@ test.describe('keyword detail', () => {
           const content = await boxOf(page.getByRole('tabpanel', { name: 'Overview' }));
           const card = await boxOf(panel);
           const ratio = card.width / content.width;
-          // The evidence column is 8 of 12 less its share of the gaps from 1280 px, the whole width below
+          // The evidence column is 8 of 12 less its share of the gaps from 1024 px, the whole width below
           const [least, most] = SHARE[share];
           expect(ratio).toBeGreaterThan(least);
           expect(ratio).toBeLessThan(most);

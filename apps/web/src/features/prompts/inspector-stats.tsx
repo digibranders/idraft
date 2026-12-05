@@ -238,8 +238,6 @@ export function InspectorStats({ engines, counts, noCountsReason, range }: Inspe
           </div>
         </InspectorSection>
       ))}
-      <p className="type-meta">{drawer('footer')}</p>
-      <p className="type-meta">{drawer('openHint')}</p>
     </>
   );
 }

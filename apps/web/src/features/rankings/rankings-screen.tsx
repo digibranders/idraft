@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, Download, FolderTree, MoreHorizontal, Plus, Upload, X } from 'lucide-react';
+import { Archive, FolderTree, MoreHorizontal, Plus, Upload, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -66,11 +66,11 @@ import { findDrawerTitle } from '@/components/app/inspector/drawer-title';
 import { InspectorLayout } from '@/components/app/inspector/inspector-layout';
 import { useInspector } from '@/components/app/inspector/use-inspector';
 import { PageHeader } from '@/components/app/shell/page-header';
+import { TopBarActions } from '@/components/app/shell/top-bar-actions';
 import { TopBarPortal } from '@/components/app/shell/top-bar-slot';
 import { Banner } from '@/components/app/status/banner';
 import { EmptyState } from '@/components/app/status/empty-state';
 import { InlineError } from '@/components/app/status/inline-error';
-import { SyncIconButton } from '@/components/app/status/sync-icon-button';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Menu, type MenuItemDef } from '@/components/ui/menu';
@@ -78,8 +78,10 @@ import { buildExport } from './export/export-model';
 import { toast } from '@/components/ui/toast';
 import { announce } from '@/lib/a11y/announcer';
 import { downloadBlob } from '@/lib/csv/csv-write';
+import { buildCsv, buildWorkbook, exportFileName } from '@/lib/export/build-workbook';
 import { readWorkbookColors } from '@/lib/export/export-colors';
-import { buildCsv, buildWorkbook, fileName, type ExportFormat } from '@/lib/export/export-file';
+import { useExportWords } from '@/lib/export/use-export-words';
+import type { ExportFormat, ExportSheet } from '@/lib/export/workbook-types';
 import { useErrorId } from '@/lib/api/use-error-id';
 import type { EntityRef, TrackedKeywordRow } from '@/lib/api/types';
 import { useDebouncedValue } from '@/lib/dom/use-debounced-value';
@@ -580,39 +582,43 @@ export function RankingsScreen({
     </Button>
   );
   const [exporting, setExporting] = useState(false);
+  const exportWords = useExportWords();
   // The table as it is filtered, read whole whatever its mode, with the counts of the strip above it
   const exportKeywords = async (format: ExportFormat): Promise<void> => {
     setExporting(true);
     try {
       const device = keywordScope.device;
       const rows = pairRows(await readAllKeywords(scope, filters, view.q, new AbortController().signal), device);
-      const table = buildExport(rows, device, {
-        keyword: exportColumnsT('keyword'),
-        rank: rankT('rank'),
-        desktop: columnsT('desktop'),
-        mobile: columnsT('mobile'),
-        url: exportColumnsT('url'),
-        volume: exportColumnsT('volume'),
-        clicks: exportColumnsT('clicks'),
-        impressions: exportColumnsT('impressions'),
-        difficulty: exportColumnsT('difficulty'),
-        cpc: exportColumnsT('cpc'),
-        intent: exportColumnsT('intent'),
-        priority: exportColumnsT('priority'),
-        groups: exportColumnsT('groups'),
-        checked: exportColumnsT('checked'),
-        keywords: stripT('tracked'),
-        top3: stripT('top3'),
-        top10: stripT('top10'),
-        top20: stripT('top20'),
-        intents: {
-          informational: columnsT('intents.informational'),
-          navigational: columnsT('intents.navigational'),
-          commercial: columnsT('intents.commercial'),
-          transactional: columnsT('intents.transactional'),
-          local: columnsT('intents.local'),
-        },
-      });
+      const sheet: ExportSheet = {
+        name: t('export.sheet'),
+        ...buildExport(rows, device, {
+          keyword: exportColumnsT('keyword'),
+          rank: rankT('rank'),
+          desktop: columnsT('desktop'),
+          mobile: columnsT('mobile'),
+          url: exportColumnsT('url'),
+          volume: exportColumnsT('volume'),
+          clicks: exportColumnsT('clicks'),
+          impressions: exportColumnsT('impressions'),
+          difficulty: exportColumnsT('difficulty'),
+          cpc: exportColumnsT('cpc'),
+          intent: exportColumnsT('intent'),
+          priority: exportColumnsT('priority'),
+          groups: exportColumnsT('groups'),
+          checked: exportColumnsT('checked'),
+          keywords: stripT('tracked'),
+          top3: stripT('top3'),
+          top10: stripT('top10'),
+          top20: stripT('top20'),
+          intents: {
+            informational: columnsT('intents.informational'),
+            navigational: columnsT('intents.navigational'),
+            commercial: columnsT('intents.commercial'),
+            transactional: columnsT('intents.transactional'),
+            local: columnsT('intents.local'),
+          },
+        }),
+      };
       const now = new Date();
       const country =
         keywordScope.countryId === ALL_COUNTRIES
@@ -631,9 +637,9 @@ export function RankingsScreen({
       ] as const;
       const blob =
         format === 'xlsx'
-          ? await buildWorkbook(t('export.sheet'), context, table, readWorkbookColors())
-          : buildCsv(table);
-      downloadBlob(blob, fileName(format, now));
+          ? await buildWorkbook({ context, sheets: [sheet], words: exportWords }, readWorkbookColors())
+          : buildCsv(sheet);
+      downloadBlob(blob, exportFileName('keywords', format, now));
     } catch {
       toast({
         type: 'error',
@@ -644,51 +650,16 @@ export function RankingsScreen({
       setExporting(false);
     }
   };
-  const exportMenu = (
-    <Menu
-      align="end"
-      trigger={
-        <IconButton
-          icon={Download}
-          iconSize="md"
-          size="icon"
-          tooltipSide="bottom"
-          label={t('export.open')}
-          disabled={exporting}
-        />
-      }
-      items={[
-        { id: EXPORT_XLSX, label: t('export.xlsx'), onSelect: () => void exportKeywords('xlsx') },
-        { id: EXPORT_CSV, label: t('export.csv'), onSelect: () => void exportKeywords('csv') },
-      ]}
-    />
-  );
+  const exportItems: MenuItemDef[] = [
+    { id: EXPORT_XLSX, label: t('export.xlsx'), onSelect: () => void exportKeywords('xlsx') },
+    { id: EXPORT_CSV, label: t('export.csv'), onSelect: () => void exportKeywords('csv') },
+  ];
   // Adding has more than one way: a menu of the ways this member may use, none for a member who may use none
   const addItems = addMenuItemIds({ canWrite, canImport }).map((id): MenuItemDef =>
     id === 'add'
       ? { id, label: t('add.open'), icon: Plus, onSelect: () => openAdd() }
       : { id, label: t('add.importFile'), icon: Upload, onSelect: () => onImportOpenChange?.(true) },
   );
-  const addControl =
-    addItems.length === 0 ? null : (
-      <Menu
-        align="end"
-        trigger={
-          <IconButton
-            icon={Plus}
-            // 32 px, as the location chip and the avatar beside it: a 36 px fill looks oversized
-            size="icon-sm"
-            variant="primary"
-            tooltipSide="bottom"
-            label={canWrite ? t('add.open') : t('import.open')}
-          />
-        }
-        items={addItems}
-        onOpenChange={(open) => {
-          if (open && canImport) void loadImportDialog();
-        }}
-      />
-    );
   const headerActions = (
     <Menu
       align="end"
@@ -852,10 +823,18 @@ export function RankingsScreen({
     <InspectorLayout inspector={inspectorElement}>
       <TopBarPortal>
         <KeywordCountryControl scope={keywordScope} inUse={countriesInUse} countries={countries} />
-        {gscSync === null ? null : <SyncIconButton {...gscSync} />}
-        {exportMenu}
-        {addControl}
       </TopBarPortal>
+      <TopBarActions
+        sync={gscSync}
+        export={{ label: t('export.open'), items: exportItems, disabled: exporting }}
+        add={{
+          label: canWrite ? t('add.open') : t('import.open'),
+          items: addItems,
+          onOpenChange: (open) => {
+            if (open && canImport) void loadImportDialog();
+          },
+        }}
+      />
       <div className="flex h-page-body min-h-page-body-min flex-col gap-3 px-3 pt-3 pb-5 md:px-4 lg:px-5">
         <PageHeader
           title={t('title')}

@@ -458,18 +458,15 @@ describe('The snapshot picker', () => {
 describe('The results of a dated snapshot', () => {
   const OLDER = '?tab=snapshots&obs=3483549563';
 
-  it('shows an older snapshot with titles for the entity rows only, and says so', async () => {
+  it('shows an older snapshot with titles for the entity rows only', async () => {
     openTab(OLDER);
     const table = await grid();
     await waitFor(() => expect(within(table).getAllByRole('row')).toHaveLength(101));
-    expect(
-      screen.getByText('Titles are kept only for your pages, your competitors and the latest results.'),
-    ).toBeInTheDocument();
     // A result without a title is named by its address
     expect(within(table).getAllByRole('rowheader').length).toBeGreaterThan(0);
   });
 
-  it('shows rows by address with the note when no title is kept', async () => {
+  it('shows rows by address when no title is kept', async () => {
     server.use(
       answerDetailWith((detail) => ({
         ...detail,
@@ -480,12 +477,11 @@ describe('The results of a dated snapshot', () => {
     openTab(OLDER);
     const table = await grid();
     await waitFor(() => expect(within(table).getAllByRole('row')).toHaveLength(101));
-    expect(screen.getByText(/^Titles are kept only for your pages/)).toBeInTheDocument();
     const firstHeader = within(table).getAllByRole('rowheader')[0];
     expect(firstHeader?.textContent).toMatch(/^[a-z0-9.-]+\.[a-z]+\//);
   });
 
-  it('leaves the note out for the latest results, which carry their titles', async () => {
+  it('keeps no titles note for the latest results either', async () => {
     openTab();
     const table = await grid();
     await waitFor(() => expect(within(table).getAllByRole('row')).toHaveLength(21));

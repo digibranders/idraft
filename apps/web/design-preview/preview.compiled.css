@@ -1271,9 +1271,6 @@
   .min-w-40 {
     min-width: calc(var(--spacing) * 40);
   }
-  .min-w-44 {
-    min-width: calc(var(--spacing) * 44);
-  }
   .min-w-45 {
     min-width: calc(var(--spacing) * 45);
   }
@@ -1464,9 +1461,6 @@
   .grid-cols-\[20px_minmax\(0\,1fr\)\] {
     grid-template-columns: 20px minmax(0,1fr);
   }
-  .grid-cols-\[120px_minmax\(0\,1fr\)\] {
-    grid-template-columns: 120px minmax(0,1fr);
-  }
   .grid-cols-\[auto_1fr\] {
     grid-template-columns: auto 1fr;
   }
@@ -1656,9 +1650,6 @@
   .rounded-2xs {
     border-radius: var(--radius-2xs);
   }
-  .rounded-\[1px\] {
-    border-radius: 1px;
-  }
   .rounded-full {
     border-radius: var(--radius-full);
   }
@@ -1782,6 +1773,9 @@
     @supports (color: color-mix(in lab, red, red)) {
       border-color: color-mix(in oklab, var(--chart-6) 40%, transparent);
     }
+  }
+  .border-foreground {
+    border-color: var(--foreground);
   }
   .border-foreground-tertiary {
     border-color: var(--foreground-tertiary);

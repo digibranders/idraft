@@ -1,5 +1,6 @@
-import type { CannConflictList, CannCount, CannKeyword, CannMeta, CannPage, CannStripCell } from '@/lib/api/types';
-import { formatPercent, formatSignedInteger } from '@/lib/format';
+import type { FilterValues } from '@/components/app/filters/types';
+import type { CannConflictList, CannKeyword, CannMeta, CannPage, CannStripCell } from '@/lib/api/types';
+import { enumValuesOf } from '@/lib/filters/filter-values';
 
 /**
  * The pure parts of the Cannibalization page (docs/33 section 7): the address vocabulary, the filters of the tables,
@@ -73,8 +74,12 @@ export function writeCann(state: CannState): Record<string, string | null> {
   };
 }
 
-export const isDefaultScope = (state: CannState): boolean =>
-  state.device === 'desktop' && state.group === 'all' && state.days === DEFAULT_PERIOD;
+/** The Group filter's chip for a group: none while every group shows. */
+export const groupFilterValues = (group: string): FilterValues =>
+  group === 'all' ? {} : { group: { kind: 'enum', values: [group] } };
+
+/** The group a filter bar's values name; every group when it holds no chip. */
+export const groupFromFilterValues = (values: FilterValues): string => enumValuesOf(values['group'])[0] ?? 'all';
 
 // -------------------------------------------------------------------------------------------------
 // Pages of a keyword
@@ -99,10 +104,6 @@ export function namedPages(row: CannKeyword): CannPage[] {
   const counted = shownPages(row);
   return counted.length > 0 ? counted : [...row.pages].sort(byLetter);
 }
-
-/** A keyword has a verdict (a conflict or none) only from enough ranked checks within the judging depth. */
-export const hasVerdict = (verdict: Verdict): boolean =>
-  verdict === 'likely' || verdict === 'co_ranking' || verdict === 'unstable' || verdict === 'none';
 
 export const isConflict = (verdict: Verdict): boolean =>
   verdict === 'likely' || verdict === 'co_ranking' || verdict === 'unstable';
@@ -151,12 +152,6 @@ export function tooEarly(
 // -------------------------------------------------------------------------------------------------
 // Figures
 
-/** A change of a count against the previous period: neutral, so a number and its sign. `null` when unknown or unchanged. */
-export function countChange(count: CannCount, hasPrevious: boolean): { text: string; before: number } | null {
-  if (!hasPrevious || count.before === null || count.before === count.value) return null;
-  return { text: formatSignedInteger(count.value - count.before), before: count.before };
-}
-
 /** What a history strip is made of: the checks per page (in the order of the letters) and the switches. */
 export interface StripFacts {
   pages: { letter: string; path: string; checks: number }[];
@@ -188,85 +183,6 @@ export function daySlots(strip: readonly CannStripCell[], from: string, to: stri
     slots.push(byDate.get(new Date(time).toISOString().slice(0, 10)) ?? null);
   }
   return slots;
-}
-
-// -------------------------------------------------------------------------------------------------
-// What the checks show (one sentence per row)
-
-export type LineKey =
-  | 'likely'
-  | 'coRanking'
-  | 'unstable'
-  | 'noneAlone'
-  | 'noneSeveral'
-  | 'earlyPage'
-  | 'earlySwitch'
-  | 'insufficient'
-  | 'tooDeep'
-  | 'unranked';
-
-export interface Line {
-  key: LineKey;
-  values: Record<string, string | number>;
-}
-
-/**
- * The one sentence a row says of its checks (docs/33 section 6.5, 7.2). A row with no verdict never says a rank gap, a
- * switch count or a share of checks together. Pages are named by letter and short path; A is the page to compare with.
- */
-export function evidenceLine(
-  row: CannKeyword,
-  meta: Pick<CannMeta, 'min_checks' | 'judge_rank'>,
-  // In the table the URLs popover and the history strip name the pages, so the sentence says the letters only
-  names: 'full' | 'letter' = 'full',
-): Line {
-  const pageName = (page: Pick<CannPage, 'letter' | 'path'>): string =>
-    names === 'letter' ? page.letter : `${page.letter} ${page.path}`;
-  const a = row.pages.find((page) => page.is_primary) ?? [...row.pages].sort(byLetter)[0];
-  // The other page the sentence names: the one that ranked most, whatever the Pages cell has room for
-  const b = row.pages
-    .filter((page) => page.url_id !== a?.url_id)
-    .sort((x, y) => y.ranked - x.ranked || byLetter(x, y))[0];
-  const first = a === undefined ? '' : pageName(a);
-  switch (row.verdict) {
-    case 'unranked':
-      return { key: 'unranked', values: {} };
-    case 'too_deep':
-      return {
-        key: 'tooDeep',
-        values: { rank: Math.round(row.best_median ?? row.current_rank ?? meta.judge_rank), judge: meta.judge_rank },
-      };
-    case 'insufficient': {
-      if (row.early_sign && row.switches.length > 0) {
-        return { key: 'earlySwitch', values: { count: row.switches.length, checks: row.ranked_checks } };
-      }
-      if (row.early_sign && b !== undefined) {
-        // The page's own count of checks, so the sentence never says more than the checks show
-        return { key: 'earlyPage', values: { a: first, b: pageName(b), n: b.ranked, checks: row.ranked_checks } };
-      }
-      return { key: 'insufficient', values: { checks: row.ranked_checks, min: meta.min_checks } };
-    }
-    case 'likely':
-      if (b !== undefined) {
-        return { key: 'likely', values: { a: first, b: pageName(b), places: Math.round(row.rank_gap) } };
-      }
-      break;
-    case 'co_ranking':
-      if (b !== undefined) {
-        return {
-          key: 'coRanking',
-          values: { a: first, b: pageName(b), share: formatPercent(row.together_rate, { decimals: 0 }) },
-        };
-      }
-      break;
-    case 'unstable':
-      return { key: 'unstable', values: { count: row.switches.length } };
-    case 'none':
-      break;
-  }
-  return b === undefined
-    ? { key: 'noneAlone', values: { a: first } }
-    : { key: 'noneSeveral', values: { a: first, b: pageName(b) } };
 }
 
 /** Sorts a copy of rows by a numeric or text value; ties fall to the keyword's text so the order is stable. */

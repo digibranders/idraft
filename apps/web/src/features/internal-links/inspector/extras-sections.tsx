@@ -127,7 +127,6 @@ function KeywordsBody({ t, rows }: { t: Translate; rows: PageDetailExtras['keywo
           ))}
         </tbody>
       </table>
-      <p className="type-meta text-foreground-tertiary">{t('keywordsSource')}</p>
     </div>
   );
 }
@@ -160,7 +159,6 @@ function CitationsBody({ t, counts }: { t: Translate; counts: PageDetailExtras['
         </dl>
       )}
       <p className="type-body text-foreground">{t('cited', { count: counts.total })}</p>
-      <p className="type-meta text-foreground-tertiary">{t('citationsSub')}</p>
     </div>
   );
 }
@@ -270,7 +268,7 @@ export function ExtrasSections({
         </InspectorSection>
       ) : null}
       {drawn('citations') ? (
-        <InspectorSection title={t('citations')} icon={Sparkles} status="ready">
+        <InspectorSection title={t('citations')} icon={Sparkles} info={t('citationsSub')} status="ready">
           <CitationsBody t={t} counts={extras.citations} />
         </InspectorSection>
       ) : null}

@@ -253,9 +253,6 @@ describe('the topic drawer: the numbers', () => {
     expect(within(byEngine).getAllByText('38%')).toHaveLength(2);
     expect(within(byEngine).getAllByText('average of 2 prompts')).toHaveLength(2);
     expect(within(byEngine).queryByText(/^0\.75/)).toBeNull();
-    expect(
-      within(byEngine).getByText('Each prompt counts once, whatever the number of its answers.'),
-    ).toBeInTheDocument();
   });
 });
 

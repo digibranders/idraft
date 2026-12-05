@@ -20,8 +20,6 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(address.search),
 }));
 
-const WEIGHTED_NOTE = 'Each prompt counts once, whatever the number of its answers.';
-
 /** Share of voice is one answer one weight: `n` answers that name a brand, `k` of their shares summed. */
 const share = (k: number, n: number) => cell(k, n, n);
 
@@ -72,11 +70,6 @@ describe('EnginePanel: the By engine section of the drawer', () => {
     expect(second).toHaveTextContent('25%');
     expect(second).toHaveTextContent('average of 4 prompts');
     expect(screen.getByRole('heading', { name: 'By platform' })).toBeInTheDocument();
-  });
-
-  it('shows the weighted note', () => {
-    render();
-    expect(screen.getByText(WEIGHTED_NOTE)).toBeInTheDocument();
   });
 
   it('share of voice says x of y brand mentions, never answers', () => {
