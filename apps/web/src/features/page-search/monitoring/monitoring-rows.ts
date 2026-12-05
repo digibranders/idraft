@@ -1,6 +1,7 @@
 import { HEALTH_ORDER } from '../health';
 import type { PageCannibalization, PageQueries, TrackedPageRow, Verdict } from '../types';
 import type { CsvCell, CsvTable } from '@/lib/csv/csv-write';
+import type { ColumnKind } from '@/lib/export/workbook-types';
 import { formatMetricDelta } from '@/lib/format';
 
 /** What narrows the list: a tier id (`none` for Untiered, empty for all), a verdict (empty for all) and a search text. */
@@ -120,6 +121,22 @@ export interface CsvWords {
 
 const rounded = (value: number | null | undefined, places: number): number | null =>
   value === null || value === undefined ? null : Math.round(value * 10 ** places) / 10 ** places;
+
+/** The places of the columns of `csvOf` the workbook counts by. */
+export const CSV_COLUMN = { page: 0, clicks: 3, impressions: 5 } as const;
+
+/** The kinds of the columns of `csvOf` a workbook cannot read from their values: the verdict, the rates, the positions. */
+export const WORKBOOK_KINDS: Readonly<Record<number, ColumnKind>> = {
+  2: 'tag',
+  3: 'integer',
+  4: 'integer',
+  5: 'integer',
+  6: 'integer',
+  7: 'percent',
+  8: 'percent',
+  9: 'decimal',
+  10: 'decimal',
+};
 
 /** The rows as a CSV table: raw numbers, an empty cell where there is none, Cannibalization only when it is drawn. */
 export function csvOf(rows: readonly TrackedPageRow[], words: CsvWords): CsvTable {

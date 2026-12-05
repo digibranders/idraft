@@ -9,7 +9,7 @@ import { AddPagesDialog } from './add-pages-dialog';
 import { MonitoringFilters, useCountedFields, useMonitoringFields } from './monitoring-filters';
 import { MonitoringInspector } from './monitoring-inspector';
 import { useMonitoringColumns } from './monitoring-columns';
-import { csvOf, showCannibalization, visibleRows, type CsvWords } from './monitoring-rows';
+import { CSV_COLUMN, csvOf, showCannibalization, visibleRows, WORKBOOK_KINDS, type CsvWords } from './monitoring-rows';
 import { NoAccess, NotConnectedState, NothingTracked, PendingBanner } from './monitoring-states';
 import { DEFAULT_SORT, useMonitoringState } from './use-monitoring-state';
 import { StaleBanner } from '../panel/panel-states';
@@ -35,6 +35,9 @@ import type { MenuItemDef } from '@/components/ui/menu';
 import { toast } from '@/components/ui/toast';
 import { Tooltip } from '@/components/ui/tooltip';
 import { csvBlob, downloadBlob } from '@/lib/csv/csv-write';
+import { sheetFromTable, sumOf } from '@/lib/export/infer-columns';
+import { saveWorkbook, workbookNameOf } from '@/lib/export/save-workbook';
+import { useExportLabels, useExportWords } from '@/lib/export/use-export-words';
 import { enumValuesOf } from '@/lib/filters/filter-values';
 import { formatBusinessDate } from '@/lib/format';
 import { useInspectorStepping } from '@/lib/inspector/use-inspector-stepping';
@@ -229,6 +232,8 @@ function MonitoringContent({
     }),
     [t, p, tiers],
   );
+  const exportWords = useExportWords();
+  const exportLabels = useExportLabels();
   const exportRows = useCallback(
     (list: readonly TrackedPageRow[]): void => {
       downloadBlob(csvBlob(csvOf(list, csvWords)), t('csv.fileName'));
@@ -331,6 +336,34 @@ function MonitoringContent({
     icon: Download,
     ...(shownInOrder.length === 0 ? { disabledReason: t('exportNone') } : { onSelect: () => exportRows(shownInOrder) }),
   };
+  const exportWorkbook = (): void => {
+    const table = csvOf(shownInOrder, csvWords);
+    const header = (column: number): string => table.header[column] ?? '';
+    saveWorkbook(
+      {
+        context: [],
+        words: exportWords,
+        sheets: [
+          sheetFromTable(t('title'), table, {
+            fractions: true,
+            kinds: { ...WORKBOOK_KINDS },
+            kpis: [
+              { label: header(CSV_COLUMN.page), value: table.rows.length },
+              { label: header(CSV_COLUMN.clicks), value: sumOf(table, CSV_COLUMN.clicks) },
+              { label: header(CSV_COLUMN.impressions), value: sumOf(table, CSV_COLUMN.impressions) },
+            ],
+          }),
+        ],
+      },
+      workbookNameOf(t('csv.fileName')),
+    ).catch(() => toast({ type: 'error', title: exportLabels.failed }));
+  };
+  const workbookItem: MenuItemDef = {
+    id: 'export-xlsx',
+    label: exportLabels.xlsx,
+    icon: Download,
+    ...(shownInOrder.length === 0 ? { disabledReason: t('exportNone') } : { onSelect: exportWorkbook }),
+  };
   const addItem: MenuItemDef = { id: 'add-pages', label: t('addPages'), icon: Plus, onSelect: () => setAdding(true) };
 
   return (
@@ -339,7 +372,7 @@ function MonitoringContent({
         {state === 'not_connected' ? null : (
           <TopBarActions
             sync={gscSync}
-            export={{ label: t('exportMenu'), items: [exportItem] }}
+            export={{ label: t('exportMenu'), items: [workbookItem, exportItem] }}
             add={canAdd ? { label: t('addPages'), items: [addItem] } : null}
           />
         )}

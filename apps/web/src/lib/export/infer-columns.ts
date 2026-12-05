@@ -36,8 +36,8 @@ export const inferColumns = (table: CsvTable, kinds: KindsByColumn = {}): Export
  * A CSV value as the workbook holds it: a percent the CSV writes as 0 to 100 becomes a fraction, and a day or a
  * moment written as ISO text becomes a date. Text that is no date stays text.
  */
-function valueOf(value: CsvCell, kind: ColumnKind): ExportValue {
-  if (kind === 'percent' && typeof value === 'number') return value / PERCENT;
+function valueOf(value: CsvCell, kind: ColumnKind, fractions: boolean): ExportValue {
+  if (kind === 'percent' && typeof value === 'number') return fractions ? value : value / PERCENT;
   if ((kind === 'date' || kind === 'datetime') && typeof value === 'string') {
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? value : date;
@@ -48,6 +48,8 @@ function valueOf(value: CsvCell, kind: ColumnKind): ExportValue {
 export interface SheetFromTableOptions {
   kpis?: readonly ExportKpi[];
   kinds?: KindsByColumn;
+  /** The table already writes its percents as fractions (0.254), so they are kept as they are. */
+  fractions?: boolean;
 }
 
 /** A table written for CSV as a sheet of a workbook: the kinds it names, the rest read from its values. */
@@ -59,7 +61,9 @@ export function sheetFromTable(name: string, table: CsvTable, options: SheetFrom
     ...(options.kpis === undefined ? {} : { kpis: options.kpis }),
     columns,
     rows: converts
-      ? table.rows.map((row) => columns.map((column, index) => valueOf(row[index] ?? null, column.kind)))
+      ? table.rows.map((row) =>
+          columns.map((column, index) => valueOf(row[index] ?? null, column.kind, options.fractions ?? false)),
+        )
       : table.rows,
   };
 }
