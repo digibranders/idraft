@@ -74,8 +74,9 @@ ToDay = Annotated[date | None, Query(alias="to", description="Last day, included
 CompareWith = Annotated[
     Compare,
     Query(
-        description="`previous_period`: the month before a whole month, else as many days just "
-        "before; `previous_year`: the same dates a year earlier; `none`."
+        description="`previous_period`: the month before a whole month, the same days of it for a "
+        "month to date, else as many days just before; `previous_year`: the same dates a year "
+        "earlier; `none`."
     ),
 ]
 
@@ -104,8 +105,9 @@ async def list_tracked_pages(
     compare: Annotated[
         Compare,
         Query(
-            description="`previous_period`: the month before a whole month, else as many days "
-            "just before; `previous_year`: the same dates a year earlier; `none`."
+            description="`previous_period`: the month before a whole month, the same days of it "
+            "for a month to date, else as many days just before; `previous_year`: the same "
+            "dates a year earlier; `none`."
         ),
     ] = "previous_period",
 ) -> TrackedPagesResponse:

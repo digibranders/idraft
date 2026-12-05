@@ -26170,7 +26170,7 @@
                 "type": "null"
               }
             ],
-            "description": "With a compare window (`compare`, or `compare_from` and `compare_to`): the days compared with. The window before `window`, as many days, for `previous_period`; the same dates a year earlier for `previous_year`; the two dates given, which win over `compare`."
+            "description": "With a compare window (`compare`, or `compare_from` and `compare_to`): the days compared with. For `previous_period` the month before for a whole month, the same days of it for a month to date, else the window before `window`, as many days; the same dates a year earlier for `previous_year`; the two dates given, which win over `compare`."
           },
           "engine_codes": {
             "items": {
@@ -31205,7 +31205,7 @@
                 "type": "null"
               }
             ],
-            "description": "With `compare=previous_period`: its citation units and citing answers over as many days just before the window, 0 when it was not cited there (docs/16 C5). Left out otherwise."
+            "description": "With `compare=previous_period`: its citation units and citing answers over the window compared with (the month before for a whole month or a month to date, else as many days just before it), 0 when it was not cited there (docs/16 C5). Left out otherwise."
           },
           "prompts": {
             "description": "Prompts whose answers cite it.",
@@ -31341,7 +31341,7 @@
                 "type": "null"
               }
             ],
-            "description": "With `compare=previous_period`: its citation units and citing answers over as many days just before the window, 0 when it was not cited there (docs/16 C5). Left out otherwise."
+            "description": "With `compare=previous_period`: its citation units and citing answers over the window compared with (the month before for a whole month or a month to date, else as many days just before it), 0 when it was not cited there (docs/16 C5). Left out otherwise."
           },
           "prompts": {
             "description": "Prompts whose answers cite it.",
@@ -31499,7 +31499,7 @@
                 "type": "null"
               }
             ],
-            "description": "With `compare`: the window `previous` counts, as many days just before."
+            "description": "With `compare`: the window `previous` counts: the month before for a whole month or a month to date, else as many days just before."
           },
           "engine_codes": {
             "items": {
@@ -43831,7 +43831,7 @@
     },
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/competitors": {
       "get": {
-        "description": "Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`), on the answers the prompts summary counts: valid, current ones of the active prompts. Branded prompts are left out unless `include_branded` is true (`branded_only` keeps them alone), `filter[country_iso]` keeps the prompts of one market and `filter[term]` the prompts given a term or one below it. Rates and shares are read from the project summary, so they are the same numbers as on the Topics & Prompts page; citation shares, lost prompts and top sources are read from the same answers as the Sources page. Engines are never pooled: each engine has its own value, and the equal-weight average of the engines is a value of its own. One row per tracked entity (the own entities, then the competitors by name, those tracked in AI answers, at most 20; `entity_ids` narrows them), each with one entry per engine shown: Mentioned and Share of voice from the prompts summary's entity cells, citation share (the entity's citation units over all those of the engine, as the Sources page counts them) and recommendation (suppressed: `not_classified`). `is_top_competitor` is true on at most one competitor of the engine, the one with the most share of voice among the tracked competitors (read before `entity_ids` narrows the rows), and false for every row when no competitor was named. `include=lost_prompts` adds, per competitor and engine, the prompts where it is named and the own brand is not (the `lost_to` opportunity of the summary), by importance, at most `lost_limit`, with `lost_prompts_total` (the per-answer rule, before the cap, which can exceed the next one), `lost_prompts_with_min_answers` (prompts with at least 4 valid answers) and `lost_prompts_clear_total` (of those, the prompts where the own brand is named in none of the valid answers); `include=top_sources` adds the domains cited most with the entity, at most `sources_limit`, over all engines. `compare=previous_period` (as many days just before the window), `compare=previous_year` (the same dates a year earlier) or `compare_from` with `compare_to` (both or neither, at most 92 days; they win over `compare`) add `meta.compare_window`, `meta.previous_answers` and, on the keys that compare, `previous` beside the value.",
+        "description": "Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`), on the answers the prompts summary counts: valid, current ones of the active prompts. Branded prompts are left out unless `include_branded` is true (`branded_only` keeps them alone), `filter[country_iso]` keeps the prompts of one market and `filter[term]` the prompts given a term or one below it. Rates and shares are read from the project summary, so they are the same numbers as on the Topics & Prompts page; citation shares, lost prompts and top sources are read from the same answers as the Sources page. Engines are never pooled: each engine has its own value, and the equal-weight average of the engines is a value of its own. One row per tracked entity (the own entities, then the competitors by name, those tracked in AI answers, at most 20; `entity_ids` narrows them), each with one entry per engine shown: Mentioned and Share of voice from the prompts summary's entity cells, citation share (the entity's citation units over all those of the engine, as the Sources page counts them) and recommendation (suppressed: `not_classified`). `is_top_competitor` is true on at most one competitor of the engine, the one with the most share of voice among the tracked competitors (read before `entity_ids` narrows the rows), and false for every row when no competitor was named. `include=lost_prompts` adds, per competitor and engine, the prompts where it is named and the own brand is not (the `lost_to` opportunity of the summary), by importance, at most `lost_limit`, with `lost_prompts_total` (the per-answer rule, before the cap, which can exceed the next one), `lost_prompts_with_min_answers` (prompts with at least 4 valid answers) and `lost_prompts_clear_total` (of those, the prompts where the own brand is named in none of the valid answers); `include=top_sources` adds the domains cited most with the entity, at most `sources_limit`, over all engines. `compare=previous_period` (the same days of the month before for a whole month or a month to date, else as many days just before the window), `compare=previous_year` (the same dates a year earlier) or `compare_from` with `compare_to` (both or neither, at most 92 days; they win over `compare`) add `meta.compare_window`, `meta.previous_answers` and, on the keys that compare, `previous` beside the value.",
         "operationId": "competitors_api_v1_workspaces__workspace_id__projects__project_id__ai_competitors_get",
         "parameters": [
           {
@@ -43931,13 +43931,13 @@
             }
           },
           {
-            "description": "`previous_period`: as many days just before the window; `previous_year`: the same dates a year earlier.",
+            "description": "`previous_period`: the month before for a whole month, the same days of it for a month to date, else as many days just before the window; `previous_year`: the same dates a year earlier.",
             "in": "query",
             "name": "compare",
             "required": false,
             "schema": {
               "default": "none",
-              "description": "`previous_period`: as many days just before the window; `previous_year`: the same dates a year earlier.",
+              "description": "`previous_period`: the month before for a whole month, the same days of it for a month to date, else as many days just before the window; `previous_year`: the same dates a year earlier.",
               "enum": [
                 "none",
                 "previous_period",
@@ -45253,7 +45253,7 @@
     },
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/metrics/overview": {
       "get": {
-        "description": "Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`), on the answers the prompts summary counts: valid, current ones of the active prompts. Branded prompts are left out unless `include_branded` is true (`branded_only` keeps them alone), `filter[country_iso]` keeps the prompts of one market and `filter[term]` the prompts given a term or one below it. Rates and shares are read from the project summary, so they are the same numbers as on the Topics & Prompts page; citation shares, lost prompts and top sources are read from the same answers as the Sources page. Engines are never pooled: each engine has its own value, and the equal-weight average of the engines is a value of its own. Per engine shown: the valid answers, Mentioned, Cited, named and cited, the four outcomes, recommendation (suppressed: `not_classified`), share of voice, citation share (own citation units over all those of the engine, as the Sources page counts them), Cited given citations, first mention and, on an engine that exposes fan-out, its presence and mean. `engine_average` holds the equal-weight average of the engines for five of them when two engines have a value. `prompts_in_scope`, `topics_in_scope`, `last_observed_at` and `last_valid_at` sit beside the engines. `compare=previous_period` (as many days just before the window), `compare=previous_year` (the same dates a year earlier) or `compare_from` with `compare_to` (both or neither, at most 92 days; they win over `compare`) add `meta.compare_window`, `meta.previous_answers` and, on the keys that compare, `previous` beside the value. `overview/ai` answers the same body.",
+        "description": "Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`), on the answers the prompts summary counts: valid, current ones of the active prompts. Branded prompts are left out unless `include_branded` is true (`branded_only` keeps them alone), `filter[country_iso]` keeps the prompts of one market and `filter[term]` the prompts given a term or one below it. Rates and shares are read from the project summary, so they are the same numbers as on the Topics & Prompts page; citation shares, lost prompts and top sources are read from the same answers as the Sources page. Engines are never pooled: each engine has its own value, and the equal-weight average of the engines is a value of its own. Per engine shown: the valid answers, Mentioned, Cited, named and cited, the four outcomes, recommendation (suppressed: `not_classified`), share of voice, citation share (own citation units over all those of the engine, as the Sources page counts them), Cited given citations, first mention and, on an engine that exposes fan-out, its presence and mean. `engine_average` holds the equal-weight average of the engines for five of them when two engines have a value. `prompts_in_scope`, `topics_in_scope`, `last_observed_at` and `last_valid_at` sit beside the engines. `compare=previous_period` (the same days of the month before for a whole month or a month to date, else as many days just before the window), `compare=previous_year` (the same dates a year earlier) or `compare_from` with `compare_to` (both or neither, at most 92 days; they win over `compare`) add `meta.compare_window`, `meta.previous_answers` and, on the keys that compare, `previous` beside the value. `overview/ai` answers the same body.",
         "operationId": "metrics_overview_api_v1_workspaces__workspace_id__projects__project_id__ai_metrics_overview_get",
         "parameters": [
           {
@@ -45277,13 +45277,13 @@
             }
           },
           {
-            "description": "`previous_period`: as many days just before the window; `previous_year`: the same dates a year earlier.",
+            "description": "`previous_period`: the month before for a whole month, the same days of it for a month to date, else as many days just before the window; `previous_year`: the same dates a year earlier.",
             "in": "query",
             "name": "compare",
             "required": false,
             "schema": {
               "default": "none",
-              "description": "`previous_period`: as many days just before the window; `previous_year`: the same dates a year earlier.",
+              "description": "`previous_period`: the month before for a whole month, the same days of it for a month to date, else as many days just before the window; `previous_year`: the same dates a year earlier.",
               "enum": [
                 "none",
                 "previous_period",
@@ -45484,7 +45484,7 @@
     },
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/metrics/{metric}": {
       "get": {
-        "description": "Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`), on the answers the prompts summary counts: valid, current ones of the active prompts. Branded prompts are left out unless `include_branded` is true (`branded_only` keeps them alone), `filter[country_iso]` keeps the prompts of one market and `filter[term]` the prompts given a term or one below it. Rates and shares are read from the project summary, so they are the same numbers as on the Topics & Prompts page; citation shares, lost prompts and top sources are read from the same answers as the Sources page. Engines are never pooled: each engine has its own value, and the equal-weight average of the engines is a value of its own. A registry key of docs/16 section 2.1: `ai.prompts_in_scope`, `ai.valid_answers`, `ai.mention_rate`, `ai.citation_rate`, `ai.mention_and_citation_rate`, `ai.outcome_mix` (and its four `.x` keys), `ai.share_of_voice`, `ai.citation_rate_given_citations`, `ai.first_mention_rate`, `ai.fanout_presence_rate`, `ai.fanout_mean_queries`, `ai.citation_share`, `ai.recommendation_rate` and `ai.recommended_given_mentioned` (suppressed: nothing classifies a recommendation yet). Any other AI key of that table answers `not_implemented`, naming the key; any other key `404 unknown_metric`. One value per engine, sorted by engine code, then the engine averages for the keys that have them; `ai.outcome_mix` gives four values per engine that add up to the whole. `entity_ids` gives one value per listed entity and engine instead. `compare=previous_period` (as many days just before the window), `compare=previous_year` (the same dates a year earlier) or `compare_from` with `compare_to` (both or neither, at most 92 days; they win over `compare`) add `meta.compare_window`, `meta.previous_answers` and, on the keys that compare, `previous` beside the value.",
+        "description": "Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`), on the answers the prompts summary counts: valid, current ones of the active prompts. Branded prompts are left out unless `include_branded` is true (`branded_only` keeps them alone), `filter[country_iso]` keeps the prompts of one market and `filter[term]` the prompts given a term or one below it. Rates and shares are read from the project summary, so they are the same numbers as on the Topics & Prompts page; citation shares, lost prompts and top sources are read from the same answers as the Sources page. Engines are never pooled: each engine has its own value, and the equal-weight average of the engines is a value of its own. A registry key of docs/16 section 2.1: `ai.prompts_in_scope`, `ai.valid_answers`, `ai.mention_rate`, `ai.citation_rate`, `ai.mention_and_citation_rate`, `ai.outcome_mix` (and its four `.x` keys), `ai.share_of_voice`, `ai.citation_rate_given_citations`, `ai.first_mention_rate`, `ai.fanout_presence_rate`, `ai.fanout_mean_queries`, `ai.citation_share`, `ai.recommendation_rate` and `ai.recommended_given_mentioned` (suppressed: nothing classifies a recommendation yet). Any other AI key of that table answers `not_implemented`, naming the key; any other key `404 unknown_metric`. One value per engine, sorted by engine code, then the engine averages for the keys that have them; `ai.outcome_mix` gives four values per engine that add up to the whole. `entity_ids` gives one value per listed entity and engine instead. `compare=previous_period` (the same days of the month before for a whole month or a month to date, else as many days just before the window), `compare=previous_year` (the same dates a year earlier) or `compare_from` with `compare_to` (both or neither, at most 92 days; they win over `compare`) add `meta.compare_window`, `meta.previous_answers` and, on the keys that compare, `previous` beside the value.",
         "operationId": "metric_value_api_v1_workspaces__workspace_id__projects__project_id__ai_metrics__metric__get",
         "parameters": [
           {
@@ -45543,13 +45543,13 @@
             }
           },
           {
-            "description": "`previous_period`: as many days just before the window; `previous_year`: the same dates a year earlier.",
+            "description": "`previous_period`: the month before for a whole month, the same days of it for a month to date, else as many days just before the window; `previous_year`: the same dates a year earlier.",
             "in": "query",
             "name": "compare",
             "required": false,
             "schema": {
               "default": "none",
-              "description": "`previous_period`: as many days just before the window; `previous_year`: the same dates a year earlier.",
+              "description": "`previous_period`: the month before for a whole month, the same days of it for a month to date, else as many days just before the window; `previous_year`: the same dates a year earlier.",
               "enum": [
                 "none",
                 "previous_period",
@@ -46807,7 +46807,7 @@
     },
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/prompts-summary": {
       "get": {
-        "description": "Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`). Each cell counts valid, current answers: `numerator` of `denominator`, with `n_observations` every answer of the cell and `value` null when the denominator is 0. Share of voice is doc 16 section 5 per observation: the own brand's share of the tracked entities each answer names, over the answers that name one; the response lists the entity set once. Branded prompts are left out unless `include_branded` is true; `branded_only` keeps them alone. A prompt of two topics counts in both; prompts without a topic share a row with `term_id` null. `filter[country_iso]` keeps the prompts of one market and `filter[term]` the prompts given the term or one under it; the topic rows then hold only those prompts, and under `filter[term]` they are the term and the topics below it, with no row for prompts without a topic. Each row says when its last counted answer and its last valid one came. `include=series` adds a point for each week the window touches (weeks start on Monday in the project's timezone), with Mentioned, Cited and Share of voice over the week's answers. The first and last weeks may be partial (cut at the window bounds; the first `week_start` can precede `window.from`). A point of a prompt row always holds the trailing four weeks to its week, and one of a topic, total or country row does when fewer than 10 of its prompts answered that week (`is_pooled`, `pool`, `prompts`): a pooled point never reaches outside the window, so the first points hold fewer weeks, and the points of a prompt row do not add up to its window cell. `include=entities` adds, per engine, a Mentioned and a Share of voice cell for each tracked entity (the own ones first, at most 20); across all the entities an answer names, its shares add up to 1. With `include=series` too, each point also holds those cells over the very weeks the point holds (its own week, or the weeks it pools), as `entities`, without `previous`. `compare=previous_period` (as many days just before the window), `compare=previous_year` (the same dates a year earlier; 29 February becomes the 28th) or `compare_from` with `compare_to` (both or neither, at most 92 days, any position; they win over `compare`) add `compare_window` and `previous_answers` (the valid answers in scope there), and `previous` beside each engine's cells, and beside each entity's with `include=entities`: null when none of the row's prompts has an answer of the engine in that window, cells with a denominator of 0 when it has answers and none valid. `include=total` adds `total`: every prompt in scope as one row, aggregated as a topic row is, with the `previous`, `series` and `entities` blocks when asked. `rows=topics` leaves the prompt rows out and `rows=none` both row lists; `total` does not depend on `rows`. `include=co_mentions` adds `co_mentions`: per engine shown, the valid answers in scope and, for each pair of the tracked entities (the own ones first, at most 20) named in the same valid answer, how many answers name both; it does not depend on `rows`. `include=cells` adds `detail` to every engine of the rows, `total` and `by_country`: Cited among the answers with citations, the own share of the citation units, First mention (the own brand named before any other tracked entity, of the answers that name it) and the fan-out presence and mean (null on an engine that does not expose fan-out), over the window alone, with `metric_context.detail`. `include=facts` adds `latest` to every engine of the prompt rows: the newest valid answer in the window and the state of its screenshot (the other facts of the page contract come with their own requests). Blocks not asked for are left out. `filter[outcome]=O` keeps a prompt row when at least one of its valid answers in the window, on the engines shown, had outcome O; `filter[opportunity]` keeps it by the same rule: `named_not_cited` is outcome `mentioned_only`, `cited_not_named` is `cited_only`, `nobody_named` is no tracked entity named, `lost_to:<entity_id>` is that competitor named and the own brand not (an id that is not a competitor of the project keeps no row and is not an error). With both, a row must pass each. They narrow `prompts` only: cells, topic rows, `total`, `co_mentions` and `prompt_count` still count every prompt in scope. `group_by=country` adds `by_country`: one entry per market of the prompts in scope (the prompt's own, sorted by code), with the engines built as a topic row of those prompts and the blocks the rows carry when asked; a prompt without a market is in no entry, and the block does not depend on `rows`, the outcome or opportunity filters.",
+        "description": "Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`). Each cell counts valid, current answers: `numerator` of `denominator`, with `n_observations` every answer of the cell and `value` null when the denominator is 0. Share of voice is doc 16 section 5 per observation: the own brand's share of the tracked entities each answer names, over the answers that name one; the response lists the entity set once. Branded prompts are left out unless `include_branded` is true; `branded_only` keeps them alone. A prompt of two topics counts in both; prompts without a topic share a row with `term_id` null. `filter[country_iso]` keeps the prompts of one market and `filter[term]` the prompts given the term or one under it; the topic rows then hold only those prompts, and under `filter[term]` they are the term and the topics below it, with no row for prompts without a topic. Each row says when its last counted answer and its last valid one came. `include=series` adds a point for each week the window touches (weeks start on Monday in the project's timezone), with Mentioned, Cited and Share of voice over the week's answers. The first and last weeks may be partial (cut at the window bounds; the first `week_start` can precede `window.from`). A point of a prompt row always holds the trailing four weeks to its week, and one of a topic, total or country row does when fewer than 10 of its prompts answered that week (`is_pooled`, `pool`, `prompts`): a pooled point never reaches outside the window, so the first points hold fewer weeks, and the points of a prompt row do not add up to its window cell. `include=entities` adds, per engine, a Mentioned and a Share of voice cell for each tracked entity (the own ones first, at most 20); across all the entities an answer names, its shares add up to 1. With `include=series` too, each point also holds those cells over the very weeks the point holds (its own week, or the weeks it pools), as `entities`, without `previous`. `compare=previous_period` (the same days of the month before for a whole month or a month to date, else as many days just before the window), `compare=previous_year` (the same dates a year earlier; 29 February becomes the 28th) or `compare_from` with `compare_to` (both or neither, at most 92 days, any position; they win over `compare`) add `compare_window` and `previous_answers` (the valid answers in scope there), and `previous` beside each engine's cells, and beside each entity's with `include=entities`: null when none of the row's prompts has an answer of the engine in that window, cells with a denominator of 0 when it has answers and none valid. `include=total` adds `total`: every prompt in scope as one row, aggregated as a topic row is, with the `previous`, `series` and `entities` blocks when asked. `rows=topics` leaves the prompt rows out and `rows=none` both row lists; `total` does not depend on `rows`. `include=co_mentions` adds `co_mentions`: per engine shown, the valid answers in scope and, for each pair of the tracked entities (the own ones first, at most 20) named in the same valid answer, how many answers name both; it does not depend on `rows`. `include=cells` adds `detail` to every engine of the rows, `total` and `by_country`: Cited among the answers with citations, the own share of the citation units, First mention (the own brand named before any other tracked entity, of the answers that name it) and the fan-out presence and mean (null on an engine that does not expose fan-out), over the window alone, with `metric_context.detail`. `include=facts` adds `latest` to every engine of the prompt rows: the newest valid answer in the window and the state of its screenshot (the other facts of the page contract come with their own requests). Blocks not asked for are left out. `filter[outcome]=O` keeps a prompt row when at least one of its valid answers in the window, on the engines shown, had outcome O; `filter[opportunity]` keeps it by the same rule: `named_not_cited` is outcome `mentioned_only`, `cited_not_named` is `cited_only`, `nobody_named` is no tracked entity named, `lost_to:<entity_id>` is that competitor named and the own brand not (an id that is not a competitor of the project keeps no row and is not an error). With both, a row must pass each. They narrow `prompts` only: cells, topic rows, `total`, `co_mentions` and `prompt_count` still count every prompt in scope. `group_by=country` adds `by_country`: one entry per market of the prompts in scope (the prompt's own, sorted by code), with the engines built as a topic row of those prompts and the blocks the rows carry when asked; a prompt without a market is in no entry, and the block does not depend on `rows`, the outcome or opportunity filters.",
         "operationId": "prompts_summary_api_v1_workspaces__workspace_id__projects__project_id__ai_prompts_summary_get",
         "parameters": [
           {
@@ -46976,13 +46976,13 @@
             }
           },
           {
-            "description": "`previous_period`: as many days just before the window; `previous_year`: the same dates a year earlier. Adds `compare_window`, `previous_answers` and `previous` cells.",
+            "description": "`previous_period`: the month before for a whole month, the same days of it for a month to date, else as many days just before the window; `previous_year`: the same dates a year earlier. Adds `compare_window`, `previous_answers` and `previous` cells.",
             "in": "query",
             "name": "compare",
             "required": false,
             "schema": {
               "default": "none",
-              "description": "`previous_period`: as many days just before the window; `previous_year`: the same dates a year earlier. Adds `compare_window`, `previous_answers` and `previous` cells.",
+              "description": "`previous_period`: the month before for a whole month, the same days of it for a month to date, else as many days just before the window; `previous_year`: the same dates a year earlier. Adds `compare_window`, `previous_answers` and `previous` cells.",
               "enum": [
                 "none",
                 "previous_period",
@@ -49095,7 +49095,7 @@
     },
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/sources/domains": {
       "get": {
-        "description": "Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`). The answers the prompts summary counts: valid, current and not superseded, of the active prompts, branded ones only with `include_branded`; `filter[prompt_id]` reads one prompt's answers whatever its state, and `filter[term]` the prompts given the term or one under it. A citation unit is a distinct canonical URL per answer (docs/16 C2). Aggregated by query over `ai.citations` (no rollup table: a 28 day window of a full project is about 3,600 answers). One row per registrable domain and role (and the entity whose domain rule matched): citation units, answers, prompts, units per engine and `source_share` (its units over every unit in scope; `filter[domain_role_in]` narrows the rows, not the denominator). `meta` states the answers, the units and the units of each role. Offset pages; `sort` is `-citation_units` (default), `-observations` or `-prompts`. `compare=previous_period` (default `none`) adds `previous` to each row, its units and citing answers over as many days just before the window (0 when not cited there: docs/16 C5), with `meta.compare_window` and `meta.previous_answers`.",
+        "description": "Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`). The answers the prompts summary counts: valid, current and not superseded, of the active prompts, branded ones only with `include_branded`; `filter[prompt_id]` reads one prompt's answers whatever its state, and `filter[term]` the prompts given the term or one under it. A citation unit is a distinct canonical URL per answer (docs/16 C2). Aggregated by query over `ai.citations` (no rollup table: a 28 day window of a full project is about 3,600 answers). One row per registrable domain and role (and the entity whose domain rule matched): citation units, answers, prompts, units per engine and `source_share` (its units over every unit in scope; `filter[domain_role_in]` narrows the rows, not the denominator). `meta` states the answers, the units and the units of each role. Offset pages; `sort` is `-citation_units` (default), `-observations` or `-prompts`. `compare=previous_period` (default `none`) adds `previous` to each row, its units and citing answers over the window compared with (the month before for a whole month or a month to date, else as many days just before it) (0 when not cited there: docs/16 C5), with `meta.compare_window` and `meta.previous_answers`.",
         "operationId": "source_domains_api_v1_workspaces__workspace_id__projects__project_id__ai_sources_domains_get",
         "parameters": [
           {
@@ -49629,7 +49629,7 @@
     },
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/ai/sources/pages": {
       "get": {
-        "description": "Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`). The answers the prompts summary counts: valid, current and not superseded, of the active prompts, branded ones only with `include_branded`; `filter[prompt_id]` reads one prompt's answers whatever its state, and `filter[term]` the prompts given the term or one under it. A citation unit is a distinct canonical URL per answer (docs/16 C2). Aggregated by query over `ai.citations` (no rollup table: a 28 day window of a full project is about 3,600 answers). One row per canonical page and role: as the domain rows, plus the URL, host, registrable domain and a title an answer gave it. `filter[registrable_domain]` keeps one domain's pages, whose units add up to its row's. Offset pages; the same sorts as the domains. `compare=previous_period` (default `none`) adds `previous` to each row, its units and citing answers over as many days just before the window (0 when not cited there: docs/16 C5), with `meta.compare_window` and `meta.previous_answers`.",
+        "description": "Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`). The answers the prompts summary counts: valid, current and not superseded, of the active prompts, branded ones only with `include_branded`; `filter[prompt_id]` reads one prompt's answers whatever its state, and `filter[term]` the prompts given the term or one under it. A citation unit is a distinct canonical URL per answer (docs/16 C2). Aggregated by query over `ai.citations` (no rollup table: a 28 day window of a full project is about 3,600 answers). One row per canonical page and role: as the domain rows, plus the URL, host, registrable domain and a title an answer gave it. `filter[registrable_domain]` keeps one domain's pages, whose units add up to its row's. Offset pages; the same sorts as the domains. `compare=previous_period` (default `none`) adds `previous` to each row, its units and citing answers over the window compared with (the month before for a whole month or a month to date, else as many days just before it) (0 when not cited there: docs/16 C5), with `meta.compare_window` and `meta.previous_answers`.",
         "operationId": "source_pages_api_v1_workspaces__workspace_id__projects__project_id__ai_sources_pages_get",
         "parameters": [
           {
@@ -51931,7 +51931,7 @@
     },
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/fp/ai-referrals": {
       "get": {
-        "description": "Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`). Each assistant has the sessions, engaged sessions and key events GA4's own `AI Assistant` channel counts (`ga4_ai_assistant_channel`) and our referrer rules count (`own_rules`), side by side, and their `difference`; neither is labelled correct. The figures are a lower bound, and Google AI Mode and Google AI Overview are not counted (GA4 files them under organic search): `meta.notes` says so. `compare=previous_period` (as many days just before the window), `compare=previous_year` or `compare_from` with `compare_to` (both or neither, at most 92 days; they win over `compare`) add `compare_window` and `previous` beside each value; `previous` is null unless the compared window is collected and holds a row for the key. Answers `200` with `connected: false` and no rows when the project has no live GA4 integration, and no rows when nothing is collected for the window (`meta.collected_through`); a key without a row is absent, never 0. `group_by=landing_page` is `422 not_available` until the landing page report is built.",
+        "description": "Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`). Each assistant has the sessions, engaged sessions and key events GA4's own `AI Assistant` channel counts (`ga4_ai_assistant_channel`) and our referrer rules count (`own_rules`), side by side, and their `difference`; neither is labelled correct. The figures are a lower bound, and Google AI Mode and Google AI Overview are not counted (GA4 files them under organic search): `meta.notes` says so. `compare=previous_period` (the same days of the month before for a whole month or a month to date, else as many days just before the window), `compare=previous_year` or `compare_from` with `compare_to` (both or neither, at most 92 days; they win over `compare`) add `compare_window` and `previous` beside each value; `previous` is null unless the compared window is collected and holds a row for the key. Answers `200` with `connected: false` and no rows when the project has no live GA4 integration, and no rows when nothing is collected for the window (`meta.collected_through`); a key without a row is absent, never 0. `group_by=landing_page` is `422 not_available` until the landing page report is built.",
         "operationId": "ai_referrals_api_v1_workspaces__workspace_id__projects__project_id__fp_ai_referrals_get",
         "parameters": [
           {
@@ -51989,13 +51989,13 @@
             }
           },
           {
-            "description": "`previous_period`: as many days just before the window; `previous_year`: the same dates a year earlier. Adds `compare_window` and `previous` values.",
+            "description": "`previous_period`: the month before for a whole month, the same days of it for a month to date, else as many days just before the window; `previous_year`: the same dates a year earlier. Adds `compare_window` and `previous` values.",
             "in": "query",
             "name": "compare",
             "required": false,
             "schema": {
               "default": "none",
-              "description": "`previous_period`: as many days just before the window; `previous_year`: the same dates a year earlier. Adds `compare_window` and `previous` values.",
+              "description": "`previous_period`: the month before for a whole month, the same days of it for a month to date, else as many days just before the window; `previous_year`: the same dates a year earlier. Adds `compare_window` and `previous` values.",
               "enum": [
                 "none",
                 "previous_period",
@@ -52181,14 +52181,14 @@
             }
           },
           {
-            "description": "`previous_period`: the month before a whole month, else as many days just before; `previous_year`: the same dates a year earlier; `none`.",
+            "description": "`previous_period`: the month before a whole month, the same days of it for a month to date, else as many days just before; `previous_year`: the same dates a year earlier; `none`.",
             "in": "query",
             "name": "compare",
             "required": false,
             "schema": {
               "$ref": "#/components/schemas/Compare",
               "default": "previous_period",
-              "description": "`previous_period`: the month before a whole month, else as many days just before; `previous_year`: the same dates a year earlier; `none`."
+              "description": "`previous_period`: the month before a whole month, the same days of it for a month to date, else as many days just before; `previous_year`: the same dates a year earlier; `none`."
             }
           }
         ],
@@ -52305,14 +52305,14 @@
             }
           },
           {
-            "description": "`previous_period`: the month before a whole month, else as many days just before; `previous_year`: the same dates a year earlier; `none`.",
+            "description": "`previous_period`: the month before a whole month, the same days of it for a month to date, else as many days just before; `previous_year`: the same dates a year earlier; `none`.",
             "in": "query",
             "name": "compare",
             "required": false,
             "schema": {
               "$ref": "#/components/schemas/Compare",
               "default": "previous_period",
-              "description": "`previous_period`: the month before a whole month, else as many days just before; `previous_year`: the same dates a year earlier; `none`."
+              "description": "`previous_period`: the month before a whole month, the same days of it for a month to date, else as many days just before; `previous_year`: the same dates a year earlier; `none`."
             }
           }
         ],
@@ -52428,14 +52428,14 @@
             }
           },
           {
-            "description": "`previous_period`: the month before a whole month, else as many days just before; `previous_year`: the same dates a year earlier; `none`.",
+            "description": "`previous_period`: the month before a whole month, the same days of it for a month to date, else as many days just before; `previous_year`: the same dates a year earlier; `none`.",
             "in": "query",
             "name": "compare",
             "required": false,
             "schema": {
               "$ref": "#/components/schemas/Compare",
               "default": "previous_period",
-              "description": "`previous_period`: the month before a whole month, else as many days just before; `previous_year`: the same dates a year earlier; `none`."
+              "description": "`previous_period`: the month before a whole month, the same days of it for a month to date, else as many days just before; `previous_year`: the same dates a year earlier; `none`."
             }
           }
         ],
@@ -52703,7 +52703,7 @@
     },
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/fp/traffic": {
       "get": {
-        "description": "Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`). `data.totals` and `data.rows` sum the final days of `meta.totals_window` (the window cut at the last final day) over all pages, never by adding landing pages; `data.series` is visits per day and channel over the whole window and flags the property's current day `partial`, which GA4 may still change. Each value has `previous`, the same numbers over `meta.compare_window` (as many days just before the totals window), null unless that period is fully collected and holds a row for the key. `group_by` is `channel` (default), `source` (source and medium) or `landing_page` (pages the project knows); `data.rows` are the `limit` largest groups by visits and `meta.groups_total` counts them all. Revenue is in the property's currency. Answers `200` with `connected: false` and no rows when the project has no live GA4 integration; a key without a row is absent, never 0.",
+        "description": "Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`). `data.totals` and `data.rows` sum the final days of `meta.totals_window` (the window cut at the last final day) over all pages, never by adding landing pages; `data.series` is visits per day and channel over the whole window and flags the property's current day `partial`, which GA4 may still change. Each value has `previous`, the same numbers over `meta.compare_window` (the month before for a whole month or a month to date, else as many days just before the totals window), null unless that period is fully collected and holds a row for the key. `group_by` is `channel` (default), `source` (source and medium) or `landing_page` (pages the project knows); `data.rows` are the `limit` largest groups by visits and `meta.groups_total` counts them all. Revenue is in the property's currency. Answers `200` with `connected: false` and no rows when the project has no live GA4 integration; a key without a row is absent, never 0.",
         "operationId": "traffic_api_v1_workspaces__workspace_id__projects__project_id__fp_traffic_get",
         "parameters": [
           {
@@ -58469,7 +58469,7 @@
     },
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/overview/ai": {
       "get": {
-        "description": "The same body, parameters and errors as `GET .../ai/metrics/overview`, under the path the Overview report reads. Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`), on the answers the prompts summary counts: valid, current ones of the active prompts. Branded prompts are left out unless `include_branded` is true (`branded_only` keeps them alone), `filter[country_iso]` keeps the prompts of one market and `filter[term]` the prompts given a term or one below it. Rates and shares are read from the project summary, so they are the same numbers as on the Topics & Prompts page; citation shares, lost prompts and top sources are read from the same answers as the Sources page. Engines are never pooled: each engine has its own value, and the equal-weight average of the engines is a value of its own. `compare=previous_period` (as many days just before the window), `compare=previous_year` (the same dates a year earlier) or `compare_from` with `compare_to` (both or neither, at most 92 days; they win over `compare`) add `meta.compare_window`, `meta.previous_answers` and, on the keys that compare, `previous` beside the value.",
+        "description": "The same body, parameters and errors as `GET .../ai/metrics/overview`, under the path the Overview report reads. Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`), on the answers the prompts summary counts: valid, current ones of the active prompts. Branded prompts are left out unless `include_branded` is true (`branded_only` keeps them alone), `filter[country_iso]` keeps the prompts of one market and `filter[term]` the prompts given a term or one below it. Rates and shares are read from the project summary, so they are the same numbers as on the Topics & Prompts page; citation shares, lost prompts and top sources are read from the same answers as the Sources page. Engines are never pooled: each engine has its own value, and the equal-weight average of the engines is a value of its own. `compare=previous_period` (the same days of the month before for a whole month or a month to date, else as many days just before the window), `compare=previous_year` (the same dates a year earlier) or `compare_from` with `compare_to` (both or neither, at most 92 days; they win over `compare`) add `meta.compare_window`, `meta.previous_answers` and, on the keys that compare, `previous` beside the value.",
         "operationId": "overview_ai_api_v1_workspaces__workspace_id__projects__project_id__overview_ai_get",
         "parameters": [
           {
@@ -58493,13 +58493,13 @@
             }
           },
           {
-            "description": "`previous_period`: as many days just before the window; `previous_year`: the same dates a year earlier.",
+            "description": "`previous_period`: the month before for a whole month, the same days of it for a month to date, else as many days just before the window; `previous_year`: the same dates a year earlier.",
             "in": "query",
             "name": "compare",
             "required": false,
             "schema": {
               "default": "none",
-              "description": "`previous_period`: as many days just before the window; `previous_year`: the same dates a year earlier.",
+              "description": "`previous_period`: the month before for a whole month, the same days of it for a month to date, else as many days just before the window; `previous_year`: the same dates a year earlier.",
               "enum": [
                 "none",
                 "previous_period",
@@ -58700,7 +58700,7 @@
     },
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/overview/competitors": {
       "get": {
-        "description": "Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`), on the answers the prompts summary counts: valid, current ones of the active prompts. Branded prompts are left out unless `include_branded` is true (`branded_only` keeps them alone), `filter[country_iso]` keeps the prompts of one market and `filter[term]` the prompts given a term or one below it. Rates and shares are read from the project summary, so they are the same numbers as on the Topics & Prompts page; citation shares, lost prompts and top sources are read from the same answers as the Sources page. Engines are never pooled: each engine has its own value, and the equal-weight average of the engines is a value of its own. One row per tracked entity, in the order of `ai/competitors`, each with its share of voice and its mention rate per engine shown (no citation share, lost prompts or sources). The SEO share of voice and visibility are declared and left out until they are built. `compare=previous_period` (as many days just before the window), `compare=previous_year` (the same dates a year earlier) or `compare_from` with `compare_to` (both or neither, at most 92 days; they win over `compare`) add `meta.compare_window`, `meta.previous_answers` and, on the keys that compare, `previous` beside the value.",
+        "description": "Over `from` to `to`, project-local days both included (default the 28 days ending today; at most 92, `422 window_too_large`), on the answers the prompts summary counts: valid, current ones of the active prompts. Branded prompts are left out unless `include_branded` is true (`branded_only` keeps them alone), `filter[country_iso]` keeps the prompts of one market and `filter[term]` the prompts given a term or one below it. Rates and shares are read from the project summary, so they are the same numbers as on the Topics & Prompts page; citation shares, lost prompts and top sources are read from the same answers as the Sources page. Engines are never pooled: each engine has its own value, and the equal-weight average of the engines is a value of its own. One row per tracked entity, in the order of `ai/competitors`, each with its share of voice and its mention rate per engine shown (no citation share, lost prompts or sources). The SEO share of voice and visibility are declared and left out until they are built. `compare=previous_period` (the same days of the month before for a whole month or a month to date, else as many days just before the window), `compare=previous_year` (the same dates a year earlier) or `compare_from` with `compare_to` (both or neither, at most 92 days; they win over `compare`) add `meta.compare_window`, `meta.previous_answers` and, on the keys that compare, `previous` beside the value.",
         "operationId": "overview_competitors_api_v1_workspaces__workspace_id__projects__project_id__overview_competitors_get",
         "parameters": [
           {
@@ -58724,13 +58724,13 @@
             }
           },
           {
-            "description": "`previous_period`: as many days just before the window; `previous_year`: the same dates a year earlier.",
+            "description": "`previous_period`: the month before for a whole month, the same days of it for a month to date, else as many days just before the window; `previous_year`: the same dates a year earlier.",
             "in": "query",
             "name": "compare",
             "required": false,
             "schema": {
               "default": "none",
-              "description": "`previous_period`: as many days just before the window; `previous_year`: the same dates a year earlier.",
+              "description": "`previous_period`: the month before for a whole month, the same days of it for a month to date, else as many days just before the window; `previous_year`: the same dates a year earlier.",
               "enum": [
                 "none",
                 "previous_period",

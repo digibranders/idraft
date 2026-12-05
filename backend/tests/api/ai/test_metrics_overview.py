@@ -797,3 +797,23 @@ async def test_the_overview_checks_access_before_a_value(
     assert problem(anonymous) == (401, "unauthenticated")
     assert problem(unseen) == (404, "not_found")
     assert problem(refused) == (403, "forbidden")
+
+
+@pytest.mark.parametrize(
+    ("window", "compared"),
+    [
+        (("2026-10-01", "2026-10-31"), ("2026-09-01", "2026-09-30")),
+        (("2026-11-01", "2026-11-05"), ("2026-10-01", "2026-10-05")),
+        (("2026-11-05", "2026-12-04"), ("2026-10-06", "2026-11-04")),
+    ],
+)
+async def test_previous_period_follows_calendar_months(
+    api: httpx.AsyncClient, seeded: Summary, window: tuple[str, str], compared: tuple[str, str]
+) -> None:
+    response = await get_overview(
+        seeded, api, compare="previous_period", **{"from": window[0], "to": window[1]}
+    )
+
+    assert response.status_code == 200, response.text
+    meta = response.json()["meta"]
+    assert (meta["compare_window"]["from"], meta["compare_window"]["to"]) == compared

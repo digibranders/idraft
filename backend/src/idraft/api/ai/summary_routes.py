@@ -66,7 +66,8 @@ Summaries = Annotated[SummaryService, Depends(get_summary_service)]
     "20); across all the entities an answer names, its shares add up to 1. With `include=series` "
     "too, each point also holds those cells over the very weeks the point holds (its own "
     "week, or the weeks it pools), as `entities`, without `previous`. "
-    "`compare=previous_period` (as many days just before the window), `compare=previous_year` "
+    "`compare=previous_period` (the same days of the month before for a whole month or a month to "
+    "date, else as many days just before the window), `compare=previous_year` "
     "(the same dates a year earlier; 29 February becomes the 28th) or `compare_from` with "
     "`compare_to` (both or neither, at most 92 days, any position; they win over `compare`) add "
     "`compare_window` and `previous_answers` (the valid answers in scope there), and `previous` "
@@ -137,7 +138,9 @@ async def prompts_summary(
     compare: Annotated[
         SummaryCompare,
         Query(
-            description="`previous_period`: as many days just before the window; "
+            description="`previous_period`: the month before for a whole month, the same days of "
+            "it for a "
+            "month to date, else as many days just before the window; "
             "`previous_year`: the same dates a year earlier. Adds `compare_window`, "
             "`previous_answers` and `previous` cells."
         ),

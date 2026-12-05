@@ -45,7 +45,8 @@ FirstParty = Annotated[FpService, Depends(get_fp_service)]
     "and our referrer rules count (`own_rules`), side by side, and their `difference`; neither is "
     "labelled correct. The figures are a lower bound, and Google AI Mode and Google AI Overview "
     "are not counted (GA4 files them under organic search): `meta.notes` says so. "
-    "`compare=previous_period` (as many days just before the window), `compare=previous_year` or "
+    "`compare=previous_period` (the same days of the month before for a whole month or a month to "
+    "date, else as many days just before the window), `compare=previous_year` or "
     "`compare_from` with `compare_to` (both or neither, at most 92 days; they win over `compare`) "
     "add `compare_window` and `previous` beside each value; `previous` is null unless the "
     "compared window is collected and holds a row for the key. Answers `200` with `connected: "
@@ -62,7 +63,9 @@ async def ai_referrals(
     compare: Annotated[
         SummaryCompare,
         Query(
-            description="`previous_period`: as many days just before the window; "
+            description="`previous_period`: the month before for a whole month, the same days of "
+            "it for a "
+            "month to date, else as many days just before the window; "
             "`previous_year`: the same dates a year earlier. Adds `compare_window` and "
             "`previous` values."
         ),
@@ -116,7 +119,8 @@ async def ai_referrals(
     "final days of `meta.totals_window` (the window cut at the last final day) over all pages, "
     "never by adding landing pages; `data.series` is visits per day and channel over the whole "
     "window and flags the property's current day `partial`, which GA4 may still change. Each "
-    "value has `previous`, the same numbers over `meta.compare_window` (as many days just before "
+    "value has `previous`, the same numbers over `meta.compare_window` (the month before for a "
+    "whole month or a month to date, else as many days just before "
     "the totals window), null unless that period is fully collected and holds a row for the key. "
     "`group_by` is `channel` (default), `source` (source and medium) or `landing_page` (pages the "
     "project knows); `data.rows` are the `limit` largest groups by visits and `meta.groups_total` "

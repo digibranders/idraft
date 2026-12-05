@@ -23,8 +23,8 @@ from tests.conftest import PostgresServer
 GA4 = "ga4_ai_assistant_channel"
 OWN = "own_rules"
 FROM, TO = "2026-11-01", "2026-11-10"
-# The ten days just before FROM and TO.
-PREVIOUS_FROM, PREVIOUS_TO = "2026-10-22", "2026-10-31"
+# The same ten days of the month before: FROM to TO is a month to date.
+PREVIOUS_FROM, PREVIOUS_TO = "2026-10-01", "2026-10-10"
 # The first day a pull stored, long before every window of these tests.
 SINCE = "2026-08-01"
 NOTES = [
@@ -334,6 +334,23 @@ async def test_the_previous_period_sits_beside_each_value(
         "timezone": "UTC",
     }
     assert body["meta"]["notes"] == NOTES
+
+
+async def test_last_month_compares_with_the_whole_month_before_this_month_with_the_same_days(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
+) -> None:
+    workspace, project, owner = await _world(resources, migrated)
+    await _integration(migrated, workspace, project)
+    october = {"from": "2026-10-01", "to": "2026-10-31", "compare": "previous_period"}
+    to_date = {"from": FROM, "to": TO, "compare": "previous_period"}
+
+    last = await _ok(api, workspace, project, owner, **october)
+    this = await _ok(api, workspace, project, owner, **to_date)
+
+    assert last["meta"]["compare_window"]["from"] == "2026-09-01"
+    assert last["meta"]["compare_window"]["to"] == "2026-09-30"
+    assert this["meta"]["compare_window"]["from"] == PREVIOUS_FROM
+    assert this["meta"]["compare_window"]["to"] == PREVIOUS_TO
 
 
 async def test_compare_from_and_compare_to_win_over_compare(

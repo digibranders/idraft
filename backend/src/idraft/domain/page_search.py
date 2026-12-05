@@ -109,12 +109,21 @@ def window_of(start: date | None, end: date | None, final_through: date) -> tupl
     return first, last
 
 
-def _is_calendar_month(first: date, last: date) -> bool:
-    return (
-        first.day == 1
-        and (first.year, first.month) == (last.year, last.month)
-        and last.day == calendar.monthrange(last.year, last.month)[1]
-    )
+def _starts_a_month(first: date, last: date) -> bool:
+    """A whole calendar month, or its first days up to `last`."""
+    return first.day == 1 and (first.year, first.month) == (last.year, last.month)
+
+
+def previous_window(first: date, last: date) -> tuple[date, date]:
+    """The period before `first` to `last`. A month to date is compared with the same days of
+    the month before, cut at its last day (1 to 5 December with 1 to 5 November; 1 to 30 March
+    with 1 to 28 February); a whole month with the whole month before. Any other period is
+    compared with as many days just before it."""
+    if _starts_a_month(first, last):
+        end = first - timedelta(days=1)
+        whole = last.day == calendar.monthrange(last.year, last.month)[1]
+        return end.replace(day=1), end if whole else end.replace(day=min(last.day, end.day))
+    return first - timedelta(days=days_of(first, last)), first - timedelta(days=1)
 
 
 def _year_before(day: date) -> date:
@@ -126,16 +135,12 @@ def _year_before(day: date) -> date:
 
 
 def compare_window(first: date, last: date, compare: Compare) -> tuple[date, date] | None:
-    """The days compared with: a whole calendar month with the month before it, any other
-    period with as many days just before it, or the same dates a year earlier."""
+    """The days compared with: `previous_window`, or the same dates a year earlier."""
     if compare == "none":
         return None
     if compare == "previous_year":
         return _year_before(first), _year_before(last)
-    if _is_calendar_month(first, last):
-        end = first - timedelta(days=1)
-        return end.replace(day=1), end
-    return first - timedelta(days=days_of(first, last)), first - timedelta(days=1)
+    return previous_window(first, last)
 
 
 def _flags(cur: Totals, prev: Totals, cur_days: int, prev_days: int) -> tuple[str, ...]:
