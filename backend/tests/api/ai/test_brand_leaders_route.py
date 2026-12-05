@@ -192,3 +192,16 @@ async def test_a_scope_with_no_answer_still_returns_the_own_brand_with_nothing(
     assert (body["meta"]["total"], body["meta"]["ranked"]) == (0, 0)
     assert body["meta"]["own"]["count"] == 0
     assert uuid.UUID(body["meta"]["own"]["entity_id"]) == world.own
+
+
+async def test_a_brand_is_shown_under_the_spelling_most_answers_use(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
+) -> None:
+    world, _ = await _three_answers(resources, migrated)
+    # One answer wrote a longer spelling, which sorts last: the two that agree win, not the sort
+    await _found(migrated, world, ["a"], "wipro", "Wipro\\")
+    await _found(migrated, world, ["b", "c"], "wipro", "Wipro")
+
+    body = await _leaders(world, api)
+
+    assert [row["name"] for row in body["data"] if row["kind"] == "other"] == ["Wipro"]

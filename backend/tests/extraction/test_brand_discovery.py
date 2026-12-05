@@ -252,3 +252,300 @@ def test_a_list_lead_of_a_term_is_skipped_and_the_vendors_beside_it_stay() -> No
         "3. **Wipro**: an Indian firm in Bengaluru.\n"
     )
     assert _keys(text) == ["crowdstrike", "wipro"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # Markdown escapes the model leaves inside bold text and link text
+        "1. **CrowdStrike\\**: a platform.\n",
+        "1. **CrowdStrike\\: endpoint leader**\n",
+        "1. [CrowdStrike\\](https://example.com/falcon) - a platform.\n",
+    ],
+)
+def test_a_backslash_escape_never_stays_in_a_display_name(text: str) -> None:
+    (fact,) = discover_brands(text, [])
+
+    assert (fact.brand_key, fact.display_name) == ("crowdstrike", "CrowdStrike")
+    assert text[fact.spans[0][0] : fact.spans[0][1]] == "CrowdStrike"
+
+
+def test_a_brand_written_with_and_without_a_backslash_keeps_one_clean_name() -> None:
+    text = "1. **Wipro\\**: managed SOC.\nIn the market, Wipro is also a big name.\n"
+
+    (fact,) = discover_brands(text, [])
+
+    assert (fact.display_name, fact.mention_count) == ("Wipro", 2)
+
+
+def test_a_single_word_that_the_answer_also_writes_in_lower_case_is_not_a_brand() -> None:
+    # `Cyber` and `Incident` are words of the field: the same answer says "cyber" and "incident"
+    text = (
+        "Firms that sell Cyber services also handle every incident for you. "
+        "A Cyber team works on incident response, and cyber risk grows. "
+        "Teams that suffer an Incident call CrowdStrike."
+    )
+
+    assert _keys(text) == ["crowdstrike"]
+
+
+def test_a_single_word_brand_the_answer_never_writes_in_lower_case_is_still_found() -> None:
+    assert _keys("Teams that need endpoint cover pick Wipro or Notion for notes.") == [
+        "wipro",
+        "notion",
+    ]
+
+
+def test_a_single_word_rule_does_not_touch_a_name_of_several_words() -> None:
+    text = "Teams like Cyber Defence Group because every cyber budget is tight.\n"
+
+    assert _keys(text) == ["cyber defence group"]
+
+
+def test_the_criteria_labels_found_on_a_real_project_are_not_brands() -> None:
+    # Single words: a list lead is exempt from the lower case rule, so these are listed
+    text = (
+        "- **Compliance\\:** needs a clear compliance story.\n"
+        "- **Recovery\\:** and recovery times.\n"
+        "- **Technology\\:** technology stack.\n"
+        "- **Splunk\\:** a SIEM.\n"
+    )
+
+    assert _keys(text) == ["splunk"]
+
+
+def test_a_brand_that_is_a_common_word_stays_as_a_list_lead_but_not_in_running_text() -> None:
+    # Expel, Notion and Slack are vendors and words: written as a list item the answer presents
+    # them as one, so the lower case rule leaves them; in a sentence it cannot tell
+    listed = (
+        "1. **Notion**: a workspace, not just a notion.\n- [Slack](   ) - slack in the budget.\n"
+    )
+    running = "Teams that need a workspace use Notion, and one notion fits all."
+
+    assert _keys(listed) == ["notion", "slack"]
+    assert _keys(running) == []
+
+
+def test_a_name_inside_a_domain_an_address_or_a_compound_is_not_the_name_in_lower_case() -> None:
+    # "wipro.com", an address, "crowdstrike.com/services" and "wipro-style" are not
+    # the answer writing the word wipro, sophos or crowdstrike
+    text = (
+        "Buyers shortlist Wipro, Sophos and CrowdStrike. A wipro-style bench helps.\n"
+        "Sources: wipro.com, info\uff20sophos.com, https://crowdstrike.com/services, @wipro, "
+        "www.wipro.com/cyber.\n"
+    )
+
+    assert _keys(text) == ["wipro", "sophos", "crowdstrike"]
+
+
+def test_a_list_lead_keeps_its_name_beside_its_own_source_domain() -> None:
+    text = "- **Wipro\\:** managed SOC.\n\nSource: wipro.com\n"
+
+    assert _keys(text) == ["wipro"]
+
+
+def test_a_phrase_name_with_a_linking_word_is_still_a_name() -> None:
+    names = ["Carbon Black by VMware", "Made in India Cyber", "Banco di Roma", "Casa del Sol"]
+    text = "".join(f"- **{name}**: a vendor.\n" for name in names)
+
+    assert len(_keys(text)) == len(names)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "- **CrowdStrike\\:** Strong choice for continuous monitoring\n",
+        "decision\\:\n\n- **CrowdStrike\\:** First provider I would invite\n",
+    ],
+)
+def test_the_escaped_colon_of_a_bold_lead_leaves_a_clean_name(text: str) -> None:
+    (fact,) = discover_brands(text, [])
+
+    assert (fact.brand_key, fact.display_name, fact.rule) == (
+        "crowdstrike",
+        "CrowdStrike",
+        "list_lead",
+    )
+
+
+def test_an_escaped_number_in_front_of_a_bold_lead_is_not_part_of_the_name() -> None:
+    (fact,) = discover_brands("- **3\\. Deloitte Cyber** - consulting\n", [])
+
+    assert (fact.brand_key, fact.display_name) == ("deloitte cyber", "Deloitte Cyber")
+
+
+def test_a_bold_phrase_with_a_lower_case_word_is_a_criterion_not_a_name() -> None:
+    text = (
+        "- **Incident response\\:** retainer.\n"
+        "- **24\u00d77 emergency response\\:** hotline.\n"
+        "- **CERT-In compliance\\:** audit.\n"
+        "- **Palo Alto Networks\\:** a vendor.\n"
+        "- **Bank of America\\:** a bank.\n"
+        "- **Booz Allen Hamilton\\:** a firm.\n"
+    )
+
+    assert _keys(text) == ["palo alto networks", "bank of america", "booz allen hamilton"]
+
+
+def test_a_dotted_name_keeps_its_own_key_and_does_not_absorb_the_bare_word() -> None:
+    text = "* **Managed.sa:** Focuses on fintechs.\nWe offer managed services. Managed is a word.\n"
+
+    (fact,) = discover_brands(text, [])
+
+    assert (fact.brand_key, fact.display_name) == ("managed.sa", "Managed.sa")
+
+
+@pytest.mark.parametrize(
+    ("name", "key"),
+    [("Managed.sa", "managed.sa"), ("Salesforce, Inc.", "salesforce"), ("Tata Comm.", "tata comm")],
+)
+def test_a_dot_inside_a_name_stays_and_a_dot_at_its_end_goes(name: str, key: str) -> None:
+    assert brand_key(name) == key
+
+
+def test_the_alt_text_of_an_image_is_not_searched_for_names() -> None:
+    text = "![Trustwave - Australian Cyber Conference 2024](   ) We use Zoho CRM."
+
+    assert _keys(text) == ["zoho crm"]
+
+
+def test_the_bare_group_name_tata_is_not_a_brand_but_its_companies_are() -> None:
+    text = "Buyers compare Tata, Tata Communications and Tata Consultancy Services."
+
+    assert _keys(text) == ["tata communications", "tata consultancy services"]
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        *["NBFCs", "NBFC's", "SLAs", "SOCs", "SOCaaS", "MDRaaS", "PCI-DSS", "PCI DSS", "HIPAA"],
+        *["DPDP Act", "IRDAI", "GDPR", "AI-driven", "AI-Driven", "AI-powered", "Cloud-based"],
+        *["Cyber Defense Centers", "Cyber Defence Centre", "Financial Services", "BFSI"],
+    ],
+)
+def test_a_standard_a_regulator_a_plural_acronym_or_a_service_label_is_not_a_brand(
+    name: str,
+) -> None:
+    text = f"1. **{name}**: a topic.\n"
+
+    assert _keys(text) == []
+
+
+def test_real_vendors_that_look_like_acronyms_or_standards_stay() -> None:
+    names = ["HCLTech", "SISA", "SecureWorks", "ESET", "NTT Data", "IBM Security", "Zscaler"]
+    text = "".join(f"- **{name}**: a vendor.\n" for name in names)
+
+    assert _keys(text) == [
+        "hcltech",
+        "sisa",
+        "secureworks",
+        "eset",
+        "ntt data",
+        "ibm security",
+        "zscaler",
+    ]
+
+
+def test_a_phrase_the_answer_also_writes_in_lower_case_is_not_a_brand_but_a_vendor_is() -> None:
+    # Incident Response and Digital Forensics are services: the answer says them in lower case.
+    # Check Point is a vendor: "check" and "point" are words, "check point" is not said.
+    text = (
+        "- **Incident Response**: the first call.\n"
+        "- **Digital Forensics**: after a breach.\n"
+        "- **Check Point**: a vendor.\n"
+        "Good incident response and digital forensics matter; check every point.\n"
+    )
+
+    assert _keys(text) == ["check point"]
+
+
+def test_a_name_followed_by_a_small_number_is_a_numbered_label_not_a_brand() -> None:
+    # `Unit 42` is cut at the digit by the word rule: a name with a number after it is dropped,
+    # a year is not a number of the name
+    assert _keys("We read about Unit 42 and what Wipro 2024 reports say.") == ["wipro"]
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        *["Strengths", "Weaknesses", "Compare", "Limitations"],
+        *["Managed Security Service Providers", "Security Service Providers"],
+        *["Indian BFSI", "Reserve Bank", "Reserve Bank of India", "SWIFT", "SaaS", "PaaS"],
+        *["Incident Response", "Digital Forensics", "DFIR", "Insurance", "Enterprise"],
+        *["Service", "Strong", "Total", "Tier-1", "Big Four", "Evaluation Criteria"],
+    ],
+)
+def test_a_label_a_field_term_a_sector_a_regulator_or_a_standard_is_not_a_brand(
+    name: str,
+) -> None:
+    assert brand_key(name) is None
+
+
+def test_a_sentence_start_name_is_whole_when_its_first_word_is_not_common() -> None:
+    # `Sify` and `Tata` are not words the answer writes in lower case: they are part of the name
+    text = (
+        "Sify Technologies runs a SOC. Tata Communications runs one too. Palo Alto Networks leads."
+    )
+
+    assert _keys(text) == ["sify technologies", "tata communications", "palo alto networks"]
+
+
+def test_the_first_word_of_a_sentence_start_run_goes_when_it_is_a_common_word() -> None:
+    # `Cloud` and `Managed` are words (the answer writes them in lower case): dropped, and what is
+    # left is a lone company suffix, which is not a name
+    text = "Cloud Security is key; cloud tools and managed services help. Managed Services grow."
+
+    assert _keys(text) == []
+
+
+def test_an_opening_verb_or_word_is_dropped_before_the_name_it_leads() -> None:
+    assert _keys("Pick Wipro or Infosys. Consider Zscaler.") == [
+        "wipro",
+        "infosys",
+        "zscaler",
+    ]
+
+
+def test_a_bold_numbered_line_on_its_own_is_a_list_lead_without_its_number_or_abbreviation() -> (
+    None
+):
+    text = "\n\n**1\\. Tata Consultancy Services (TCS)**\n\n- Managed SOC and MDR services\n"
+
+    (fact,) = discover_brands(text, [])
+
+    assert (fact.brand_key, fact.display_name, fact.rule) == (
+        "tata consultancy services",
+        "Tata Consultancy Services",
+        "list_lead",
+    )
+
+
+def test_a_name_in_a_table_cell_comes_out_whole() -> None:
+    text = (
+        "![Tata Consultancy Services (TCS)](   )\n"
+        "| # | Provider | Size |\n|---|---|---|\n"
+        "| 1 | Tata Consultancy Services (TCS) | Large IT services |\n"
+    )
+
+    assert _keys(text) == ["tata consultancy services"]
+
+
+def test_the_name_after_a_sentence_opening_word_is_still_found() -> None:
+    assert _keys("However Salesforce wins. Today Wipro Cyber Defence leads.") == [
+        "salesforce",
+        "wipro cyber defence",
+    ]
+
+
+def test_the_same_company_named_inside_a_sentence_is_found_whole() -> None:
+    assert _keys("Banks pick Sify Technologies or Tata Communications.") == [
+        "sify technologies",
+        "tata communications",
+    ]
+
+
+def test_a_product_line_with_a_three_digit_number_keeps_its_brand() -> None:
+    # Microsoft 365 and Office 365 name a brand and a product; Unit 42 (two digits) is a label
+    text = "Banks run Microsoft 365 and Wipro. Teams use Office 365 or call Unit 42 for help."
+
+    assert _keys(text) == ["microsoft", "wipro", "office"]

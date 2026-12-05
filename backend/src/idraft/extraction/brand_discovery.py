@@ -30,7 +30,9 @@ from dataclasses import dataclass
 from typing import Final, Literal, NamedTuple
 
 # 1: list lead and proper noun rules. 2: `_NOT_BRANDS` (places, terms of the field, an agency).
-DISCOVERY_VERSION: Final = 2
+# 3: no backslash escape or number in a name; a word the answer also writes in lower case, a phrase
+# with a lower case word and the alt text of an image are not brands; `managed.sa` keeps its dot.
+DISCOVERY_VERSION: Final = 3
 MAX_BRANDS_PER_ANSWER: Final = 40
 _MIN_KEY: Final = 2
 _MAX_KEY: Final = 60
@@ -51,6 +53,15 @@ _STOP: Final = frozenset(
     examples cost costs benefits benefit drawbacks advantages disadvantages considerations
     consideration recommendation recommendations comparison comparisons alternatives alternative
     key takeaways takeaway final thoughts bottom line top picks pick best better good great overall
+    strengths strength weaknesses weakness limitations limitation compare capabilities capability
+    many most some while both other several consider pick select today currently typically
+    often usually generally
+    avoid unlike like despite although because since after before during between within across
+    among per via without instead rather whereas meanwhile similarly likewise additionally
+    alternatively specifically notably importantly ultimately check look make ensure prefer opt
+    review see start begin focus expect remember keep get find take add build run set test read
+    plan contact book request ask try
+    service strong total
     verdict faq faqs usage use cases case integrations integration support security performance
     reviews review rating ratings ease setup a an the and or but if so for to of in on at by with
     from this that these those it its they their we you i your our my yes no not also however
@@ -69,13 +80,15 @@ _GENERIC_HEAD: Final = frozenset(
 _GENERIC_TAIL: Final = frozenset(
     """
     support trial available app apps access plan plans tier tiers features pricing integrations
-    reporting automation
+    reporting automation driven powered based enabled center centers centre centres
+    providers provider
     """.split()  # noqa: SIM905
 )
 # Whole names (as `brand_key` writes them) that answers present like a brand and are not one, found
 # on the real answers of a project (Eventus Security, 2026-12-04): places and nationalities, terms
-# of the field and labels of a list, and a national agency. A name that merely holds one of these
-# words (`Tata Communications`, `Response Force Security`) is not affected.
+# of the field and labels of a list, a national agency, and the bare name of a group (`Tata`: its
+# companies are the vendors). A name that merely holds one of these words (`Tata Communications`,
+# `Response Force Security`) is not affected.
 _NOT_BRANDS: Final = frozenset(
     name.strip()
     for name in """
@@ -85,6 +98,13 @@ _NOT_BRANDS: Final = frozenset(
     |managed detection|managed detection and response|mdr|mssp|mssps|managed soc|soc|siem|edr|xdr
     |security operations center|security operations centre|soc as a service
     |cert in
+    |tata
+    |pci dss|pci|hipaa|gdpr|dpdp act|dpdp|dpdpa|irdai|rbi|sebi|nist|soc 2
+    |financial services|banking|bfsi|healthcare
+    |compliance|recovery|ownership|references|technology|sla
+    |incident response|digital forensics|dfir|insurance|enterprise|retail|government|telecom
+    |indian bfsi|reserve bank|reserve bank of india|swift|saas|paas|iaas
+    |tier 1|big four|evaluation criteria
     """.replace("\n", "").split("|")
 )
 _DOMAIN = r"\.(?:com|io|ai|net|org|co|app|dev)\b"
@@ -102,6 +122,11 @@ _ITEM = re.compile(
     re.MULTILINE,
 )
 _SPLIT_LEAD = re.compile(r"\s*[:\u2013\u2014]\s*|\s+-\s+")
+# A numbered line that is only bold text (`**1\. Tata Consultancy Services (TCS)**`): a heading
+_BOLD_HEADING = re.compile(
+    r"^[ \t]*(?:\#{1,6}[ \t]+)?\*\*\d{1,2}\\?[.)][ \t]+(?P<name>[^*\n]{2,70}?)\*\*[ \t]*$",
+    re.MULTILINE,
+)
 # A short Title Case run at the start of an item, ended by a colon or a dash.
 _PLAIN_LEAD = re.compile(rf"^(?P<name>{_NAME})[ ]*(?::|\u2013|\u2014|[ ]-[ ])")
 # The name of a numbered heading: the whole heading, or what comes before a colon or a dash.
@@ -112,6 +137,28 @@ _PROPER = re.compile(rf"\b{_WORD}(?:[ ]{_WORD}){{0,3}}")
 _BOUNDARY = r"[.!?:;|*_>#\u2013\u2014\u2190-\u2bff\U0001f000-\U0001faff-]"
 _SENTENCE_END = re.compile(rf"{_BOUNDARY}[\"')\]]*\s+$|\n\s*(?:[-*\u2022+]|\d{{1,2}}[.)])?\s*$")
 _PAREN = re.compile(r"\s*[(\[].*$")
+# A number the bold text carries in front of the name (`**3\. Deloitte Cyber**`)
+_NUMBER = re.compile(r"^\d{1,2}\\?[.)]\s+")
+# The alt text of an image says what the picture shows, not a brand
+_IMAGE_ALT = re.compile(r"!\[[^\]\n]*\]")
+# A plural acronym (`SLAs`, `NBFC's`) or one as a service (`SOCaaS`); `HCLTech` is neither
+_ACRONYM_FORM = re.compile(r"^(?:[A-Z]{2,}['\u2019]?s|[A-Z]{2,}[a-z]{1,3}[A-Z]{1,3})$")
+# A small number after a name makes it a numbered label (`Unit 42`, `Step 3`); a year is not one
+_NUMBER_AFTER = re.compile(r" \d{1,2}\b")
+# A run of lower case words that stands alone: not part of a domain (`wipro.com`), a path
+# (`crowdstrike.com/services`), an address or a handle (`info@sophos.com`, `@wipro`) or a compound
+# (`wipro-style`), where the word is not the answer writing it as a word
+_LOWER_RUN = re.compile(r"(?<![\w@\uff20/\\.:#-])[a-z]+(?: [a-z]+)*(?![\w@\uff20/\\-]|[.:]\w)")
+# The word that ends many company names; alone it is the rest of a name cut at a sentence start
+_COMPANY_SUFFIX: Final = frozenset(
+    {"technologies", "technology", "communications", "enterprise", "enterprises", "security"}
+    | {"networks", "systems", "solutions", "services", "labs", "group", "software", "consulting"}
+)
+# Lower case words inside a name (`Bank of America`)
+_LINKING: Final = frozenset(
+    {"of", "and", "the", "for", "by", "in", "on", "at", "to", "a", "an"}
+    | {"de", "du", "la", "le", "van", "von", "der", "di", "del", "y", "e"}
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,7 +192,14 @@ def brand_key(name: str) -> str | None:
     domain_form = re.search(_DOMAIN, folded) is not None
     if domain_form:
         folded = folded.split("/")[0]
-    tokens = [token for token in re.split(r"[^\w&+]+|_+", re.sub(_DOMAIN, "", folded)) if token]
+    # A dot inside a token stays (`managed.sa` is a name of its own, its `sa` no legal suffix)
+    tokens = [
+        token
+        for token in (
+            raw.strip(".") for raw in re.split(r"[^\w&+.]+|_+", re.sub(_DOMAIN, "", folded))
+        )
+        if token
+    ]
     while tokens and tokens[0] == "the":
         tokens.pop(0)
     while tokens and tokens[-1] in _LEGAL:
@@ -161,7 +215,20 @@ def brand_key(name: str) -> str | None:
 
 
 def _clean(name: str) -> str:
-    return _PAREN.sub("", name).strip(" \t:.-\u2013\u2014*_`\"'")
+    # A backslash is a markdown escape the model left in bold or link text (`**Wipro\:**`)
+    return _NUMBER.sub("", _PAREN.sub("", name)).strip(" \t:.-\u2013\u2014*_`\"'\\")
+
+
+def _is_acronym_form(name: str) -> bool:
+    """`SLAs`, `NBFC's`, `SOCaaS`: the plural of an acronym or an acronym as a service."""
+    return _ACRONYM_FORM.match(name) is not None
+
+
+def _is_phrase(name: str) -> bool:
+    """`Incident response`, `24x7 emergency response`: a lower case word after the first is a
+    phrase of the answer, a criterion or a label, not a name (`Bank of America` has its linking
+    word)."""
+    return any(word[0].islower() and word not in _LINKING for word in name.split()[1:])
 
 
 def _usable(name: str) -> bool:
@@ -199,7 +266,10 @@ def _bold_lead(group: str, start: int) -> _Candidate:
 
 
 def _list_leads(text: str) -> list[_Candidate]:
-    found: list[_Candidate] = []
+    found: list[_Candidate] = [
+        _Candidate("list_lead", m.group("name"), m.start("name"), m.end("name"))
+        for m in _BOLD_HEADING.finditer(text)
+    ]
     for item in _ITEM.finditer(text):
         rest = item.group("rest")
         base = item.start("rest")
@@ -221,12 +291,27 @@ def _starts_sentence(text: str, start: int) -> bool:
     return start == 0 or _SENTENCE_END.search(text[max(0, start - 4) : start]) is not None
 
 
+def _lowercase_phrases(text: str) -> frozenset[str]:
+    """Every run of one to four words the answer writes in lower case: a name the answer also
+    writes that way (`incident response`, `cyber`) is a common phrase, not a brand."""
+    found: set[str] = set()
+    for run in _LOWER_RUN.finditer(text):
+        words = run.group().split(" ")
+        for start in range(len(words)):
+            for end in range(start + 1, min(start + 4, len(words)) + 1):
+                found.add(" ".join(words[start:end]))
+    return frozenset(found)
+
+
 def _is_term(word: str) -> bool:
     """`CRM`, `API`, `SEO`: a short all-capitals word in running text is a term, not a brand."""
     return word.isupper() and len(word) <= 4
 
 
-def _proper_nouns(text: str) -> list[_Candidate]:
+def _proper_nouns(text: str, common: frozenset[str]) -> list[_Candidate]:
+    """`common` holds the words the answer writes in lower case, with `_STOP`: the first word of a
+    sentence is dropped when it is one of them (`Today Wipro`, `Choose Wipro`), and kept when it is
+    not (`Tata Communications`, `Palo Alto Networks`), because then it belongs to the name."""
     found: list[_Candidate] = []
     for match in _PROPER.finditer(text):
         run = match.group()
@@ -235,9 +320,15 @@ def _proper_nouns(text: str) -> list[_Candidate]:
         if not _starts_sentence(text, match.start()):
             found.append(_Candidate("proper_noun", run, match.start(), match.end()))
             continue
-        # The first word of a sentence or a line is capitalised anyway: it says nothing
         first, _, rest = run.partition(" ")
-        if rest and not _is_term(rest):
+        if rest and _is_term(rest):
+            continue
+        if rest and first.casefold() not in common:
+            found.append(_Candidate("proper_noun", run, match.start(), match.end()))
+            continue
+        # A common first word is capitalised anyway: it says nothing. A lone suffix
+        # (`Technologies` of `Cloud Technologies`) is the rest of a company, not one
+        if rest and not _is_term(rest) and rest.casefold() not in _COMPANY_SUFFIX:
             found.append(
                 _Candidate("proper_noun", rest, match.start() + len(first) + 1, match.end())
             )
@@ -250,10 +341,14 @@ def discover_brands(shown: str, claimed: Sequence[tuple[int, int]]) -> tuple[Bra
     so noise in the running text cannot push a listed brand out."""
     leads = _list_leads(shown)
     lead_spans = _Spans([(lead.start, lead.end) for lead in leads])
-    claimed_spans = _Spans(claimed)
+    claimed_spans = _Spans([*claimed, *(m.span() for m in _IMAGE_ALT.finditer(shown))])
+    lowercase = _lowercase_phrases(shown)
+    common = _STOP | _GENERIC_HEAD | lowercase
     # A name the list rule found is not counted again by the proper noun rule
     candidates = leads + [
-        noun for noun in _proper_nouns(shown) if not lead_spans.touches(noun.start, noun.end)
+        noun
+        for noun in _proper_nouns(shown, common)
+        if not lead_spans.touches(noun.start, noun.end)
     ]
     found: dict[str, BrandFact] = {}
     for candidate in sorted(candidates, key=lambda c: (_RANK[c.rule], c.start)):
@@ -262,6 +357,23 @@ def discover_brands(shown: str, claimed: Sequence[tuple[int, int]]) -> tuple[Bra
         # The key can be longer than the name shown (`Æ` is "ae"): the table keeps names of
         # at least `_MIN_KEY` characters, so a shorter one is never a brand
         if key is None or len(name) < _MIN_KEY:
+            continue
+        # `Cyber` or `Incident Response`, when the same answer also says "cyber" or "incident
+        # response" in lower case, is a word of the field or a label, not a brand
+        if (
+            _is_phrase(name)
+            or _is_acronym_form(name)
+            or (
+                name.replace(" ", "").isalpha()
+                and name.casefold() in lowercase
+                # One word is told from a vendor that is also a word (Expel, Notion, Slack) only
+                # in running text: a list lead presents it as an item, so it stays
+                and (" " in name or candidate.rule == "proper_noun")
+            )
+        ):
+            continue
+        # `Unit 42` is cut at its digit by the word rule; what is left is not the name
+        if candidate.rule == "proper_noun" and _NUMBER_AFTER.match(shown, candidate.end):
             continue
         # The offset is where the name shown starts, after anything `_clean` trimmed
         start = candidate.start + candidate.raw.index(name)
