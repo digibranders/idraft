@@ -56551,7 +56551,7 @@
     },
     "/api/v1/workspaces/{workspace_id}/projects/{project_id}/keyword-groups": {
       "get": {
-        "description": "In path order. `flat` lists every group with empty `children`. `keyword_count` counts the active tracked keywords in the group or under it, once each.",
+        "description": "In path order. `flat` lists every group with empty `children`. `keyword_count` counts the active tracked keywords in the group or under it, once each. With `filter[search_engine]` only that search engine's keywords count.",
         "operationId": "list_groups_api_v1_workspaces__workspace_id__projects__project_id__keyword_groups_get",
         "parameters": [
           {
@@ -56586,6 +56586,28 @@
               ],
               "title": "Format",
               "type": "string"
+            }
+          },
+          {
+            "description": "Count only the keywords of this search engine. Left out: both.",
+            "in": "query",
+            "name": "filter[search_engine]",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "google",
+                    "bing"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Count only the keywords of this search engine. Left out: both.",
+              "title": "Filter[Search Engine]"
             }
           }
         ],

@@ -8,9 +8,9 @@ from typing import Any
 import httpx
 
 from idraft.api.resources import Resources
-from tests.api.auth.support import Workspace, fetch, make_workspace
+from tests.api.auth.support import Workspace, execute, fetch, make_workspace
 from tests.api.entities.support import Caller, member, problem
-from tests.api.keywords.support import errors, keyword_project, project_url, tracked_id
+from tests.api.keywords.support import bing_twin, errors, keyword_project, project_url, tracked_id
 from tests.conftest import PostgresServer
 
 
@@ -398,3 +398,33 @@ async def test_archived_keywords_join_a_group_and_deleted_ones_do_not(
     added = await _members(api, workspace, project, owner, pricing, [archived, deleted])
 
     assert added.json()["data"] == {"added": 1}
+
+
+async def test_the_search_engine_filter_counts_the_keywords_of_one_engine(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
+) -> None:
+    workspace, project, owner = await _owner(resources, migrated)
+    pricing = await _group(api, workspace, project, owner, "Pricing")
+    await tracked_id(api, workspace, project, owner, "crm", group_ids=[pricing])
+    twin = await bing_twin(migrated, project, "crm")
+    await execute(
+        migrated,
+        "INSERT INTO seo.keyword_group_members (group_id, tracked_keyword_id, project_id, "
+        "workspace_id) VALUES ($1, $2, $3, $4)",
+        uuid.UUID(pricing),
+        twin,
+        project,
+        workspace.id,
+    )
+
+    async def count(**params: str) -> int:
+        response = await api.get(
+            project_url(workspace, project, "keyword-groups"),
+            params={"format": "flat", **params},
+            headers=owner.headers,
+        )
+        return _flat(response)["Pricing"][1]
+
+    assert await count() == 2
+    assert await count(**{"filter[search_engine]": "google"}) == 1
+    assert await count(**{"filter[search_engine]": "bing"}) == 1

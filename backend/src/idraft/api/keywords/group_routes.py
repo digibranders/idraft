@@ -73,15 +73,25 @@ def _node(branch: GroupBranch) -> KeywordGroupNode:
     "",
     summary="Keyword groups as a tree or flat",
     description="In path order. `flat` lists every group with empty `children`. "
-    "`keyword_count` counts the active tracked keywords in the group or under it, once each.",
+    "`keyword_count` counts the active tracked keywords in the group or under it, once each."
+    " With `filter[search_engine]` only that search engine's keywords count.",
 )
 async def list_groups(
     project_id: UUID,
     access: ReadData,
     groups: Groups,
     format: Annotated[Literal["tree", "flat"], Query()] = "tree",
+    search_engine: Annotated[
+        Literal["google", "bing"] | None,
+        Query(
+            alias="filter[search_engine]",
+            description="Count only the keywords of this search engine. Left out: both.",
+        ),
+    ] = None,
 ) -> KeywordGroupTree:
-    branches = await groups.list_groups(access, project_id, tree=format == "tree")
+    branches = await groups.list_groups(
+        access, project_id, tree=format == "tree", search_engine=search_engine
+    )
     return KeywordGroupTree(data=[_node(branch) for branch in branches])
 
 

@@ -86,11 +86,18 @@ class GroupService:
         return workspace_transaction(self._sessions, access.workspace_id, user_id=access.user_id)
 
     async def list_groups(
-        self, access: WorkspaceAccess, project_id: UUID, *, tree: bool
+        self,
+        access: WorkspaceAccess,
+        project_id: UUID,
+        *,
+        tree: bool,
+        search_engine: str | None = None,
     ) -> list[GroupBranch]:
         async with self._transaction(access) as db:
             await self._project(db, access, project_id)
-            found = await groups.list_groups(db, access.workspace_id, project_id)
+            found = await groups.list_groups(
+                db, access.workspace_id, project_id, search_engine=search_engine
+            )
         return arrange(found, tree=tree)
 
     async def create(

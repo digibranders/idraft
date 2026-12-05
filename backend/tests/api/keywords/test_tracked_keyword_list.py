@@ -17,6 +17,7 @@ from tests.api.entities.support import Caller, member, problem
 from tests.api.keywords.support import (
     LOCATION,
     OTHER_LOCATION,
+    bing_twin,
     errors,
     group,
     keyword_project,
@@ -478,3 +479,22 @@ async def test_a_cursor_is_bound_to_its_project(
     )
 
     assert problem(elsewhere) == (400, "invalid_cursor")
+
+
+async def test_the_list_reads_both_engines_unless_one_is_named(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
+) -> None:
+    workspace, project, owner = await _owner(resources, migrated)
+    await tracked_id(api, workspace, project, owner, "crm")
+    await bing_twin(migrated, project, "crm")
+
+    both = await _list(api, workspace, project, owner)
+    google = await _list(api, workspace, project, owner, **{"filter[search_engine]": "google"})
+    bing = await _list(api, workspace, project, owner, **{"filter[search_engine]": "bing"})
+
+    assert sorted(row["search_engine"] for row in both.json()["data"]) == ["bing", "google"]
+    assert both.json()["page"]["total"] == 2
+    for response, engine in ((google, "google"), (bing, "bing")):
+        assert _texts(response) == ["crm"]
+        assert response.json()["data"][0]["search_engine"] == engine
+        assert response.json()["page"]["total"] == 1
