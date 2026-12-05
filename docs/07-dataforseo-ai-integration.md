@@ -116,7 +116,9 @@ Same shape; no `force_web_search`; optional `location_coordinate` (`lat,lng,radi
 
 ## 4. Scheduling, replicates and turnaround
 
-### 4.1 Replicates
+### 4.1 Replicates (not built)
+
+The base plan asks one answer per platform per country in each run (`BASE_PLAN.answers_per_engine = 1`, `backend/src/idraft/domain/ai_engines.py:78-169`). The design below stays for when replicates are built.
 
 - Each replicate is its own provider task with its own `ops.collection_tasks` row (`replicate_index` 1..R).
 - Replicates of the same prompt-engine are spread through the run window: replicate r is scheduled at `window_start` plus the stagger offset of doc 21 section 3.3 `+ (r - 1) * 20 minutes`. This reduces the chance that the provider serves identical cached answers and reduces correlation with short-lived backend states.
@@ -124,11 +126,11 @@ Same shape; no `force_web_search`; optional `location_coordinate` (`lat,lng,radi
 
 ### 4.2 Default engine set and sampling (V1)
 
-| Engine | Default | Replicates (priority subset / rest) | Cadence |
+| Engine | Default | Answers per run (replicates are not built, section 4.1) | Cadence |
 |---|---|---|---|
-| `chatgpt_web` | on | 3 / 1 | every second day |
-| `gemini_web` | on | 3 / 1 | every second day |
-| `google_ai_mode` | on | 1 / 1 | every second day |
+| `chatgpt_web` | on | 1 | every second day |
+| `gemini_web` | on | 1 | every second day |
+| `google_ai_mode` | on | 1 | every second day |
 | `google_ai_overview` | on, keyword-level only (collected with rank tracking at no extra task cost; prompts are not sent through SERPs by default) | 1 | with rank checks |
 
 The choice between `chatgpt_web` and `chatgpt_web_forced_search` as the default ChatGPT series is made after S-04 measures, on 200 prompts (doc 01 section 12), the citation presence rate and fan-out presence rate for both variants. Decision rule: if the natural variant returns citations on at least 60% of commercial-intent prompts, the natural variant is the default because it better represents what users see; otherwise the forced variant is the default and the UI labels the series "ChatGPT (web search forced)".
@@ -206,20 +208,20 @@ HTML endpoints (`task_get/html`) are not used in V1. They cost the same, and we 
 ### 7.2 Formulas
 
 ```
-observations_per_month(engine) = prompts_per_week * 4.33 * replicates(engine)
+observations_per_month(engine) = prompts * (365 / 24) * answers_per_engine     (every second day)
 cost(engine) = observations_per_month(engine) * unit_price(engine, mode)
 ```
 
-V1 default design (1,000 prompts per week, priority subset of 100 prompts at 3 replicates on ChatGPT and Gemini, all others 1 replicate, AI Mode 1 replicate, AI Overview from rank tracking):
+V1 default design (1,000 prompts, one answer per engine, AI Overview from rank tracking; the base plan caps a workspace at 150 prompts, so this is a scale figure; `backend/src/idraft/domain/ai_engines.py:172-179`):
 
 ```
-ChatGPT: (900 * 1 + 100 * 3) * 4.33 = 5,196 tasks * $0.0012 = $6.24
-Gemini:  5,196 tasks * $0.0012                             = $6.24
-AI Mode: 1,000 * 4.33 = 4,330 tasks * $0.0012              = $5.20
-Total AI prompt collection (standard queue)                ≈ $17.68 per month
+ChatGPT: 1,000 * 15.21 = 15,208 tasks * $0.0012 = $18.25
+Gemini:  15,208 tasks * $0.0012                 = $18.25
+AI Mode: 15,208 tasks * $0.0012                 = $18.25
+Total AI prompt collection (standard queue)     ≈ $54.75 per month
 ```
 
-Scenario tables for 100 to 10,000 prompts per week and for 100,000 and 1,000,000 observations per month are in [27-cost-model.md](27-cost-model.md) section 4.
+Scenario tables for 100 to 10,000 prompts and for 100,000 and 1,000,000 observations per month are in [27-cost-model.md](27-cost-model.md) section 4.
 
 Official API benchmarks through LLM Responses cost roughly 5x to 50x more per observation with cheap search-capable models and several hundred times with flagship models (documented examples range from about $0.007 to $0.55 per call; verified doc examples; S-16 measures our pinned models). This is why they are a small, optional benchmark sample.
 

@@ -59,8 +59,8 @@ Each tracked keyword has a **depth profile** (project default, overridable per k
 What each profile can report is stated explicitly in the UI and API:
 
 - Daily series are exact for positions 1 to 100. A keyword outside the top 100 on a daily check is recorded as **"over 100"** (`organic_rank = NULL`, `depth_requested = 100`), never as unranked. Older readings taken at depth 10, 20 or 50 keep their depth and read "not in the top N" until the keyword is checked again.
-- Top-100 counts, "entered top 100" and "lost from top 100" events are computed only from deep checks.
-- Charts plot positions 21 to 100 as weekly points and show the daily "beyond top 20" band as a shaded region, not as a line.
+- Top-100 counts, "entered top 100" and "lost from top 100" events are computed from checks at depth 100, which is every check taken since 2026-11-04.
+- Charts plot every check as a daily point, because every check reads the top 100 (decision of 2026-11-04, section 2.2). A keyword on the `weekly` profile has one point a week.
 
 This is the depth-aware null rule. It is the reason `seo.domain_rank_observations` stores `depth_requested` on every row. See [09-rank-tracking-methodology.md](09-rank-tracking-methodology.md) section 3.
 

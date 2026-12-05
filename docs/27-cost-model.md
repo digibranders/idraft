@@ -1,7 +1,7 @@
 # 27. Cost Model and Provider Cost Metering
 
 Status: Draft for architecture freeze
-Last updated: 2026-10-31
+Last updated: 2026-12-05
 Price basis: DataForSEO, Cloudflare R2 and LLM vendor prices verified 2026-09-29 (`research/01`, `02`, `04`, `08`). The Hostinger price is not verified here: the owner enters it from the invoice. All figures USD, excluding tax.
 Related: [ADR-023](adr/ADR-023-shared-hostinger-vps.md), [ADR-022](adr/ADR-022-python-backend-simplified-platform.md), [06-dataforseo-seo-integration.md](06-dataforseo-seo-integration.md) section 6, [07-dataforseo-ai-integration.md](07-dataforseo-ai-integration.md) section 7, [23-backup-disaster-recovery.md](23-backup-disaster-recovery.md) section 14, [28-data-growth-scaling.md](28-data-growth-scaling.md)
 
@@ -44,25 +44,33 @@ Calendar conventions: a month is 30 days for daily schedules and 4.33 weeks for 
 
 ### 3.1 Per tracked keyword per month (desktop, standard queue)
 
-| Depth profile ([06](06-dataforseo-seo-integration.md) section 2.2) | Pages per month | SERP cost | + AIO surcharge, additive (20% of checks async) | + AIO surcharge, multiplier reading (20% async) |
-|---|---|---|---|---|
-| `weekly` (top 100 weekly) | 43.3 | $0.0260 | $0.0265 | $0.0312 |
-| `light` (top 10 daily, top 100 weekly) | 69.0 | $0.0414 | $0.0450 | $0.0497 |
-| **`standard` (top 20 daily, top 100 weekly), default** | 94.7 | **$0.0568** | **$0.0604** | **$0.0682** |
-| `deep` (top 50 daily, top 100 weekly) | 171.7 | $0.1030 | $0.1066 | $0.1236 |
-| `full` (top 100 daily) | 300.0 | $0.1800 | $0.1836 | $0.2160 |
+Every profile checks depth 100 on every check day. `light`, `standard`, `deep` and `full` check every day; `weekly` and `weekly_light` check once a week, on the project's deep-check weekday (default Monday). `until_own_match_100` is not offered. `backend/src/idraft/ranks/depth.py:15-23`; decision of 2026-11-04 in [06](06-dataforseo-seo-integration.md) section 2.2. The default is `full`.
+
+| Depth profile ([06](06-dataforseo-seo-integration.md) section 2.2) | Pages per month | SERP cost | + poison pass | + AIO surcharge, additive (20% of checks async) | Total, additive | Total, multiplier reading (20% async) |
+|---|---|---|---|---|---|---|
+| `weekly`, `weekly_light` (top 100 weekly) | 43.3 | $0.0260 | $0.0026 | $0.0005 | $0.0291 | $0.0338 |
+| **`full` (top 100 daily), default**; `light`, `standard` and `deep` cost the same | 300.0 | $0.1800 | $0.0180 | $0.0036 | **$0.2016** | **$0.2340** |
+
+Arithmetic, one line per figure (a month is 30 days for daily and 4.33 weeks for weekly, section 1):
+
+- Daily SERP: 30 checks x 10 pages x $0.0006 = $0.1800.
+- Daily poison pass: 30 tasks x 1 unit x $0.0006 = $0.0180 (`providers/dataforseo/serp.py:84-106`, section 1).
+- Daily AIO, additive: 30 checks x 20% async x $0.0006 = $0.0036. Total additive: $0.1800 + $0.0180 + $0.0036 = $0.2016.
+- Daily, multiplier reading: $0.1800 x 1.2 = $0.2160, plus $0.0180 = $0.2340.
+- Weekly SERP: 4.33 checks x 10 pages x $0.0006 = $0.0260. Poison: 4.33 x $0.0006 = $0.0026. AIO, additive: 4.33 x 20% x $0.0006 = $0.0005. Total additive: $0.0291. Multiplier reading: $0.0260 x 1.2 = $0.0312, plus $0.0026 = $0.0338.
+- The planner's own estimate (`collectors/seo_rank.py:421-441`) charges the AIO unit and the poison unit on every queued task: 30 x (10 + 1 + 1) x $0.0006 = $0.2160 a month daily, $0.0312 weekly (4.33 x 12 x $0.0006). That is the worst case of the AIO reading.
 
 The 20% async-AIO share is a placeholder until spike S-03 measures it. Mobile tracking doubles the cost for keywords tracked on both devices.
 
-### 3.2 Scenarios requested in the brief (desktop, standard queue, SERP cost only)
+### 3.2 Scenarios requested in the brief (desktop, standard queue, SERP pages only)
 
-| Keywords | Weekly (top 100) | Daily, `standard` profile (recommended) | Daily, top 100 every day |
-|---|---|---|---|
-| 1,000 | $26.00 | $56.80 | $180.00 |
-| 5,000 | $130.00 | $284.00 | $900.00 |
-| 10,000 | $260.00 | $568.00 | $1,800.00 |
+| Keywords | Weekly (top 100) | Daily, top 100 (every daily profile, default) |
+|---|---|---|
+| 1,000 | $26.00 | $180.00 |
+| 5,000 | $130.00 | $900.00 |
+| 10,000 | $260.00 | $1,800.00 |
 
-Add up to about 20% for the async AIO surcharge in the worst reading, and double for desktop plus mobile.
+Add 10% for the poison pass (1 unit on 10 pages), up to about 20% for the async AIO surcharge in the worst reading, and double for desktop plus mobile. Section 8 uses the totals of section 3.1.
 
 ### 3.3 Per SERP observation
 
@@ -81,24 +89,30 @@ Add up to about 20% for the async AIO surcharge in the worst reading, and double
 
 ### 4.1 Per prompt per month (standard queue)
 
-| Design | Tasks per prompt per week | Cost per prompt per month |
+The base plan asks every active prompt once every second day, one answer per platform per country, on the standard queue, at most 150 prompts (`backend/src/idraft/domain/ai_engines.py:78-169`, `ai/schedule.py:1-85`, migration `0058_ai_answers_every_second_day.py`). A month holds 365 / 24 = 15.2 runs (the same average `monthly_cost` uses). Replicates are not built: `answers_per_engine` is 1.
+
+| Design | Tasks per prompt per month | Cost per prompt per month |
 |---|---|---|
-| 3 engines (ChatGPT, Gemini, AI Mode), 1 replicate | 3 | $0.0156 |
-| 3 engines, 3 replicates on ChatGPT and Gemini, 1 on AI Mode | 7 | $0.0364 |
-| **V1 default** (1,000 prompts: priority subset of 100 at 3 replicates on ChatGPT and Gemini) | 3.4 average | **$0.0177** |
-| 4 engines incl. ChatGPT forced-search variant as an extra series, 1 replicate | 4 | $0.0208 |
+| **V1 default:** 3 engines (ChatGPT, Gemini, AI Mode), 1 answer each, every second day | 3 x 15.2 = 45.6 | 45.6 x $0.0012 = **$0.0548** |
+| 2 engines, 1 answer each | 2 x 15.2 = 30.4 | 30.4 x $0.0012 = $0.0365 |
+| 4 engines incl. ChatGPT forced-search variant as an extra series (not built) | 4 x 15.2 = 60.8 | 60.8 x $0.0012 = $0.0730 |
 
 AI Overview is keyword-level and comes with rank tracking; it is not charged per prompt.
 
 ### 4.2 Scenarios requested in the brief
 
-| Prompts per week | 3 engines, 1 replicate | 3 engines, 3/3/1 replicates | Live mode, 3 engines, 1 replicate |
-|---|---|---|---|
-| 100 | $1.56 | $3.64 | $5.20 |
-| 500 | $7.79 | $18.19 | $25.98 |
-| 1,000 | $15.59 | $36.37 | $51.96 |
-| 5,000 | $77.94 | $181.86 | $259.80 |
-| 10,000 | $155.88 | $363.72 | $519.60 |
+The base plan caps a workspace at 150 prompts; the larger rows are scale scenarios.
+
+| Prompts | 3 engines, every second day, standard queue | Live mode, 3 engines, every second day |
+|---|---|---|
+| 100 | $5.48 | $18.25 |
+| 150 (base plan maximum) | $8.21 | $27.38 |
+| 500 | $27.38 | $91.25 |
+| 1,000 | $54.75 | $182.50 |
+| 5,000 | $273.75 | $912.50 |
+| 10,000 | $547.50 | $1,825.00 |
+
+Arithmetic: prompts x 45.6 tasks x $0.0012 (standard) or x $0.004 (live). For 1,000 prompts: 1,000 x 45.625 x $0.0012 = $54.75, and 1,000 x 45.625 x $0.004 = $182.50.
 
 ### 4.3 Per AI observation
 
@@ -131,10 +145,10 @@ Official API benchmarks via LLM Responses cost roughly 5x to 50x per observation
 
 ## 7. Storage and bandwidth
 
-| Item | 1,000 kw daily + 1,000 prompts/week | 5,000 kw daily + 1,000 prompts/week | 10,000 kw daily (top 100 every day) + 10,000 prompts/week |
+| Item | 1,000 kw daily + 1,000 prompts | 5,000 kw daily + 1,000 prompts | 10,000 kw daily + 10,000 prompts |
 |---|---|---|---|
-| R2 raw SERP per month (depth 20: 20 KB, depth 100: 60 KB compressed, assumption until S-02) | 0.8 GB | 3.9 GB | 18 GB |
-| R2 raw AI per month (8 KB compressed per observation) | 0.12 GB | 0.12 GB | 2.4 GB |
+| R2 raw SERP per month (depth 100: 60 KB compressed, assumption until S-02; every check is depth 100) | 1.8 GB | 9.0 GB | 18 GB |
+| R2 raw AI per month (8 KB compressed per observation, 45.6 observations per prompt per month) | 0.37 GB | 0.37 GB | 3.65 GB |
 | R2 steady state (SERP raw 400 days, AI raw kept) | about 12 GB after 13 months | about 52 GB | about 265 GB after 13 months, growing with AI |
 | R2 storage cost at steady state | about $0.02 | about $0.63 | about $3.75 |
 | R2 Class A operations | under the 1M free tier | under the free tier | about 0.5M per month: free |
@@ -142,7 +156,9 @@ Official API benchmarks via LLM Responses cost roughly 5x to 50x per observation
 | Hostinger bandwidth | plan transfer allowance not verified here (verify in hPanel); egress is small | same | same |
 | Database growth | covered by idraft's 90 GB disk budget | covered through about year 2 | needs a dedicated host in year 1 (doc 28 section 2.3) |
 
-Storage and bandwidth are negligible compared with collection costs at every scale we model.
+The two raw volume rows are recomputed for depth 100 on every check (SERP: keywords x 30 x 60 KB) and the every-second-day AI cadence (AI: prompts x 45.6 x 8 KB). The rows from steady state down to database growth, and the storage column of section 8, are out of date: they were computed from the old volumes (depth 20 daily, 1,000 prompts a week) and are not recomputed here, so read them as lower bounds.
+
+Storage and bandwidth are small compared with collection costs at every scale we model.
 
 Files on page notes (the Notes tab) sit in the same fixed R2 line and write nothing to `ops.provider_cost_events` or `ops.cost_daily`: at the cap of 1 GiB per workspace they cost at most 1 GiB times $0.015 per GB-month, about $0.016 a month, and R2 egress is free.
 
@@ -152,28 +168,27 @@ Files on page notes (the Notes tab) sit in the same fixed R2 line and write noth
 
 | Scenario | Host (fixed) | SEO collection | AI collection | Research | Optional API validation | Storage (R2) | **Total** |
 |---|---|---|---|---|---|---|---|
-| **A. V1 target:** 1,000 prompts/week (V1 default design) + 1,000 keywords daily (`standard`) | `H` | $56.80 to $68.20 | $17.68 | $3 | $0 to $35 | $1 | **H + $78 to $125** |
-| **B.** 1,000 prompts/week + 5,000 keywords daily (`standard`) | `H` | $284 to $341 | $17.68 | $10 | $0 to $35 | $1 | **H + $313 to $406** |
-| **C.** 1,000 prompts/week + 5,000 keywords daily at top 100 every day | `H` | $900 to $1,080 | $17.68 | $10 | $0 to $35 | $2 | **H + $930 to $1,145** |
-| **D. Growth:** 5,000 prompts/week (3/3/1 replicates) + 10,000 keywords (`standard`, 20% also mobile) | `H16` (dedicated 16 GB VPS, step 1 of doc 28 section 7) | $682 to $818 | $181.86 | $15 | $35 | $3 | **H16 + $917 to $1,053** |
-| **E. Scale:** 10,000 prompts/week (3/3/1) + 30,000 keywords (`standard`) on a dedicated 32 GB VPS or a separate database host | `H32` (or `H16` + a database host) | $1,704 to $2,046 | $363.72 | $30 | $50 | $10 | **H32 + $2,158 to $2,500** |
+| **A. V1 target:** 1,000 prompts (every second day) + 1,000 keywords daily (top 100) | `H` | $201.60 to $234.00 | $54.75 | $3 | $0 to $35 | $1 | **H + $260 to $328** |
+| **B.** 1,000 prompts + 5,000 keywords daily (top 100) | `H` | $1,008 to $1,170 | $54.75 | $10 | $0 to $35 | $1 | **H + $1,074 to $1,271** |
+| **C.** 1,000 prompts + 5,000 keywords on the `weekly` profile (top 100 once a week) | `H` | $145.50 to $169.00 | $54.75 | $10 | $0 to $35 | $1 | **H + $211 to $270** |
+| **D. Growth:** 5,000 prompts + 10,000 keywords (daily, top 100, 20% also mobile) | `H16` (dedicated 16 GB VPS, step 1 of doc 28 section 7) | $2,419 to $2,808 | $273.75 | $15 | $35 | $3 | **H16 + $2,746 to $3,135** |
+| **E. Scale:** 10,000 prompts + 30,000 keywords (daily, top 100) on a dedicated 32 GB VPS or a separate database host | `H32` (or `H16` + a database host) | $6,048 to $7,020 | $547.50 | $30 | $50 | $10 | **H32 + $6,686 to $7,658** |
 
-Fixed infra is the Hostinger share plus any snapshot charge (section 2); R2 sits in the storage column. Ranges on SEO collection come from the unresolved async AIO billing reading (section 3.1). The largest single lever is depth: moving 5,000 keywords from top 100 daily to the `standard` profile saves about $616 per month (scenario B vs C). Scenarios A to C fit the shared host; D and E assume the dedicated-host steps of doc 28 section 7 have fired.
+Fixed infra is the Hostinger share plus any snapshot charge (section 2); R2 sits in the storage column. The storage column was not recomputed for the larger raw volumes of section 7, so it is a floor. Ranges on SEO collection come from the unresolved async AIO billing reading (section 3.1). SEO collection is the per-keyword total of section 3.1 times the keyword count, including the poison pass: $0.2016 to $0.2340 for a daily keyword, $0.0291 to $0.0338 for a weekly one, and 1.2 x for the 20% also tracked on mobile in scenario D. Examples: A is 1,000 x $0.2016 = $201.60 and 1,000 x $0.2340 = $234.00; B is 5,000 x $0.2016 = $1,008 and 5,000 x $0.2340 = $1,170; C is 5,000 x $0.0291 = $145.50 and 5,000 x $0.0338 = $169.00; D is 10,000 x 1.2 x $0.2016 = $2,419 and 10,000 x 1.2 x $0.2340 = $2,808; E is 30,000 x $0.2016 = $6,048 and 30,000 x $0.2340 = $7,020. AI collection is prompts x $0.0548 (section 4.1): 1,000 gives $54.75, 5,000 gives $273.75, 10,000 gives $547.50. The base plan caps a workspace at 150 prompts, so scenarios with more are scale scenarios. Cadence is now the largest single lever: moving 5,000 keywords from daily to the `weekly` profile saves about $860 to $1,000 a month of SEO collection (scenario B vs C: $1,008 less $145.50, $1,170 less $169.00). Scenarios A to C fit the shared host; D and E assume the dedicated-host steps of doc 28 section 7 have fired.
 
 ## 9. Unit economics (for pricing)
 
 | Unit | Cost at V1 defaults | Notes |
 |---|---|---|
-| Cost per tracked SEO keyword per month (desktop, `standard`) | $0.057 to $0.068 | Commercial rank trackers charge about $0.07 to $0.28 per daily-tracked keyword per month (`research/07-commercial-competitors.md`) |
-| Cost per tracked keyword per month (weekly top 100) | $0.026 to $0.031 | |
-| Cost per AI prompt per month (3 engines, 1 replicate) | $0.0156 | |
-| Cost per AI prompt per month (V1 default mix) | $0.0177 | |
+| Cost per tracked SEO keyword per month (desktop, daily, top 100) | $0.202 to $0.234 | Commercial rank trackers charge about $0.07 to $0.28 per daily-tracked keyword per month (`research/07-commercial-competitors.md`) |
+| Cost per tracked keyword per month (weekly top 100) | $0.029 to $0.034 | |
+| Cost per AI prompt per month (3 engines, 1 answer each, every second day) | $0.0548 | V1 default, section 4.1 |
 | Cost per SERP observation | $0.0006 per 10 results | |
 | Cost per AI observation | $0.0012 | Commercial AI trackers charge about $0.007 to $0.08 per response (research/07) |
 | Cost per 1,000 SERP observations | $0.60 (depth 10), $1.20 (depth 20), $6.00 (depth 100) | |
 | Cost per 1,000 AI observations | $1.20 | |
 | Fixed cost per project (V1, 10 projects sharing idraft's half of the host) | `(H + $1) / 10` | Fixed infrastructure (`H` plus R2 about $1) divided evenly; falls with more projects |
-| Example project: 1,000 keywords + 250 prompts | about $57 + $4.40 = **about $61.40 per month, plus `(H + $1) / 10`** | before margin, support and development costs |
+| Example project: 1,000 keywords + 250 prompts | about $202 + $13.70 = **about $215.70 per month, plus `(H + $1) / 10`** | before margin, support and development costs |
 
 ## 10. Cost metering (built from day one)
 

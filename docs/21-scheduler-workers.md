@@ -16,22 +16,26 @@ Related: [03-system-architecture.md](03-system-architecture.md) sections 5 to 7,
 
 | Workload | Subject | Default cadence | Default window (project local time) | Provider mode |
 |---|---|---|---|---|
-| `seo_rank` | tracked keyword | daily (depth per profile), deep check on `deep_check_weekday` | 02:00, 6 hours | standard queue |
-| `ai_prompt` | prompt version x engine x location x replicate | every second day from the day the project starts (one schedule with the cadence `every_two_days` and an anchor day; 2026-12-04) | 01:00, 8 hours | standard queue |
-| `ai_mode_keyword` | tracked keyword (opt-in groups) | weekly | 01:00, 8 hours | standard queue |
+| `seo_rank` | tracked keyword | daily at depth 100 (every profile checks depth 100; the `weekly` profiles check only on `deep_check_weekday`, default 1, Monday; [06](06-dataforseo-seo-integration.md) section 2.2, `backend/src/idraft/ranks/depth.py:15-23`) | 02:00, 6 hours | standard queue |
+| `ai_prompt` | prompt version x engine x country (one answer each; replicates are not built) | every second day from the day the project starts (one schedule with the cadence `every_two_days` and an anchor day; 2026-12-04; base plan at most 150 prompts; `backend/src/idraft/ai/schedule.py:1-85`) | 01:00, 8 hours | standard queue |
+| `ai_mode_keyword` (not built) | tracked keyword (opt-in groups) | weekly | 01:00, 8 hours | standard queue |
 | `keyword_metrics` | keyword x location x language | monthly on the 20th, plus on creation | 03:00, 2 hours | live (Labs) |
-| `discovery` | seed set (`subject_type = 'seed_set'`) | monthly, or manual | 04:00, 4 hours | live |
+| `discovery` (not built) | seed set (`subject_type = 'seed_set'`) | monthly, or manual | 04:00, 4 hours | live |
 | `gsc_sync` | integration | daily | 09:00 America/Los_Angeles, 4 hours ([18](18-first-party-integrations.md) section 13) | API |
-| `bing_sync` | integration | daily | 07:00 UTC, 4 hours (doc 18 section 13) | API |
-| `ga4_sync` | integration | daily | 06:00 GA4 property timezone, 6 hours (doc 18 section 13) | API |
-| `cloudflare_sync` | integration | `cron` `15 */6 * * *` UTC, 1 hour (doc 18 section 13) | per cron | API |
-| `ai_benchmark` | prompt x official API engine | weekly (optional, Phase 14) | 03:00, 6 hours | live |
+| `bing_sync` (not built) | integration | daily | 07:00 UTC, 4 hours (doc 18 section 13) | API |
+| `ga4_sync` | integration | daily | 06:00 America/Los_Angeles, 6 hours: a fixed slot, marked as a shortcut in `backend/src/idraft/collectors/ga4_plan.py:35-41`; the intended later change is the GA4 property's own time zone (doc 18 section 13) | API |
+| `cloudflare_sync` (not built) | integration | `cron` `15 */6 * * *` UTC, 1 hour (doc 18 section 13) | per cron | API |
+| `ai_benchmark` (not built) | prompt x official API engine | weekly (optional, Phase 14) | 03:00, 6 hours | live |
+
+Not built: `ai_mode_keyword`, `discovery`, `bing_sync`, `cloudflare_sync` and `ai_benchmark` exist only as values of the `TaskWorkload` enum (`backend/src/idraft/domain/workloads.py`). No planner or sync code runs them. The design above stays for when they are built.
+
+Cadences that have a rule: `daily`, `every_two_days` (counted from an anchor day), `weekly` and `monthly` (`backend/src/idraft/domain/schedules.py:25-31`). The web app offers daily, weekly and monthly for ranks; only the AI schedule uses `every_two_days`.
 
 High-priority schedules (for example priority-1 keywords daily at `priority_queue`) are just schedules with `priority = 'high'` and `provider_mode = 'priority_queue'`.
 
 ## 3. Planner
 
-The worker process runs a **planner tick every 60 seconds**, holding a Redis lock (`lock:planner`, 55 s TTL) so only one planner runs even when a second `worker` container is running (scaling step 3, [28](28-data-growth-scaling.md) section 7). There is no scheduler container (ADR-022). Each completed tick pings the planner Healthchecks.io check (with launch hardening; until then the container's heartbeat file is the health signal).
+The worker process runs a **planner tick every 60 seconds**, holding a Redis lock (`lock:planner`, 55 s TTL) so only one planner runs even when a second `worker` container is running (scaling step 3, [28](28-data-growth-scaling.md) section 7). There is no scheduler container (ADR-022). Each completed tick is meant to ping the planner Healthchecks.io check (not built: no ping exists in code; the container's heartbeat file is the health signal).
 
 ### 3.1 Algorithm
 
@@ -64,7 +68,7 @@ for schedule in SELECT ... FROM ops.schedules
 
 - `next_occurrence` computes the next window start in the schedule's timezone (DST-safe, using the standard library `zoneinfo`).
 - Each schedule is planned in its own transaction, so one schedule that cannot be planned is logged, left as it was and tried again on the next tick, and the others go on. The budget check takes a turn per workspace (an advisory lock held to the end of the transaction); a schedule that does not get the turn within the lock timeout is left for the next tick, with the rest of its workspace.
-- Only schedules whose workload is registered with this worker and whose cadence has a rule (`daily`, `weekly`, `monthly`) are looked at. A schedule that names a project of another workspace than its own is never planned.
+- Only schedules whose workload is registered with this worker and whose cadence has a rule (`daily`, `every_two_days`, `weekly`, `monthly`) are looked at. A schedule that names a project of another workspace than its own is never planned.
 - A schedule whose project is not collecting (paused, archived, deleted, or in a workspace that is not active) lets its windows pass: `next_run_at` moves on and no run is recorded, so nothing is spent and the schedule is at its next window when the project collects again.
 - If the worker was down and several occurrences were missed, only the **most recent** missed occurrence is planned (no catch-up storm); earlier ones are recorded as `ops.collection_runs` with status `cancelled` and reason `missed_window`, so gaps are visible. At most the 60 most recent missed windows of a schedule are recorded in one tick. The most recent one is planned only if its tasks could still be sent: a window whose end is 24 hours or more in the past (the time after which the reconciler cancels unsent tasks) is recorded as missed too, and nothing is planned until the next window.
 - The planner uses the database's clock, not the worker's. A `next_run_at` that is not a window of the schedule's rule (set by hand, or left from before the rule changed) is not planned as one: the first window is the rule's next one at or after it.
@@ -75,7 +79,7 @@ for schedule in SELECT ... FROM ops.schedules
 2. **Planned manual runs.** A manual run (a user's refresh, or the system run above) is planned like a schedule's window, through the same workload code, budget check and ledger. Its window opens when it is planned and lasts one hour, every task is due at once (a project's keywords at one location and language go out in one Labs call), and its `config_snapshot` is the plan's (adapter, provider mode, source) with the selector it was asked with. A run whose project no longer collects is `cancelled` with `project_not_collecting`; one over a used-up budget is `budget_blocked`; one that no worker can plan (no DataForSEO credentials) is `cancelled` with `workload_unavailable` after 10 minutes.
 3. **Due schedules.** As above.
 
-**As built (step 5, rank collection).** The tick runs a fourth step, between the first and the second: **new keywords' first rank check.** For each collecting project with active tracked keywords that have never been checked and have had no `seo_rank` task in the last 24 hours, one `planned` `seo_rank` run is recorded (trigger `manual`, created by `system`, selector `{"new": true}`), on the standard queue and due at once, so a new keyword has a rank within minutes. The first keyword a project tracks also makes its default daily `seo_rank` schedule (`keywords/writer.py`, `ensure_rank_schedule`), so collection starts without anyone asking; migration 0013 made the same schedule for every project that already tracked keywords. A run that planned no task blocks this step for 24 hours only when it is this step's own run (a schedule's empty or missed window, or a cancelled manual run, does not). A check now is a manual `seo_rank` run whose selector names the tracked keywords and `live: true`: it is planned like any manual run and its tasks go to the live endpoint (section 4); its keywords are planned whatever their schedule or what ran today. The `seo_rank` selector is: `all`, `groups`, `terms`, `priority_lte`, `new`, and for check now `tracked_keyword_ids` (at most 100), `live` and `depth` (10, 20, 50 or 100). A keyword is planned once a project-local day across `seo_rank` schedules (a check now does not count as that day's check); the deep-check weekday of the project replaces the daily check with the full depth.
+**As built (step 5, rank collection).** The tick runs a fourth step, between the first and the second: **new keywords' first rank check.** For each collecting project with active tracked keywords that have never been checked and have had no `seo_rank` task in the last 24 hours, one `planned` `seo_rank` run is recorded (trigger `manual`, created by `system`, selector `{"new": true}`), on the standard queue and due at once, so a new keyword has a rank within minutes. The first keyword a project tracks also makes its default daily `seo_rank` schedule (`keywords/writer.py`, `ensure_rank_schedule`), so collection starts without anyone asking; migration 0013 made the same schedule for every project that already tracked keywords. A run that planned no task blocks this step for 24 hours only when it is this step's own run (a schedule's empty or missed window, or a cancelled manual run, does not). A check now is a manual `seo_rank` run whose selector names the tracked keywords: it is planned like any manual run and its tasks go through the standard queue, with no `live` flag (`backend/src/idraft/api/operations/runs.py:392-395`); its keywords are planned whatever their schedule or what ran today. A request takes at most 100 keywords (`backend/src/idraft/api/schemas/ranks.py:287`), checks at depth 100, and a project has 20 manual runs per UTC day (`runs.py:63`). The `seo_rank` selector is: `all`, `groups`, `terms`, `priority_lte`, `new`, and for check now `tracked_keyword_ids` (at most 100) and `depth` (100 only). A selector with `live: true` still sends a run to the live endpoint (`backend/src/idraft/collectors/seo_rank.py:379-380`), for diagnostics; check now never sets it. A keyword is planned once a project-local day across `seo_rank` schedules (a check now does not count as that day's check); the deep-check weekday of the project is the one day the `weekly` profiles check; every profile's depth is 100.
 
 ### 3.2 Selector resolution
 
@@ -314,32 +318,63 @@ After a full Redis loss, steps 1 to 7 restore all in-flight work within a few re
 | Condition | Flag | Surface |
 |---|---|---|
 | Tracked keyword with no successful check for 36 hours (daily profile) or 9 days (weekly) | `tracked_keyword_state.is_stale = true` | Rank tracker shows stale badge; ops alert if > 5% of project keywords stale |
-| Prompt-engine pair with no valid observation in 3 days (four times a week: the longest gap between runs is 2 days) | stale in prompt state view | Prompt Explorer badge; ops alert if > 5% |
+| Prompt-engine pair with no valid observation in 3 days (every second day: the longest gap between runs is 2 days) | stale in prompt state view | Prompt Explorer badge; ops alert if > 5% |
 | Schedule whose `next_run_at` is more than 1 hour in the past | `failed_schedule` | ops alert (planner stuck) |
 | Run in `running` beyond `window_end + 6h` | `overdue_run` | ops alert |
 
 ## 10. Maintenance jobs (Taskiq scheduler)
 
-All jobs below run on the `process` queue, scheduled by Taskiq's scheduler inside the worker under `lock:taskiq-scheduler`. A job is registered with an interval or with a five-field cron expression in UTC. When a run is sent it claims `dedupe:scheduled:<job>` for half the job's period (half a minute for a cron time), so two schedulers at a change of the lock, or a scheduler that has just started, send a run once. The daily jobs ping one shared `maintenance` Healthchecks.io check on success and `ops_health` pings its own (ADR-022), so a job that stops running is reported by the missing ping.
+All jobs below run on the `process` queue, scheduled by Taskiq's scheduler inside the worker under `lock:taskiq-scheduler`. A job is registered with an interval or with a five-field cron expression in UTC. When a run is sent it claims `dedupe:scheduled:<job>` for half the job's period (half a minute for a cron time), so two schedulers at a change of the lock, or a scheduler that has just started, send a run once. The Healthchecks.io pings of ADR-022 (one shared `maintenance` check for the daily jobs, one for `ops_health`) are not built: no job pings anything today.
+
+### 10.1 Scheduled jobs that run
+
+Nine jobs are registered with `register_scheduled` (`backend/src/idraft/worker/assembly.py:98-113,458-519`).
 
 | Job | Schedule (UTC) | Action |
 |---|---|---|
 | `reconcile` | every 5 min | section 8.2 |
-| `ensure_partitions` | daily 00:10 | `SELECT ops.maintain_partitions()`: every table in `ops.partitioned_tables`, 3 months ahead ([04-data-model.md](04-data-model.md) section 12.2) |
-| `retention_drop` | daily 00:30 | drop expired partitions per retention table ([04-data-model.md](04-data-model.md) section 12.1); prune non-current derivations older than 90 days |
-| `raw_retention` | daily 01:00 | delete R2 objects whose `ops.raw_payloads.expires_at` passed (batched, 1,000 per call) |
-| `cost_reconcile` | daily 00:45 | provider daily spend vs our cost events ([06-dataforseo-seo-integration.md](06-dataforseo-seo-integration.md) section 6.1) |
-| `balance_check` | every 15 min | `appendix/user_data`; alert when balance < 14 days of trailing spend |
-| `price_book_drift` | monthly, 1st 02:00 | actual vs price book deviation check |
-| `location_sync` | monthly, 2nd 03:00 | provider location lists |
-| `cost_rollup` | hourly, at minute 7 | rebuilds `ops.cost_daily` for today and yesterday from `ops.provider_cost_events` (doc 27 section 10.1) |
-| `cost_rebuild` | daily 01:37 | the same rebuild for the last 35 days, so a day the hourly job missed while the worker was down is counted |
-| `analyze_hot_partitions` | daily 04:00 | `ANALYZE` current month partitions of hot tables |
-| `ops_health` | every 5 min | disk, queue depths (lengths of `collect` and `process`), stale ratios, collection window overruns; emits alerts ([25-observability.md](25-observability.md)) |
-| `ops_health_hourly` | hourly | spend anomaly, provider error rates, reconciliation drift, cost vs budget ([25-observability.md](25-observability.md)) |
-| `dq_daily` | daily 05:00 | data quality monitors and flags ([26-testing-quality.md](26-testing-quality.md) section 9) |
-| `r2_config_audit` | monthly, 1st 03:30 | compare live R2 lifecycle rules with `infra/r2/*.json`; alert on drift ([23-backup-disaster-recovery.md](23-backup-disaster-recovery.md)) |
-| `bot_ip_refresh`, `logs_sync`, `match_gsc_queries`, `gsc_property_hourly` prune | per [18-first-party-integrations.md](18-first-party-integrations.md) section 13 | first-party platform jobs (daily 04:00, every 15 min, nightly after `gsc_sync`, daily) |
+| `ensure_partitions` | `10 0 * * *` (daily 00:10) | `SELECT ops.maintain_partitions()`: every table in `ops.partitioned_tables`, 3 months ahead ([04-data-model.md](04-data-model.md) section 12.2) |
+| `cost_reconcile` | `45 0 * * *` (daily 00:45) | provider daily spend vs our cost events ([06-dataforseo-seo-integration.md](06-dataforseo-seo-integration.md) section 6.1) |
+| `balance_check` | `*/15 * * * *` (every 15 min) | `appendix/user_data`; alert when balance < 14 days of trailing spend |
+| `location_sync` | `0 3 2 * *` (monthly, 2nd 03:00) | provider location lists |
+| `cost_rollup` | `7 * * * *` (hourly, at minute 7) | rebuilds `ops.cost_daily` for today and yesterday from `ops.provider_cost_events` (doc 27 section 10.1) |
+| `cost_rebuild` | `37 1 * * *` (daily 01:37) | the same rebuild for the last 35 days, so a day the hourly job missed while the worker was down is counted |
+| `rank_health` | every 10 min | failed rank checks and stale keywords into the keyword state (section 9) |
+| `report_digest` | every 15 min | sends the scheduled report emails that are due; they go out at 06:00 UTC, so a quarter of an hour is the longest one waits |
+
+### 10.2 Worker ticks
+
+The worker also runs interval ticks, each under a Redis lock that expires just before its next run (`backend/src/idraft/worker/assembly.py:79-135`).
+
+| Tick | Every | Notes |
+|---|---|---|
+| `planner` | 60 s | section 3 |
+| `dispatcher` | 15 s | section 4 |
+| `ready_poll` | 60 s | what providers have finished |
+| `keyword_metrics_ingest`, `rank_ingest`, `ai_prompt_ingest`, `evaluate_alerts` | 30 s | ingest loops and alert rules |
+| `keyword_imports`, `keyword_import_writes` | 5 s | previews and writes of uploaded keyword imports |
+| `gsc_plan`, `ga4_plan` | 60 s | Search Console and GA4 syncs due now; registered only when a Google OAuth client is configured |
+| `crawl` | 60 s | registered only with `CRAWLS_ENABLED` (off by default) |
+| `footprint` | 60 s | registered only with `FOOTPRINT_ENABLED` (on by default) and DataForSEO credentials |
+
+### 10.3 Designed jobs, not built
+
+None of these exists in code (no job, function or test names them). The design stays for when they are built.
+
+| Job | Schedule (UTC) | Action |
+|---|---|---|
+| `retention_drop` (not built) | daily 00:30 | drop expired partitions per retention table ([04-data-model.md](04-data-model.md) section 12.1); prune non-current derivations older than 90 days |
+| `raw_retention` (not built) | daily 01:00 | delete R2 objects whose `ops.raw_payloads.expires_at` passed (batched, 1,000 per call) |
+| `price_book_drift` (not built) | monthly, 1st 02:00 | actual vs price book deviation check |
+| `analyze_hot_partitions` (not built) | daily 04:00 | `ANALYZE` current month partitions of hot tables |
+| `ops_health` (not built) | every 5 min | disk, queue depths (lengths of `collect` and `process`), stale ratios, collection window overruns; emits alerts ([25-observability.md](25-observability.md)) |
+| `ops_health_hourly` (not built) | hourly | spend anomaly, provider error rates, reconciliation drift, cost vs budget ([25-observability.md](25-observability.md)) |
+| `dq_daily` (not built) | daily 05:00 | data quality monitors and flags ([26-testing-quality.md](26-testing-quality.md) section 9) |
+| `r2_config_audit` (not built) | monthly, 1st 03:30 | compare live R2 lifecycle rules with `infra/r2/*.json`; alert on drift ([23-backup-disaster-recovery.md](23-backup-disaster-recovery.md)) |
+| `bot_ip_refresh` (not built) | daily 04:00 | first-party platform job ([18-first-party-integrations.md](18-first-party-integrations.md) section 13) |
+| `logs_sync` (not built) | every 15 min | first-party platform job, for Logpush integrations (doc 18 section 13) |
+| `match_gsc_queries` (not built) | nightly after `gsc_sync` | first-party platform job (doc 18 section 13) |
+| `gsc_property_hourly` prune (not built) | daily | first-party platform job (doc 18 section 13) |
 
 ## 11. Manual and on-demand runs
 
@@ -358,8 +393,8 @@ All jobs below run on the `process` queue, scheduled by Taskiq's scheduler insid
 
 | Load | Tasks/day | Provider calls/min (avg over window) | Ingest writes |
 |---|---|---|---|
-| 5,000 keywords daily, standard profile | 5,000 SERP tasks | 50 submits + 5,000 fetches over 6 h: about 14/min | 5,000 snapshots, about 30,000 rank rows, 20,000 feature rows per day |
-| 1,000 prompts twice a week, V1 default design (about 3.4 tasks per prompt, doc 27 section 4.1) | about 3,400 tasks per run day, 6,800 a week, each concentrated in one 8 h window | about 7/min on each run day | about 6,800 observations, about 54,000 citations per week |
+| 5,000 keywords daily, top 100 | 5,000 SERP tasks | 50 submits + 5,000 fetches over 6 h: about 14/min | 5,000 snapshots, about 30,000 rank rows, 20,000 feature rows per day |
+| 1,000 prompts every second day, V1 default design (3 tasks per prompt per run, doc 27 section 4.1) | about 3,000 tasks per run day, 10,500 a week (3.5 run days), each run day concentrated in one 8 h window | about 6/min on each run day (3,000 tasks over 480 minutes) | about 10,500 observations, about 83,000 citations per week (at the 7.9 citations per observation this row used before) |
 | Total peak | | under 100/min, 5% of the DataForSEO account limit | under 50 rows/s sustained |
 
 These rates are low for PostgreSQL on the target host (8 GB `idraft.slice`, about 2 guaranteed vCPU under contention, 4 shared vCPU when the neighbour is idle); the binding constraint is disk growth against the 90 GB idraft budget on the 193 GB shared disk, analyzed in [28-data-growth-scaling.md](28-data-growth-scaling.md).

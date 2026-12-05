@@ -159,17 +159,16 @@ Keyword-level AI visibility does not require prompts: AI Overview observations a
 
 ## 8. Scheduling
 
-Defaults ([07-dataforseo-ai-integration.md](07-dataforseo-ai-integration.md) section 4.2 and [21-scheduler-workers.md](21-scheduler-workers.md) section 2). Decided 2026-11-12: every prompt is collected twice a week (Monday and Thursday), as slice 1 runs it. A weekly cadence may become a per panel option later.
+Defaults ([07-dataforseo-ai-integration.md](07-dataforseo-ai-integration.md) section 4.2 and [21-scheduler-workers.md](21-scheduler-workers.md) section 2). Decided 2026-12-04: a project has one AI schedule with the cadence `every_two_days`, anchored on the local day the first platform is switched on. Started on a Monday it has a window on Monday, Wednesday, Friday, Sunday, Tuesday and so on, whatever the weekday. The window opens at 01:00 project time and lasts 8 hours, on the standard queue. Every active prompt of the project is asked in each window, one answer per platform per country. The base plan allows at most 150 prompts. Code: `backend/src/idraft/ai/schedule.py:1-85`, `backend/src/idraft/domain/ai_engines.py:78-169`, migration `0058_ai_answers_every_second_day.py`.
 
-| Panel | Engines | Replicates | Cadence |
+| Panel | Engines | Answers per platform per country | Cadence |
 |---|---|---|---|
-| Core, importance 1 (priority subset, max 100 prompts by default) | ChatGPT, Gemini, AI Mode | 3, 3, 1 | twice a week (Monday and Thursday) |
-| Core, other | ChatGPT, Gemini, AI Mode | 1 | twice a week (Monday and Thursday) |
-| Discovery | ChatGPT, AI Mode | 1 | twice a week (Monday and Thursday) |
-| Experiment | as configured | 3 | twice a week, or daily during the experiment |
-| Benchmarks (optional) | official APIs | 1 | twice a week on 100 core prompts |
+| Core, every active prompt | ChatGPT, Gemini, AI Mode | 1 | every second day (one schedule for the project; panels and importance do not change it) |
+| Discovery (not built) | ChatGPT, AI Mode | 1 | monthly by default (design) |
+| Experiment (not built) | as configured | 3 | daily during the experiment (design) |
+| Benchmarks (optional, not built) | official APIs | 1 | weekly on 100 core prompts (design) |
 
-Future options (configuration only, no redesign): a per panel cadence, for example daily for importance 1 prompts, weekly for standard prompts, monthly for discovery.
+Replicates (the earlier 3, 3 and 1 for the priority subset) and a per panel cadence are not built: `BASE_PLAN.answers_per_engine` is 1 and the schedule is per project. They stay as future options.
 
 Budget: the planner estimates each AI run and checks `ops.budgets` for `ai_prompt`. A blocked run is visible with its estimate and the budget that blocked it.
 
@@ -205,7 +204,7 @@ Delivery, digesting, dedupe and flapping suppression are the same as SEO alerts 
 
 | Limit | V1 default |
 |---|---|
-| Active prompts per project | 1,000 (the workspace default `max_active_prompts`, doc 04 section 4.1, governs the total) |
+| Active prompts per project | 1,000 (the workspace default `max_active_prompts`, doc 04 section 4.1, governs the total); the base plan every workspace has until billing exists caps it at 150 (`BASE_PLAN.max_prompts`, `backend/src/idraft/domain/ai_engines.py:78-169`) |
 | Core panel size | 1,500 |
 | Replicates per engine | 1 to 5 in UI (schema allows 20 for experiments) |
 | Engines per project | ChatGPT, Gemini, AI Mode, AI Overview (plus optional benchmarks) |
