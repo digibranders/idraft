@@ -3243,9 +3243,6 @@
     .md\:table-cell {
       display: table-cell;
     }
-    .md\:w-44 {
-      width: calc(var(--spacing) * 44);
-    }
     .md\:w-48 {
       width: calc(var(--spacing) * 48);
     }
