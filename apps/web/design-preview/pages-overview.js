@@ -35,7 +35,7 @@ window.addEventListener('pages-overview-redraw', () => {
   const title = refocus;
   host.replaceChildren();
   render(host);
-  if (title) host.querySelector(`[aria-label="${title}: chart or table"] [aria-pressed="true"]`)?.focus();
+  if (title) host.querySelector(`[aria-label="${title} view"] button`)?.focus();
 });
 
 /** The name of the file Export saves from this tab (il.js). */
@@ -320,7 +320,7 @@ function tiersCard(data) {
 function depthCard(data) {
   const label = (column) => (column.key === '0' ? 'Home page' : column.key === '6' ? '6 clicks and more' : `${column.key} ${column.key === '1' ? 'click' : 'clicks'}`);
   const rows = [
-    ...data.depth.columns.map((column) => ({ label: label(column), count: column.count, share: pct(column.count, data.live), color: 'seq-5', go: { filters: [{ field: 'depth', value: column.key, label: `Depth: ${label(column)}` }] } })),
+    ...data.depth.columns.map((column) => ({ label: label(column), count: column.count, share: pct(column.count, data.live), color: 'seq-5', go: null })),
     { label: 'Not reachable by links', count: data.depth.unreachable, share: pct(data.depth.unreachable, data.live), color: 'warning-solid', go: { view: 'unreachable' } },
   ];
   return chartCard({
@@ -335,7 +335,7 @@ function sitemapCard(data) {
     { label: 'In the sitemap and indexable', count: data.sitemap.both, color: 'chart-2', go: { view: 'inSitemapIndexable' } },
     { label: 'Indexable, missing from the sitemap', count: data.sitemap.missing, color: 'warning-solid', go: { view: 'notInSitemap' } },
     { label: 'In the sitemap, not live', count: data.sitemap.notLive, color: 'negative-solid', go: { view: 'sitemapNotLive' } },
-    { label: 'In the sitemap, not indexable', count: data.sitemap.notIndexable, color: 'chart-4', go: { view: 'sitemapNotIndexable' } },
+    { label: 'In the sitemap, not indexable', count: data.sitemap.notIndexable, color: 'chart-4', go: null },
   ].map((row) => ({ ...row, share: pct(row.count, row.label === 'In the sitemap, not live' ? data.addresses : data.live) }));
   return chartCard({
     title: 'Sitemap coverage',
@@ -414,13 +414,13 @@ export function exportRows() {
   if (!current) return [['Card', 'Item', 'Pages']];
   const data = current;
   const rows = [['Card', 'Item', 'Pages']];
-  data.status.forEach((group) => rows.push(['Status of every address', group.label, group.count]));
-  data.funnel.forEach((step) => rows.push(['From address to index', step.label, step.count]));
+  data.status.forEach((group) => rows.push(['Addresses by status', group.label, group.count]));
+  data.funnel.forEach((step) => rows.push(['From crawled to indexable', step.label, step.count]));
   data.sections.top.forEach((entry) => rows.push(['Pages by section', entry.section, entry.live]));
   if (data.sections.others.count > 0) rows.push(['Pages by section', `${data.sections.others.count} other sections`, data.sections.others.live]);
   data.tiers.forEach((entry) => rows.push(['Pages by tier', entry.id ? tierLabel(entry.id) : 'Untiered', entry.count]));
-  data.depth.columns.forEach((column) => rows.push(['Clicks from the home page', column.label, column.count]));
-  rows.push(['Clicks from the home page', 'Not reachable', data.depth.unreachable]);
+  data.depth.columns.forEach((column) => rows.push(['Click depth', column.label, column.count]));
+  rows.push(['Click depth', 'Not reachable', data.depth.unreachable]);
   rows.push(['Sitemap coverage', 'Indexable and in the sitemap', data.sitemap.both], ['Sitemap coverage', 'Indexable, missing from the sitemap', data.sitemap.missing], ['Sitemap coverage', 'In the sitemap, not live', data.sitemap.notLive]);
   return rows;
 }

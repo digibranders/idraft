@@ -2,8 +2,8 @@
  * The audit of the crawl in view, run once per crawl and shared by the pages that show it: the Issues page (issues.js)
  * and the pages table and inspector under Pages (il-pages.js, il-drawer.js). The checks themselves are in issues-data.js.
  *
- * Only checks that ran on the crawl count towards a page's issues. Sample checks (clicks, visits, ranks, citations: data
- * the stored crawl does not hold) and the link to Cannibalization never do, as in the totals of the Issues page.
+ * Every check that ran counts towards a page's issues, the ones that read Search Console, rank checks, Google Analytics and
+ * AI answers included (the live project has them connected). The link to Cannibalization never does, as in the totals of the Issues page.
  */
 import { runAudit, sortResults, summary } from './issues-data.js';
 import { activePages, currentCrawl, depth, ins, outs, pageById } from './il-model.js';
@@ -27,7 +27,7 @@ export function audit() {
     const site = { pages, byId: pageById, outs: memo(outs), ins: memo(ins), depth };
     const results = sortResults(runAudit(site));
     const byPage = new Map();
-    results.filter((result) => result.kind === 'crawl').forEach((result) => result.findings.forEach(({ page, detail }) => {
+    results.filter((result) => result.kind !== 'link').forEach((result) => result.findings.forEach(({ page, detail }) => {
       const entry = byPage.get(page.id) ?? { error: 0, warning: 0, notice: 0, items: [] };
       entry[result.severity] += 1;
       entry.items.push({ id: result.id, name: result.name, severity: result.severity, tab: result.tab, detail });

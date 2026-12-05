@@ -283,7 +283,7 @@ function statItems() {
       item.title = title;
       item.addEventListener('click', run);
     }
-    item.append(el('span', 'type-meta text-foreground-tertiary', label), el('span', `type-body-strong num ${run ? `${negative ? 'text-negative-text' : 'text-link'} underline` : 'text-foreground'}`, value));
+    item.append(el('span', 'type-meta text-foreground-tertiary', label), el('span', `type-body-strong num ${negative ? 'text-negative-text' : 'text-foreground'}`, value));
     return item;
   });
 }
@@ -310,7 +310,7 @@ function pageRow() {
       : 'flex h-control-sm shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2 type-body-strong text-foreground hover:bg-surface-hover');
     crawlButton.type = 'button';
     crawlButton.setAttribute('aria-label', `Crawl shown: ${crawl.when}`);
-    crawlButton.append(icon('radar', 'size-icon-sm text-foreground-tertiary'), el('span', 'num', `Crawled ${crawl.short}, ${plural(crawl.pages, 'page')}`));
+    crawlButton.append(icon('radar', 'size-icon-sm text-foreground-tertiary'), el('span', 'num', `Crawled ${crawl.short.replace(/^(\d+) (\w+)$/, '$2 $1')}, ${plural(crawl.pages, 'page')}`));
     crawlMenu(crawlButton);
     scroller.append(crawlButton);
     if (crawl.id !== crawls[0].id) {
