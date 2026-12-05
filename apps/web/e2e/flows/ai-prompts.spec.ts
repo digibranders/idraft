@@ -46,12 +46,13 @@ async function openFirstPrompt(page: Page): Promise<Locator> {
   return inspector;
 }
 
-/** The menu of the inspector holds the width choices for everyone; Archive is only for those who may change prompts. */
-async function expectNoArchive(page: Page, inspector: Locator): Promise<void> {
-  await inspector.getByRole('button', { name: `More actions for ${FIRST_PROMPT}` }).click();
-  await expect(page.getByRole('menuitem').first()).toBeVisible();
-  await expect(page.getByRole('menuitem', { name: 'Archive' })).toHaveCount(0);
-  await page.keyboard.press('Escape');
+/**
+ * The menu of the inspector holds Archive and the other actions that change a prompt, so those who may not change
+ * prompts have no menu at all (the width choices left it when the drawer became resizable, f002a4ee2).
+ */
+async function expectNoMoreActions(inspector: Locator): Promise<void> {
+  await expect(inspector.getByRole('button', { name: 'Close' })).toBeVisible();
+  await expect(inspector.getByRole('button', { name: `More actions for ${FIRST_PROMPT}` })).toHaveCount(0);
 }
 
 test.describe('AI prompt tracking', () => {
@@ -101,7 +102,7 @@ test.describe('AI prompt tracking', () => {
     await expect(table.getByText('How often should an office be cleaned?', { exact: true })).toBeVisible();
     await expect(table.getByText('Which cleaning service is best in Boston?', { exact: true })).toBeVisible();
     // New prompts have no answer until the next run, and the page says so
-    await expect(page.getByText(/^No data yet\. Each prompt is asked four times a week/)).toBeVisible();
+    await expect(page.getByText(/^No data yet\. Each prompt is asked every other day/)).toBeVisible();
     await expectAccessible(page);
     expect(policy.violations).toEqual([]);
   });
@@ -133,7 +134,7 @@ test.describe('AI prompt tracking', () => {
         .first(),
     ).toBeVisible();
     await expect(inspector.getByRole('button', { name: 'Run now' })).toHaveCount(0);
-    await expectNoArchive(page, inspector);
+    await expectNoMoreActions(inspector);
 
     // One thing on each tab: the newest answers, the history, the brands named, the statistics
     await expect(inspector.getByRole('button', { name: /^Open the full answer from / }).first()).toBeVisible();
@@ -164,13 +165,13 @@ test.describe('AI prompt tracking', () => {
     await page.goto(`${FYNIX_PROMPTS}?tab=prompts`);
     const inspector = await openFirstPrompt(page);
     // An analyst runs prompts but does not change them: no Archive, no way to add
-    await expectNoArchive(page, inspector);
+    await expectNoMoreActions(inspector);
     await expect(page.getByRole('button', { name: 'Add prompts' })).toHaveCount(0);
 
     const toasts = toastsOf(page);
     await inspector.getByRole('button', { name: 'Run now' }).click();
     await expect(toasts.getByText('Run queued')).toBeVisible();
-    await expect(toasts.getByText(/^Answers arrive within minutes\./)).toBeVisible();
+    await expect(toasts.getByText(/^Asked on .+\. Answers arrive within minutes\./)).toBeVisible();
     // The mock run never answers: the prompt stays asked on both engines, so a second run is refused in words
     await inspector.getByRole('button', { name: 'Run now' }).click();
     await expect(toasts.getByText('Not queued')).toBeVisible();
@@ -232,10 +233,14 @@ for (const theme of ['light', 'dark'] as const) {
         await expectAccessible(page);
         await noSidewaysScroll();
 
-        // The controls row and the strip under it, at every width: the Platform select, and a slot for each of the four platforms
+        // The controls row and the strip under it, at every width: Platform is a filter of the bar (3412aff0a), and
+        // the strip has a slot for each of the four platforms
         await page.goto(`${FYNIX_PROMPTS}?tab=prompts`);
         await expect(page.getByRole('grid', { name: 'Prompts' })).toBeVisible();
-        await expect(page.getByRole('combobox', { name: 'Platform' })).toBeVisible();
+        await expect(page.getByRole('combobox', { name: /^Platform: / })).toHaveCount(0);
+        await page.getByRole('button', { name: 'Add a filter' }).click();
+        await expect(page.getByRole('button', { name: 'Platform' }).first()).toBeVisible();
+        await page.keyboard.press('Escape');
         await expect(page.getByRole('group', { name: 'Summary of the prompts in view' }).getByRole('term')).toHaveCount(
           5,
         );
