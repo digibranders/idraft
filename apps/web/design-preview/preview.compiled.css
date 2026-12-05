@@ -274,9 +274,6 @@
   .top-14 {
     top: calc(var(--spacing) * 14);
   }
-  .top-18 {
-    top: calc(var(--spacing) * 18);
-  }
   .top-24 {
     top: calc(var(--spacing) * 24);
   }
@@ -510,6 +507,9 @@
   }
   .-mt-2 {
     margin-top: calc(var(--spacing) * -2);
+  }
+  .-mt-5 {
+    margin-top: calc(var(--spacing) * -5);
   }
   .mt-0\.5 {
     margin-top: calc(var(--spacing) * 0.5);
@@ -3198,6 +3198,9 @@
     }
     .sm\:w-60 {
       width: calc(var(--spacing) * 60);
+    }
+    .sm\:w-90 {
+      width: calc(var(--spacing) * 90);
     }
     .sm\:w-auto {
       width: auto;

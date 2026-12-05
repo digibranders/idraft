@@ -1339,8 +1339,6 @@
     $$('[data-settings-link]').forEach((link) => setNavState(link, link.dataset.settingsLink === key));
     setSelectValue($('#settings-section'), key);
   }
-  // The sticky navigation scrolls inside itself on short windows (72 px top offset plus a 16 px bottom margin)
-  $('[data-settings-nav]').style.maxHeight = 'calc(100dvh - 5.5rem)';
   $('#settings-section')?.addEventListener('change', (event) => {
     location.hash = `#/settings/${event.target.dataset.value}`;
   });
