@@ -389,6 +389,7 @@ async def project_events(
     entity_id: UUID | None,
     group_id: UUID | None,
     term_id: UUID | None,
+    search_engine: str | None,
     after: tuple[datetime, int] | None,
     limit: int,
 ) -> list[EventRow]:
@@ -427,6 +428,8 @@ async def project_events(
                 )
             )
         )
+    if search_engine is not None:
+        found.append(tracked_keywords.c.search_engine == search_engine)
     if after is not None:
         found.append(
             or_(e.occurred_at < after[0], and_(e.occurred_at == after[0], e.id < after[1]))

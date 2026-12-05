@@ -132,6 +132,7 @@ export const keywordHandlers: HttpHandler[] = [
         location_id: row.location_id,
         language_code: row.language_code,
         device: row.device,
+        search_engine: 'google' as const,
         is_active: row.is_active,
       }));
     return HttpResponse.json({ data: { ...keywordView(keyword), metrics, tracked } });

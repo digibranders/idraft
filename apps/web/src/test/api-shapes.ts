@@ -336,6 +336,7 @@ export const KEYWORD_DETAIL: z.ZodType<KeywordDetail> = z.object({
       location_id: z.number(),
       language_code: z.string(),
       device: DEVICE,
+      search_engine: z.enum(['google', 'bing']),
       is_active: z.boolean(),
     }),
   ),

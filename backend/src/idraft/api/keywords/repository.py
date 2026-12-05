@@ -220,6 +220,7 @@ class CountryRecord:
 class VariantRecord:
     tracked_keyword_id: UUID
     project_id: UUID
+    search_engine: str
     location_id: int
     language_code: str
     device: str
@@ -1345,18 +1346,32 @@ async def variants(
 ) -> list[VariantRecord]:
     t = tracked_keywords.c
     rows = await db.execute(
-        select(t.id, t.project_id, t.location_id, t.language_code, t.device, t.is_active)
+        select(
+            t.id,
+            t.project_id,
+            t.search_engine,
+            t.location_id,
+            t.language_code,
+            t.device,
+            t.is_active,
+        )
         .where(
             t.workspace_id == workspace_id,
             t.keyword_id == keyword_id,
             t.deleted_at.is_(None),
             _live_project(visible),
         )
-        .order_by(t.project_id, t.location_id, t.device, t.id)
+        .order_by(t.project_id, t.location_id, t.device, t.search_engine, t.id)
     )
     return [
         VariantRecord(
-            row.id, row.project_id, row.location_id, row.language_code, row.device, row.is_active
+            row.id,
+            row.project_id,
+            row.search_engine,
+            row.location_id,
+            row.language_code,
+            row.device,
+            row.is_active,
         )
         for row in rows
     ]

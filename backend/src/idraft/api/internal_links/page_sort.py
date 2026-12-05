@@ -75,6 +75,7 @@ def _rank(scope: PageScope, *, descending: bool) -> ExtraSort:
         .where(
             tracked_keywords.c.workspace_id == scope.workspace_id,
             tracked_keywords.c.project_id == scope.project_id,
+            tracked_keywords.c.search_engine == "google",
             tracked_keywords.c.is_active,
             tracked_keywords.c.deleted_at.is_(None),
         )

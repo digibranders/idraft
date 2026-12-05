@@ -36,6 +36,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from idraft.api.ai.source_repository import AIO_ENGINE, EXCLUDED_FLAGS
+from idraft.api.keywords.repository import LABS
 from idraft.db.tables import (
     ai_citations,
     ai_derivations,
@@ -1203,7 +1204,7 @@ async def linked_keywords(
     db: AsyncSession, workspace_id: UUID, project_id: UUID, prompt_ids: Collection[UUID]
 ) -> dict[UUID, LinkedRow]:
     """The keyword each prompt is linked to, in one statement for all the prompts: the active
-    link with the most searches at the prompt's place (a keyword with no metrics last), then
+    link with the most Labs searches at the prompt's place (a keyword with no metrics last), then
     the primary one, then the first by text. A prompt without an active link is absent."""
     if not prompt_ids:
         return {}
@@ -1237,6 +1238,8 @@ async def linked_keywords(
                     m.workspace_id == link.workspace_id,
                     m.language_code == k.language_code,
                     m.location_id == prompt_location_id(),
+                    # The Google figure (Bing design 2): another source must not win the max.
+                    m.source == LABS,
                 ),
             )
         )

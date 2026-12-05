@@ -346,10 +346,12 @@ CITATION_ROWS: Final = ai_citations.join(
 
 
 def active_keywords(crawl: CrawlRef) -> list[ColumnElement[bool]]:
-    """Over `KEYWORD_ROWS`: the keywords of this project that are active and not deleted."""
+    """Over `KEYWORD_ROWS`: the Google keywords of this project that are active and not deleted.
+    Bing rows wait for an owner decision (Bing design phase 1)."""
     return [
         tracked_keywords.c.workspace_id == crawl.workspace_id,
         tracked_keywords.c.project_id == crawl.project_id,
+        tracked_keywords.c.search_engine == "google",
         tracked_keywords.c.is_active,
         tracked_keywords.c.deleted_at.is_(None),
     ]

@@ -447,6 +447,8 @@ def _backfill_retrieval_results(arguments: argparse.Namespace) -> int:
     return 0
 
 
+# Prompt volumes are the Google (Labs) figure (Bing design, section 2), so the volume reads below
+# name the source. _DELETE_ORPHANS does not: it only guards a delete.
 # The place a prompt's keyword is measured at: its country, else the project's default location
 # (the same rule as `idraft.keywords.prompt_links.prompt_location_id`).
 _PROMPT_PLACE = """
@@ -484,6 +486,7 @@ _RELINKABLE = """
                       WHERE m.keyword_id = l.keyword_id AND m.workspace_id = l.workspace_id
                         AND m.language_code = k.language_code
                         AND m.location_id = __PLACE__
+                        AND m.source = 'dataforseo_labs'
                         AND m.search_volume IS NOT NULL)
     ORDER BY p.created_at, p.id, l.is_primary DESC, l.id
 """.replace("__PLACE__", _PROMPT_PLACE)
@@ -493,6 +496,7 @@ _MEASURED_KEYWORDS = """
     FROM seo.keywords k
     JOIN seo.keyword_metrics_current m ON m.keyword_id = k.id AND m.workspace_id = k.workspace_id
                                       AND m.language_code = k.language_code
+                                      AND m.source = 'dataforseo_labs'
     WHERE k.workspace_id = $1 AND m.search_volume IS NOT NULL
       AND (EXISTS (SELECT 1 FROM seo.tracked_keywords t
                    WHERE t.keyword_id = k.id AND t.workspace_id = k.workspace_id
@@ -536,7 +540,8 @@ _WITHOUT_METRICS = """
     WHERE l.status = 'active' AND p.is_active AND p.deleted_at IS NULL
       AND pr.deleted_at IS NULL AND ($1::uuid IS NULL OR l.project_id = $1)
       AND NOT EXISTS (SELECT 1 FROM seo.keyword_metrics_current m
-                      WHERE m.keyword_id = l.keyword_id AND m.workspace_id = l.workspace_id)
+                      WHERE m.keyword_id = l.keyword_id AND m.workspace_id = l.workspace_id
+                        AND m.source = 'dataforseo_labs')
       AND NOT EXISTS (SELECT 1 FROM ops.collection_runs r
                       WHERE r.project_id = l.project_id AND r.workspace_id = l.workspace_id
                         AND r.workload = 'keyword_metrics' AND r.status = 'planned')

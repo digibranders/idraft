@@ -722,6 +722,7 @@ async def get_keyword(
                     {
                         "tracked_keyword_id": variant.tracked_keyword_id,
                         "project_id": variant.project_id,
+                        "search_engine": variant.search_engine,
                         "location_id": variant.location_id,
                         "language_code": variant.language_code,
                         "device": variant.device,

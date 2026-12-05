@@ -30,7 +30,7 @@ from idraft.providers.dataforseo import labs
 from idraft.providers.dataforseo.labs import KeywordOverviewParams
 from idraft.storage.raw import RawStorageError
 from tests.api.auth.support import execute, fetch, fetchrow
-from tests.api.keywords.support import LOCATION, OTHER_LOCATION, ensure_locations
+from tests.api.keywords.support import LOCATION, OTHER_LOCATION, bing_twin, ensure_locations
 from tests.collectors.ai_support import add_prompt
 from tests.collectors.support import (
     NOW,
@@ -273,6 +273,18 @@ async def test_given_keywords_are_planned_however_fresh_unless_stale_days_say_ot
     # Fresh at the first location; never fetched at the second.
     assert [task.location_id for task in stale_only.tasks] == [OTHER_LOCATION]
     assert len(everything.tasks) == 2
+
+
+async def test_a_keyword_tracked_on_bing_too_is_asked_of_labs_once(
+    worker_db: Ledger, migrated: PostgresServer
+) -> None:
+    project = await make_tenant(migrated)
+    crm = await _track(migrated, project, "crm")
+    await bing_twin(migrated, project.id, "crm")
+
+    plan = await _plan(worker_db, project, {"all": True})
+
+    assert [task.subject_id for task in plan.tasks] == [subject_id(crm, "en")]
 
 
 async def _tracked_row(pg: PostgresServer, project: Project, keyword_id: uuid.UUID) -> uuid.UUID:

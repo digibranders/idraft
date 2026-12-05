@@ -184,3 +184,79 @@ async def term(
         path,
     )
     return str(row["id"])
+
+
+async def bing_twin(
+    pg: PostgresServer,
+    project_id: uuid.UUID,
+    text: str,
+    *,
+    rank: int | None = None,
+    url_id: int | None = None,
+) -> uuid.UUID:
+    """A Bing tracked keyword beside the Google one of `text` in the project: same keyword,
+    place, language, device and target, with a state row checked now at `rank` with the page
+    `url_id`. The create API takes Google only until phase 2, so the row is written directly."""
+    row = await fetchrow(
+        pg,
+        "WITH g AS (SELECT tk.* FROM seo.tracked_keywords tk "
+        "JOIN seo.keywords k ON k.id = tk.keyword_id AND k.workspace_id = tk.workspace_id "
+        "WHERE tk.project_id = $1 AND k.text = $2 AND tk.search_engine = 'google' "
+        "AND tk.deleted_at IS NULL ORDER BY tk.device LIMIT 1), "
+        "t AS (INSERT INTO seo.tracked_keywords (workspace_id, project_id, keyword_id, "
+        "search_engine, location_id, language_code, device, os, depth_profile, target_url_id) "
+        "SELECT workspace_id, project_id, keyword_id, 'bing', location_id, language_code, "
+        "device, os, depth_profile, target_url_id FROM g "
+        "RETURNING id, workspace_id, project_id) "
+        "INSERT INTO seo.tracked_keyword_state (tracked_keyword_id, workspace_id, project_id, "
+        "current_rank, current_url_id, last_observed_at) "
+        "SELECT id, workspace_id, project_id, $3::smallint, $4::bigint, now() FROM t "
+        "RETURNING tracked_keyword_id",
+        project_id,
+        text,
+        rank,
+        url_id,
+    )
+    assert row is not None, f"no Google tracked keyword {text!r} in the project"
+    twin: uuid.UUID = row["tracked_keyword_id"]
+    return twin
+
+
+async def add_metrics(
+    pg: PostgresServer,
+    workspace_id: uuid.UUID,
+    keyword_id: uuid.UUID,
+    *,
+    source: str,
+    search_volume: int | None,
+    location_id: int = LOCATION,
+    language_code: str = "en",
+) -> None:
+    """A current metrics row of `source` for the keyword at the place. Phase 1 seeds
+    `dataforseo_google_ads` where a Bing source will go: the CHECK on
+    `seo.keyword_metric_snapshots.source` has no Bing value until phase 4."""
+    snapshot = await fetchrow(
+        pg,
+        "INSERT INTO seo.keyword_metric_snapshots (workspace_id, keyword_id, location_id, "
+        "language_code, source, fetched_at, search_volume, is_material_change) "
+        "VALUES ($1, $2, $3, $4, $5, now(), $6, true) RETURNING id",
+        workspace_id,
+        keyword_id,
+        location_id,
+        language_code,
+        source,
+        search_volume,
+    )
+    await execute(
+        pg,
+        "INSERT INTO seo.keyword_metrics_current (keyword_id, location_id, language_code, "
+        "source, workspace_id, snapshot_id, search_volume, fetched_at) "
+        "VALUES ($1, $2, $3, $4, $5, $6, $7, now())",
+        keyword_id,
+        location_id,
+        language_code,
+        source,
+        workspace_id,
+        snapshot["id"],
+        search_volume,
+    )

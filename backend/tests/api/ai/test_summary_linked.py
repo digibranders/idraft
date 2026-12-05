@@ -12,7 +12,7 @@ import httpx
 
 from tests.api.ai.screenshot_support import ShotWorld
 from tests.api.auth.support import execute, fetchrow
-from tests.api.keywords.support import LOCATION
+from tests.api.keywords.support import LOCATION, add_metrics
 from tests.conftest import PostgresServer
 
 
@@ -166,3 +166,32 @@ async def test_linked_keywords_are_left_out_unless_facts_are_asked_for(
     assert "linked_keyword" not in data["prompts"][0]
     assert "linked_keywords" not in data["topics"][0]
     assert "linked_keywords" not in data["total"]
+
+
+async def test_the_volume_is_the_labs_figure_whatever_other_sources_hold(
+    api: httpx.AsyncClient, recent_world: ShotWorld, migrated: PostgresServer
+) -> None:
+    prompt_id = await _prompt(migrated, recent_world)
+    await _link(migrated, recent_world, prompt_id, "soc provider", 40, primary=True)
+    await _link(migrated, recent_world, prompt_id, "managed soc", 1190)
+    other = await fetchrow(
+        migrated,
+        "SELECT id FROM seo.keywords WHERE workspace_id = $1 AND text = 'soc provider'",
+        recent_world.workspace.id,
+    )
+    # Another source's larger figure (the stand-in for a Bing one) is not the prompt's volume.
+    await add_metrics(
+        migrated,
+        recent_world.workspace.id,
+        other["id"],
+        source="dataforseo_google_ads",
+        search_volume=99000,
+    )
+
+    data = await _data(api, recent_world, include="facts")
+
+    assert data["prompts"][0]["linked_keyword"] == {
+        "keyword": "managed soc",
+        "search_volume": 1190,
+        "measured": True,
+    }

@@ -22,7 +22,7 @@ from tests.api.internal_links.support_changes import (
     track_keyword,
     two_crawls,
 )
-from tests.api.keywords.support import keyword_project, project_url
+from tests.api.keywords.support import bing_twin, keyword_project, project_url
 from tests.conftest import PostgresServer, far_back_days
 
 type Sessions = async_sessionmaker[AsyncSession]
@@ -585,3 +585,22 @@ async def test_a_target_that_was_never_fetched_or_has_no_crawl_row_is_a_weak_tar
     )
 
     assert [row["path"] for row in response.json()["data"]] == ["/pricing"]
+
+
+async def test_a_bing_row_of_the_keyword_does_not_change_its_rank(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer, worker_db: Sessions
+) -> None:
+    workspace, project, _, ids, _ = await _setup(migrated, worker_db)
+    viewer = await member(resources, migrated, workspace, "viewer")
+    await track_keyword(
+        migrated, workspace, project, "pricing plans", ids["/pricing"], rank=9, change=0, volume=10
+    )
+    await bing_twin(migrated, project, "pricing plans", rank=1)
+
+    detail = await api.get(
+        project_url(workspace, project, "internal-links", "pages", ids["/pricing"]),
+        headers=viewer.headers,
+    )
+
+    rows = detail.json()["data"]["extras"]["keywords"]
+    assert [(row["keyword"], row["rank"]) for row in rows] == [("pricing plans", 9)]

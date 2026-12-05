@@ -18,7 +18,7 @@ from tests.api.internal_links.support_changes import (
     insert_citation,
     track_keyword,
 )
-from tests.api.keywords.support import keyword_project, project_url
+from tests.api.keywords.support import bing_twin, keyword_project, project_url
 from tests.conftest import PostgresServer
 
 PAGES = [("/", 200), ("/a", 200), ("/b", 200), ("/c", 200), ("/d", 200), ("/e", 200)]
@@ -285,3 +285,15 @@ async def test_indexable_and_sitemap_sort_with_the_page_as_the_last_tie_break(
 
     assert in_sitemap[0] == "/b"
     assert len(set(in_sitemap)) == len(set(indexable)) == len(PAGES)
+
+
+async def test_the_rank_sort_ignores_bing_rows(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
+) -> None:
+    workspace, project, _, headers = await _site(migrated, resources)
+    # On Bing, /b would rank 1, ahead of /a at 3 on Google.
+    await bing_twin(migrated, project, "kw b", rank=1)
+
+    up = await _walk(api, workspace, project, headers, "rank")
+
+    assert up[:2] == ["/a", "/b"]

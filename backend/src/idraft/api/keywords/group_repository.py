@@ -67,10 +67,12 @@ async def list_groups(
     *,
     group_id: UUID | None = None,
     hold: bool = False,
+    search_engine: str | None = None,
 ) -> list[GroupRecord]:
     """The project's groups (or the one given), each with the active tracked keywords in it or
     under it, a keyword counted once, in path order (level by level). With `hold`, the rows
-    cannot be deleted before this transaction ends (FOR KEY SHARE)."""
+    cannot be deleted before this transaction ends (FOR KEY SHARE). With `search_engine`, only
+    the keywords of that search engine count."""
     g = keyword_groups.alias("g")
     under = keyword_groups.alias("under")
     m, t = keyword_group_members.c, tracked_keywords.c
@@ -91,6 +93,7 @@ async def list_groups(
             _under_or_at(under.c.path, g.c.path),
             t.deleted_at.is_(None),
             t.is_active,
+            *([] if search_engine is None else [t.search_engine == search_engine]),
         )
         .scalar_subquery()
     )

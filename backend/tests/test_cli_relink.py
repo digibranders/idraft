@@ -6,7 +6,7 @@ import uuid
 import pytest
 
 from tests.api.auth.support import execute, fetch, fetchrow
-from tests.api.keywords.support import LOCATION, ensure_locations
+from tests.api.keywords.support import LOCATION, add_metrics, ensure_locations
 from tests.collectors.ai_support import add_prompt
 from tests.collectors.support import Project, make_tenant
 from tests.conftest import PostgresServer
@@ -188,3 +188,60 @@ def test_relink_leaves_a_link_alone_when_the_prompt_also_has_a_person_link(
     assert (code, err, report["relink_candidates"]) == (0, "", "0")
     kept = asyncio.run(fetch(migrated, "SELECT 1 FROM seo.keywords WHERE id = $1", generated))
     assert len(kept) == 1
+
+
+def test_relink_counts_a_link_measured_only_by_another_source_as_without_volume(
+    migrated: PostgresServer, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    project = asyncio.run(make_tenant(migrated))
+
+    async def seed() -> None:
+        await ensure_locations(migrated)
+        prompt = (await add_prompt(migrated, project, "Managed SOC pricing")).id
+        keyword = await _keyword(migrated, project, "managed soc", volume=None)
+        # Another source's volume (the stand-in for a Bing one) is not the prompt's volume.
+        await add_metrics(
+            migrated,
+            project.workspace_id,
+            keyword,
+            source="dataforseo_google_ads",
+            search_volume=900,
+        )
+        await _link(migrated, project, prompt, keyword, "generated")
+
+    asyncio.run(seed())
+    arguments = ["link-prompt-keywords", "--relink", "--project", str(project.id)]
+
+    code, out, err = _run(monkeypatch, capsys, arguments, database_url=migrated.url("migrator"))
+
+    assert (code, err) == (0, "")
+    report = dict(line.split(": ") for line in out.splitlines())
+    assert report["relink_candidates"] == "1"
+
+
+def test_metrics_are_queued_for_a_linked_keyword_that_only_another_source_measured(
+    migrated: PostgresServer, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    project = asyncio.run(make_tenant(migrated))
+
+    async def seed() -> None:
+        await ensure_locations(migrated)
+        prompt = (await add_prompt(migrated, project, "Managed SOC pricing")).id
+        keyword = await _keyword(migrated, project, "managed soc", volume=None, measured=False)
+        await add_metrics(
+            migrated,
+            project.workspace_id,
+            keyword,
+            source="dataforseo_google_ads",
+            search_volume=900,
+        )
+        await _link(migrated, project, prompt, keyword, "generated")
+
+    asyncio.run(seed())
+    arguments = ["link-prompt-keywords", "--queue-metrics", "--project", str(project.id)]
+
+    code, out, err = _run(monkeypatch, capsys, arguments, database_url=migrated.url("migrator"))
+
+    assert (code, err) == (0, "")
+    report = dict(line.split(": ") for line in out.splitlines())
+    assert report["runs_queued"] == "1"
