@@ -195,7 +195,7 @@ Every sentence is a catalog string (`messages/en.json`, namespace `export`) and 
 
 Every text cell goes through `safeText` inside the module (formula injection), including header words that carry a
 project or competitor name. A value that starts with `=`, `+`, `-` or `@` is written as text with the apostrophe prefix.
-The module writes no formula cells (D3), except a `HYPERLINK` cell for a link if the spike approves it (D2).
+The module writes no formula cells (D3); links are real hyperlinks (7.4).
 
 ## 5. Per page workbook design
 
@@ -455,11 +455,11 @@ column order is a contract tested against the backend header tuple (a unit test 
 | Several sheets | yes (`[{ data, sheet, columns, ... }]`) | used |
 | Merged cells, borders, fills, fonts, frozen rows and columns, gridlines off, zoom, orientation | yes | used |
 | Dates with a format, formulas, conditional formatting | yes | dates used; formulas see D3; conditional formatting not needed |
-| Clickable hyperlinks as a cell option | not in the readme | Spike: try `=HYPERLINK(url, text)` cells (255 character limit on the url); fallback is plain accent text, as now (D2) |
-| Header filter buttons (auto filter) | not in the readme | Spike: a small "feature" that hooks `xl/worksheets/sheet{n}.xml` to add `<autoFilter>`; fallback none (D2) |
+| Clickable hyperlinks as a cell option | not in the readme | Real hyperlinks through a `Feature` (7.4) |
+| Header filter buttons (auto filter) | not in the readme | `<autoFilter>` through the same `Feature` (7.4) |
 | Data validation, images | third party packages | not needed |
 
-The spike (phase 0) decides D2 with a real file opened in Excel, Numbers, LibreOffice and Google Sheets.
+The spike settled both (7.4).
 
 ## 7. Limits and testing
 
@@ -506,6 +506,29 @@ yield to the browser, so the page does not freeze. A failure shows the existing 
   downloads with the `.xlsx` name. Not run in worktrees, per the load rules.
 - **Checks per phase:** the web checks in `AGENTS.md` for the files touched (lint, typecheck, targeted tests, format,
   and one build at the end of a phase). The message catalog has a glossary test the new strings must pass.
+
+### 7.4 Spike results (phase 0, 2026-12-05)
+
+Run in Node 24 on the owner's Mac with `write-excel-file` 4.1.1, a styled sheet of 13 columns (text, numbers, a percent, a
+date, zebra fills). Node stands in for the browser; no modest laptop and no real browser was measured.
+
+| Rows | Build time | File | Peak memory of the process |
+|---|---|---|---|
+| 10,000 | 0.5 s | 0.8 MB | 226 MB |
+| 25,000 | 1.3 s | 2.1 MB | 384 MB |
+| 50,000 | 2.4 s | 4.2 MB | 593 MB |
+| 100,000 | 4.6 s | 8.4 MB | 891 MB |
+
+- **Row cap (D8): stays 25,000.** 100,000 rows passes the 5 second test only on this fast machine and takes about 0.9 GB,
+  which is too much for a browser tab on a small laptop. Raising the cap waits for a measurement in a browser.
+- **Header filter buttons (D2): ship.** A `Feature` that adds `<autoFilter ref="..."/>` after `</sheetData>` gives a
+  well formed file; LibreOffice reads the filter and keeps it on a round trip.
+- **Clickable links (D2): ship as real hyperlinks, not `HYPERLINK` formulas.** The same `Feature` adds a `<hyperlinks>`
+  element before `<pageMargins>` and one external relationship per link in the sheet's `.rels` file. The cell keeps its
+  plain text, so a previewer that does not calculate still shows the address. LibreOffice reads the links and keeps them.
+  Excel allows 65,530 links on a sheet; the module links the first 65,530 and leaves the rest as text.
+- **Not checked by eye:** Excel, Numbers and Google Sheets. The files are valid XML in the order the format asks for, and
+  LibreOffice accepts them. The owner opens the phase 1 Keywords file in Excel once before phase 2 starts.
 
 ## 8. Phased build plan
 
