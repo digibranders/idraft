@@ -35,7 +35,7 @@ from idraft.providers.contract import (
     ProviderCallError,
     ProviderError,
 )
-from idraft.providers.dataforseo.serp import SERP_ORGANIC_LIVE
+from idraft.providers.dataforseo.serp import SERP_BING_ORGANIC_LIVE, SERP_ORGANIC_LIVE
 from idraft.storage.raw import ObjectStore, RawStorageError
 
 K = ProviderErrorKind
@@ -43,7 +43,7 @@ K = ProviderErrorKind
 # A live search is paid for by the call, and a call that failed may still have been charged
 # with no cost event to show it (a read timeout), so a few are tried twice at most, not as
 # often as the policy allows. A person can ask again.
-MAX_LIVE_ATTEMPTS: Final = {SERP_ORGANIC_LIVE: 2}
+MAX_LIVE_ATTEMPTS: Final = {SERP_ORGANIC_LIVE: 2, SERP_BING_ORGANIC_LIVE: 2}
 
 NO_ANSWER = "The provider's answer did not mention the task."
 NOT_STORED = "The answer could not be stored; the task is asked for again."

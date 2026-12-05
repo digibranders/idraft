@@ -11,8 +11,9 @@ import pytest
 
 from idraft.api.resources import Resources
 from tests.api.auth.support import Workspace, execute, fetch, fetchrow, make_workspace
+from tests.api.conftest import AppFactory
 from tests.api.entities.support import Caller, member, problem
-from tests.api.keywords.support import keyword_project, project_url, track
+from tests.api.keywords.support import errors, keyword_project, project_url, track
 from tests.conftest import PostgresServer
 
 
@@ -51,6 +52,7 @@ async def test_a_new_project_has_the_default_settings(
             "default_frequency": "daily",
             "visibility_weight_scheme": "uniform",
             "visibility_volume_mode": "annual_average",
+            "default_search_engines": ["google"],
         },
         "internal_links": {
             "schedule": "monthly",
@@ -207,3 +209,35 @@ async def test_a_member_without_the_permission_cannot_turn_the_footprint_on(
             api, workspace, project, caller, {"site_footprint": {"enabled": True}}
         )
         assert response.status_code == 403, role
+
+
+async def test_the_search_engine_default_is_google_and_bing_needs_the_switch(
+    client_for: AppFactory, migrated: PostgresServer
+) -> None:
+    workspace = await make_workspace(migrated)
+    project = await keyword_project(migrated, workspace)
+    url = project_url(workspace, project, "settings")
+    async with client_for(bing_enabled=False) as api:
+        resources: Resources = api._transport.app.state.resources  # type: ignore[attr-defined]
+        owner = await member(resources, migrated, workspace, "owner")
+        got = await api.get(url, headers=owner.headers)
+        assert got.json()["data"]["seo"]["default_search_engines"] == ["google"]
+        refused = await api.patch(
+            url, json={"seo": {"default_search_engines": ["google", "bing"]}}, headers=owner.headers
+        )
+        assert refused.status_code == 422
+        assert ("seo.default_search_engines", "search_engine_not_enabled") in errors(refused)
+    async with client_for(bing_enabled=True) as api:
+        resources = api._transport.app.state.resources  # type: ignore[attr-defined]
+        owner = await member(resources, migrated, workspace, "owner")
+        both = await api.patch(
+            url,
+            json={"seo": {"default_search_engines": ["bing", "google", "bing"]}},
+            headers=owner.headers,
+        )
+        assert both.status_code == 200, both.text
+        assert both.json()["data"]["seo"]["default_search_engines"] == ["google", "bing"]
+        empty = await api.patch(
+            url, json={"seo": {"default_search_engines": []}}, headers=owner.headers
+        )
+        assert empty.status_code == 422

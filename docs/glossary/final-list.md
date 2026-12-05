@@ -34,8 +34,8 @@ Rules: sentence case; capitals only for product names and for SEO and AI. A bann
 | Platform (ChatGPT, Gemini, Google AI Mode, Google AI Overview) | Engine, AI engine, Surface, LLM, Assistant |
 | Model (the version inside a platform, for example gpt-5) | Engine version |
 | Google AI Overview, always with "Google" | AI Overview alone, AIO, SGE |
-| Search engine (the SEO side, value "Google") | Engine alone |
-| SERP feature, SERP snapshot (gloss "Google results page" on first use) | Search feature, Results page snapshot |
+| Search engine (the SEO side, values "Google", "Bing") | Engine alone |
+| SERP feature, SERP snapshot (gloss "results page" with the search engine named, "Google results page" or "Bing results page", on first use) | Search feature, Results page snapshot |
 | Device, Language | Locale |
 | Location ("Country" and "City" only as levels in help text and pickers); All locations | Country as a field label, Region, Market, Geo, Worldwide |
 | Depth, Beyond depth | Unranked, Over 100 |
@@ -103,7 +103,7 @@ Rules: sentence case; capitals only for product names and for SEO and AI. A bann
 | Share of voice (SEO side: "SEO share of voice") | Voice share, Share of mentions |
 | Citation share | Source share, Domain share |
 | Mention position (AI order; never bare "Position" on an AI screen) | Rank or Position for the AI order |
-| Rank, Best rank, Top 3 (Google organic) | Position for a tracked keyword, Ranking as a noun |
+| Rank, Best rank, Top 3 (organic results of the keyword's search engine) | Position for a tracked keyword, Ranking as a noun |
 | Average position (Search Console data only, labelled as such) | Avg rank |
 | Sentiment: Positive, Neutral, Negative, Mixed (four shares) | Sentiment score |
 | Search volume ("Volume" in a column), Keyword difficulty, CPC, Impressions, Clicks | SV, Demand, Competition |

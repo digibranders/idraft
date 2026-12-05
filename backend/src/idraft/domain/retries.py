@@ -23,6 +23,9 @@ class ProviderErrorKind(StrEnum):
     TIMEOUT = "timeout"
     SCHEMA_MISMATCH = "schema_mismatch"
     EMPTY_RESULT = "empty_result"
+    # Bing answered status 40102 "No Search Results" for a search that has results now and then
+    # (phase 0: 4 of 6 standard tasks). Charged, so a failed try, never an empty SERP.
+    NO_SEARCH_RESULTS = "no_search_results"
     # Not sent: our own limiter gave no turn in time or could not be reached, or no connection
     # to the provider could be opened. The provider never saw the call, so it is not an
     # attempt, and says nothing about the provider's rate. A network outage of minutes must
@@ -93,6 +96,15 @@ _BACKOFF: dict[ProviderErrorKind, Backoff] = {
     ProviderErrorKind.UPSTREAM_UNAVAILABLE: _PROVIDER_TROUBLE,
     ProviderErrorKind.PROVIDER_ERROR: _PROVIDER_TROUBLE,
     ProviderErrorKind.TIMEOUT: _PROVIDER_TROUBLE,
+    # Three tries in all, 15 then 30 minutes apart: an intermittent answer, so waiting helps,
+    # and every try is paid for. 45 minutes fit any run's window and its 24 hours of grace.
+    ProviderErrorKind.NO_SEARCH_RESULTS: Backoff(
+        first=timedelta(minutes=15),
+        cap=timedelta(minutes=30),
+        doubles=True,
+        max_attempts=3,
+        exhausted="failed",
+    ),
 }
 _PAUSES_PROVIDER = frozenset(
     {ProviderErrorKind.AUTH, ProviderErrorKind.PAYMENT, ProviderErrorKind.ACCOUNT_LIMIT}

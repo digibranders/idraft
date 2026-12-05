@@ -45,6 +45,9 @@ from idraft.api.schemas.keywords import (
     BulkDeleteResult,
     BulkRejected,
     BulkSkipped,
+    BulkTrackOnRejected,
+    BulkTrackOnResponse,
+    BulkTrackOnResult,
     BulkUpdateResponse,
     BulkUpdateResult,
     CompetitorOverride,
@@ -73,6 +76,7 @@ from idraft.api.schemas.keywords import (
     TrackedKeywordBulkArchive,
     TrackedKeywordBulkCreate,
     TrackedKeywordBulkDelete,
+    TrackedKeywordBulkTrackOn,
     TrackedKeywordBulkUpdate,
     TrackedKeywordCountries,
     TrackedKeywordCountry,
@@ -522,13 +526,50 @@ async def bulk_delete_tracked_keywords(
 
 
 @router.post(
+    "/bulk-track-on",
+    summary="Track the chosen keywords on another search engine too",
+    description="Exactly one of `ids` and `filter`. Each chosen row gets a copy on "
+    "`search_engine` with its location, language, device, depth profile, schedule, target URL, "
+    "intent, groups and terms. A copy the project tracks already is counted in "
+    "`already_tracked`; rows that cannot be copied are in `rejected` with their code. "
+    "`dry_run` writes nothing and gives `would_add` with the quota's `limit` and `used`, for a "
+    "confirm step. Each copy counts against the limit: over it, nothing is written "
+    "(`422 quota_exceeded`).",
+)
+async def bulk_track_on_tracked_keywords(
+    project_id: UUID,
+    body: TrackedKeywordBulkTrackOn,
+    access: WriteKeywords,
+    keywords: Keywords,
+    info: Info,
+) -> BulkTrackOnResponse:
+    outcome = await keywords.bulk_track_on(access, project_id, body, info)
+    return BulkTrackOnResponse(
+        data=BulkTrackOnResult(
+            matched=outcome.matched,
+            would_add=outcome.would_add,
+            added=outcome.added,
+            already_tracked=outcome.already_tracked,
+            rejected=[
+                BulkTrackOnRejected(tracked_keyword_id=tracked_id, code=code)
+                for tracked_id, code in outcome.rejected
+            ],
+            limit=outcome.limit,
+            used=outcome.used,
+        )
+    )
+
+
+@router.post(
     "",
     status_code=201,
-    summary="Track a keyword (two rows for device both)",
+    summary="Track a keyword (a row per device and search engine)",
     description="Defaults come from the project: its location and language, and "
     "`settings.seo`. `409 duplicate` with `existing_id` when the project tracks the keyword "
     "already, archived included; a deleted one comes back with its stored settings. "
-    "`422 quota_exceeded` carries `limit`, `used` and `requested`.",
+    "`422 quota_exceeded` carries `limit`, `used` and `requested`. A Bing row is 422 "
+    "search_engine_not_enabled, location_not_on_bing or language_not_on_bing where Bing cannot "
+    "be checked.",
 )
 async def create_tracked_keyword(
     project_id: UUID,

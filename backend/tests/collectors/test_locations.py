@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from idraft.collectors.locations import sync_locations
+from idraft.collectors.locations import BING_SERP, mark_bing_locations, sync_locations
 from idraft.providers.dataforseo.locations import LocationList, ProviderLocation, read_locations
 from tests.api.auth.support import clear_locations, execute, fetch
 from tests.conftest import PostgresServer
@@ -270,3 +270,51 @@ async def test_the_nine_test_locations_after_the_three_country_list_switch_off_t
     assert (report.listed, report.deactivated, report.deactivation_skipped) == (9, 2, False)
     off = {row[0] for row in await _rows(migrated) if not row[3]}
     assert off == {2784, 2682}
+
+
+def _list(*codes: int) -> LocationList:
+    return LocationList(locations=tuple(_location(code) for code in codes), skipped=0)
+
+
+async def _bing_marked(pg: PostgresServer) -> set[int]:
+    rows = await fetch(
+        pg,
+        "SELECT location_id FROM core.provider_location_map "
+        "WHERE provider_code = 'dataforseo' AND $1 = ANY(supports)",
+        BING_SERP,
+    )
+    return {row["location_id"] for row in rows}
+
+
+@pytest.mark.usefixtures("no_locations")
+async def test_bing_marks_only_the_locations_its_list_has_and_writes_no_location(
+    worker_db: async_sessionmaker[AsyncSession], migrated: PostgresServer
+) -> None:
+    await sync_locations(worker_db, _list(2840, 2826, 2356))
+    before = await fetch(migrated, "SELECT id, name, is_active FROM core.locations ORDER BY id")
+
+    report = await mark_bing_locations(worker_db, _list(2840, 2826))
+
+    assert (report.marked, report.unmarked, report.unmark_skipped) == (2, 0, False)
+    assert await _bing_marked(migrated) == {2840, 2826}
+    after = await fetch(migrated, "SELECT id, name, is_active FROM core.locations ORDER BY id")
+    assert after == before
+
+    await sync_locations(worker_db, _list(2840, 2826, 2356))  # Google's sync keeps the mark
+    assert await _bing_marked(migrated) == {2840, 2826}
+
+
+@pytest.mark.usefixtures("no_locations")
+async def test_a_location_bing_drops_loses_its_mark_unless_the_list_looks_broken(
+    worker_db: async_sessionmaker[AsyncSession], migrated: PostgresServer
+) -> None:
+    await sync_locations(worker_db, _list(2840, 2826, 2356))
+    await mark_bing_locations(worker_db, _list(2840, 2826, 2356))
+
+    short = await mark_bing_locations(worker_db, _list(2840))
+    assert short.unmark_skipped is True
+    assert await _bing_marked(migrated) == {2840, 2826, 2356}
+
+    dropped = await mark_bing_locations(worker_db, _list(2840, 2826))
+    assert (dropped.unmarked, dropped.unmark_skipped) == (1, False)
+    assert await _bing_marked(migrated) == {2840, 2826}

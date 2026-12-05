@@ -68,6 +68,8 @@ FINISHED: Final = ("completed", "completed_with_errors")
 # How far back a previous answer of a prompt and platform is looked for.
 PREVIOUS_WINDOW: Final = timedelta(days=120)
 # A Bing keyword's alert names its search engine; a Google one keeps the plain text it always had.
+# One entry per value of the `search_engine` CHECK on `seo.tracked_keywords` (0011_keywords.py):
+# a third search engine changes both.
 _ENGINE_SUFFIX: Final = {"google": "", "bing": " (Bing)"}
 # Alerts per INSERT statement.
 INSERT_CHUNK: Final = 1000

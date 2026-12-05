@@ -8,7 +8,7 @@ import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import asyncpg
@@ -404,6 +404,22 @@ async def test_the_feature_types_and_the_serp_prices_are_seeded(migrated: Postgr
         ("page", Decimal("0.00120000")),
         ("page", Decimal("0.00200000")),
     ]
+
+
+async def test_bing_serp_pages_are_priced_per_queue(migrated: PostgresServer) -> None:
+    async with connection(migrated) as db:
+        rows = await db.fetch(
+            "SELECT price_unit, unit_price_usd, conditions->>'queue' AS queue, valid_from "
+            "FROM ops.provider_price_book WHERE provider_code = 'dataforseo' "
+            "AND endpoint = 'serp/bing/organic' ORDER BY unit_price_usd"
+        )
+
+    assert [(r["price_unit"], r["unit_price_usd"], r["queue"]) for r in rows] == [
+        ("page", Decimal("0.00060000"), "standard"),
+        ("page", Decimal("0.00120000"), "priority"),
+        ("page", Decimal("0.00200000"), "live"),
+    ]
+    assert all(r["valid_from"] == date(2026, 7, 1) for r in rows)
 
 
 async def test_the_worker_can_add_a_feature_type_it_does_not_know(

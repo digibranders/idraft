@@ -37,6 +37,7 @@ from idraft.api.schemas.common import (
 )
 from idraft.api.schemas.entities import EntityRef
 from idraft.api.schemas.metrics import MetricValue, Usd
+from idraft.domain.search_engines import SearchEngine
 from idraft.ranks.depth import RETIRED, UNAVAILABLE
 
 _SYSTEMS: Final = {"desktop": ("windows", "macos"), "mobile": ("android", "ios")}
@@ -133,8 +134,11 @@ class TrackedKeywordCreate(Body):
     location_id: LocationId | None = None
     language_code: LanguageCode | None = None
     device: DeviceChoice | None = Field(default=None, description="`both` makes two rows.")
-    search_engine: Literal["google"] = Field(
-        default="google", description="Bing arrives with its collection."
+    search_engine: SearchEngine | None = Field(
+        default=None,
+        description="Left out: the project's `seo.default_search_engines`, one row each. `bing` "
+        "needs Bing tracking turned on, a location Bing has (`filter[supports]=serp_bing`) and "
+        "a language Bing has.",
     )
     os: Os | None = None
     depth_profile: OfferedDepthProfile | None = None
@@ -748,6 +752,39 @@ class BulkDeleteResult(BaseModel):
 
 class BulkDeleteResponse(BaseModel):
     data: BulkDeleteResult
+
+
+class TrackedKeywordBulkTrackOn(Selection):
+    """Track the chosen keywords on another search engine too."""
+
+    search_engine: SearchEngine
+    dry_run: bool = Field(
+        default=False, description="Count what would be added, with the quota; write nothing."
+    )
+
+
+TrackOnRefusal = Literal[
+    "same_search_engine", "archived", "location_not_on_bing", "language_not_on_bing"
+]
+
+
+class BulkTrackOnRejected(BaseModel):
+    tracked_keyword_id: UUID
+    code: TrackOnRefusal
+
+
+class BulkTrackOnResult(BaseModel):
+    matched: int
+    would_add: int = Field(description="Rows this request adds, or would add with `dry_run`.")
+    added: list[UUID] = Field(description="The new rows; empty with `dry_run`.")
+    already_tracked: int = Field(description="Chosen rows whose copy the project tracks already.")
+    rejected: list[BulkTrackOnRejected]
+    limit: int = Field(description="The workspace's tracked keyword limit.")
+    used: int = Field(description="Tracked keywords in use before this request.")
+
+
+class BulkTrackOnResponse(BaseModel):
+    data: BulkTrackOnResult
 
 
 class ConfigVersion(BaseModel):

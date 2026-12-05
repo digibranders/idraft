@@ -4287,8 +4287,8 @@ export interface paths {
         get: operations["list_tracked_keywords_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords_get"];
         put?: never;
         /**
-         * Track a keyword (two rows for device both)
-         * @description Defaults come from the project: its location and language, and `settings.seo`. `409 duplicate` with `existing_id` when the project tracks the keyword already, archived included; a deleted one comes back with its stored settings. `422 quota_exceeded` carries `limit`, `used` and `requested`.
+         * Track a keyword (a row per device and search engine)
+         * @description Defaults come from the project: its location and language, and `settings.seo`. `409 duplicate` with `existing_id` when the project tracks the keyword already, archived included; a deleted one comes back with its stored settings. `422 quota_exceeded` carries `limit`, `used` and `requested`. A Bing row is 422 search_engine_not_enabled, location_not_on_bing or language_not_on_bing where Bing cannot be checked.
          */
         post: operations["create_tracked_keyword_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords_post"];
         delete?: never;
@@ -4351,6 +4351,26 @@ export interface paths {
          * @description Exactly one of `ids` (up to 5,000) and `filter` (`422 too_many_subjects` over 20,000 matches). As the single delete: history stays, and tracking the same keyword again brings the row back with its settings.
          */
         post: operations["bulk_delete_tracked_keywords_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords_bulk_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords/bulk-track-on": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Track the chosen keywords on another search engine too
+         * @description Exactly one of `ids` and `filter`. Each chosen row gets a copy on `search_engine` with its location, language, device, depth profile, schedule, target URL, intent, groups and terms. A copy the project tracks already is counted in `already_tracked`; rows that cannot be copied are in `rejected` with their code. `dry_run` writes nothing and gives `would_add` with the quota's `limit` and `used`, for a confirm step. Each copy counts against the limit: over it, nothing is written (`422 quota_exceeded`).
+         */
+        post: operations["bulk_track_on_tracked_keywords_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords_bulk_track_on_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6517,6 +6537,55 @@ export interface components {
             existing_id: string;
             /** Index */
             index: number;
+        };
+        /** BulkTrackOnRejected */
+        BulkTrackOnRejected: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "same_search_engine" | "archived" | "location_not_on_bing" | "language_not_on_bing";
+            /**
+             * Tracked Keyword Id
+             * Format: uuid
+             */
+            tracked_keyword_id: string;
+        };
+        /** BulkTrackOnResponse */
+        BulkTrackOnResponse: {
+            data: components["schemas"]["BulkTrackOnResult"];
+        };
+        /** BulkTrackOnResult */
+        BulkTrackOnResult: {
+            /**
+             * Added
+             * @description The new rows; empty with `dry_run`.
+             */
+            added: string[];
+            /**
+             * Already Tracked
+             * @description Chosen rows whose copy the project tracks already.
+             */
+            already_tracked: number;
+            /**
+             * Limit
+             * @description The workspace's tracked keyword limit.
+             */
+            limit: number;
+            /** Matched */
+            matched: number;
+            /** Rejected */
+            rejected: components["schemas"]["BulkTrackOnRejected"][];
+            /**
+             * Used
+             * @description Tracked keywords in use before this request.
+             */
+            used: number;
+            /**
+             * Would Add
+             * @description Rows this request adds, or would add with `dry_run`.
+             */
+            would_add: number;
         };
         /** BulkUpdateResponse */
         BulkUpdateResponse: {
@@ -10683,7 +10752,7 @@ export interface components {
             render_javascript: boolean;
             /**
              * Schedule
-             * @default weekly
+             * @default monthly
              * @enum {string}
              */
             schedule: "weekly" | "every_two_weeks" | "monthly" | "off";
@@ -14181,7 +14250,7 @@ export interface components {
             engine: components["schemas"]["Engine"];
             /**
              * Estimated Monthly Cost Usd
-             * @description Active prompts x 365 / 24 runs a month x the task price, as if the engine were on. Null when the price book has no price.
+             * @description Active prompts x 365 / 24 runs a month x the task price, as if the engine were on. For Google AI Overview: the project's active tracked keywords x a check every second day x the price of a page and the overview. Null when the price book has no price.
              */
             estimated_monthly_cost_usd: string | null;
             /**
@@ -14503,7 +14572,8 @@ export interface components {
         /**
          * PromptAiOverview
          * @description What Google showed for the keyword a prompt is linked to at its latest rank check
-         *     (`include=ai_overview`). Read from the rank checks; nothing is asked of Google for it.
+         *     (`include=ai_overview`). Read from the keyword's AI Overview check (every second day); nothing
+         *     is asked of Google for the prompt itself.
          */
         PromptAiOverview: {
             /**
@@ -15757,7 +15827,7 @@ export interface components {
              * Workload
              * @enum {string}
              */
-            workload: "seo_rank" | "ai_prompt" | "ai_mode_keyword" | "keyword_metrics" | "discovery" | "ai_benchmark" | "gsc_sync" | "bing_sync" | "ga4_sync" | "cloudflare_sync";
+            workload: "seo_rank" | "ai_overview" | "ai_prompt" | "ai_mode_keyword" | "keyword_metrics" | "discovery" | "ai_benchmark" | "gsc_sync" | "bing_sync" | "ga4_sync" | "cloudflare_sync";
         };
         /**
          * RunBulk
@@ -15879,7 +15949,7 @@ export interface components {
              * Workload
              * @enum {string}
              */
-            workload: "seo_rank" | "ai_prompt" | "ai_mode_keyword" | "keyword_metrics" | "discovery" | "ai_benchmark" | "gsc_sync" | "bing_sync" | "ga4_sync" | "cloudflare_sync";
+            workload: "seo_rank" | "ai_overview" | "ai_prompt" | "ai_mode_keyword" | "keyword_metrics" | "discovery" | "ai_benchmark" | "gsc_sync" | "bing_sync" | "ga4_sync" | "cloudflare_sync";
         };
         /** RunDetailResponse */
         RunDetailResponse: {
@@ -16063,7 +16133,7 @@ export interface components {
              * Workload
              * @enum {string}
              */
-            workload: "seo_rank" | "ai_prompt" | "ai_mode_keyword" | "keyword_metrics" | "discovery" | "ai_benchmark" | "gsc_sync" | "bing_sync" | "ga4_sync" | "cloudflare_sync";
+            workload: "seo_rank" | "ai_overview" | "ai_prompt" | "ai_mode_keyword" | "keyword_metrics" | "discovery" | "ai_benchmark" | "gsc_sync" | "bing_sync" | "ga4_sync" | "cloudflare_sync";
         };
         /** ScheduleInput */
         ScheduleInput: {
@@ -16120,7 +16190,7 @@ export interface components {
              * Workload
              * @enum {string}
              */
-            workload: "seo_rank" | "ai_prompt" | "ai_mode_keyword" | "keyword_metrics" | "discovery" | "ai_benchmark" | "gsc_sync" | "bing_sync" | "ga4_sync" | "cloudflare_sync";
+            workload: "seo_rank" | "ai_overview" | "ai_prompt" | "ai_mode_keyword" | "keyword_metrics" | "discovery" | "ai_benchmark" | "gsc_sync" | "bing_sync" | "ga4_sync" | "cloudflare_sync";
         };
         /** SchedulePage */
         SchedulePage: {
@@ -16309,6 +16379,11 @@ export interface components {
              */
             default_frequency: "daily" | "weekly";
             /**
+             * Default Search Engines
+             * @description The search engines a new keyword is tracked on when the request names none.
+             */
+            default_search_engines?: ("google" | "bing")[];
+            /**
              * Visibility Volume Mode
              * @default annual_average
              * @enum {string}
@@ -16338,6 +16413,8 @@ export interface components {
              * @enum {string}
              */
             default_frequency?: "daily" | "weekly";
+            /** Default Search Engines */
+            default_search_engines?: ("google" | "bing")[];
             /**
              * Visibility Volume Mode
              * @enum {string}
@@ -18136,6 +18213,26 @@ export interface components {
             ids?: string[] | null;
         };
         /**
+         * TrackedKeywordBulkTrackOn
+         * @description Track the chosen keywords on another search engine too.
+         */
+        TrackedKeywordBulkTrackOn: {
+            /**
+             * Dry Run
+             * @description Count what would be added, with the quota; write nothing.
+             * @default false
+             */
+            dry_run: boolean;
+            filter?: components["schemas"]["TrackedKeywordFilter"] | null;
+            /** Ids */
+            ids?: string[] | null;
+            /**
+             * Search Engine
+             * @enum {string}
+             */
+            search_engine: "google" | "bing";
+        };
+        /**
          * TrackedKeywordBulkUpdate
          * @description At least one of `set` and the group and term lists. `add_term_ids` with a term of a
          *     single-valued vocabulary replaces the keyword's other term of that vocabulary.
@@ -18241,11 +18338,9 @@ export interface components {
             schedule_id?: string | null;
             /**
              * Search Engine
-             * @description Bing arrives with its collection.
-             * @default google
-             * @constant
+             * @description Left out: the project's `seo.default_search_engines`, one row each. `bing` needs Bing tracking turned on, a location Bing has (`filter[supports]=serp_bing`) and a language Bing has.
              */
-            search_engine: "google";
+            search_engine?: ("google" | "bing") | null;
             /** Target Url */
             target_url?: string | null;
             /** Term Ids */
@@ -20020,7 +20115,7 @@ export interface operations {
                 "filter[q]"?: string | null;
                 "filter[country_iso]"?: string | null;
                 "filter[location_type]"?: string | null;
-                "filter[supports]"?: ("serp" | "ai_mode" | "llm_scraper") | null;
+                "filter[supports]"?: ("serp" | "serp_bing" | "ai_mode" | "llm_scraper") | null;
                 /** @description `page.next_cursor` of the previous page. */
                 cursor?: string | null;
                 limit?: number;
@@ -28323,7 +28418,7 @@ export interface operations {
         parameters: {
             query?: {
                 "filter[schedule_id]"?: string | null;
-                "filter[workload_in]"?: ("seo_rank" | "ai_prompt" | "ai_mode_keyword" | "keyword_metrics" | "discovery" | "ai_benchmark" | "gsc_sync" | "bing_sync" | "ga4_sync" | "cloudflare_sync")[] | null;
+                "filter[workload_in]"?: ("seo_rank" | "ai_overview" | "ai_prompt" | "ai_mode_keyword" | "keyword_metrics" | "discovery" | "ai_benchmark" | "gsc_sync" | "bing_sync" | "ga4_sync" | "cloudflare_sync")[] | null;
                 "filter[status_in]"?: ("planned" | "running" | "completed" | "completed_with_errors" | "failed" | "cancelled" | "budget_blocked")[] | null;
                 "filter[trigger_in]"?: ("schedule" | "manual" | "backfill" | "retry")[] | null;
                 /** @description Created at or after. */
@@ -28469,7 +28564,7 @@ export interface operations {
     list_schedules_api_v1_workspaces__workspace_id__projects__project_id__schedules_get: {
         parameters: {
             query?: {
-                "filter[workload]"?: ("seo_rank" | "ai_prompt" | "ai_mode_keyword" | "keyword_metrics" | "discovery" | "ai_benchmark" | "gsc_sync" | "bing_sync" | "ga4_sync" | "cloudflare_sync") | null;
+                "filter[workload]"?: ("seo_rank" | "ai_overview" | "ai_prompt" | "ai_mode_keyword" | "keyword_metrics" | "discovery" | "ai_benchmark" | "gsc_sync" | "bing_sync" | "ga4_sync" | "cloudflare_sync") | null;
                 "filter[is_active]"?: boolean | null;
                 offset?: number;
                 limit?: number;
@@ -29346,6 +29441,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BulkDeleteResponse"];
+                };
+            };
+            /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    bulk_track_on_tracked_keywords_api_v1_workspaces__workspace_id__projects__project_id__tracked_keywords_bulk_track_on_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrackedKeywordBulkTrackOn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkTrackOnResponse"];
                 };
             };
             /** @description Error, as RFC 9457 problem details. `code` is the stable machine value. */
@@ -30294,7 +30425,7 @@ type ReadonlyArray<T> = [
 ] extends [
     unknown[]
 ] ? Readonly<Exclude<T, undefined>> : Readonly<Exclude<T, undefined>[]>;
-export const pathsApiV1LocationsGetParametersQueryFilterSupportsAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/locations"]["get"]["parameters"]["query"]["filter[supports]"]> = ["serp", "ai_mode", "llm_scraper"];
+export const pathsApiV1LocationsGetParametersQueryFilterSupportsAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/locations"]["get"]["parameters"]["query"]["filter[supports]"]> = ["serp", "serp_bing", "ai_mode", "llm_scraper"];
 export const pathsApiV1WorkspacesWorkspace_idConnectionsGetParametersQueryFilterProductAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/connections"]["get"]["parameters"]["query"]["filter[product]"]> = ["google", "bing_wmt", "cloudflare"];
 export const pathsApiV1WorkspacesWorkspace_idConnectionsGetParametersQueryFilterStatusAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/connections"]["get"]["parameters"]["query"]["filter[status]"]> = ["active", "reauth_required", "revoked", "error"];
 export const pathsApiV1WorkspacesWorkspace_idCostsGetParametersQueryGroup_byAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/costs"]["get"]["parameters"]["query"]["group_by"]> = ["project", "workload", "provider", "endpoint", "engine", "day", "channel"];
@@ -30398,10 +30529,10 @@ export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idPromptsGetParamet
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idPromptsGetParametersQueryFilterPrompt_type_inAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/prompts"]["get"]["parameters"]["query"]["filter[prompt_type_in]"]> = ["question", "comparison", "recommendation", "how_to", "definition", "local", "transactional", "other"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idPromptsGetParametersQueryFilterFunnel_stage_inAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/prompts"]["get"]["parameters"]["query"]["filter[funnel_stage_in]"]> = ["tofu", "mofu", "bofu", "retention", "unknown"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idPromptsGetParametersQuerySortAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/prompts"]["get"]["parameters"]["query"]["sort"]> = ["text", "-text", "importance", "-importance", "created_at", "-created_at", "updated_at", "-updated_at"];
-export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idRunsGetParametersQueryFilterWorkload_inAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/runs"]["get"]["parameters"]["query"]["filter[workload_in]"]> = ["seo_rank", "ai_prompt", "ai_mode_keyword", "keyword_metrics", "discovery", "ai_benchmark", "gsc_sync", "bing_sync", "ga4_sync", "cloudflare_sync"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idRunsGetParametersQueryFilterWorkload_inAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/runs"]["get"]["parameters"]["query"]["filter[workload_in]"]> = ["seo_rank", "ai_overview", "ai_prompt", "ai_mode_keyword", "keyword_metrics", "discovery", "ai_benchmark", "gsc_sync", "bing_sync", "ga4_sync", "cloudflare_sync"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idRunsGetParametersQueryFilterStatus_inAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/runs"]["get"]["parameters"]["query"]["filter[status_in]"]> = ["planned", "running", "completed", "completed_with_errors", "failed", "cancelled", "budget_blocked"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idRunsGetParametersQueryFilterTrigger_inAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/runs"]["get"]["parameters"]["query"]["filter[trigger_in]"]> = ["schedule", "manual", "backfill", "retry"];
-export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idSchedulesGetParametersQueryFilterWorkloadAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/schedules"]["get"]["parameters"]["query"]["filter[workload]"]> = ["seo_rank", "ai_prompt", "ai_mode_keyword", "keyword_metrics", "discovery", "ai_benchmark", "gsc_sync", "bing_sync", "ga4_sync", "cloudflare_sync"];
+export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idSchedulesGetParametersQueryFilterWorkloadAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/schedules"]["get"]["parameters"]["query"]["filter[workload]"]> = ["seo_rank", "ai_overview", "ai_prompt", "ai_mode_keyword", "keyword_metrics", "discovery", "ai_benchmark", "gsc_sync", "bing_sync", "ga4_sync", "cloudflare_sync"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idSeoRankEventsGetParametersQueryFilterSearch_engineAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/seo/rank-events"]["get"]["parameters"]["query"]["filter[search_engine]"]> = ["google", "bing"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idTrackedKeywordsGetParametersQueryIncludeAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords"]["get"]["parameters"]["query"]["include"]> = ["metrics", "groups", "terms", "competitors", "sparkline", "competitor_ranks", "ranking_urls", "gsc", "features", "aio", "counts"];
 export const pathsApiV1WorkspacesWorkspace_idProjectsProject_idTrackedKeywordsGetParametersQueryFilterDeviceAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<paths>["/api/v1/workspaces/{workspace_id}/projects/{project_id}/tracked-keywords"]["get"]["parameters"]["query"]["filter[device]"]> = ["desktop", "mobile"];
@@ -30449,6 +30580,7 @@ export const budgetCreateAction_on_hardAnyOf0Values: ReadonlyArray<FlattenedDeep
 export const budgetCreateWorkloadValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BudgetCreate"]["workload"]> = ["seo_rank", "ai_prompt", "keyword_research", "ai_benchmark", "extraction_llm", "first_party", "site_crawl", "llm_mentions", "all"];
 export const budgetStatusStateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BudgetStatus"]["state"]> = ["ok", "soft_exceeded", "hard_exceeded"];
 export const budgetUpdateAction_on_hardValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BudgetUpdate"]["action_on_hard"]> = ["pause", "alert_only"];
+export const bulkTrackOnRejectedCodeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["BulkTrackOnRejected"]["code"]> = ["same_search_engine", "archived", "location_not_on_bing", "language_not_on_bing"];
 export const cannKeywordDeviceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannKeyword"]["device"]> = ["desktop", "mobile"];
 export const cannKeywordPrevious_verdictAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannKeyword"]["previous_verdict"]> = ["likely", "co_ranking", "unstable", "none", "unranked", "insufficient", "too_deep"];
 export const cannKeywordVerdictValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["CannKeyword"]["verdict"]> = ["likely", "co_ranking", "unstable", "none", "unranked", "insufficient", "too_deep"];
@@ -30673,19 +30805,19 @@ export const rowActionInputActionValues: ReadonlyArray<FlattenedDeepRequired<com
 export const ruleTypeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RuleType"]> = ["ai_mention_gained", "ai_mention_lost", "ai_competitor_appeared", "rank_drop"];
 export const runStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Run"]["status"]> = ["planned", "running", "completed", "completed_with_errors", "failed", "cancelled", "budget_blocked"];
 export const runTriggerValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Run"]["trigger"]> = ["schedule", "manual", "backfill", "retry"];
-export const runWorkloadValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Run"]["workload"]> = ["seo_rank", "ai_prompt", "ai_mode_keyword", "keyword_metrics", "discovery", "ai_benchmark", "gsc_sync", "bing_sync", "ga4_sync", "cloudflare_sync"];
+export const runWorkloadValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Run"]["workload"]> = ["seo_rank", "ai_overview", "ai_prompt", "ai_mode_keyword", "keyword_metrics", "discovery", "ai_benchmark", "gsc_sync", "bing_sync", "ga4_sync", "cloudflare_sync"];
 export const runDetailStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RunDetail"]["status"]> = ["planned", "running", "completed", "completed_with_errors", "failed", "cancelled", "budget_blocked"];
 export const runDetailTriggerValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RunDetail"]["trigger"]> = ["schedule", "manual", "backfill", "retry"];
-export const runDetailWorkloadValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RunDetail"]["workload"]> = ["seo_rank", "ai_prompt", "ai_mode_keyword", "keyword_metrics", "discovery", "ai_benchmark", "gsc_sync", "bing_sync", "ga4_sync", "cloudflare_sync"];
+export const runDetailWorkloadValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RunDetail"]["workload"]> = ["seo_rank", "ai_overview", "ai_prompt", "ai_mode_keyword", "keyword_metrics", "discovery", "ai_benchmark", "gsc_sync", "bing_sync", "ga4_sync", "cloudflare_sync"];
 export const runSkipReasonValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["RunSkip"]["reason"]> = ["prompt_too_long", "location_not_enabled", "check_pending", "prompt_pending"];
 export const scheduleCadenceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Schedule"]["cadence"]> = ["daily", "every_two_days", "weekly", "monthly", "cron"];
 export const schedulePriorityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Schedule"]["priority"]> = ["high", "standard", "low"];
 export const scheduleProvider_modeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Schedule"]["provider_mode"]> = ["standard_queue", "priority_queue", "live"];
-export const scheduleWorkloadValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Schedule"]["workload"]> = ["seo_rank", "ai_prompt", "ai_mode_keyword", "keyword_metrics", "discovery", "ai_benchmark", "gsc_sync", "bing_sync", "ga4_sync", "cloudflare_sync"];
+export const scheduleWorkloadValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Schedule"]["workload"]> = ["seo_rank", "ai_overview", "ai_prompt", "ai_mode_keyword", "keyword_metrics", "discovery", "ai_benchmark", "gsc_sync", "bing_sync", "ga4_sync", "cloudflare_sync"];
 export const scheduleInputCadenceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleInput"]["cadence"]> = ["daily", "every_two_days", "weekly", "monthly", "cron"];
 export const scheduleInputPriorityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleInput"]["priority"]> = ["high", "standard", "low"];
 export const scheduleInputProvider_modeAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleInput"]["provider_mode"]> = ["standard_queue", "priority_queue", "live"];
-export const scheduleInputWorkloadValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleInput"]["workload"]> = ["seo_rank", "ai_prompt", "ai_mode_keyword", "keyword_metrics", "discovery", "ai_benchmark", "gsc_sync", "bing_sync", "ga4_sync", "cloudflare_sync"];
+export const scheduleInputWorkloadValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleInput"]["workload"]> = ["seo_rank", "ai_overview", "ai_prompt", "ai_mode_keyword", "keyword_metrics", "discovery", "ai_benchmark", "gsc_sync", "bing_sync", "ga4_sync", "cloudflare_sync"];
 export const scheduleUpdateCadenceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleUpdate"]["cadence"]> = ["daily", "every_two_days", "weekly", "monthly", "cron"];
 export const scheduleUpdatePriorityValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleUpdate"]["priority"]> = ["high", "standard", "low"];
 export const scheduleUpdateProvider_modeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["ScheduleUpdate"]["provider_mode"]> = ["standard_queue", "priority_queue", "live"];
@@ -30693,11 +30825,13 @@ export const scopeCountScopeValues: ReadonlyArray<FlattenedDeepRequired<componen
 export const seoSettingsDefault_depth_profileValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["SeoSettings"]["default_depth_profile"]> = ["light", "standard", "deep", "full", "weekly", "weekly_light", "until_own_match_100"];
 export const seoSettingsDefault_deviceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["SeoSettings"]["default_device"]> = ["desktop", "mobile", "both"];
 export const seoSettingsDefault_frequencyValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["SeoSettings"]["default_frequency"]> = ["daily", "weekly"];
+export const seoSettingsDefault_search_enginesValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["SeoSettings"]["default_search_engines"]> = ["google", "bing"];
 export const seoSettingsVisibility_volume_modeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["SeoSettings"]["visibility_volume_mode"]> = ["annual_average", "seasonal"];
 export const seoSettingsVisibility_weight_schemeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["SeoSettings"]["visibility_weight_scheme"]> = ["uniform", "priority", "business_value"];
 export const seoSettingsPatchDefault_depth_profileValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["SeoSettingsPatch"]["default_depth_profile"]> = ["light", "standard", "deep", "full", "weekly", "weekly_light", "until_own_match_100"];
 export const seoSettingsPatchDefault_deviceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["SeoSettingsPatch"]["default_device"]> = ["desktop", "mobile", "both"];
 export const seoSettingsPatchDefault_frequencyValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["SeoSettingsPatch"]["default_frequency"]> = ["daily", "weekly"];
+export const seoSettingsPatchDefault_search_enginesValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["SeoSettingsPatch"]["default_search_engines"]> = ["google", "bing"];
 export const seoSettingsPatchVisibility_volume_modeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["SeoSettingsPatch"]["visibility_volume_mode"]> = ["annual_average", "seasonal"];
 export const seoSettingsPatchVisibility_weight_schemeValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["SeoSettingsPatch"]["visibility_weight_scheme"]> = ["uniform", "priority", "business_value"];
 export const serpSnapshotDetailAi_overview_stateAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["SerpSnapshotDetail"]["ai_overview_state"]> = ["absent", "present", "present_async_loaded", "present_not_loaded"];
@@ -30741,12 +30875,14 @@ export const trackedKeywordOsAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<c
 export const trackedKeywordSearch_engineValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackedKeyword"]["search_engine"]> = ["google", "bing"];
 export const trackedKeywordSourceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackedKeyword"]["source"]> = ["manual", "csv_import", "api", "gsc_import", "discovery", "bulk_paste"];
 export const trackedKeywordBulkCreateOn_duplicateValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackedKeywordBulkCreate"]["on_duplicate"]> = ["skip", "merge_terms"];
+export const trackedKeywordBulkTrackOnSearch_engineValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackedKeywordBulkTrackOn"]["search_engine"]> = ["google", "bing"];
 export const trackedKeywordCreateDepth_profileAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackedKeywordCreate"]["depth_profile"]> = ["light", "standard", "deep", "full", "weekly", "weekly_light", "until_own_match_100"];
 export const trackedKeywordCreateDeviceAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackedKeywordCreate"]["device"]> = ["desktop", "mobile", "both"];
 export const trackedKeywordCreateFrequencyAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackedKeywordCreate"]["frequency"]> = ["daily", "weekly", "custom"];
 export const trackedKeywordCreateFunnel_stageValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackedKeywordCreate"]["funnel_stage"]> = ["tofu", "mofu", "bofu", "retention", "unknown"];
 export const trackedKeywordCreateIntentAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackedKeywordCreate"]["intent"]> = ["informational", "navigational", "commercial", "transactional", "local", "unknown"];
 export const trackedKeywordCreateOsAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackedKeywordCreate"]["os"]> = ["windows", "macos", "android", "ios"];
+export const trackedKeywordCreateSearch_engineAnyOf0Values: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackedKeywordCreate"]["search_engine"]> = ["google", "bing"];
 export const trackedKeywordDetailDepth_profileValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackedKeywordDetail"]["depth_profile"]> = ["light", "standard", "deep", "full", "weekly", "weekly_light", "until_own_match_100"];
 export const trackedKeywordDetailDeviceValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackedKeywordDetail"]["device"]> = ["desktop", "mobile"];
 export const trackedKeywordDetailFrequencyValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["TrackedKeywordDetail"]["frequency"]> = ["daily", "weekly", "custom"];

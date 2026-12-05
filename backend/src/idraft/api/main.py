@@ -318,11 +318,17 @@ def create_app(
                 entities=EntityService(sessions=sessions),
                 project_entities=ProjectEntityService(sessions=sessions),
                 taxonomy=TaxonomyService(sessions=sessions),
-                keywords=KeywordService(sessions=sessions),
+                keywords=KeywordService(sessions=sessions, bing_enabled=settings.bing_enabled),
                 keyword_groups=GroupService(sessions=sessions),
-                runs=RunService(sessions=sessions, pauses=RedisPauses(redis)),
+                runs=RunService(
+                    sessions=sessions,
+                    pauses=RedisPauses(redis),
+                    bing_enabled=settings.bing_enabled,
+                ),
                 schedules=ScheduleService(sessions=sessions),
-                project_settings=SettingsService(sessions=sessions),
+                project_settings=SettingsService(
+                    sessions=sessions, bing_enabled=settings.bing_enabled
+                ),
                 costs=CostService(sessions=sessions),
                 imports=ImportService(sessions=sessions, store=sources),
                 ranks=RankService(sessions=sessions, raw_store=sources),

@@ -56,6 +56,7 @@ from idraft.collectors import ai_prompt
 from idraft.collectors.ai_prompt import Skipped, Subject
 from idraft.collectors.registry import ScheduleWindow
 from idraft.db.engine import workspace_transaction
+from idraft.domain.search_engines import collected
 from idraft.providers.dataforseo.provider import CODE as DATAFORSEO
 from idraft.providers.pauses import RedisPauses
 
@@ -239,10 +240,15 @@ def _left_out(
 
 class RunService:
     def __init__(
-        self, *, sessions: async_sessionmaker[AsyncSession], pauses: RedisPauses | None = None
+        self,
+        *,
+        sessions: async_sessionmaker[AsyncSession],
+        pauses: RedisPauses | None = None,
+        bing_enabled: bool = False,
     ) -> None:
         self._sessions = sessions
         self._pauses = pauses
+        self._engines = collected(bing_enabled)
 
     def _transaction(self, access: WorkspaceAccess) -> AbstractAsyncContextManager[AsyncSession]:
         return workspace_transaction(self._sessions, access.workspace_id, user_id=access.user_id)
@@ -344,7 +350,9 @@ class RunService:
         wanted = sorted(set(body.tracked_keyword_ids))
         async with self._transaction(access) as db:
             await _live_project(db, access, project_id)
-            tracked = await runs.active_tracked_ids(db, access.workspace_id, project_id, wanted)
+            tracked = await runs.active_tracked_ids(
+                db, access.workspace_id, project_id, wanted, self._engines
+            )
             if len(tracked) != len(wanted):
                 raise invalid_field(
                     "tracked_keyword_ids",

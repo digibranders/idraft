@@ -15,6 +15,10 @@ count, a link list): a new kind of block must not stop ingest. Data that is mere
 duplicate URL, a rank gap, an unreadable URL) is repaired and reported in `warnings`.
 
 Text the database cannot keep (NUL, a lone surrogate) is cleaned from the whole answer first.
+
+With engine="bing" (Bing design, phase 2) only the organic list is read: a Bing answer's other
+blocks are kept by their type, unread, until real ones are captured, and none is ever an AI
+Overview, so a Copilot answer cannot reach a Google AI Overview reader.
 """
 
 from __future__ import annotations
@@ -90,6 +94,31 @@ FEATURE_TYPES: Final[Mapping[str, str]] = {
     "answer_box": "answer_box",
     "paid": "ads",
 }
+
+Engine = Literal["google", "bing"]
+# Bing's types that have a feature code; any other Bing block is `other:<type>`.
+BING_FEATURE_TYPES: Final[Mapping[str, str]] = {
+    "related_searches": "related_searches",
+    "people_also_search": "related_searches",
+}
+# What the Bing parser reads (a test checks each exists in the Bing fixtures).
+BING_READS_PATHS: Final = (
+    "tasks[].status_code",
+    "tasks[].result[].items[].type",
+    "tasks[].result[].items[].rank_group",
+    "tasks[].result[].items[].rank_absolute",
+    "tasks[].result[].items[].position",
+    "tasks[].result[].items[].url",
+    "tasks[].result[].items[].title",
+    "tasks[].result[].items[].description",
+    "tasks[].data.depth",
+    "tasks[].data.device",
+    "tasks[].data.language_code",
+    "tasks[].result[].keyword",
+    "tasks[].result[].se_results_count",
+    "tasks[].result[].item_types",
+    "tasks[].result[].datetime",
+)
 # The paths of the answer the parser depends on (docs/26-testing-quality.md section 3.3). A test
 # checks that every one exists in the fixtures of the endpoint.
 READS_PATHS: Final = (
@@ -225,9 +254,10 @@ class NormalizedSerp:
     # Fewer than were asked for means the provider had no more to give; it is not a count of
     # results.
     depth_returned: int = 0
+    engine: Engine = "google"
 
 
-def parse_serp(body: bytes | Mapping[str, Any]) -> NormalizedSerp:
+def parse_serp(body: bytes | Mapping[str, Any], *, engine: Engine = "google") -> NormalizedSerp:
     """The normalized SERP of a `task_get/advanced` answer, given as the bytes the provider sent
     or as its parsed JSON."""
     try:
@@ -239,12 +269,12 @@ def parse_serp(body: bytes | Mapping[str, Any]) -> NormalizedSerp:
     results = task.get("result")
     request = _request_echo(task.get("data"))
     if status == NO_RESULTS_STATUS and not results:
-        return replace(_empty(), request=request)
+        return replace(_empty(), request=request, engine=engine)
     result = _first(results, "tasks[].result[]")
     items = result.get("items")
     if items is not None and not isinstance(items, list):
         raise SerpSchemaMismatchError("tasks[].result[].items", "a list or null")
-    builder = _Builder()
+    builder = _Builder(engine)
     for position, item in enumerate(items or []):
         if not isinstance(item, Mapping):
             raise SerpSchemaMismatchError(f"tasks[].result[].items[{position}]", "an object")
@@ -262,13 +292,18 @@ def parse_serp(body: bytes | Mapping[str, Any]) -> NormalizedSerp:
         observed_at=_observed_at(result.get("datetime"), builder.warnings),
         se_results_count=_whole(result.get("se_results_count")),
         spell=_spell(result.get("spell"), builder.warnings),
-        item_types=_item_types(result.get("item_types"), builder.seen_types),
+        item_types=_item_types(
+            result.get("item_types"),
+            builder.seen_types,
+            BING_FEATURE_TYPES if engine == "bing" else FEATURE_TYPES,
+        ),
         organic=organic,
         features=tuple(builder.features),
         ai_overview=builder.ai_overview(),
         warnings=tuple(builder.warnings),
         unreadable_ranks=tuple(builder.unreadable),
         depth_returned=builder.reached,
+        engine=engine,
     )
 
 
@@ -395,19 +430,21 @@ def _spell(value: object, warnings: list[str]) -> Spell | None:
     return Spell(kind, keyword)
 
 
-def _canonical_name(provider_type: str) -> str:
+def _canonical_name(provider_type: str, features: Mapping[str, str] = FEATURE_TYPES) -> str:
     if provider_type == "organic":
         return "organic"
-    return FEATURE_TYPES.get(provider_type) or f"other:{provider_type}"
+    return features.get(provider_type) or f"other:{provider_type}"
 
 
-def _item_types(value: object, seen: Sequence[str]) -> tuple[str, ...]:
+def _item_types(
+    value: object, seen: Sequence[str], features: Mapping[str, str] = FEATURE_TYPES
+) -> tuple[str, ...]:
     """The types the provider lists, else the ones the items had, as our names."""
     names = value if isinstance(value, list) else list(seen)
     found: dict[str, None] = {}
     for name in names:
         if isinstance(name, str) and name:
-            found.setdefault(_canonical_name(name), None)
+            found.setdefault(_canonical_name(name, features), None)
     return tuple(found)
 
 
@@ -460,7 +497,8 @@ def _bounded(payload: dict[str, Any] | None) -> dict[str, Any] | None:
 class _Builder:
     """Reads the items of a SERP in response order."""
 
-    def __init__(self) -> None:
+    def __init__(self, engine: Engine = "google") -> None:
+        self._engine = engine
         self.warnings: list[str] = []
         self.unreadable: list[int] = []
         self.reached = 0
@@ -484,6 +522,11 @@ class _Builder:
         if kind == "organic":
             self._organic.append(item)
             self._pack_at = None
+            return
+        if self._engine == "bing":
+            # Bing blocks are not read in this phase: kept by type, never an AI Overview.
+            self._pack_at = None
+            self._append(_canonical_name(kind, BING_FEATURE_TYPES), item, [], None)
             return
         if kind == "paid":
             # One feature for all the ads of the page, placed where the first one is.

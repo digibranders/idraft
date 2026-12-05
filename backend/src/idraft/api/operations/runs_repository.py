@@ -36,7 +36,7 @@ from idraft.db.tables import (
     workspace_quotas,
 )
 from idraft.keywords.text import KEYWORD_MAX
-from idraft.providers.dataforseo.serp import SERP_ORGANIC_LIVE
+from idraft.providers.dataforseo.serp import SERP_LIVE_ENDPOINTS
 from idraft.ranks.depth import UNAVAILABLE
 
 
@@ -249,11 +249,16 @@ async def tracked_keyword_ids(
 
 
 async def active_tracked_ids(
-    db: AsyncSession, workspace_id: UUID, project_id: UUID, tracked_ids: Collection[UUID]
+    db: AsyncSession,
+    workspace_id: UUID,
+    project_id: UUID,
+    tracked_ids: Collection[UUID],
+    engines: Collection[str] = ("google",),
 ) -> set[UUID]:
     """The tracked keywords among these that the project collects rank checks for: not archived,
-    not deleted, on Google, with a profile that can be checked and a keyword the provider takes
-    (the same rules the rank workload selects by, so a 202 never ends in a run of no tasks)."""
+    not deleted, on a search engine collection takes, with a profile that can be checked and a
+    keyword the provider takes (the same rules the rank workload selects by, so a 202 never ends
+    in a run of no tasks)."""
     t, k = tracked_keywords.c, keywords.c
     rows = await db.execute(
         select(t.id)
@@ -267,7 +272,7 @@ async def active_tracked_ids(
             t.project_id == project_id,
             t.deleted_at.is_(None),
             t.is_active,
-            t.search_engine == "google",
+            t.search_engine.in_(list(engines)),
             t.depth_profile.not_in(sorted(UNAVAILABLE)),
             func.char_length(k.text) <= KEYWORD_MAX,
             t.id.in_(list(tracked_ids)),
@@ -311,7 +316,7 @@ async def manual_serp_checks_since(db: AsyncSession, workspace_id: UUID, since: 
         .where(
             t.workspace_id == workspace_id,
             t.workload == "seo_rank",
-            or_(t.provider_endpoint == SERP_ORGANIC_LIVE, named),
+            or_(t.provider_endpoint.in_(sorted(SERP_LIVE_ENDPOINTS)), named),
             t.created_at >= since,
             t.status.not_in(("cancelled", "skipped_cached")),
         )

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import fields
+from dataclasses import fields, replace
 from datetime import datetime, timedelta
 from typing import Any, Final
 
@@ -56,7 +56,7 @@ from idraft.db.tables import (
     urls,
 )
 from idraft.domain.workloads import TaskWorkload
-from idraft.providers.dataforseo.serp import SERP_ORGANIC_LIVE
+from idraft.providers.dataforseo.serp import SERP_LIVE_ENDPOINTS, engine_of
 from idraft.providers.dataforseo.serp_parse import (
     NormalizedSerp,
     SerpSchemaMismatchError,
@@ -140,7 +140,7 @@ async def ingest(
             waiting, failed = waiting + later, failed + gave_up
             continue
         try:
-            serp = parse_serp(last_body)
+            serp = parse_serp(last_body, engine=engine_of(task.provider_endpoint))
         except SerpSchemaMismatchError as error:
             failed += await _fail(sessions, task, UNREADABLE, str(error))
             continue
@@ -229,13 +229,20 @@ async def _keep(
         observed_at=observed_at,
     )
     side = own_side(resolved, serp)
-    if task.provider_endpoint == SERP_ORGANIC_LIVE:
+    if task.provider_endpoint in SERP_LIVE_ENDPOINTS:
         # The live endpoint is a diagnostic: for the same query it has answered with a different
         # SERP than the standard queue (measured 2026-11-03: most addresses hidden, the site
         # missing), so what it says must never become the keyword's rank. Kept as a snapshot for
         # comparison; no observation, state or event follows from it.
         _log.info("live rank answer kept as a diagnostic", task=task.ref.id)
         await insert_snapshot(db, mark_inconclusive(rows, reason="live_diagnostic"))
+        return
+    if serp.engine == "bing" and not serp.organic and not serp.unreadable_ranks:
+        # Bing answers "No Search Results" now and then for a search that has results (the
+        # fetch sends a 40102 again; this catches any empty answer that still arrives): an empty
+        # Bing page says nothing about the site, so it is kept and moves nothing.
+        _log.warning("bing rank check came back empty", task=task.ref.id)
+        await _store_snapshot(db, mark_inconclusive(rows, reason="bing_no_results"), serp, contexts)
         return
     if not any(entity.role == "own" for entity in context.entities):
         # Nothing is being looked for: the project has no own entity that tracks SEO, so every
@@ -288,6 +295,16 @@ async def _keep(
     if not transition.applied:
         return  # older than the state: history only (R22)
 
+    state = transition.state
+    if serp.engine == "bing":
+        # The AI Overview columns are Google's: a Bing row leaves them empty (Bing design 5.1).
+        state = replace(
+            state,
+            has_ai_overview=None,
+            cited_in_ai_overview=None,
+            aio_state=None,
+            aio_citation_position=None,
+        )
     now = await ledger.transaction_time(db)
     await db.execute(
         update(tracked_keyword_state)
@@ -295,9 +312,7 @@ async def _keep(
             tracked_keyword_state.c.tracked_keyword_id == tracked_keyword_id,
             tracked_keyword_state.c.workspace_id == task.workspace_id,
         )
-        .values(
-            {**{name: getattr(transition.state, name) for name in _STATE_FIELDS}, "updated_at": now}
-        )
+        .values({**{name: getattr(state, name) for name in _STATE_FIELDS}, "updated_at": now})
     )
     await _replace_current(db, task, tracked_keyword_id, snapshot_id, rows)
     drafts = list(own_events(before, check, transition))

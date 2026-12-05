@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import uuid
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -18,6 +19,7 @@ from idraft.collectors.seo_rank_ingest import ingest
 from idraft.providers.dataforseo import serp as serp_endpoint
 from idraft.storage.raw import RawStorageError
 from tests.api.auth.support import execute, fetch, fetchrow
+from tests.collectors.ai_support import enable_engine
 from tests.collectors.rank_support import (
     DAY,
     OWN_HOST,
@@ -33,6 +35,8 @@ from tests.collectors.rank_support import (
 from tests.collectors.support import NOW, another_project, make_tenant
 from tests.collectors.test_fetching import MemoryStore
 from tests.conftest import PostgresServer
+
+FIXTURES = Path(__file__).parents[1] / "fixtures" / "dataforseo"
 
 
 class LosingStore(MemoryStore):
@@ -1083,3 +1087,120 @@ async def test_a_tenant_never_sees_another_tenants_task_for_a_keyword_it_does_no
     assert report == IngestReport(ingested=1)
     assert await _task_status(migrated, task_id) == "ingested"
     assert await _rows(migrated, "seo.serp_snapshots", foreign, "id") == []
+
+
+# Bing.
+
+
+async def test_a_bing_check_ranks_the_site_and_leaves_the_google_overview_columns_empty(
+    worker_db: Ledger, migrated: PostgresServer, world: World
+) -> None:
+    keyword = await track(migrated, world.project, engine="bing")
+    # With the Google AI Overview engine on, the Google path would write an observation: the
+    # Bing path must not.
+    await enable_engine(migrated, world.project, "google_ai_overview")
+    store = MemoryStore()
+    copilot = {
+        "type": "ai_overview",
+        "rank_group": 1,
+        "rank_absolute": 1,
+        "markdown": "An answer.",
+        "references": [{"url": own()}],
+    }
+    await fetched_task(
+        worker_db,
+        migrated,
+        world,
+        keyword,
+        answer(results(own_at=4), extra=[copilot]),
+        store,
+        endpoint=serp_endpoint.SERP_BING_ORGANIC,
+    )
+
+    assert await ingest(worker_db, store) == IngestReport(ingested=1)
+
+    state = await _state(migrated, keyword)
+    assert state["current_rank"] == 4
+    overview_columns = (
+        "has_ai_overview",
+        "cited_in_ai_overview",
+        "aio_state",
+        "aio_citation_position",
+    )
+    assert [state[c] for c in overview_columns] == [None] * 4
+    (snapshot,) = await _rows(migrated, "seo.serp_snapshots", keyword, "id")
+    assert (
+        snapshot["has_ai_overview"],
+        snapshot["ai_overview_state"],
+        snapshot["provider_endpoint"],
+    ) == (False, None, "serp/bing/organic")
+    observations = await fetch(
+        migrated, "SELECT 1 FROM ai.observations WHERE project_id = $1", world.project.id
+    )
+    assert observations == []
+    features = await _rows(migrated, "seo.serp_features", keyword, "id")
+    assert [f["feature_type"] for f in features] == ["other:ai_overview"]
+
+
+async def test_a_bing_answer_with_no_results_never_says_not_ranked(
+    worker_db: Ledger, migrated: PostgresServer, world: World
+) -> None:
+    keyword = await track(migrated, world.project, engine="bing")
+    store = MemoryStore()
+    await fetched_task(
+        worker_db,
+        migrated,
+        world,
+        keyword,
+        answer(results(own_at=2), when=NOW - DAY),
+        store,
+        fetched_at=NOW - DAY,
+        endpoint=serp_endpoint.SERP_BING_ORGANIC,
+    )
+    assert await ingest(worker_db, store) == IngestReport(ingested=1)
+    empty = (FIXTURES / "bing" / "task_get_advanced_no_results.json").read_bytes()
+    await fetched_task(
+        worker_db, migrated, world, keyword, empty, store, endpoint=serp_endpoint.SERP_BING_ORGANIC
+    )
+
+    assert await ingest(worker_db, store) == IngestReport(ingested=1)
+
+    state = await _state(migrated, keyword)
+    assert (state["current_rank"], state["consecutive_beyond"]) == (2, 0)
+    *_, last = await _rows(migrated, "seo.serp_snapshots", keyword, "observed_at")
+    assert json.loads(last["extras"])["inconclusive"] == {"reason": "bing_no_results"}
+
+
+async def test_a_live_bing_answer_is_kept_for_comparison_and_never_moves_the_keyword(
+    worker_db: Ledger, migrated: PostgresServer, world: World
+) -> None:
+    keyword = await track(migrated, world.project, engine="bing")
+    store = MemoryStore()
+    await fetched_task(
+        worker_db,
+        migrated,
+        world,
+        keyword,
+        answer(results(own_at=5), when=NOW - DAY),
+        store,
+        fetched_at=NOW - DAY,
+        endpoint=serp_endpoint.SERP_BING_ORGANIC,
+    )
+    assert await ingest(worker_db, store) == IngestReport(ingested=1)
+
+    await fetched_task(
+        worker_db,
+        migrated,
+        world,
+        keyword,
+        answer(results(own_at=None), when=NOW),
+        store,
+        endpoint=serp_endpoint.SERP_BING_ORGANIC_LIVE,
+    )
+    assert await ingest(worker_db, store) == IngestReport(ingested=1)
+
+    state = await _state(migrated, keyword)
+    assert (state["current_rank"], state["last_observed_at"]) == (5, NOW - DAY)
+    _, second = await _rows(migrated, "seo.serp_snapshots", keyword, "id")
+    assert json.loads(second["extras"])["inconclusive"] == {"reason": "live_diagnostic"}
+    assert second["provider_endpoint"] == serp_endpoint.SERP_BING_ORGANIC_LIVE

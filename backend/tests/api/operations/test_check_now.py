@@ -13,12 +13,21 @@ from idraft.api.operations.runs import MANUAL_RUNS_PER_DAY
 from idraft.api.resources import Resources
 from idraft.providers.dataforseo.provider import CODE as DATAFORSEO
 from tests.api.auth.support import Workspace, execute, fetch, make_workspace
+from tests.api.conftest import AppFactory
 from tests.api.entities.support import Caller, member, problem
-from tests.api.keywords.support import errors, keyword_project, project_url, tracked_id
+from tests.api.keywords.support import (
+    LOCATION,
+    errors,
+    keyword_project,
+    mark_bing,
+    project_url,
+    tracked_id,
+)
 from tests.conftest import PostgresServer
 
 LIVE = "serp/google/organic/live"
 ASYNC = "serp/google/organic"
+BING_LIVE = "serp/bing/organic/live"
 
 
 async def _owner(resources: Resources, pg: PostgresServer) -> tuple[Workspace, uuid.UUID, Caller]:
@@ -459,3 +468,37 @@ async def test_a_scheduled_task_that_is_not_due_yet_does_not_stop_a_manual_check
     response = await _check(api, workspace, project, owner, {"tracked_keyword_ids": [crm]})
 
     assert response.status_code == 202, response.text
+
+
+async def test_a_bing_keyword_is_checked_now_only_when_bing_is_switched_on(
+    client_for: AppFactory, migrated: PostgresServer
+) -> None:
+    await mark_bing(migrated, LOCATION)
+    async with client_for(bing_enabled=True) as api:
+        resources: Resources = api._transport.app.state.resources  # type: ignore[attr-defined]
+        workspace, project, owner = await _owner(resources, migrated)
+        bing = await tracked_id(api, workspace, project, owner, "recruiting", search_engine="bing")
+        accepted = await _check(api, workspace, project, owner, {"tracked_keyword_ids": [bing]})
+    async with client_for(bing_enabled=False) as api:
+        resources = api._transport.app.state.resources  # type: ignore[attr-defined]
+        owner = await member(resources, migrated, workspace, "owner")
+        refused = await _check(api, workspace, project, owner, {"tracked_keyword_ids": [bing]})
+
+    assert accepted.status_code == 202, accepted.text
+    (run,) = await _runs(migrated, project)
+    assert json.loads(run["config_snapshot"])["selector"]["tracked_keyword_ids"] == [bing]
+    assert problem(refused) == (422, "validation_failed")
+    assert errors(refused) == [("tracked_keyword_ids", "keyword_unknown")]
+
+
+async def test_a_live_bing_check_counts_in_the_months_manual_checks(
+    api: httpx.AsyncClient, resources: Resources, migrated: PostgresServer
+) -> None:
+    workspace, project, owner = await _owner(resources, migrated)
+    crm = await tracked_id(api, workspace, project, owner, "crm")
+    await _limit(migrated, workspace, 1)
+    await _tasks(migrated, workspace, project, endpoint=BING_LIVE, statuses=("ingested",))
+
+    over = await _check(api, workspace, project, owner, {"tracked_keyword_ids": [crm]})
+
+    assert problem(over) == (422, "quota_exceeded")

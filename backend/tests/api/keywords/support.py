@@ -260,3 +260,18 @@ async def add_metrics(
         snapshot["id"],
         search_volume,
     )
+
+
+async def mark_bing(pg: PostgresServer, *location_ids: int) -> None:
+    """These locations as the Bing location pass leaves them: in the map, with `serp_bing`."""
+    await ensure_locations(pg)
+    for location_id in location_ids:
+        await execute(
+            pg,
+            "INSERT INTO core.provider_location_map "
+            "(provider_code, location_id, provider_value, supports) "
+            "VALUES ('dataforseo', $1::integer, $1::integer::text, ARRAY['serp','serp_bing']) "
+            "ON CONFLICT (provider_code, location_id) "
+            "DO UPDATE SET supports = ARRAY['serp','serp_bing']",
+            location_id,
+        )

@@ -226,9 +226,10 @@ async def fetch_task(
         return "not_ready"
     if result.status != "ready" or result.body is None:
         reason = result.error or ProviderError(kind=K.PROVIDER_ERROR, message="no result")
-        # The answer says the task itself failed (a source the provider could not reach):
-        # it will never have a result, and is sent again under the retry policy.
-        failed_there = reason.kind is K.UPSTREAM_UNAVAILABLE
+        # The answer says the task itself failed (a source the provider could not reach, or Bing
+        # finding no results for a search that has some): it will never have a result, and is
+        # sent again under the retry policy.
+        failed_there = reason.kind in (K.UPSTREAM_UNAVAILABLE, K.NO_SEARCH_RESULTS)
         return await _failed(sessions, task, order, reason, jitter=jitter, resend=failed_there)
     payload = RawPayload(
         body=result.body,

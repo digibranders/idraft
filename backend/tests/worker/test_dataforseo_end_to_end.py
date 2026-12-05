@@ -74,7 +74,9 @@ class FakeDataForSeo:
     """Answers `task_post`, `tasks_ready`, `task_get/advanced` and `id_list` as DataForSEO
     documents them, and keeps what it was sent."""
 
-    def __init__(self) -> None:
+    def __init__(self, base: str = BASE, search_engine: str = "google") -> None:
+        self.base = base
+        self.search_engine = search_engine
         self.tasks: dict[str, Posted] = {}
         self.posts: list[list[str]] = []
         # The next post creates its tasks and then answers as a gateway that gave up waiting.
@@ -82,16 +84,16 @@ class FakeDataForSeo:
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         path = request.url.path
-        if path == f"{BASE}/task_post":
+        if path == f"{self.base}/task_post":
             return self._post(json.loads(request.content))
-        if path == f"{BASE}/tasks_ready":
+        if path == f"{self.base}/tasks_ready":
             ready = [
-                {"id": task_id, "tag": posted.task["tag"], "se": "google"}
+                {"id": task_id, "tag": posted.task["tag"], "se": self.search_engine}
                 for task_id, posted in self.tasks.items()
                 if not posted.fetched
             ]
             return httpx.Response(200, json=envelope([task_answer(result=ready)]))
-        if path.startswith(f"{BASE}/task_get/advanced/"):
+        if path.startswith(f"{self.base}/task_get/advanced/"):
             return self._get(path.rsplit("/", 1)[1])
         if path == "/v3/serp/id_list":
             return self._list(json.loads(request.content)[0])
@@ -121,7 +123,7 @@ class FakeDataForSeo:
         listed = [
             {
                 "id": task_id,
-                "url": f"https://api.dataforseo.com{BASE}/task_post",
+                "url": f"https://api.dataforseo.com{self.base}/task_post",
                 "datetime_posted": posted.posted_at.strftime("%Y-%m-%d %H:%M:%S +00:00"),
                 "status": "Completed",
                 "cost": 0.0006,

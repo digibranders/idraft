@@ -1,9 +1,12 @@
-"""Google organic SERP tasks (docs/06-dataforseo-seo-integration.md sections 1 and 3.1).
+"""Organic SERP tasks of Google and Bing (docs/06-dataforseo-seo-integration.md sections 1 and 3.1).
 
 The workload says what to search; this module turns that into a `task_post` task under the
 rules of doc 06 section 3.1. The fields every task sends the same way are fixed here, not
 chosen per request: the asynchronous AI Overview is always loaded, results are grouped, no
 rectangles are computed, and no callback URL is sent.
+
+Bing takes eight fields only (DataForSEO support, 2026-12-05): no se_domain, grouping, People
+also ask clicks, asynchronous AI Overview or poisoned-results pass.
 """
 
 from __future__ import annotations
@@ -124,5 +127,111 @@ ENDPOINT: Final = TaskEndpoint(
     # (doc 06 section 4.2). Results themselves can be fetched for 30 days.
     result_lifetime=timedelta(hours=72),
     payload_slug="serp_google_organic_advanced",
+    id_list="/v3/serp/id_list",
+)
+
+
+SERP_BING_ORGANIC: Final = "serp/bing/organic"
+SERP_BING_ORGANIC_LIVE: Final = "serp/bing/organic/live"
+BING_LIVE_PATH: Final = "/v3/serp/bing/organic/live/advanced"
+# Bing's live method looks 200 results deep at most; its standard queue 700, as Google's.
+BING_LIVE_DEPTH_MAX: Final = 200
+BING_ENDPOINTS: Final = frozenset({SERP_BING_ORGANIC, SERP_BING_ORGANIC_LIVE})
+# The live SERP endpoints: their answers are diagnostics, never a rank (docs/06 section 3.3).
+SERP_LIVE_ENDPOINTS: Final = frozenset({SERP_ORGANIC_LIVE, SERP_BING_ORGANIC_LIVE})
+# The two-letter codes of `GET /v3/serp/bing/languages` (49 entries, captured 2026-12-05 in
+# tests/fixtures/dataforseo/bing/serp_languages.json, which a test compares). Bing has no plain
+# `pt` or `zh`, only regional forms, which a tracked keyword's two-letter code cannot name.
+BING_LANGUAGES: Final = frozenset(
+    {
+        "ar",
+        "bg",
+        "ca",
+        "cs",
+        "da",
+        "de",
+        "el",
+        "en",
+        "es",
+        "et",
+        "eu",
+        "fi",
+        "fr",
+        "gl",
+        "gu",
+        "he",
+        "hi",
+        "hr",
+        "hu",
+        "is",
+        "it",
+        "ja",
+        "kn",
+        "ko",
+        "lt",
+        "lv",
+        "mr",
+        "ms",
+        "nb",
+        "nl",
+        "no",
+        "pa",
+        "pl",
+        "ro",
+        "ru",
+        "sk",
+        "sl",
+        "sv",
+        "ta",
+        "te",
+        "th",
+        "tr",
+        "uk",
+        "vi",
+    }
+)
+
+
+def engine_of(endpoint: str) -> Literal["google", "bing"]:
+    """The search engine a SERP endpoint asks."""
+    return "bing" if endpoint in BING_ENDPOINTS else "google"
+
+
+def bing_task_body(request: CanonicalRequest, tag: str) -> dict[str, object]:
+    params = request.params
+    if not isinstance(params, SerpOrganicParams):
+        raise TypeError(f"not a SERP request: {type(params).__name__}")
+    if params.se_domain is not None or params.people_also_ask_click_depth:
+        raise ValueError("Bing takes no se_domain and no People also ask clicks")
+    body: dict[str, object] = {
+        "keyword": as_sent(params.keyword),
+        "location_code": params.location_code,
+        "language_code": params.language_code,
+        "device": params.device,
+        "depth": params.depth,
+        "priority": 2 if params.queue == "priority" else 1,
+        "tag": tag,
+    }
+    if params.os is not None:
+        body["os"] = params.os
+    return body
+
+
+def bing_live_body(request: CanonicalRequest) -> dict[str, object]:
+    """A Bing task body without the queue and the tag, which only `task_post` takes."""
+    body = bing_task_body(request, tag="")
+    del body["tag"], body["priority"]
+    depth = body["depth"]
+    if isinstance(depth, int) and depth > BING_LIVE_DEPTH_MAX:
+        raise ValueError(f"a live Bing call looks {BING_LIVE_DEPTH_MAX} results deep at most")
+    return body
+
+
+BING_ENDPOINT: Final = TaskEndpoint(
+    base="/v3/serp/bing/organic",
+    result="task_get/advanced",
+    build=bing_task_body,
+    result_lifetime=timedelta(hours=72),
+    payload_slug="serp_bing_organic_advanced",
     id_list="/v3/serp/id_list",
 )

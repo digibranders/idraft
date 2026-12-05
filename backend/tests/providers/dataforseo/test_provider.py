@@ -26,7 +26,12 @@ from idraft.providers.dataforseo import provider as provider_module
 from idraft.providers.dataforseo.client import DataForSeoClient
 from idraft.providers.dataforseo.endpoint import TaskEndpoint
 from idraft.providers.dataforseo.provider import AccountState, DataForSeo
-from idraft.providers.dataforseo.serp import SERP_ORGANIC, SerpOrganicParams
+from idraft.providers.dataforseo.serp import (
+    SERP_BING_ORGANIC,
+    SERP_BING_ORGANIC_LIVE,
+    SERP_ORGANIC,
+    SerpOrganicParams,
+)
 from idraft.providers.dataforseo.tags import make_tag
 from tests.providers.dataforseo.support import (
     LOGIN,
@@ -47,6 +52,7 @@ TASK_POST = "/v3/serp/google/organic/task_post"
 TASKS_READY = "/v3/serp/google/organic/tasks_ready"
 PROVIDER_ID = "10011234-1535-0066-0000-5b2e1e3c3b86"
 TASK_GET = f"/v3/serp/google/organic/task_get/advanced/{PROVIDER_ID}"
+BING_TASK_GET = f"/v3/serp/bing/organic/task_get/advanced/{PROVIDER_ID}"
 # Per API, as DataForSEO documents it.
 ID_LIST = "/v3/serp/id_list"
 USER_DATA = "/v3/appendix/user_data"
@@ -696,18 +702,44 @@ def test_the_adapter_describes_its_endpoints(dataforseo: DataForSeo) -> None:
 
 async def test_an_endpoint_it_does_not_know_is_refused(dataforseo: DataForSeo, api: Api) -> None:
     with pytest.raises(ValueError, match="unknown"):
-        dataforseo.batch_size("serp/bing/organic")
+        dataforseo.batch_size("serp/yahoo/organic")
     with pytest.raises(ValueError, match="unknown"):
-        dataforseo.result_lifetime("serp/bing/organic")
+        dataforseo.result_lifetime("serp/yahoo/organic")
     # Refused as a call, so the tasks are known not to have been sent.
     calls = [
-        dataforseo.submit("serp/bing/organic", [_request(35)]),
-        dataforseo.list_ready("serp/bing/organic"),
-        dataforseo.fetch("serp/bing/organic", PROVIDER_ID),
-        dataforseo.find_submitted("serp/bing/organic", SINCE, UNTIL),
+        dataforseo.submit("serp/yahoo/organic", [_request(35)]),
+        dataforseo.list_ready("serp/yahoo/organic"),
+        dataforseo.fetch("serp/yahoo/organic", PROVIDER_ID),
+        dataforseo.find_submitted("serp/yahoo/organic", SINCE, UNTIL),
     ]
     for call in calls:
         with pytest.raises(ProviderCallError) as caught:
             await call
         assert caught.value.error.kind is K.INVALID_REQUEST
     assert api.requests == []
+
+
+async def test_bing_no_search_results_is_a_failed_try_and_google_keeps_it_as_a_result(
+    dataforseo: DataForSeo, api: Api
+) -> None:
+    body = envelope([task_answer(status_code=40102, message="No Search Results.")])
+    api.answer("GET", BING_TASK_GET, body)
+    api.answer("GET", TASK_GET, body)
+
+    bing = await dataforseo.fetch(SERP_BING_ORGANIC, PROVIDER_ID)
+    google = await dataforseo.fetch(SERP_ORGANIC, PROVIDER_ID)
+
+    assert bing.status == "failed"
+    assert bing.body is None
+    assert bing.error is not None
+    assert (bing.error.kind, bing.error.provider_status) == (K.NO_SEARCH_RESULTS, 40102)
+    assert google.status == "ready"
+
+
+async def test_the_bing_endpoints_are_registered(dataforseo: DataForSeo) -> None:
+    assert dataforseo.is_live(SERP_BING_ORGANIC) is False
+    assert dataforseo.is_live(SERP_BING_ORGANIC_LIVE) is True
+    assert dataforseo.batch_size(SERP_BING_ORGANIC) == 100
+    assert dataforseo.batch_size(SERP_BING_ORGANIC_LIVE) == 1
+    assert dataforseo.payload_slug(SERP_BING_ORGANIC_LIVE) == "serp_bing_organic_advanced"
+    assert dataforseo.payload_slug(SERP_BING_ORGANIC) == "serp_bing_organic_advanced"
