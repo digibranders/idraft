@@ -8025,6 +8025,7 @@
       "na": "Not known"
     },
     "export": {
+      "workbookFile": "site-footprint",
       "pagesFile": "site-footprint-pages",
       "promptsFile": "site-footprint-prompts",
       "competitionFile": "site-footprint-competitors",
