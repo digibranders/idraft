@@ -486,6 +486,23 @@ function chips() {
   });
 }
 
+/** Search Console is connected: when its numbers were synced, and a way to sync them now (components/app/status/sync-status.tsx). */
+let synced = 'Synced 3d ago';
+function syncStatus() {
+  const wrap = el('span', 'inline-flex flex-wrap items-center gap-x-2 gap-y-1 align-middle');
+  const when = el('button', 'cursor-default rounded-sm type-meta focus-visible:focus-ring', synced);
+  when.type = 'button';
+  const now = button(SECONDARY, SIZE_SM, [icon('refresh-cw', 'shrink-0 size-icon-sm'), document.createTextNode('Sync now')]);
+  now.addEventListener('click', () => {
+    synced = 'Synced just now';
+    when.textContent = synced;
+  });
+  const note = el('span', 'type-meta text-foreground-tertiary');
+  note.setAttribute('role', 'status');
+  wrap.append(when, now, note);
+  return wrap;
+}
+
 /** "Updated Nov 4, 06:12": the time of the last check as a date, as the app says it. */
 const updatedText = () => `Updated ${store.updated === 'Updated just now' ? 'Nov 4, 14:30' : 'Nov 4, 06:12'}`;
 
@@ -531,7 +548,7 @@ function pageRow(items) {
   addMenu(arrow);
   const split = el('div', 'inline-flex');
   split.append(add, arrow);
-  right.append(el('p', 'min-w-0 type-meta md:whitespace-nowrap', updatedText()), more, exportButton, split);
+  right.append(el('p', 'min-w-0 type-meta md:whitespace-nowrap', updatedText()), syncStatus(), more, exportButton, split);
   row.append(title, left, right);
   wrap.append(row);
   return wrap;
@@ -636,8 +653,20 @@ let countryButton = null;
  */
 function syncCountry() {
   if (!countryButton) return;
-  countryButton.replaceChildren(icon('map-pin', 'shrink-0 size-icon-sm text-foreground-tertiary'), el('span', 'hidden lg:inline max-w-40 truncate', state.country), icon('chevron-down', 'shrink-0 size-icon-sm text-foreground-tertiary'));
-  countryButton.setAttribute('aria-label', `Location: ${state.country}`);
+  // As keyword-scope.tsx: a choice only when another country has keywords, else a chip that says where the keywords are
+  const used = usedCountries();
+  const choosable = used.length > 1 || (used.length === 1 && used[0] !== state.country);
+  const next = choosable ? el('button', `hidden md:inline-flex ${SECONDARY} ${SIZE_SM}`) : el('span', `pointer-events-none hidden md:inline-flex ${SECONDARY} ${SIZE_SM}`);
+  next.dataset.country = '';
+  next.append(icon('map-pin', 'shrink-0 size-icon-sm text-foreground-tertiary'));
+  if (choosable) {
+    next.type = 'button';
+    next.setAttribute('aria-label', `Location: ${state.country}`);
+    next.append(el('span', 'hidden lg:inline max-w-40 truncate', state.country), icon('chevron-down', 'shrink-0 size-icon-sm text-foreground-tertiary'));
+    countryMenu(next);
+  } else next.append(el('span', 'sr-only', `Location: ${state.country}`), el('span', 'hidden lg:inline max-w-40 truncate', state.country));
+  countryButton.replaceWith(next);
+  countryButton = next;
 }
 
 function appChrome(on) {
@@ -649,11 +678,8 @@ function appChrome(on) {
   countryButton = null;
   if (on) {
     // The country is a choice of the top bar, as in the preview's own: its button takes the place of the location one
-    countryButton = el('button', `hidden md:inline-flex ${SECONDARY} ${SIZE_SM}`);
-    countryButton.type = 'button';
-    countryButton.dataset.country = '';
+    countryButton = el('span', '');
     topbarExtras[1]?.before(countryButton);
-    countryMenu(countryButton);
     syncCountry();
   }
 }

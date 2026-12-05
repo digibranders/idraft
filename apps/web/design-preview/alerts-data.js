@@ -24,9 +24,9 @@ export const rules = [
 
 /** `when` is a label, `run` the run the change was found in. A change names both runs it compares. */
 export const events = [
-  { id: 'e1', rule: 'r1', kind: 'ai_mention_lost', severity: 'warning', when: 'Today, 06:12', run: 'Run of 24 Nov', subject: 'best event security companies in Chicago', detail: 'Eventus Security was mentioned in 3 of 5 ChatGPT answers on 23 Nov and in 0 of 5 on 24 Nov.', unread: true, acknowledged: false },
-  { id: 'e2', rule: 'r2', kind: 'ai_competitor_appeared', severity: 'info', when: 'Today, 06:12', run: 'Run of 24 Nov', subject: 'who provides festival security staff', detail: 'Halden Security was mentioned in 2 of 5 Gemini answers. It was not mentioned on 23 Nov.', unread: true, acknowledged: false },
-  { id: 'e3', rule: 'r3', kind: 'rank_drop', severity: 'critical', when: 'Today, 04:40', run: 'Check of 24 Nov', subject: 'event security guards', detail: 'Rank fell from 4 to 11 (7 positions).', unread: true, acknowledged: false },
+  { id: 'e1', rule: 'r1', kind: 'ai_mention_lost', severity: 'warning', when: 'Today, 06:12', run: 'Run of 24 Nov', subject: 'best event security companies in Chicago', detail: 'Eventus Security was mentioned in 3 of 5 ChatGPT answers on 23 Nov and in 0 of 5 on 24 Nov.', unread: false, acknowledged: false },
+  { id: 'e2', rule: 'r2', kind: 'ai_competitor_appeared', severity: 'info', when: 'Today, 06:12', run: 'Run of 24 Nov', subject: 'who provides festival security staff', detail: 'Halden Security was mentioned in 2 of 5 Gemini answers. It was not mentioned on 23 Nov.', unread: false, acknowledged: false },
+  { id: 'e3', rule: 'r3', kind: 'rank_drop', severity: 'critical', when: 'Today, 04:40', run: 'Check of 24 Nov', subject: 'event security guards', detail: 'Rank fell from 4 to 11 (7 positions).', unread: false, acknowledged: false },
   { id: 'e4', rule: 'r3', kind: 'rank_drop', severity: 'warning', when: 'Yesterday, 04:38', run: 'Check of 23 Nov', subject: 'crowd control services near me', detail: 'Rank fell from 9 to 15 (6 positions).', unread: false, acknowledged: true },
   { id: 'e5', rule: 'r1', kind: 'ai_mention_lost', severity: 'warning', when: 'Yesterday, 06:10', run: 'Run of 23 Nov', subject: 'corporate event security checklist', detail: 'Eventus Security was mentioned in 2 of 4 Google AI Mode answers on 22 Nov and in 0 of 4 on 23 Nov.', unread: false, acknowledged: false },
 ];
