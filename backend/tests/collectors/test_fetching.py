@@ -29,7 +29,7 @@ from idraft.providers.contract import (
 )
 from idraft.storage.raw import RawStorageError
 from tests.api.auth.support import execute, fetch
-from tests.collectors.support import FakeProvider, task_rows
+from tests.collectors.support import NOW, FakeProvider, task_rows
 from tests.collectors.test_submission import World, _one_batch
 from tests.conftest import PostgresServer
 
@@ -811,6 +811,73 @@ async def test_a_task_the_provider_failed_is_sent_again_under_the_retry_policy(
         1,
         "upstream_unavailable",
     )
+
+
+async def test_bing_no_search_results_is_sent_again_and_counts_as_a_try(
+    world: World, migrated: PostgresServer
+) -> None:
+    run_id, (row,) = await _submitted(world, migrated, tasks=1)
+    world.provider.ready = [_listed(row)]
+    world.provider.results[row["provider_task_id"]] = FetchResult(
+        provider_task_id=row["provider_task_id"],
+        status="failed",
+        error=ProviderError(
+            kind=K.NO_SEARCH_RESULTS, message="No Search Results.", provider_status=40102
+        ),
+    )
+    fetches = Fetches()
+    await _poll(world, fetches)
+
+    assert await _fetch_all(world, MemoryStore(), fetches.sent) == ["failed"]
+
+    (after,) = await task_rows(migrated, run_id)
+    assert (after["status"], after["attempts"], after["last_error_code"]) == (
+        "pending",
+        1,
+        "no_search_results",
+    )
+    assert after["next_attempt_at"] is not None
+
+
+async def test_each_try_of_a_bing_no_search_results_is_paid_and_the_third_ends_the_task(
+    world: World, migrated: PostgresServer
+) -> None:
+    run_id, (row,) = await _submitted(world, migrated, tasks=1)
+    world.provider.results[row["provider_task_id"]] = FetchResult(
+        provider_task_id=row["provider_task_id"],
+        status="failed",
+        error=ProviderError(
+            kind=K.NO_SEARCH_RESULTS, message="No Search Results.", provider_status=40102
+        ),
+    )
+    for attempt in (1, 2, 3):
+        (row,) = await task_rows(migrated, run_id)
+        assert row["attempts"] == attempt
+        world.provider.ready = [_listed(row)]
+        fetches = Fetches()
+        await _poll(world, fetches)
+        assert await _fetch_all(world, MemoryStore(), fetches.sent) == ["failed"]
+        if attempt < 3:
+            await execute(
+                migrated,
+                "UPDATE ops.collection_tasks SET next_attempt_at = $2 WHERE id = $1",
+                row["id"],
+                NOW - timedelta(minutes=1),
+            )
+            (batch,) = await world.dispatch()
+            await world.submit(batch)
+
+    (after,) = await task_rows(migrated, run_id)
+    assert (after["status"], after["attempts"], after["last_error_code"]) == (
+        "failed",
+        3,
+        "no_search_results",
+    )
+    events = await fetch(
+        migrated, "SELECT cost_usd FROM ops.provider_cost_events WHERE task_id = $1", after["id"]
+    )
+    assert [event["cost_usd"] for event in events] == [Decimal("0.000600")] * 3
+    assert after["cost_usd"] == Decimal("0.0018")
 
 
 async def test_a_later_failure_does_not_undo_the_time_kept_for_a_result_not_stored(
