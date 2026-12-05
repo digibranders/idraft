@@ -1,0 +1,44 @@
+{
+ "version": "0.1.20261117",
+ "status_code": 20000,
+ "status_message": "Ok.",
+ "time": "0.0570 sec.",
+ "cost": 0,
+ "tasks_count": 1,
+ "tasks_error": 0,
+ "tasks": [
+  {
+   "id": "12050744-2666-0119-0000-c599309f22ea",
+   "status_code": 20000,
+   "status_message": "Ok.",
+   "time": "0.0002 sec.",
+   "cost": 0,
+   "result_count": 3,
+   "path": [
+    "v3",
+    "keywords_data",
+    "bing",
+    "languages"
+   ],
+   "data": {
+    "api": "keywords_data",
+    "function": "languages",
+    "se": "bing"
+   },
+   "result": [
+    {
+     "language_name": "English",
+     "language_code": "en"
+    },
+    {
+     "language_name": "French",
+     "language_code": "fr"
+    },
+    {
+     "language_name": "German",
+     "language_code": "de"
+    }
+   ]
+  }
+ ]
+}
