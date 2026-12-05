@@ -468,13 +468,57 @@ function pageRow(page, columns) {
 // -------------------------------------------------------------------------------------------------
 // Header, empty states
 
+/**
+ * The options of a column, from the chevron that shows in its header while the pointer or focus is in it (DataTable's
+ * header slot): sort both ways, and hide the column. The Page column stays, so it has no hide.
+ */
+function columnOptions(label, sortKey, columnId) {
+  const wrap = el('span', 'pointer-events-none absolute top-1/2 right-0 -translate-y-1/2 bg-surface-subtle opacity-0 group-focus-within/header:pointer-events-auto group-focus-within/header:opacity-100 group-hover/header:pointer-events-auto group-hover/header:opacity-100');
+  const chevron = el('button', 'relative inline-flex shrink-0 items-center justify-center gap-2 rounded-md border border-transparent bg-transparent size-6 px-0 text-foreground-secondary hover:bg-surface-hover hover:text-foreground active:bg-surface-selected aria-expanded:bg-surface-selected');
+  chevron.type = 'button';
+  chevron.setAttribute('aria-label', `${label} column options`);
+  chevron.append(icon('chevron-down', 'shrink-0 size-icon-sm'));
+  popover(chevron, (panel, api) => {
+    panel.classList.add('p-1');
+    const entry = (name, iconName, run) => {
+      const node = el('button', 'flex h-8 w-full items-center gap-2 rounded-md px-2 type-body text-foreground text-left hover:bg-surface-hover focus-visible:bg-surface-hover');
+      node.type = 'button';
+      node.setAttribute('role', 'menuitem');
+      node.append(icon(iconName, 'size-icon-sm text-foreground-tertiary'), el('span', 'flex-1 truncate', name));
+      node.addEventListener('click', () => {
+        api.close();
+        run();
+      });
+      panel.append(node);
+    };
+    if (sortKey) {
+      entry('Sort ascending', 'arrow-up-narrow-wide', () => {
+        state.sort = { key: sortKey, dir: 'asc' };
+        refresh();
+      });
+      entry('Sort descending', 'arrow-down-wide-narrow', () => {
+        state.sort = { key: sortKey, dir: 'desc' };
+        refresh();
+      });
+    }
+    if (columnId) {
+      entry('Hide column', 'eye-off', () => {
+        state.hidden.add(columnId);
+        refresh();
+      });
+    }
+  }, { label: `${label} column options` });
+  wrap.append(chevron);
+  return wrap;
+}
+
 /** One header cell of the grouped header: `top` is where it sticks (top-0, or top-6 under a group label) and `rowSpan` 2 when it has no group label above it. */
 function headerCell(column, { top = 'top-0', rowSpan = 1, last = false } = {}) {
   const th = el('th', `sticky ${top} z-(--z-table-header) border-b border-border bg-surface-subtle px-3 align-middle font-normal text-left ${last ? '' : 'border-r border-r-border-subtle'}`);
   th.scope = 'col';
   if (rowSpan > 1) th.rowSpan = rowSpan;
   if (column.tip) th.title = column.tip;
-  const wrap = el('span', 'relative flex min-w-0 items-center gap-1');
+  const wrap = el('span', 'group/header relative flex min-w-0 items-center gap-1');
   const active = column.sort && state.sort.key === column.sort;
   const label = el('span', `truncate type-table-header ${active ? 'text-foreground' : ''}`, column.label);
   if (!column.sort) {
@@ -488,6 +532,7 @@ function headerCell(column, { top = 'top-0', rowSpan = 1, last = false } = {}) {
     if (active) button.append(icon(state.sort.dir === 'asc' ? 'arrow-up' : 'arrow-down', 'size-icon-sm shrink-0 text-foreground'));
     wrap.append(button);
   }
+  wrap.append(columnOptions(column.label, column.sort, column.id));
   th.append(wrap);
   return th;
 }
@@ -534,7 +579,9 @@ function pageHeaderCell(spans) {
   sortPage.dataset.sort = 'page';
   sortPage.append(el('span', `truncate type-table-header ${state.sort.key === 'page' ? 'text-foreground' : ''}`, 'Page'));
   if (state.sort.key === 'page') sortPage.append(icon(state.sort.dir === 'asc' ? 'arrow-up' : 'arrow-down', 'size-icon-sm shrink-0 text-foreground'));
-  th.append(sortPage);
+  const wrap = el('span', 'group/header relative flex min-w-0 items-center gap-1');
+  wrap.append(sortPage, columnOptions('Page', 'page', null));
+  th.append(wrap);
   return th;
 }
 

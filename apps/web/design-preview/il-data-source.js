@@ -71,6 +71,16 @@ async function prodSet() {
     setOn: position > 0 ? '25 Nov' : null,
     since: 1,
   }));
+  // Search Console is connected for Eventus, so the app suggests tiers for busy pages nobody has tiered. The crawl graph
+  // carries no clicks, so three of the untiered pages get sample ones, which is what makes "Suggested tiers" show.
+  const SAMPLE_CLICKS = {
+    '/press-releases/eventus-security-introduces-redarc-ctem-platform-to-help-enterprises-identify-and-prioritise-cyber-exposures': 212,
+    '/tag/incident-response-companies': 96,
+    '/tag/managed-soc-provider': 71,
+  };
+  pages.forEach((page) => {
+    if (page.path in SAMPLE_CLICKS) page.clicks = SAMPLE_CLICKS[page.path];
+  });
   const content = PROD_GRAPH.edges.map(([from, to]) => ({ from: ids[from], to: ids[to], anchor: '', placement: 'content' }));
   const template = PROD_GRAPH.nodes.flatMap(([, , , , sitewide], index) => {
     const sources = ids.filter((_, other) => other !== index).slice(0, sitewide);
