@@ -121,6 +121,14 @@ def test_the_worker_reads_its_provider_and_bucket(monkeypatch: pytest.MonkeyPatc
         assert secret not in str(settings)
 
 
+def test_bing_is_off_unless_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("BING_ENABLED", raising=False)
+    _set(monkeypatch, BASE_ENV)
+    assert Settings().bing_enabled is False
+    _set(monkeypatch, {**BASE_ENV, "BING_ENABLED": "true"})
+    assert Settings().bing_enabled is True
+
+
 def test_credentials_read_from_a_secrets_file_lose_their_newline(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

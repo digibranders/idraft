@@ -186,6 +186,11 @@ class Settings(_DatabaseSettings):
     # configured. On by default since 2026-12-03 (owner): a read still needs the project's own
     # `site_footprint.enabled` (off by default), the budget headroom and a confirmed estimate.
     footprint_enabled: bool = True
+    # Bing rank tracking (Bing design, phase 2). Off: the API refuses a Bing tracked keyword, a
+    # Bing project default and Check now on Bing, and the worker plans no Bing check, whatever
+    # rows exist. The owner turns it on after the measured per-keyword cost quote; the ops
+    # session sets `BING_ENABLED=true` for the API and the worker.
+    bing_enabled: bool = False
     # Names this installation in every task it sends a provider. Two installations sharing a
     # provider account (production and a restore rehearsal, say) then never take each other's
     # answers. Production is `prod`; a copy of its database must be started with another.
