@@ -44,11 +44,7 @@ test.describe('Page drawer, AI tab', () => {
     await expect(drawer.getByText('up +3 against the 28 days before (11)')).toBeVisible();
     await expect(drawer.getByRole('heading', { name: 'Cited with this page' })).toBeVisible();
     await expect(drawer.getByText('Competitor', { exact: true })).toBeVisible();
-    await expect(
-      drawer.getByText(
-        'These cards count answers of the prompts you track now (not paused or archived) on ChatGPT, Gemini and Google AI Mode.',
-      ),
-    ).toBeVisible();
+    await expect(drawer.getByText(/^These cards count answers of the prompts you track now/)).toHaveCount(0);
 
     await expectDrawerFits(drawer);
     await expectAccessible(page);
