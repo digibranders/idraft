@@ -6,6 +6,7 @@
  * addresses. Nothing here shows costs. A reload starts from the fixtures.
  */
 import { BUTTON_PRIMARY, BUTTON_SM, badge, icon, toast } from './perf-ui.js';
+import { mountTopBarActions, topBarMenuButton } from './topbar-actions.js';
 import { INPUT, PRIMARY_DISABLED, confirmDialog, field, fieldError, openDialog } from './kw-dialog.js';
 import { el } from './prompts-parts.js';
 import { EXPIRY_CHOICES, HOST, RECIPIENTS_MAX, REPORT, RHYTHMS, SCHEDULES_MAX, SHARE_ORIGIN, TODAY, addDays, links, schedules, stateOf } from './reports-data.js';
@@ -144,11 +145,7 @@ function linksSection() {
   const text = el('div', 'flex-1 min-w-0 flex flex-col gap-0.5');
   text.append(el('h2', 'type-section-title', 'Report links'), el('p', 'type-body text-foreground-secondary', 'Share a read-only report with a client. Each link can be revoked.'));
   const preview = small('Preview report', () => openPreview(null), { iconName: 'file-chart-column' });
-  const create = el('button', BUTTON_PRIMARY);
-  create.type = 'button';
-  create.append(icon('plus', 'size-icon-sm'), el('span', '', 'New link'));
-  create.addEventListener('click', newLink);
-  head.append(text, preview, create);
+  head.append(text, preview);
   const rows = links.map((link) => {
     const state = stateOf(link);
     const buttons = [small('Preview', () => openPreview(link.expiresAt), { iconName: 'external-link' })];
@@ -217,12 +214,7 @@ function schedulesSection() {
   const head = el('div', 'flex flex-wrap items-center gap-2');
   const text = el('div', 'flex-1 min-w-0 flex flex-col gap-0.5');
   text.append(el('h2', 'type-section-title', 'Scheduled emails'), el('p', 'type-body text-foreground-secondary', 'Email the report to your client every week or month.'));
-  const add = el('button', schedules.length >= SCHEDULES_MAX ? PRIMARY_DISABLED : BUTTON_PRIMARY);
-  add.type = 'button';
-  add.disabled = schedules.length >= SCHEDULES_MAX;
-  add.append(icon('plus', 'size-icon-sm'), el('span', '', 'Add schedule'));
-  add.addEventListener('click', () => scheduleDialog(null));
-  head.append(text, add);
+  head.append(text);
   const rows = schedules.map((schedule) => {
     const recipients = el('div', 'flex flex-col');
     schedule.recipients.forEach((address) => recipients.append(el('span', 'type-body', address)));
@@ -261,7 +253,7 @@ function schedulesSection() {
 
 function draw() {
   const head = el('header', 'flex flex-col gap-1');
-  head.append(el('h1', 'type-page-title', 'Reports'), el('p', 'type-body text-foreground-secondary', `Client-ready AI visibility reports for ${HOST}.`));
+  head.append(el('h1', 'type-page-title', 'Reports'), el('p', 'type-meta', 'Eventus Security'));
   view.replaceChildren(head, linksSection(), schedulesSection());
 }
 
@@ -286,3 +278,11 @@ if (window.location.hash === '#/reports') {
   appChrome(true);
   draw();
 }
+
+// Adding is one top bar button with a menu, as the app's: a link or a schedule
+mountTopBarActions('reports', () => [
+  topBarMenuButton('plus', 'Add', [
+    { iconName: 'link-2', label: 'New link', run: newLink },
+    { iconName: 'calendar', label: 'Add schedule', run: () => (schedules.length >= SCHEDULES_MAX ? toast({ title: `A project can have ${SCHEDULES_MAX} scheduled emails.`, tone: 'info' }) : scheduleDialog(null)) },
+  ], { primary: true }),
+]);

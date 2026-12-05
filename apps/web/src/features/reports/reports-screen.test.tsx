@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ReportsScreen } from './reports-screen';
+import { TopBarSlotProvider, TopBarSlotTarget } from '@/components/app/shell/top-bar-slot';
 import { copyText } from '@/lib/dom/clipboard';
 import type { Role } from '@/lib/api/types';
 import { PermissionProvider } from '@/lib/permissions';
@@ -24,14 +25,23 @@ function screenAs(role: Role): ReactElement {
   document.cookie = `${SESSION_COOKIE}=mock.active.${mockUser(role).user_id}.${String(Date.now() + 600_000)}; Path=/; Secure`;
   return (
     <PermissionProvider membership={membershipFactory(role)}>
-      <ReportsScreen
-        workspaceId={MOCK_WORKSPACE.workspace_id}
-        projectId={EVENTUS.project_id}
-        project={{ name: 'Eventus Security' }}
-        timeZone="UTC"
-      />
+      <TopBarSlotProvider>
+        <TopBarSlotTarget />
+        <ReportsScreen
+          workspaceId={MOCK_WORKSPACE.workspace_id}
+          projectId={EVENTUS.project_id}
+          project={{ name: 'Eventus Security' }}
+          timeZone="UTC"
+        />
+      </TopBarSlotProvider>
     </PermissionProvider>
   );
+}
+
+/** Reports adds through the top bar's Add menu: open it, then choose. */
+async function addVia(user: ProvidedRender['user'], choice: 'New link' | 'Add schedule'): Promise<void> {
+  await user.click(await screen.findByRole('button', { name: 'Add' }));
+  await user.click(await screen.findByRole('menuitem', { name: choice }));
 }
 
 const render = (role: Role): ProvidedRender => renderWithProviders(screenAs(role));
@@ -41,7 +51,7 @@ describe('Reports: links', () => {
     const { user } = render('editor');
     expect(await screen.findByText(/No links yet/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'New link' }));
+    await addVia(user, 'New link');
     expect(screen.getByRole('combobox', { name: /Link works for/ })).toHaveTextContent('30 days');
     await user.click(screen.getByRole('button', { name: 'Make link' }));
 
@@ -60,7 +70,7 @@ describe('Reports: links', () => {
 
   it('revokes an active link after one question, and the row then has no button', async () => {
     const { user } = render('editor');
-    await user.click(await screen.findByRole('button', { name: 'New link' }));
+    await addVia(user, 'New link');
     await user.click(screen.getByRole('button', { name: 'Make link' }));
     await user.click(await screen.findByRole('button', { name: 'Done' }));
     await user.click(await screen.findByRole('button', { name: /Revoke the link made on/ }));
@@ -74,8 +84,7 @@ describe('Reports: links', () => {
   it('lets a viewer read the lists but not change anything', async () => {
     renderWithProviders(screenAs('viewer'));
     expect(await screen.findByText(/No links yet/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'New link' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Add schedule' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add' })).not.toBeInTheDocument();
     expect(screen.getByText(/Your role cannot make or revoke links/)).toBeInTheDocument();
   });
 });
@@ -83,7 +92,7 @@ describe('Reports: links', () => {
 describe('Reports: scheduled emails', () => {
   it('refuses a bad address in words, then adds the schedule with clean recipients', async () => {
     const { user } = render('editor');
-    await user.click(await screen.findByRole('button', { name: 'Add schedule' }));
+    await addVia(user, 'Add schedule');
     const recipients = screen.getByRole('textbox', { name: 'Recipients' });
 
     await user.type(recipients, 'anita@client.com bad');
@@ -103,7 +112,7 @@ describe('Reports: scheduled emails', () => {
 
   it('pauses, resumes and deletes a schedule', async () => {
     const { user } = render('editor');
-    await user.click(await screen.findByRole('button', { name: 'Add schedule' }));
+    await addVia(user, 'Add schedule');
     await user.type(screen.getByRole('textbox', { name: 'Recipients' }), 'anita@client.com');
     await user.click(screen.getByRole('button', { name: 'Add schedule' }));
     const table = await screen.findByRole('table', { name: 'Scheduled emails' });

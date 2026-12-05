@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { CalendarClock, Link2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState, type ReactElement } from 'react';
 
@@ -9,6 +9,7 @@ import { NewLinkDialog } from './new-link-dialog';
 import { ScheduleDialog } from './schedule-dialog';
 import { InlineError } from '@/components/app/status/inline-error';
 import { PAGE_CLASS, PageHeader } from '@/components/app/shell/page-header';
+import { TopBarActions } from '@/components/app/shell/top-bar-actions';
 import { PlainTable, type PlainColumn } from '@/components/app/table/plain-table';
 import { ConfirmDialog } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
@@ -43,14 +44,21 @@ export interface ReportsScreenProps extends ReportsScope {
   timeZone: string;
 }
 
-function LinksSection({ scope, timeZone }: { scope: ReportsScope; timeZone: string }): ReactElement {
+interface SectionProps {
+  scope: ReportsScope;
+  timeZone: string;
+  /** The dialog the top bar's Add menu opens: its state is the screen's, as the menu is too. */
+  adding: boolean;
+  onAddingChange: (adding: boolean) => void;
+}
+
+function LinksSection({ scope, timeZone, adding: creating, onAddingChange: setCreating }: SectionProps): ReactElement {
   const t = useTranslations('reports.links');
   const common = useTranslations('common');
   const canWrite = useCan('projects:write');
   const queryClient = useQueryClient();
   const shares = useQuery(reportSharesQuery(scope));
   const revoke = useMutation(revokeReportShareMutation);
-  const [creating, setCreating] = useState(false);
   const [revoking, setRevoking] = useState<ReportShare | null>(null);
   const [revokeError, setRevokeError] = useState<string | null>(null);
 
@@ -116,11 +124,6 @@ function LinksSection({ scope, timeZone }: { scope: ReportsScope; timeZone: stri
           </h2>
           <p className="type-body text-foreground-secondary">{canWrite ? t('description') : t('needsRole')}</p>
         </div>
-        {canWrite ? (
-          <Button variant="primary" icon={Plus} onClick={() => setCreating(true)}>
-            {t('new')}
-          </Button>
-        ) : null}
       </div>
       <PlainTable
         caption={t('title')}
@@ -158,7 +161,7 @@ function LinksSection({ scope, timeZone }: { scope: ReportsScope; timeZone: stri
   );
 }
 
-function SchedulesSection({ scope, timeZone }: { scope: ReportsScope; timeZone: string }): ReactElement {
+function SchedulesSection({ scope, timeZone, adding, onAddingChange }: SectionProps): ReactElement {
   const t = useTranslations('reports.schedules');
   const common = useTranslations('common');
   const canWrite = useCan('projects:write');
@@ -166,7 +169,7 @@ function SchedulesSection({ scope, timeZone }: { scope: ReportsScope; timeZone: 
   const schedules = useQuery(reportSchedulesQuery(scope));
   const update = useMutation(updateReportScheduleMutation);
   const remove = useMutation(deleteReportScheduleMutation);
-  const [editing, setEditing] = useState<ReportSchedule | 'new' | null>(null);
+  const [editing, setEditing] = useState<ReportSchedule | null>(null);
   const [deleting, setDeleting] = useState<ReportSchedule | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -286,16 +289,6 @@ function SchedulesSection({ scope, timeZone }: { scope: ReportsScope; timeZone: 
           </h2>
           <p className="type-body text-foreground-secondary">{t('description')}</p>
         </div>
-        {canWrite ? (
-          <Button
-            variant="primary"
-            icon={Plus}
-            disabled={rows.length >= SCHEDULES_MAX}
-            onClick={() => setEditing('new')}
-          >
-            {t('add')}
-          </Button>
-        ) : null}
       </div>
       <PlainTable
         caption={t('title')}
@@ -317,12 +310,15 @@ function SchedulesSection({ scope, timeZone }: { scope: ReportsScope; timeZone: 
         skeletonRows={2}
       />
       <ScheduleDialog
-        open={editing !== null}
+        open={adding || editing !== null}
         onOpenChange={(open) => {
-          if (!open) setEditing(null);
+          if (!open) {
+            setEditing(null);
+            onAddingChange(false);
+          }
         }}
         scope={scope}
-        schedule={editing === 'new' ? null : editing}
+        schedule={editing}
       />
       <ConfirmDialog
         open={deleting !== null}
@@ -347,12 +343,44 @@ function SchedulesSection({ scope, timeZone }: { scope: ReportsScope; timeZone: 
  */
 export function ReportsScreen({ workspaceId, projectId, project, timeZone }: ReportsScreenProps): ReactElement {
   const t = useTranslations('reports');
+  const links = useTranslations('reports.links');
+  const schedules = useTranslations('reports.schedules');
+  const canWrite = useCan('projects:write');
   const scope: ReportsScope = { workspaceId, projectId };
+  const scheduleCount = useQuery(reportSchedulesQuery(scope)).data?.data.length ?? 0;
+  const [adding, setAdding] = useState<'link' | 'schedule' | null>(null);
   return (
     <div className={`${PAGE_CLASS} gap-6`}>
+      {canWrite ? (
+        <TopBarActions
+          add={{
+            label: t('add'),
+            items: [
+              { id: 'new-link', label: links('new'), icon: Link2, onSelect: () => setAdding('link') },
+              {
+                id: 'add-schedule',
+                label: schedules('add'),
+                icon: CalendarClock,
+                disabledReason: scheduleCount >= SCHEDULES_MAX ? schedules('full', { max: SCHEDULES_MAX }) : undefined,
+                onSelect: () => setAdding('schedule'),
+              },
+            ],
+          }}
+        />
+      ) : null}
       <PageHeader title={t('title')} meta={t('meta', { project: project.name })} />
-      <LinksSection scope={scope} timeZone={timeZone} />
-      <SchedulesSection scope={scope} timeZone={timeZone} />
+      <LinksSection
+        scope={scope}
+        timeZone={timeZone}
+        adding={adding === 'link'}
+        onAddingChange={(open) => setAdding(open ? 'link' : null)}
+      />
+      <SchedulesSection
+        scope={scope}
+        timeZone={timeZone}
+        adding={adding === 'schedule'}
+        onAddingChange={(open) => setAdding(open ? 'schedule' : null)}
+      />
     </div>
   );
 }
