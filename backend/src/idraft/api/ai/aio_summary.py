@@ -26,7 +26,7 @@ from datetime import datetime
 from typing import Final, Literal
 from uuid import UUID
 
-from sqlalchemy import and_, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from idraft.db.tables import (
@@ -96,7 +96,8 @@ async def check_rows(
             tk.location_id,
             st.aio_state,
             st.aio_citation_position.label("cited_position"),
-            st.aio_observed_at.label("observed_at"),
+            # Rows written before the AI Overview check existed carry the rank check's time.
+            func.coalesce(st.aio_observed_at, st.last_observed_at).label("observed_at"),
         )
         .select_from(
             keyword_prompt_links.join(
