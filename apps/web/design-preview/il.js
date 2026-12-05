@@ -19,7 +19,7 @@ import * as flowTab from './il-flow.js';
 import * as changesTab from './il-changes.js';
 import * as oppsTab from './il-opps.js';
 import { closeInspector, redrawInspector } from './il-drawer.js';
-import { openAddWebsite, openCrawlSettings, openImportTiers, openRules } from './il-dialogs.js';
+import { openAddWebsite, openAllowCrawler, openCrawlSettings, openImportTiers, openRules, openShareLink } from './il-dialogs.js';
 import { mountSettings } from './il-settings.js';
 import { APP_TAB_BAR, appTabClass } from './page-tabs.js';
 
@@ -53,6 +53,7 @@ const REVIEW_STATES = [
   ['first', 'First crawl running (website just added)'],
   ['failed', 'Last crawl failed'],
   ['ceiling', 'Stopped at the safety limit'],
+  ['blocked', 'Some pages refused the crawler'],
   ['nowebsite', 'No website on the project'],
 ];
 const ITEM = 'w-full min-h-9 px-2 rounded-md flex items-center gap-2 type-body text-foreground text-left hover:bg-surface-hover focus-visible:bg-surface-hover';
@@ -142,6 +143,7 @@ function moreMenu(trigger) {
       panel.append(el('div', 'my-1 h-px bg-border-subtle'));
       menuItem(panel, api, 'Export this tab (CSV)', { iconName: 'download', run: exportCurrent });
       menuItem(panel, api, 'Client summary (HTML)', { iconName: 'file-text', run: clientSummary });
+      menuItem(panel, api, 'Share link', { iconName: 'link-2', run: openShareLink });
     }
   }, { label: 'More actions' });
 }
@@ -210,6 +212,7 @@ function exportMenu(trigger) {
     pad(panel);
     menuItem(panel, api, 'Export this tab (CSV)', { iconName: 'download', run: exportCurrent });
     menuItem(panel, api, 'Client summary (HTML)', { iconName: 'file-text', run: clientSummary });
+    menuItem(panel, api, 'Share link', { iconName: 'link-2', run: openShareLink });
   }, { label: 'Export' });
 }
 
@@ -390,7 +393,8 @@ function smallButton(label, run) {
 
 function stateBanner() {
   if (state.review === 'running') return banner('info', 'Crawling now: 312 pages found so far.', `You are seeing the crawl of ${crawls[0].short}. The tables switch to the new crawl when it finishes.`);
-  if (state.review === 'failed') return banner('negative', 'The last crawl failed.', `eventussecurity.com answered 403 to our crawler on the start page, so nothing was crawled. Ask the site owner to allow the user agent "RSiteAuditor". You are seeing the crawl of ${crawls[0].short}.`, smallButton('Try again', crawlNow));
+  if (state.review === 'failed') return banner('negative', 'The last crawl failed.', 'eventussecurity.com refused our crawler, so nothing was read. The previous crawl is still shown.', smallButton('Try again', crawlNow));
+  if (state.review === 'blocked') return banner('info', '', 'Read 372 of 413 pages; 41 refused our crawler, so numbers may be incomplete.', smallButton('Allow our crawler', () => openAllowCrawler()));
   if (state.review === 'ceiling') return banner('warning', 'Stopped at 6,000 pages.', 'The site has far more URLs than its sitemap lists (filter pages that never end). The pages found so far are shown.', smallButton('Crawl again with a higher limit', crawlNow));
   return null;
 }

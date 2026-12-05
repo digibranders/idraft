@@ -1067,6 +1067,9 @@
   .w-44 {
     width: calc(var(--spacing) * 44);
   }
+  .w-48 {
+    width: calc(var(--spacing) * 48);
+  }
   .w-50 {
     width: calc(var(--spacing) * 50);
   }
@@ -1428,6 +1431,9 @@
   .scrollbar-none {
     scrollbar-width: none;
   }
+  .list-disc {
+    list-style-type: disc;
+  }
   .appearance-none {
     appearance: none;
   }
@@ -1734,6 +1740,9 @@
   .border-solid {
     --tw-border-style: solid;
     border-style: solid;
+  }
+  .\!border-transparent {
+    border-color: transparent !important;
   }
   .border-border {
     border-color: var(--border);
@@ -2643,6 +2652,10 @@
     -webkit-user-select: none;
     user-select: none;
   }
+  .select-text {
+    -webkit-user-select: text;
+    user-select: text;
+  }
   .not-first\:-ml-px:not(:first-child) {
     margin-left: -1px;
   }
@@ -2862,6 +2875,9 @@
     .hover\:bg-surface-selected:hover {
       background-color: var(--surface-selected);
     }
+    .hover\:bg-surface-subtle:hover {
+      background-color: var(--surface-subtle);
+    }
     .hover\:text-foreground:hover {
       color: var(--foreground);
     }
@@ -2986,9 +3002,6 @@
     }
     .disabled\:hover\:bg-transparent:disabled:hover {
       background-color: transparent;
-    }
-    .disabled\:hover\:text-foreground-tertiary:disabled:hover {
-      color: var(--foreground-tertiary);
     }
   }
   .has-focus-visible\:focus-ring-inset:has(:focus-visible) {
@@ -3452,6 +3465,9 @@
     }
     .\@xl\:grid-cols-3 {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .\@xl\:grid-cols-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
     .\@xl\:grid-cols-12 {
       grid-template-columns: repeat(12, minmax(0, 1fr));
