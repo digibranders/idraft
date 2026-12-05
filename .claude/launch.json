@@ -4,19 +4,35 @@
     {
       "name": "web",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--dir", "apps/web", "dev"],
+      "runtimeArgs": [
+        "--dir",
+        "apps/web",
+        "dev"
+      ],
       "port": 3000
     },
     {
       "name": "web-mock",
       "runtimeExecutable": "env",
-      "runtimeArgs": ["NEXT_PUBLIC_API_MOCKING=all", "pnpm", "--dir", "apps/web", "dev"],
+      "runtimeArgs": [
+        "NEXT_PUBLIC_API_MOCKING=all",
+        "pnpm",
+        "--dir",
+        "apps/web",
+        "dev"
+      ],
       "port": 3000
     },
     {
       "name": "web-3002",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--dir", "apps/web", "dev", "--port", "3002"],
+      "runtimeArgs": [
+        "--dir",
+        "apps/web",
+        "dev",
+        "--port",
+        "3002"
+      ],
       "port": 3002
     },
     {
@@ -31,32 +47,94 @@
     {
       "name": "web-real",
       "runtimeExecutable": "env",
-      "runtimeArgs": ["NEXT_PUBLIC_API_MOCKING=off", "API_PROXY_TARGET=http://127.0.0.1:8000", "pnpm", "--dir", "apps/web", "dev", "--port", "3002"],
+      "runtimeArgs": [
+        "NEXT_PUBLIC_API_MOCKING=off",
+        "API_PROXY_TARGET=http://127.0.0.1:8000",
+        "pnpm",
+        "--dir",
+        "apps/web",
+        "dev",
+        "--port",
+        "3002"
+      ],
       "port": 3002
     },
     {
       "name": "web-api",
       "runtimeExecutable": "env",
-      "runtimeArgs": ["NEXT_PUBLIC_API_MOCKING=off", "API_PROXY_TARGET=http://127.0.0.1:8000", "pnpm", "--dir", "apps/web", "dev"],
+      "runtimeArgs": [
+        "NEXT_PUBLIC_API_MOCKING=off",
+        "API_PROXY_TARGET=http://127.0.0.1:8000",
+        "pnpm",
+        "--dir",
+        "apps/web",
+        "dev"
+      ],
       "port": 3000
     },
     {
       "name": "design-preview",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "4178", "--bind", "localhost", "--directory", "apps/web/design-preview"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4178",
+        "--bind",
+        "localhost",
+        "--directory",
+        "apps/web/design-preview"
+      ],
       "port": 4178
     },
     {
       "name": "design-preview-develop",
       "runtimeExecutable": "python3",
-      "runtimeArgs": [".claude/design-preview-server.py"],
+      "runtimeArgs": [
+        ".claude/design-preview-server.py"
+      ],
       "port": 4190
     },
     {
       "name": "pricing-report",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "4391", "--bind", "localhost", "--directory", "research/11-seo-tools-pricing"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4391",
+        "--bind",
+        "localhost",
+        "--directory",
+        "research/11-seo-tools-pricing"
+      ],
       "port": 4391
+    },
+    {
+      "name": "tmp-mock-3011",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "NEXT_PUBLIC_API_MOCKING=all",
+        "pnpm",
+        "--dir",
+        "apps/web",
+        "dev",
+        "--port",
+        "3011"
+      ],
+      "port": 3011
+    },
+    {
+      "name": "tmp-preview-4196",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4196",
+        "--bind",
+        "localhost",
+        "--directory",
+        "apps/web/design-preview"
+      ],
+      "port": 4196
     }
   ]
 }

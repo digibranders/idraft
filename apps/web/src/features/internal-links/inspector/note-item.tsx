@@ -92,8 +92,7 @@ export function NoteItem({
 }: NoteItemProps): ReactElement {
   const t = useTranslations('pages.drawer.notes');
   const timeZone = browserTimeZone();
-  const editedAt =
-    note.edited_at === null ? '' : t('editedAt', { when: formatFullDateTime(note.edited_at, timeZone) });
+  const editedAt = note.edited_at === null ? '' : t('editedAt', { when: formatFullDateTime(note.edited_at, timeZone) });
   return (
     <li data-note-id={note.id} tabIndex={-1} className="flex flex-col gap-2 py-3 outline-none">
       <div className="flex items-center gap-2">
