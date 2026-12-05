@@ -33,6 +33,9 @@ import { EmptyState } from '@/components/app/status/empty-state';
 import { InlineError } from '@/components/app/status/inline-error';
 import { FilterBar } from '@/components/app/filters/filter-bar';
 import type { FilterField } from '@/components/app/filters/types';
+import { exportAsWorkbook } from '@/lib/export/csv-workbook';
+import { useExportLabels, useExportWords } from '@/lib/export/use-export-words';
+import type { ExportFormat } from '@/lib/export/workbook-types';
 import { TopBarActions } from '@/components/app/shell/top-bar-actions';
 import { Button } from '@/components/ui/button';
 import { type MenuItemDef } from '@/components/ui/menu';
@@ -203,9 +206,12 @@ function IssuesContent({ workspaceId, workspaceSlug, project, promptDrawer }: In
   const clearFilters = (): void => setSearch({ severity: null, by: null, q: null, passed: null });
 
   const file = useFileExport();
-  const onExport = (): void => {
+  const exportWords = useExportWords();
+  const exportLabels = useExportLabels();
+  const onExport = (format: ExportFormat = 'csv'): void => {
     const { path, query } = issuesCsv(scope, null);
-    file.start(() => downloadApiFile(path, query, EXPORT_NAME));
+    const download = (): Promise<void> => downloadApiFile(path, query, EXPORT_NAME);
+    file.start(format === 'xlsx' ? () => exportAsWorkbook(download, exportWords) : download);
   };
 
   const settingsHref = projectPath(workspaceSlug, project.slug, '/settings/links');
@@ -324,10 +330,16 @@ function IssuesContent({ workspaceId, workspaceSlug, project, promptDrawer }: In
   });
   const exportItems: readonly MenuItemDef[] = [
     {
+      id: 'export-table-xlsx',
+      label: exportLabels.xlsx,
+      icon: Download,
+      ...(file.exporting ? { disabledReason: t('list.exporting') } : { onSelect: () => onExport('xlsx') }),
+    },
+    {
       id: 'export-table',
       label: t('list.exportTable'),
       icon: Download,
-      ...(file.exporting ? { disabledReason: t('list.exporting') } : { onSelect: onExport }),
+      ...(file.exporting ? { disabledReason: t('list.exporting') } : { onSelect: () => onExport('csv') }),
     },
   ];
   const topBarActions = chrome ? (
